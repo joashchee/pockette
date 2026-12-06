@@ -116,3 +116,17 @@ The unit had restarted since boot 1 (uptime 82 s at the start of the report, aga
   `rk817-battery` does not expose `voltage_now` and `current_now` under those names, so the tool now lists every attribute of each power supply.
 - Write to `/boot`: 1.57 s for 32 MB (boot 1: 1.55 s), so about 20 MB/s is steady.
 Fixed in the tool: all power supply attributes are listed, and an `== idle processes ==` section (top, one snapshot) is added before the busy window.
+
+## TreeOS third run, boot 3 (2026-12-06): the idle drain
+
+Report 3, 1054 s after boot, with the idle-process list and every battery attribute:
+- **Battery:** `rk817-battery` 70 percent, **`current_avg` -1,038,708 uA (about 1.04 A out)** at **`voltage_avg` 3,625,160 uV**, so **about 3.8 W at idle**;
+  `charge_now` 2.37 Ah of `charge_full` 3.38 Ah (design 4.0 Ah: the cell holds 85 percent of its design). At that draw a full charge lasts roughly **3 hours doing nothing**.
+  The same battery read 87 percent in boot 1 and 78 in boot 2.
+  (The mainline driver names these `voltage_avg` and `current_avg`; the tool now uses them when `_now` is absent.)
+- **Who is using the CPU at idle** (`top`, one snapshot, load average 2.47, 68.5 percent idle): `emulationstation` **50 percent of a core**, the
+  cpufreq governor thread `sugov:0` **21 percent** (the clock keeps swinging between 600 and 1296 MHz), then `top` itself and a few kernel workers. So the launcher's
+  idle cost is the first thing to fix, and the governor's own churn is the second.
+- **Heat:** 76.5 to 80.8 C at idle; four busy loops reach **83 to 87 C and the clock falls as low as 600 MHz**.
+- The unit had the USB Ethernet adapter (an extra bus-powered device) and the screen on at 105 of 160 backlight; neither was separated out.
+Takeaway for Pockette: the base image to beat is **about 1 A and 76 C at idle**; a quiet menu, a governor that does not churn, and no always-on adapter are all roadmap items under power.

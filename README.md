@@ -30,7 +30,7 @@ roadmap item (section 5). Weighed against battery use in every row.
 | Display | to try | the panel's refresh is stated as 77.378 FPS: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes |
 | Power | to try | the other side of every row: idle draw, Wi-Fi off, deep idle; battery log from the benchmark harness |
 
-**Baseline figures so far** (TreeOS 0.1.3 on the maintainer's unit, one run, 2026-12-06; Pockette itself has no figures): CPU 600 to 1296 MHz, GPU up to 480 MHz under Panfrost, a Hantro VPU decoder and encoder present, no RGA, 978 MB RAM with 501 MB zram, 14.2 s boot (1.9 s kernel), about 21 MB/s fsync writes on the boot partition, and under four busy cores the SoC reached 85 C and the clock fell to 816 to 1008 MHz. Details: `docs/SPIKE-RESULTS.md`.
+**Baseline figures so far** (TreeOS 0.1.3 on the maintainer's unit, one run, 2026-12-06; Pockette itself has no figures): CPU 600 to 1296 MHz, GPU up to 480 MHz under Panfrost, a Hantro VPU decoder and encoder present, no RGA, 978 MB RAM with 501 MB zram, 14.2 s boot (1.9 s kernel), about 21 MB/s fsync writes on the boot partition, at idle with the launcher open it drew about 1.04 A (3.8 W) at 3.63 V and sat at 76 to 80 C, and under four busy cores the SoC reached 85 to 87 C and the clock fell as low as 600 MHz. Details: `docs/SPIKE-RESULTS.md`.
 
 Required before any release: the *to try* rows replaced with figures. The programme is in `docs/PLAN.md`.
 

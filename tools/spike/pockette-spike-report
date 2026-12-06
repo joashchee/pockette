@@ -196,7 +196,7 @@ sec "idle 30 s"
 # the battery is whichever power_supply says type Battery (rk817-battery on mainline, battery on the stock kernel)
 BATD=""
 for _p in "$ROOT"/sys/class/power_supply/*; do [ "$(rd "$_p/type")" = Battery ] && { BATD=$_p; break; }; done
-sample() { printf '%s uV=%s uA=%s cap=%s temp=%s f0=%s' "$(upt)" "$(rd "$BATD/voltage_now")" "$(rd "$BATD/current_now")" "$(rd "$BATD/capacity")" "$(rd "$ROOT"/sys/class/thermal/thermal_zone0/temp)" "$(rd "$C0/scaling_cur_freq")"; }
+sample() { printf '%s uV=%s uA=%s cap=%s temp=%s f0=%s' "$(upt)" "$(rd "$BATD/voltage_now" | grep . || rd "$BATD/voltage_avg")" "$(rd "$BATD/current_now" | grep . || rd "$BATD/current_avg")" "$(rd "$BATD/capacity")" "$(rd "$ROOT"/sys/class/thermal/thermal_zone0/temp)" "$(rd "$C0/scaling_cur_freq")"; }
 if [ "$LOAD" = 1 ]; then
   i=0; while [ $i -lt 6 ]; do emit INFO "idle sample $i" "$(sample)"; i=$((i+1)); nap 5; done
   emit INFO "idle load average" "$(rd "$ROOT/proc/loadavg")"
