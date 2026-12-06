@@ -1,0 +1,5 @@
+# BusyBox init. No getty: nothing logs in at the console.
+::sysinit:/etc/init.d/rcS
+::ctrlaltdel:/sbin/reboot
+::shutdown:/etc/init.d/rcK
+::shutdown:/bin/umount -a -r

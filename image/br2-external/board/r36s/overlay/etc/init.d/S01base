@@ -1,0 +1,12 @@
+#!/bin/sh
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts; mount -t devpts devpts /dev/pts
+mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp; mount -t tmpfs tmpfs /var -o size=8m
+mkdir -p /var/log /var/run /var/tmp
+hostname pockette
+mount -o remount,ro / 2>/dev/null
+# the FAT boot drive: reports and the development switch live here
+mkdir -p /boot; mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
+echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null

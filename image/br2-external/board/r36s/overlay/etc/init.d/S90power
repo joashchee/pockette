@@ -1,0 +1,5 @@
+#!/bin/sh
+# the power key: a short press powers off cleanly (reads the key's own input device; no polling)
+N=$(awk '/rk805 pwrkey/{f=1} f&&/Handlers/{for(i=1;i<=NF;i++) if($i ~ /^event/){print $i; exit}}' /proc/bus/input/devices)
+[ -n "$N" ] || exit 0
+( evtest "/dev/input/$N" 2>/dev/null | grep -m1 'KEY_POWER.*value 1' >/dev/null && { sync; poweroff; } ) &

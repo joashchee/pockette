@@ -1,0 +1,3 @@
+#!/bin/sh
+# the mainline codec has ONE switch for speaker or headphones (Playback Mux), and a low default volume: set both on purpose.
+/usr/bin/pockette-sound

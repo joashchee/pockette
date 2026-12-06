@@ -1,0 +1,5 @@
+#!/bin/sh
+# pockette-cue working|done|error : one soft tone, never blocks the caller for long, silent if there is no sound device
+f=/usr/share/pockette/cues/$1.wav
+[ -f "$f" ] && aplay -q "$f" >/dev/null 2>&1
+exit 0

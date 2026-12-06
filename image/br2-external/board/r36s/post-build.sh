@@ -1,0 +1,14 @@
+#!/bin/sh
+# Buildroot post-build: $1 is the target root. Adds the cue sounds, the report tool, the kernel modules (if given) and removes what a bare image does not need.
+set -eu
+T=$1
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/../../../.." && pwd)
+python3 "$HERE/gen-cues.py" "$T/usr/share/pockette/cues"
+install -m 0755 "$REPO/tools/spike/pockette-spike-report" "$T/usr/bin/pockette-spike-report"
+# no login prompts: the image has no getty (a development SSH switch is the only way in)
+sed -i '/getty/d' "$T/etc/inittab" 2>/dev/null || true
+# the modules of the kernel on the card, taken from a unit that boots it (PK_MODULES_TAR, never committed: they are the kernel's, GPL, local test only)
+if [ -n "${PK_MODULES_TAR:-}" ] && [ -f "$PK_MODULES_TAR" ]; then tar xzf "$PK_MODULES_TAR" -C "$T"; else echo "post-build: no PK_MODULES_TAR, so no kernel modules (no USB Ethernet, no video decoder)"; fi
+# bare bones: no docs, man pages, info, locales
+rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/locale" "$T/usr/share/bash-completion" 2>/dev/null || true

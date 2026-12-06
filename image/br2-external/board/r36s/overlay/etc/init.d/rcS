@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs every S* script in order. Nothing else starts at boot.
+for s in /etc/init.d/S*; do [ -x "$s" ] && "$s" start; done

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Sets the output route from the headphone jack and a moderate volume. Run at boot and again when the jack changes.
+VOL=${POCKETTE_VOLUME:-170}
+if amixer -q cget name='Headphones Jack' 2>/dev/null | grep -q 'values=on'; then ROUTE=HP; else ROUTE=SPK; fi
+amixer -q cset name='Playback Mux' "$ROUTE" 2>/dev/null
+amixer -q cset name='Master Playback Volume' "$VOL,$VOL" 2>/dev/null
+echo "pockette-sound: $ROUTE at $VOL"

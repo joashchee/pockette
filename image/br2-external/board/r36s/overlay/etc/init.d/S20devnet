@@ -1,0 +1,8 @@
+#!/bin/sh
+# DEVELOPMENT SWITCH, off by default: an (empty) file ssh-on on the boot drive starts the USB Ethernet adapter and an SSH server.
+# Login is root, password pockette. Use only on a trusted network. A release image is built without this file.
+[ -e /boot/ssh-on ] || exit 0
+ip link set eth0 up 2>/dev/null
+udhcpc -b -q -i eth0 >/dev/null 2>&1 &
+mkdir -p /var/run/dropbear
+dropbear -R -E 2>/dev/null
