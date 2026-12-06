@@ -7,6 +7,12 @@ BR_VERSION=2026.02.3
 BR_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb   # buildroot.org's own .sign file for that tarball
 MODULES=""
 while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; *) echo "usage: $0 [--modules FILE]"; exit 2;; esac; shift; done
+# a Docker config that names a credential helper which is not installed (docker-credential-desktop) breaks every pull: use an empty config then
+if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -v "docker-credential-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.docker/config.json'))).get('credsStore',''))")" >/dev/null 2>&1; then
+  DH=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)
+  export DOCKER_CONFIG="${TMPDIR:-/tmp}/pk-docker-config"; mkdir -p "$DOCKER_CONFIG"; echo '{}' > "$DOCKER_CONFIG/config.json"
+  [ -n "$DH" ] && export DOCKER_HOST="$DH"
+fi
 docker info >/dev/null 2>&1 || { echo "Docker is not running (try: colima start --cpu 4 --memory 8 --disk 60)"; exit 1; }
 OUT="$HOME/pockette-build"; mkdir -p "$OUT"
 docker build -q -t pockette-br "$HERE/docker" >/dev/null
