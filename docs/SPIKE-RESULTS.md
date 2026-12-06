@@ -137,3 +137,4 @@ TreeOS's launcher is EmulationStation (service `treeos-emulationstation.service`
 `/home/tree/.emulationstation/es_settings.cfg` (`zh-CN` as shipped; the unit's own locales are C, en_US.utf8 and zh_CN.utf8). The `Language` line was removed
 with ES stopped, and ES restarted (backup kept as `es_settings.cfg.zh-backup`). Whether the menu now shows English: see the next entry.
 Note for Pockette: `pgrep -x emulationstation` finds nothing because the kernel cuts process names to 15 characters; match `emulationstatio` or use `-f`.
+Result: with the `Language` line removed and ES restarted, **the menu is English** (maintainer, 2026-12-06).
