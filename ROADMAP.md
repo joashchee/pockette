@@ -16,23 +16,24 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 ## 1. Decisions (maintainer)
 
 - [x] **Kernel route: mainline 6.12 LTS + Panfrost** (decided by the maintainer, 2026-12-06; `docs/PLAN.md`, blocker 1). The stock 4.4 stays only for r3i6nos's original-card plans.
-- [ ] [S] **Pockette's shipping rules** (blocker 2): a kernel built from GPL source and the Rockchip boot binaries; write
-  them into CLAUDE.md.
-- [ ] [S] **Accept the `rkbin` terms and pick the DDR version** (blocker 3): v2.12 from rkbin, or v2.08 as ArkOS4Clone uses.
-- [x] **How the macOS installer ships: direct download only** (decided 2026-12-06): signed and notarized as Scoreless Music,
-  publisher ANSI Apps, bundle id `com.ansiapps.pockette-installer` (never changed once shipped). Raw disk writing needs
-  administrator rights and the App Sandbox does not allow it (not tried).
-- [x] **Installer: free and public. Image repo: private now, public at the first round of beta testing** (decided 2026-12-06).
-  So the installer is a public app in `ansiapps-packages` terms: it takes committed copies made by `tools/sync.mjs`, only what
-  `grants.toml` names, never a path (see the installer items in section 6).
-- [ ] [S] **Licences:** one for the installer and one for the image's own code and recipes (GPL parts keep theirs); needed
-  before the first public push of either, and before a `grants.toml` entry (the grant records a licence).
-- [ ] [S] **What Pockette reuses from r3i6nos**, piece by piece (menu, the nine ports, LÖVE and the runtimes, DOS runtime).
+- [x] **Pockette's shipping rules** (decided 2026-12-06): the image holds a kernel built from GPL source (licence, source and
+  pinned hash recorded; GPL source offer with every release; patches pinned by hash); no ROMs, BIOS files, proprietary
+  emulator assets or Mali blob; Rockchip boot binaries on the terms below. r3i6nos's rule 2 binds r3i6nos only.
+- [x] **rkbin terms accepted; DDR v2.12 first** (decided 2026-12-06): fetched at build time from `rockchip-linux/rkbin`, pinned by
+  commit and SHA-256, never committed to git, shipped inside the image with their `LICENSE` and notices; try v2.08 only if the
+  unit is unstable. A lawyer's look is optional insurance before the public beta (the reading is not legal advice).
+- [x] **Reuse from r3i6nos** (decided 2026-12-06): first slice, the menu and theme (MIT) only, ported to mainline; after it, the
+  nine ports and LÖVE one at a time as each is re-tested (anything linking `librga.so.2` fixed or dropped); the DOS runtime with
+  its GPL notice and source; nttplay and nttview (proprietary, R36S-only grant) only as binaries from r3i6nos's releases, never in this repo.
+- [x] **Licences** (decided 2026-12-06): installer MIT; image repo's own code MIT (`LICENSE`, `NOTICE`); kernel patches, dts
+  and drivers GPL-2.0; third-party code keeps its own licence; the name "Pockette" and its art are reserved.
+- [x] **Beta trigger** (decided 2026-12-06): the repo goes public when the first slice boots to the menu on the maintainer's
+  unit with working sound, input and Panel 4.
 
 ## 2. Research (Claude, no unit)
 
-- [ ] [S] Ask r3i6nos for the shared R36S build image (`needs r3i6nos:` in the hub entry, written 2026-12-06), with the extra
-  packages a kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
+- [x] Asked r3i6nos for the shared R36S build image (`needs r3i6nos:` in the hub entry, 2026-12-06), with the extra packages a
+  kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
 - [ ] [M] The unread: `px30.dtsi` (CPU top frequency, GPU table, RGA and VPU nodes), mainline U-Boot display init, licences of
   the Armbian loader and the panel-overlay repo, dArkOS scripts, ROCKNIX and TreeOS build files.
 

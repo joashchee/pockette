@@ -8,11 +8,14 @@ research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Nothing is b
 - **Separate from r3i6nos.** `../r3i6nos` (menu, ports, runtimes, docs) is read only from here until the maintainer decides
   what Pockette reuses, piece by piece; change nothing there. r3i6nos's installer keeps the original-card plans; Pockette
   ships its own installer.
-- **Pockette's own shipping rules are not set yet** (a decision in `ROADMAP.md`). Until then, as defaults only: record the
-  licence and source of every vendored component; a kernel is built from its GPL source with the source offer; no ROMs, BIOS
-  files or proprietary emulator assets; Rockchip boot binaries only after the maintainer accepts their terms
-  (`docs/PLAN.md`, blocker 3). r3i6nos's rule 2 binds r3i6nos, not Pockette.
-- **Decided (maintainer, 2026-12-06):** kernel is mainline 6.12 LTS + Panfrost; the macOS installer is a direct download only, free and public; the image repo is private until the first beta, then public. **Write everything as if it will be read by the public:** no private paths, names or hub state in docs; licence and source of every vendored piece recorded; a public app takes shared packages only as `grants.toml` allows, by `tools/sync.mjs` copies.
+- **Shipping rules (decided 2026-12-06; r3i6nos's rule 2 binds r3i6nos, not Pockette):** the image's kernel is built from GPL
+  source, with licence, source and pinned hash recorded in `NOTICE` and the GPL source offer with every release; patches pinned
+  by hash; no ROMs, BIOS files, proprietary emulator assets or Mali blob; Rockchip `rkbin` boot binaries are fetched at build
+  time pinned by commit and SHA-256, never committed, shipped with their LICENSE (DDR v2.12 first).
+- **Licences:** own code MIT (`LICENSE`); kernel patches, dts and drivers GPL-2.0; third-party code keeps its own; the name
+  and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries from r3i6nos, never in this repo.
+- **Reuse from r3i6nos:** the menu and theme in the first slice; ports, LÖVE and the DOS runtime one at a time after it.
+- **Decided (maintainer, 2026-12-06):** kernel is mainline 6.12 LTS + Panfrost; the macOS installer is a direct download only, free and public; the image repo is private until the first beta (the first slice boots to the menu on the unit with sound, input and Panel 4), then public. **Write everything as if it will be read by the public:** no private paths, names or hub state in docs; licence and source of every vendored piece recorded; a public app takes shared packages only as `grants.toml` allows, by `tools/sync.mjs` copies.
 - **Sound is a report channel:** a long job pings softly, an error or the end of a routine has its own cue; volume capped and ramped; never the only report (`docs/FIRST-RUN.md`).
 - **Only genuine RK3326 R36S boards.** A wrong image can damage some clones (speaker over-drive reported by other firmwares).
 - **The user's data is theirs:** an installer erases only the card the user chose and confirmed, after saying what is erased.

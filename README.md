@@ -7,6 +7,10 @@ work in `ROADMAP.md`.
 
 It is separate from **r3i6nos** (`../r3i6nos`), which is installed from an original card by `../r3i6nos-installer`.
 
+## Licence
+
+Own code MIT (`LICENSE`); kernel patches and drivers GPL-2.0; every vendored piece and its source in `NOTICE`. The name "Pockette" and its art are not licensed.
+
 ## Performance
 
 R36S rule 19 (`../r3i6nos/docs/PERFORMANCE.md`): each row says *used*, *not used* (why) or *to try*, with the figures that

@@ -1,6 +1,6 @@
 # Pockette: plan, blockers and order (started 2026-12-06)
 
-**Decided 2026-12-06 (maintainer): mainline 6.12 LTS + Panfrost; the macOS installer ships as a direct download only. First slice also has audible cues and a panel carousel: `FIRST-RUN.md`.**
+**Decided 2026-12-06 (maintainer): shipping rules, rkbin terms (DDR v2.12 first), licences (MIT own code, GPL-2.0 kernel parts) and reuse of r3i6nos as in `ROADMAP.md` section 1; mainline 6.12 LTS + Panfrost; the macOS installer ships as a direct download only. First slice also has audible cues and a panel carousel: `FIRST-RUN.md`.**
 
 **Pockette is ansiapps' own optimised R36S CFW for pocket computing on a handheld console**: built from the ground up for the
 original R36S hardware, installed with **no original stock card**, tuned for speed, running native ports and runtime-based

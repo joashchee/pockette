@@ -1,0 +1,7 @@
+Pockette's own code is MIT (LICENSE). Everything below keeps its own licence.
+One line per vendored or built-from piece: name, version or commit, licence, source, SHA-256 of what is used.
+
+Kernel patches, device trees and drivers derived from the Linux kernel: GPL-2.0 (each file keeps its header).
+  Sources to record when pinned: ROCKNIX RK3326 patches, TreeOS dts and DSI panel driver, Arch-R joypad driver.
+
+(none vendored yet)
