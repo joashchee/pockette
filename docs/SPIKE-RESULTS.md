@@ -183,3 +183,9 @@ On the unit: `/proc/asound/card0/pcm0p/sub0/status` says **`state: RUNNING`, `ow
 - **The default ALSA device here is the raw hardware device: only one program can play at a time.** The earlier silent cues were partly this (the mixer was also on HP at -48 dB).
 - **EmulationStation keeps the playback stream open and running while idle** (it is feeding the card silence): a power and CPU cost to add to the idle figures, and a sign the menu's audio must not do this.
 - For Pockette: the image needs **a shared output** (ALSA `dmix` and a `softvol`, or a small sound server) so the menu, the cue tool and a running port can each make sound, and the menu must close or pause its stream when it has nothing to play.
+
+## Stage 1 image flashed (2026-12-06)
+
+`build-out/rootfs.ext4` (167,772,160 bytes, SHA-256 `b652234a...a5ff`) written to partition 2 of the spare card (`/dev/disk4s2`) with `image/reflash.sh`; the **read-back hash matches**;
+`ssh-on` written to BOOT; loader, kernel, device tree and `boot.ini` untouched (TreeOS's). Not yet booted. (Two bugs in the script were found and fixed on the way: the plist read under Python 3.9 and the read-back
+aborting on SIGPIPE; neither wrote anything wrong.)
