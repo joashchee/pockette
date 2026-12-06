@@ -4,4 +4,9 @@ One line per vendored or built-from piece: name, version or commit, licence, sou
 Kernel patches, device trees and drivers derived from the Linux kernel: GPL-2.0 (each file keeps its header).
   Sources to record when pinned: ROCKNIX RK3326 patches, TreeOS dts and DSI panel driver, Arch-R joypad driver.
 
+Origins read (nothing vendored yet; record each pinned patch here when taken):
+  - ROCKNIX distribution: software GPL-2.0; its branding and images are CC BY-NC-SA 4.0 and are NOT used.
+  - Arch R: kernel patches GPL-2.0; its branding, themes and boot images are CC BY-NC-SA 4.0 and are NOT used.
+  - TreeOS: dts and panel driver GPL-2.0+ (its own licence file for the rest still to read).
+  - U-Boot v2025.10: GPL-2.0+. Rockchip rkbin: its own LICENSE, fetched at build time, never committed.
 (none vendored yet)

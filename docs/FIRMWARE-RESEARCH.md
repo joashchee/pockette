@@ -41,13 +41,53 @@ is the reader's report of a README or Makefile; check at the source before relyi
 8. **Clone warnings repeat**: a standard R36S image on a clone can over-drive the speaker; ArkOS4Clone's 4.4 kernel
    cannot boot the RK3326S/PX30S loader. Keep rule 3 (genuine RK3326 only) as a gate.
 
-## Not read (do before relying on any of this)
+## Read from source, 2026-12-06 (clones and the kernel file; nothing built or run)
 
-dArkOS: bootloader and partition build scripts (DeepWiki returned HTTP 429), `needed_packages.txt`, the exact Mali file.
-ROCKNIX: kernel version, U-Boot, partition layout, Mesa, PortMaster (its repo path returned 404). TreeOS: `STATUS.md`,
-kernel and dts; Arch-R's docs; BobMoss's scripts; ArkOS4Clone's build scripts. **Not studied at all: AmberELEC,
-351ELEC, Batocera/Knulli internals, UnofficialOS internals.** No SDL2, PortMaster or LOVE support was confirmed on an
-R36S by any page read.
+Read from `git.kernel.org` (`px30.dtsi` at v6.12.60), shallow clones of ROCKNIX (RK3326 device folder only), TreeOS and
+dArkOS. Each point names the file; check there before relying on one.
+
+**Speed targets (`px30.dtsi`, mainline 6.12):**
+- CPU table tops out at **1296 MHz** (600, 816, 1008, 1200, 1296), against the vendor kernel's 1512. ROCKNIX's own
+  `rk3326.dtsi` adds a **1416 MHz turbo** entry. So the speed target on mainline is 1296 to 1416 MHz, to be measured.
+- GPU table 200, 300, 400, **480 MHz**; compatible `rockchip,px30-mali` / `arm,mali-bifrost` (Panfrost).
+- **VPU node present** (`rockchip,px30-vpu`, with an IOMMU). **No RGA node**: the file has only RGA bus-QoS entries, so the
+  2D engine has no mainline device tree node; treat it as unavailable.
+- ROCKNIX carries DMC (memory) devfreq patches (036, 037), a PX30 AFBC patch (039) and Mali-Bifrost fixes: memory-speed
+  scaling and framebuffer compression are things to try, not claims.
+
+**Bootloader (ROCKNIX, `devices/RK3326/packages/u-boot/package.mk`):**
+- Builds **mainline U-Boot v2025.10 itself** (GPL, pinned SHA-256) with `rk3326-handheld_defconfig`, which has `CONFIG_VIDEO`
+  and `CONFIG_DISPLAY` on. So **U-Boot display init exists and the loader is ours to build**; the Armbian loader (nixos-r36s) is not needed.
+- Uses rkbin **DDR `rk3326_ddr_333MHz_v2.12`, miniloader v1.40, BL31 v1.37**: the versions chosen in the roadmap.
+- Layout written by `rkhelper`: `idbloader.img` at sector 0 of its blob (placed at card sector 64), U-Boot proper at
+  blob sector 16320 and trust at 24512 (card sectors 16384 and 24576: the same three places as before). Boots by
+  `extlinux.conf` with `FDTDIR`, `FDTOVERLAYS /overlays/mipi-panel.dtbo` and `uboot.hwid_adc` (board ADC id).
+- ROCKNIX sets `TARGET_CPU="cortex-a35"`, `+crc+fp+simd`: it agrees with `-mcpu=cortex-a35`.
+
+**Kernel and panels:**
+- ROCKNIX has a **`rk3326-gameconsole-r36s.dts`** (compatible `gameconsole,r35s`, `gameconsole,r36s`), a joypad driver
+  (`rocknix-singleadc-joypad`) and panel patches for the `nv3051d`, `st7703` and `st7701` drivers. Its panels come from
+  overlays, not one table. Its `importpanel.py` was not in the part read.
+- TreeOS (6.15.6, `STATUS.md` 2026-11-20): panel, joypad, sound card (rk817), battery and Wi-Fi tested on a real R36S; boots
+  to its menu in about 11 s; the first 5 s of U-Boot and kernel stay **black** (relevant to the audible cues);
+  warm reboot can stall in U-Boot (power cycle needed); real-card cold boot not yet verified by its author. Its R36S panel
+  driver (`panel-r36s.c`, about 420 lines, GPL-2.0+) states **not compiled, not run on a unit**. Its Panel 4 data came from the stock DTB.
+- Mainline `panel-simple` does not know the vendor's `simple-panel-dsi` or its init sequence (TreeOS), which is why the panel needs its own driver or ROCKNIX's patched ones.
+
+**Licences (what we may take):**
+- ROCKNIX **software and scripts GPL-2.0; branding and images CC BY-NC-SA 4.0 (non-commercial)**; "components licensed for
+  non-commercial use only" are in the distribution. dArkOS says the same and its own scripts are MIT.
+- Arch R's **branding, themes, logos, boot images are CC BY-NC-SA 4.0**; only its GPL-2.0 kernel patches and driver are usable (TreeOS keeps to that).
+- **Pockette takes patches, driver and dts code only, never branding, art or images from any of them**, and records each
+  patch's origin in `NOTICE`. The ROCKNIX distribution folder's full licence list and the panel-overlay tool's licence are still to read.
+- Mainline U-Boot is GPL-2.0+; `rkbin` as in `PLAN.md`.
+
+**dArkOS:** its kernel script clones `christianhaitian/linux` (branch `rg351`, `rg351p_tweaked_defconfig`), a 4.4 route
+that needs the Mali blob: confirmed not Pockette's route. Its package lists and bootloader scripts were not worth reading further for the mainline plan.
+
+## Still not read
+
+ROCKNIX's full licences folder, its `importpanel.py` and panel-overlay source, Mesa and PortMaster; Arch-R's docs; BobMoss; AmberELEC, 351ELEC, Batocera, Knulli, UnofficialOS.
 
 ## Sources
 

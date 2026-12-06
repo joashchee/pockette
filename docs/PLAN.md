@@ -97,10 +97,10 @@ more). "Waits on" is what stops it now. Items that clear together are grouped.
 
 | # | Blocker | Assessment |
 |---|---|---|
-| 4 | `px30.dtsi`: CPU top frequency (1512 MHz?), GPU table, RGA and VPU nodes | fetch hit a rate limit; mainline may cap lower than the vendor kernel, which changes the speed target |
-| 5 | Mainline U-Boot display init for this board (nixos-r36s says it lacks it) and how ROCKNIX and Arch-R boot | decides whether the bootloader is ours to build or a prebuilt one |
-| 6 | Licences of the Armbian `u-boot-rockchip.bin` and ROCKNIX's panel-overlay repo | unchecked; needed before either is shipped |
-| 7 | Unread: dArkOS build scripts and package list, ROCKNIX build files, TreeOS `STATUS.md` and dts | would settle partitions, sectors and which ports' libraries a pure image needs |
+| 4 | ~~`px30.dtsi`~~ **read 2026-12-06** | CPU tops at 1296 MHz (ROCKNIX adds 1416 turbo), GPU 480 MHz, VPU node yes, **no RGA node**: see `FIRMWARE-RESEARCH.md` |
+| 5 | ~~Mainline U-Boot display init~~ **read 2026-12-06** | ROCKNIX builds U-Boot v2025.10 itself with `rk3326-handheld_defconfig` (video and display on); the bootloader is ours to build, from source |
+| 6 | Licences: the Armbian loader is **not needed** (we build U-Boot); ROCKNIX software GPL-2.0 but its branding is CC BY-NC-SA | take code only, never branding; ROCKNIX's `importpanel.py` licence still to read |
+| 7 | ~~dArkOS, ROCKNIX and TreeOS build files~~ **read 2026-12-06** | sectors 64, 16384, 24576 confirmed; dArkOS stays the 4.4 route; TreeOS facts in `FIRMWARE-RESEARCH.md` |
 
 **Group 3: needs the unit (S to M each; maintainer, with Claude reading the results)**
 

@@ -34,8 +34,10 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 
 - [x] Asked r3i6nos for the shared R36S build image (`needs r3i6nos:` in the hub entry, 2026-12-06), with the extra packages a
   kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
-- [ ] [M] The unread: `px30.dtsi` (CPU top frequency, GPU table, RGA and VPU nodes), mainline U-Boot display init, licences of
-  the Armbian loader and the panel-overlay repo, dArkOS scripts, ROCKNIX and TreeOS build files.
+- [x] Read 2026-12-06 (`docs/FIRMWARE-RESEARCH.md`): `px30.dtsi`, U-Boot display init, ROCKNIX, TreeOS and dArkOS build
+  files. Result: CPU 1296 MHz mainline (1416 turbo in ROCKNIX), no RGA node, the bootloader is built by us from U-Boot v2025.10.
+- [ ] [S] Read what is left: ROCKNIX's licences folder and the licence of its panel-overlay tool (`importpanel.py`), TreeOS's own licence file, Mesa.
+- [ ] [S] Pin the kernel source: the exact 6.12 point release, ROCKNIX's RK3326 patches by commit and SHA-256, and a keep/drop list per patch (px30s, wifi and other clone-only patches probably dropped).
 
 ## 3. Spike (maintainer's unit)
 
