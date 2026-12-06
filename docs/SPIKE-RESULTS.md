@@ -234,3 +234,14 @@ The next test plays the cue directly at a higher level over SSH while the mainta
 Sound test over SSH (2026-12-06): `aplay` of `error.wav` three times at **volume 215 of 255 (about -17 dB), route SPK**: all three exited 0 with no error, the PCM state was `closed` afterwards. **Whether it was heard: pending the maintainer's answer.**
 Bug found: `amixer cget name="Headphones Jack"` fails ("Cannot find the given element"), because it is a CARD control: the right form is `amixer cget iface=CARD,name='Headphones Jack'` (fixed in `pockette-sound`; until then the image always chose the speaker).
 The device tree's audio card (TreeOS's `rk3326-r36s.dts`): the codec's own speaker output `SPKO`, a headphone-detect GPIO (GPIO2_C6), no separate amplifier GPIO: so the `SPK` route should be enough.
+
+## The silent speaker, investigated (2026-12-06; `audio-debug-nohp.txt`, kept on the maintainer's Mac)
+
+**Headphones (3.5 mm) play** the cue tones (maintainer); **the speaker does not**, at `Playback Mux` = SPK and volume up to 215 of 255 (about -17 dB), with `aplay` exiting 0 and no errors.
+With the speaker route live, read from the kernel while a tone played:
+- DAPM: `Playback`, `Playback Mux`, `SPK DAC`, `SPKO` and `Speaker` are **On**; every class-D stage is On (`Enable Class D`, `Class D Mode`, mute-ramp, OCP bits, `High Pass Filter`, `DAC Mute Off`, `DAC Bias`, `DAC Clock`, `PLL Power`, `IBIAS`, `LDO`); every headphone stage is Off.
+- Registers: the DAC volume registers read `0x28` = 255 - 215, as set. The PCM state is RUNNING.
+- GPIO 86 `Headphone detection` reads high with nothing plugged in (`ACTIVE_LOW`, logical 0), matching the stock firmware's polarity; `Headphones Jack` reads off.
+- Regulators: the boost rail `usb_midu` is enabled at 5.0 V (the same setup as ROCKNIX's tree); no other regulator is involved.
+- The stock device tree (Panel 4) has **no GPIO-driven amplifier regulator or hog**: its only fixed regulator is `vcc3v8_sys`; its codec node sets `spk-volume = 3` and `hp-volume = 20`, which are the vendor driver's gains, with no mainline equivalent.
+Conclusion so far: **the software and the codec are set up correctly for the speaker, and the output stays silent.** Not yet known: whether this unit's speaker produces sound under the original or r3i6nos firmware (the decisive next test).
