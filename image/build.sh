@@ -1,12 +1,12 @@
 #!/bin/bash
 # Builds the image's root file system in Docker (Colima or Docker Desktop must be running). Output: build-out/rootfs.ext4
-# usage: image/build.sh [--modules ~/pk-treeos-modules.tgz]
+# usage: image/build.sh [--modules ~/pk-treeos-modules.tgz] [--config stage1|dos]   (dos: graphics and the DOS runtime; its own output folder; hours the first time)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
 BR_VERSION=2026.02.3
 BR_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb   # buildroot.org's own .sign file for that tarball
-MODULES=""
-while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; *) echo "usage: $0 [--modules FILE]"; exit 2;; esac; shift; done
+MODULES=""; CONFIG=stage1
+while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --config) shift; CONFIG=$1;; *) echo "usage: $0 [--modules FILE] [--config stage1|dos]"; exit 2;; esac; shift; done
 # a Docker config that names a credential helper which is not installed (docker-credential-desktop) breaks every pull: use an empty config then
 if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -v "docker-credential-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.docker/config.json'))).get('credsStore',''))")" >/dev/null 2>&1; then
   DH=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)
@@ -17,7 +17,7 @@ docker info >/dev/null 2>&1 || { echo "Docker is not running (try: colima start 
 OUT="$REPO/build-out"; mkdir -p "$OUT"
 docker build -q -t pockette-br "$HERE/docker" >/dev/null
 MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$(basename "$MODULES"):/modules.tgz:ro")
-docker run --rm -e BR_VERSION="$BR_VERSION" -e BR_SHA256="$BR_SHA256" \
+docker run --rm -e CONFIG="$CONFIG" -e BR_VERSION="$BR_VERSION" -e BR_SHA256="$BR_SHA256" \
   -v "$REPO":/repo:ro -v pockette-br-build:/build -v pockette-br-dl:/dl -v "$OUT":/artifacts ${MOUNT[@]+"${MOUNT[@]}"} \
   pockette-br bash /repo/image/docker/inside-build.sh
-echo "built: $OUT/rootfs.ext4"
+[ "$CONFIG" = stage1 ] && echo "built: $OUT/rootfs.ext4" || echo "built: $OUT/rootfs-$CONFIG.ext4"

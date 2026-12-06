@@ -8,9 +8,12 @@ echo "$BR_SHA256  $TAR" | sha256sum -c -
 [ -d /build/src ] || { mkdir -p /build/src && tar xf "$TAR" -C /build/src --strip-components=1; }
 export BR2_EXTERNAL=/repo/image/br2-external
 [ -f /modules.tgz ] && export PK_MODULES_TAR=/modules.tgz
-make -C /build/src O=/build/out pockette_r36s_stage1_defconfig
-make -C /build/src O=/build/out BR2_DL_DIR=/dl -j"$(nproc)"
-cp /build/out/images/rootfs.ext4 /artifacts/rootfs.ext4
-( cd /artifacts && sha256sum rootfs.ext4 > rootfs.ext4.sha256 )
-make -C /build/src O=/build/out legal-info BR2_DL_DIR=/dl >/dev/null 2>&1 && tar czf /artifacts/legal-info.tgz -C /build/out legal-info || echo "legal-info not made"
+CONFIG=${CONFIG:-stage1}
+OUTD=/build/out; [ "$CONFIG" = stage1 ] || OUTD=/build/out-$CONFIG
+SUF=""; [ "$CONFIG" = stage1 ] || SUF=-$CONFIG
+make -C /build/src O=$OUTD pockette_r36s_${CONFIG}_defconfig
+make -C /build/src O=$OUTD BR2_DL_DIR=/dl -j"$(nproc)"
+cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
+( cd /artifacts && sha256sum rootfs$SUF.ext4 > rootfs$SUF.ext4.sha256 )
+if [ "${LEGAL:-1}" = 1 ] && [ "$CONFIG" = stage1 ]; then make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl >/dev/null 2>&1 && tar czf /artifacts/legal-info$SUF.tgz -C $OUTD legal-info || echo "legal-info not made"; fi
 ls -l /artifacts
