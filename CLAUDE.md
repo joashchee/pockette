@@ -1,6 +1,6 @@
 # pockette
 
-ansiapps' own R36S CFW (RK3326 only) and its installer. Private. Plan, blockers and order: `docs/PLAN.md`;
+ansiapps' own R36S CFW (RK3326 only) and its installer. Private. Plan, blockers and order: `docs/PLAN.md`; first-run cues and panel carousel: `docs/FIRST-RUN.md`;
 research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Nothing is built and nothing has run on a unit.**
 
 - **Hub:** this app's entry is `~/Coding/ansiapps-apps/apps/pockette.md`; run `./check.py pockette` there. It depends on
@@ -12,15 +12,23 @@ research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Nothing is b
   licence and source of every vendored component; a kernel is built from its GPL source with the source offer; no ROMs, BIOS
   files or proprietary emulator assets; Rockchip boot binaries only after the maintainer accepts their terms
   (`docs/PLAN.md`, blocker 3). r3i6nos's rule 2 binds r3i6nos, not Pockette.
+- **Decided (maintainer, 2026-12-06):** kernel is mainline 6.12 LTS + Panfrost; the macOS installer is a direct download only, free and public; the image repo is private until the first beta, then public. **Write everything as if it will be read by the public:** no private paths, names or hub state in docs; licence and source of every vendored piece recorded; a public app takes shared packages only as `grants.toml` allows, by `tools/sync.mjs` copies.
+- **Sound is a report channel:** a long job pings softly, an error or the end of a routine has its own cue; volume capped and ramped; never the only report (`docs/FIRST-RUN.md`).
 - **Only genuine RK3326 R36S boards.** A wrong image can damage some clones (speaker over-drive reported by other firmwares).
 - **The user's data is theirs:** an installer erases only the card the user chose and confirmed, after saying what is erased.
+- **Build image:** the shared R36S build image is r3i6nos's and not built yet; when its hub entry says delivered, move
+  kernel, U-Boot and image builds to it with r3i6nos's script and keep no copy. Until then builds install their own packages.
 - **Performance:** every port and the image consider the hardware for speed and write it down (README, Performance
   section; checklist in `../r3i6nos/docs/PERFORMANCE.md`). Measure on the unit; say untested what was not.
 - **Shared UI rules** for the installer app: `~/Coding/ansiapps-packages/ui/kit/docs/ui-rules.md` (errors float and stay
   until acknowledged, progress for every wait, a splash at once, nothing a user sees mentions development docs). The
   installer app syncs the UI kit (`errors`, `progress`, `startup`, `theme`) in its first commit, when it is scaffolded.
-- **macOS installer builds** are signed and notarized on the maintainer's Mac (global instructions), never on CI.
+- **macOS installer builds** are signed and notarized on the maintainer's Mac (global instructions), never on CI: Coupler's
+  `scripts/build-release.sh` is the reference, notarytool profile `scorelessmusic`, signing by Scoreless Music. Publisher
+  ANSI Apps and `com.ansiapps.pockette-installer` unless the maintainer says otherwise; "build the macOS app" means the `.app` only.
+- **Layout:** the repository root is `~/Coding/pockette`; sibling repos are `../r3i6nos`, `../r3i6nos-installer`,
+  `../ansiapps-packages`. Never copy another app's hub state here.
 - **Shared code:** card safety, disk listing and raw writing are shared with r3i6nos-installer as a package in
-  `ansiapps-packages` (a roadmap item); take it by path, never copy it.
+  `ansiapps-packages` (a roadmap item). The installer is public, so it takes it as `tools/sync.mjs` copies under a `grants.toml` entry (asked in the hub), never by path and never hand-copied.
 - `ROADMAP.md` ticked in the same commit as the work; every open item rated S, M, L or XL.
 - Say what was not run on a real R36S, on Windows or on Linux.

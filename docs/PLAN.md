@@ -1,11 +1,17 @@
 # Pockette: plan, blockers and order (started 2026-12-06)
 
+**Decided 2026-12-06 (maintainer): mainline 6.12 LTS + Panfrost; the macOS installer ships as a direct download only. First slice also has audible cues and a panel carousel: `FIRST-RUN.md`.**
+
 **Pockette is ansiapps' own optimised R36S CFW for pocket computing on a handheld console**: built from the ground up for the
 original R36S hardware, installed with **no original stock card**, tuned for speed, running native ports and runtime-based
 ports. It is separate from **r3i6nos**, whose own installer (`../r3i6nos-installer`) keeps the two original-card plans
 (`original-system`, `original-full`) and takes the vendor kernel, modules, boot files and Mali blob from the user's own
 card. Pockette takes none of that and **ships its own installer** (section 6 of `ROADMAP.md`). Decided 2026-12-06: Pockette
 lives in its own repository (this one); how much of r3i6nos (menu, ports, runtimes) it reuses is decided per piece.
+
+**Rules that bind this plan** (global instructions, 2026-12-06): every R36S build moves to one shared build image owned by
+r3i6nos once it is delivered (not built yet); rule 19's performance rows are in the README's Performance section; the
+installer follows the shared UI rules and the macOS signing pipeline (`scorelessmusic` notarytool profile).
 
 Sources: `FIRMWARE-RESEARCH.md` (what other firmwares do; read from public pages, nothing run),
 `../r3i6nos/docs/MAINLINE-KERNEL.md` (the maintainer's estimate), `../r3i6nos/docs/PERFORMANCE.md` (rule 19).
@@ -35,7 +41,7 @@ of the work is the image, which is this repository's. Four things decide it:
 |---|---|---|---|
 | Kernel | mainline 6.12 LTS plus R36S patches (ROCKNIX recipe, TreeOS's own dts and DSI panel driver, Arch-R's GPL joypad driver). Build with `ARCH=arm64` set (TreeOS's `olddefconfig` without it silently built x86) | Pockette | not started |
 | Bootloader | three pieces at sectors 64, 16384 and 24576 (ArkOS4Clone). Sources seen: rockchip-linux U-Boot + `rkbin`; Armbian's `u-boot-rockchip.bin` (nixos-r36s: mainline U-Boot lacks display init). `rkbin` licence read (above); files exist for both chips: `rk3326_ddr_333MHz_v2.12.bin`, `px30_ddr_333MHz_v2.12.bin`, miniloader v1.35-1.40, `rk3326_bl31_v1.37.elf`, `rk3326_bl32_v2.21.bin` (ArkOS4Clone's build uses DDR v2.08, so the version is a choice) | Pockette | not started |
-| Panels | an overlay per panel in the image (ROCKNIX's `mipi-panel.dtbo` approach), chosen from a board name the installer asks for (printed under the back cover, as ZyperOS does) and written to a small file on BOOT; plus a boot-time picker (R3XS: hold R1 + a direction) | Pockette + installer | not started |
+| Panels | an overlay per panel in the image (ROCKNIX's `mipi-panel.dtbo` approach), chosen from a board name the installer asks for (printed under the back cover, as ZyperOS does) and written to a small file on BOOT; plus a first-run **panel carousel** with audible cues (`FIRST-RUN.md`) and a boot-time picker (R3XS: hold R1 + a direction) | Pockette + installer | not started |
 | Userland | Debian 13 trixie (dArkOS, ArkOS4Clone, TreeOS use it); armhf libraries for 32-bit PortMaster ports (dArkOS includes them) | Pockette | Debian 12 in r3i6nos today |
 | GPU | Panfrost under SDL KMSDRM; GLES 3.1 reported by ROCKNIX and TreeOS. Not measured against the blob | Pockette | to benchmark |
 | Ports and runtimes | all current ones were built for Debian 12 and the Mali blob: LÖVE 11.5 and 12.0, native apps, the DOS runtime, Pyxel, Ren'Py, Solarus, AGS, Godot 3. Anything linking `librga.so.2` breaks on mainline (TreeOS's black screen) | r3i6nos | re-test all |
@@ -57,8 +63,8 @@ Nothing here is a claim; each row is *measure, then decide*, with the figures go
 | Memory and storage | 1 GB RAM: zram, `vm.*` settings, tmpfs sizes; ext4 mount options and read-ahead on SD; boot time (`systemd-analyze`) | idle RAM, load times, boot seconds |
 | Power | the other side of every row (rule 14): idle draw, Wi-Fi off, deep idle | battery log |
 
-A `bench/` harness that runs these on a unit and writes one report is the first deliverable of the programme; it is
-Pockette's repo (not yet created), so it is a request to Pockette, not code here. "Display load in the DOS runtime" is read here as the
+A `bench/` harness that runs these on a unit and writes one report is the first deliverable of the programme; it
+lives in this repository (`bench/`, not yet created). "Display load in the DOS runtime" is read here as the
 CPU, GPU and power cost per frame of the runtime's output path; say if something else was meant.
 
 ## The Pockette installer's flow
@@ -124,10 +130,10 @@ more). "Waits on" is what stops it now. Items that clear together are grouped.
 
 | # | Item | Effort |
 |---|---|---|
-| 17 | Pockette flow pipeline tested on a synthetic release: verify hash, write order, board file, read-back | M |
+| 17 | Pockette flow pipeline tested on a synthetic release: verify hash, write order, board file, read-back (card code shared with r3i6nos-installer) | M |
 | 18 | Board-file format (panel name on BOOT), agreed with Pockette | S |
 | 19 | Release fetch and verify (user-started download only, `SHA256SUMS` and signature) | M |
-| 20 | The three-plan chooser screen with estimates | S, after the Tauri scaffold |
+| 20 | The installer's first screen (target card, board name) with time estimates | S, after the Tauri scaffold |
 
 ## What to do first
 

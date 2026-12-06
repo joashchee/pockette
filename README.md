@@ -9,10 +9,24 @@ It is separate from **r3i6nos** (`../r3i6nos`), which is installed from an origi
 
 ## Performance
 
-Required before any release (the R36S performance rule): a section saying, for each of real-time priority, more cores,
-the CPU's own instructions (`-mcpu=cortex-a35`, never `-march=native`), the GPU, the video decoder and 2D engine, the
-runtime, memory, storage and power: *used*, *not used* (why) or *to try*, with the figures that decided it. Not written
-yet: nothing has been measured. The programme is in `docs/PLAN.md`.
+R36S rule 19 (`../r3i6nos/docs/PERFORMANCE.md`): each row says *used*, *not used* (why) or *to try*, with the figures that
+decided it. **Everything below is untested: nothing has run on a unit, so no row is *used* yet.** Each *to try* is a
+roadmap item (section 5). Weighed against battery use in every row.
+
+| Consider | Answer | Why, and what decides it |
+|---|---|---|
+| Real-time priority | to try | `SCHED_FIFO` for sound threads (granted on r3i6nos's stock-kernel unit, 94a345a); the image sets the limits; only threads that block between buffers. Decided by underruns at 128 and 256 frames |
+| More cores | to try | four Cortex-A35; measure per thread first, since synchronising can cost more than it gains. Governor and OPP table: mainline may cap below the vendor's 1512 MHz (`px30.dtsi` unread) |
+| The CPU's own instructions | to try | `-mcpu=cortex-a35` for SDL2, Mesa, LuaJIT, ffmpeg, DOSBox, and for the kernel if it measures better; **never `-march=native`** (SIGILL on the unit, 2026-12-05); third-party builds tested on `qemu-aarch64 -cpu cortex-a53` |
+| GPU (Mali-G31) | to try | Panfrost under SDL KMSDRM (GLES 3.1 reported by ROCKNIX and TreeOS); no Mali blob in the image. Frame time against the blob on the same ports |
+| Video decoder and 2D engine | to try | mainline's Hantro has a PX30 variant (JPEG, MPEG2, VP8, H.264 decode; not read in detail); RGA unconfirmed, so nothing is claimed. Anything linking `librga.so.2` black-screens on mainline |
+| Runtime | to try | LÖVE 12.0 (LuaJIT, JIT on) against 11.5 (JIT off, about 10 times slower on pure Lua); DOS runtime cycles and frame skip per game |
+| Memory | to try | 1 GB RAM: zram, `vm.*`, tmpfs sizes; idle RAM |
+| Storage | to try | ext4 mount options and read-ahead on SD; boot time (`systemd-analyze`) |
+| Display | to try | the panel's refresh is stated as 77.378 FPS: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes |
+| Power | to try | the other side of every row: idle draw, Wi-Fi off, deep idle; battery log from the benchmark harness |
+
+Required before any release: the *to try* rows replaced with figures. The programme is in `docs/PLAN.md`.
 
 ## Status of what has run
 
