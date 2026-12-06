@@ -167,3 +167,11 @@ The file `guided-20261206-211059.txt` has **every answer one control off** (the 
 an Enter before each control and the presses fell out of step. It still taught three things: **`BTN_NORTH` 307 exists (X)**, **`BTN_MODE` 316 exists (the F button)**, and **the right stick's axes include `ABS_RY`**
 (so `ABS_RX`/`ABS_RY`, left stick `ABS_X`/`ABS_Y`, each -1800 to 1800). The sound result was the same as the first run (not heard). The tool now counts 3, 2, 1 and says NOW
 instead of waiting for Enter, and waits for the key to come up. The first run's table stands for the face buttons, shoulders, triggers, D-pad, clicks and volume; X and the sticks need one clean re-test.
+
+## Why the speaker was silent, and TreeOS's own boot stamps (2026-12-06)
+
+From `aplay -l`, `amixer contents` and `/dev/shm/treeos-boot-timing.log` on the unit:
+- **One playback device**, card 0 `rockchip,rk817-codec` (`ff070000.i2s-rk817-hifi`), controls: `Headphones Jack` (off), `Master Playback Volume` (0 to 255 over -95 dB to 0 dB), `Master Capture Volume`, `Mic Capture Gain`, **`Playback Mux` with items `HP` and `SPK`**.
+- **The cause of the silence is the mixer:** `Playback Mux` was **0 = HP** (the headphone path) while the jack was empty, and `Master Playback Volume` was **125 of 255, about -48 dB**. So the tones went to the headphone output, very quietly. Nothing was wrong with the tones, `aplay` or the codec.
+  On mainline the speaker/headphone choice is this one switch (the stock kernel's `Playback Path` is gone), so **the cue tool and the image's sound setup must set `Playback Mux` from the jack state and the volume deliberately**.
+- **TreeOS's boot stamps (uptime clock, which starts at the kernel):** the launcher wrapper starts at **11.70 s**, the splash has gone at 12.34 s and the launcher is exec'd at **12.35 s**. The loader's time before the kernel is not counted. (The second pair, 103 s, is the restart of ES by hand.)
