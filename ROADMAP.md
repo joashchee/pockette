@@ -9,11 +9,8 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
   after the maintainer split Pockette from r3i6nos (2026-12-06): Pockette ships its own installer.
 - [x] Files moved to the repository root `~/Coding/pockette` (2026-12-06, this session). The scaffold's own `.git` (commit
   `562a580`) and `.gitignore` are still in the inner `pockette/` folder, because the sandbox refuses to move `.git`.
-- [ ] [S] **Maintainer:** in a Terminal, `cd ~/Coding/pockette && rm -rf .git && mv pockette/.git pockette/.gitignore . && rm -rf pockette`
-  (the outer `.git` has no commits and no remote; the inner one holds the scaffold's history). Then commit this session's
-  edits, create the private GitHub repository and push.
-- [ ] [S] First checkpoint (global rules: bump the version, commit, build, tag, push, rewrite `apps/pockette.md` without its
-  `seeded:` line; `built: none (nothing to build)` until there is a build). Waits on the item above.
+- [x] Repo layout fixed and pushed to the private repository `joashchee/pockette` (2026-12-06).
+- [x] First checkpoint v0.0.1 (2026-12-06): `VERSION`, tag, hub entry rewritten without its `seeded:` line; `built: none` (nothing to build).
 - [x] Hub grant (`.claude/settings.local.json`, ignored by git) and the hub entry `apps/pockette.md` exist.
 
 ## 1. Decisions (maintainer)
