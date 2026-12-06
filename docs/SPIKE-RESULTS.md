@@ -105,3 +105,14 @@ What it settles, and what it does not:
 - Mainline's top clock here is **1296 MHz**, as `px30.dtsi` said: the 1416 MHz ROCKNIX entry and the vendor 1512 are not present in TreeOS's tree.
 - The RGA is absent in the log, as expected: any port using `librga` stays broken.
 - Still to measure by hand: boot to the launcher by stopwatch, buttons, sound and pops, warm and cold reboot, power off, battery drain, idle power on a cool unit.
+
+## TreeOS second run, boot 2 (2026-12-06, same method)
+
+The unit had restarted since boot 1 (uptime 82 s at the start of the report, against 359 s). Nothing else was done by hand.
+- **Idle was still hot:** the SoC read **76.5 C at the start** and **73 to 77 C through the 30 s idle window**, with a load average of 2.2 and the clock swinging between 1008 and 1296 MHz, a few minutes after boot.
+  So the heat is not the unit sitting warm: **something in the TreeOS launcher keeps about two cores busy while idle** (the process list was not captured; the tool now captures it).
+- Four busy loops: **83 to 88 C**, clock 816 to 1200 MHz (boot 1: 84 to 85 C, 816 to 1008 MHz).
+- Battery: 87 percent in boot 1 and **78 percent in boot 2**, nine points over the session (the interval was not timed). Battery voltage and current were empty again:
+  `rk817-battery` does not expose `voltage_now` and `current_now` under those names, so the tool now lists every attribute of each power supply.
+- Write to `/boot`: 1.57 s for 32 MB (boot 1: 1.55 s), so about 20 MB/s is steady.
+Fixed in the tool: all power supply attributes are listed, and an `== idle processes ==` section (top, one snapshot) is added before the busy window.

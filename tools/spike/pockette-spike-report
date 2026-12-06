@@ -179,6 +179,9 @@ sec battery
 for p in "$ROOT"/sys/class/power_supply/*; do
   [ -d "$p" ] || continue
   emit INFO "power_supply ${p##*/}" "type $(rd "$p/type"); status $(rd "$p/status"); capacity $(rd "$p/capacity"); voltage_uV $(rd "$p/voltage_now"); current_uA $(rd "$p/current_now"); online $(rd "$p/online")"
+  # every readable attribute, in case the names differ from the usual ones (voltage_avg, current_avg, charge_counter, ...)
+  all=""; for f in "$p"/*; do [ -f "$f" ] && [ "${f##*/}" != uevent ] && all="$all ${f##*/}=$(rd "$f")"; done
+  emit INFO "power_supply ${p##*/} attributes" "$all"
 done
 [ -d "$ROOT/sys/class/power_supply" ] || emit SKIP "power_supply" "no class"
 
@@ -198,6 +201,10 @@ if [ "$LOAD" = 1 ]; then
   i=0; while [ $i -lt 6 ]; do emit INFO "idle sample $i" "$(sample)"; i=$((i+1)); nap 5; done
   emit INFO "idle load average" "$(rd "$ROOT/proc/loadavg")"
 else emit SKIP "idle window" "--no-load"; fi
+
+# who is using the CPU while idle (process names and percentages only)
+sec "idle processes"
+if have top; then emit INFO "top (one snapshot, process names only)" "$(top -b -n 1 2>/dev/null | sed -n '1,14p' | tr -s ' ' | tr '\n' '|')"; else emit SKIP "top" "not installed"; fi
 
 # ---------------------------------------------------------------- 10 busy window (4 busy loops, 15 s)
 step "busy window"

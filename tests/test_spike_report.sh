@@ -29,6 +29,8 @@ for s in boot system cpu "gpu display video" sound input battery thermal storage
 grep -q 'INFO available frequencies (kHz): 600000' "$F" && ok "cpu table read" || bad "cpu table"
 grep -q 'capacity 83' "$F" && ok "battery read" || bad "battery"
 grep -q 'idle sample 0: .* uV=.* cap=83' "$F" && ok "battery found by its type (any name)" || bad "battery sample"
+grep -q 'attributes: .*capacity=83' "$F" && ok "every power_supply attribute listed" || bad "attributes"
+grep -q '^== idle processes ==' "$F" && ok "idle processes section" || bad "idle processes"
 grep -q 'wlan0:up' "$F" && ok "interface state only" || bad "interface"
 ! grep -q 'MyHomeWifi\|192\.168\|aa:bb:cc' "$F" && ok "no names or addresses" || bad "leaked personal data"
 grep -q '^SKIP' "$F" && ok "SKIP lines say why" || bad "no SKIP"
