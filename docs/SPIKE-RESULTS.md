@@ -130,3 +130,10 @@ Report 3, 1054 s after boot, with the idle-process list and every battery attrib
 - **Heat:** 76.5 to 80.8 C at idle; four busy loops reach **83 to 87 C and the clock falls as low as 600 MHz**.
 - The unit had the USB Ethernet adapter (an extra bus-powered device) and the screen on at 105 of 160 backlight; neither was separated out.
 Takeaway for Pockette: the base image to beat is **about 1 A and 76 C at idle**; a quiet menu, a governor that does not churn, and no always-on adapter are all roadmap items under power.
+
+## TreeOS menu language (2026-12-06)
+
+TreeOS's launcher is EmulationStation (service `treeos-emulationstation.service`, wrapper `treeos-es.sh`), and its language is the `Language` entry in
+`/home/tree/.emulationstation/es_settings.cfg` (`zh-CN` as shipped; the unit's own locales are C, en_US.utf8 and zh_CN.utf8). The `Language` line was removed
+with ES stopped, and ES restarted (backup kept as `es_settings.cfg.zh-backup`). Whether the menu now shows English: see the next entry.
+Note for Pockette: `pgrep -x emulationstation` finds nothing because the kernel cuts process names to 15 characters; match `emulationstatio` or use `-f`.
