@@ -65,6 +65,9 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 
 Blocked on sections 1 to 3.
 
+- [ ] [S] **Bare-bones budget** (`docs/BARE-BONES.md`): write `docs/PACKAGES.md` (the allow-list, one reason a line), the size budget for the root file system and kernel, and the boot, idle load, memory and idle draw budget.
+- [ ] [M] Build checks: the build fails on a package not in the allow-list and on going over the size budget; the first-run report prints the on-unit budget (boot seconds, idle load, process list, memory, idle draw) and a release is blocked on it.
+- [ ] [S] Development switch: a file `ssh-on` on the boot drive starts SSH and DHCP for the USB Ethernet adapter; off by default, the menu shows when it is on (so a dark panel can be inspected).
 - [ ] [M] **Buildroot external tree** (`br2-external`, in this repository): an RK3326 defconfig (aarch64, Cortex-A35 flags, kernel 6.12 with TreeOS's dts, panel
   and joypad drivers, U-Boot, Mesa with Panfrost, SDL2 on KMSDRM, systemd or a lighter init, decided in the item), an SD image target, `legal-info` checked.
   Check first that Panfrost does not drag LLVM onto the target (a Buildroot report). Built in the shared build image once delivered.
