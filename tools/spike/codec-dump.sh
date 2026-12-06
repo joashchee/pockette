@@ -5,18 +5,7 @@
 set -u
 IP=${1:?usage: codec-dump.sh <ip> <user> <label>}; U=${2:?user}; L=${3:?label}
 HERE=$(cd "$(dirname "$0")" && pwd); OUT="$HOME/pk-spike-$IP"; mkdir -p "$OUT"
-W=$(mktemp "${TMPDIR:-/tmp}/tone.XXXXXX")
-python3 - "$W" <<'PY'
-import math, struct, sys, wave
-w = wave.open(sys.argv[1], "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100)
-for i in range(44100 * 12):                       # 12 s, 1 kHz, steady, amplitude 0.5
-    v = int(32767 * 0.5 * math.sin(2 * math.pi * 1000 * i / 44100)); w.writeframes(struct.pack("<hh", v, v))
-w.close()
-PY
 export PK_PASS
-# push the tone through the connection (no sftp on every system)
-B=$(base64 < "$W" | tr -d '\n'); rm -f "$W"
-"$HERE/unit-run.sh" "$IP" "$U" "echo '$B' | base64 -d > /tmp/pk-tone.wav; ls -l /tmp/pk-tone.wav" || exit 1
 "$HERE/unit-run.sh" "$IP" "$U" '
 mount -t debugfs none /sys/kernel/debug 2>/dev/null
 echo "== uname"; uname -a
@@ -27,7 +16,11 @@ else
   echo "== route: Playback Mux"; amixer cset name="Playback Mux" SPK; amixer cset name="Master Playback Volume" 255,255 >/dev/null
 fi
 echo "== mixer before playing"; amixer contents
-( aplay -q /tmp/pk-tone.wav 2>&1 || speaker-test -t sine -f 1000 -l 1 2>&1 | head -3 ) &
+# a 1 kHz square wave, 8 kHz mono 16 bit, built here from a 16-byte period doubled 14 times (about 16 s); no python or wav tools needed
+printf "\\000\\040\\000\\040\\000\\040\\000\\040\\000\\340\\000\\340\\000\\340\\000\\340" > /tmp/pk-p
+i=0; while [ $i -lt 14 ]; do cat /tmp/pk-p /tmp/pk-p > /tmp/pk-q; mv /tmp/pk-q /tmp/pk-p; i=$((i+1)); done
+ls -l /tmp/pk-p
+( aplay -q -t raw -f S16_LE -r 8000 -c 1 /tmp/pk-p 2>&1 || speaker-test -t sine -f 1000 -l 1 2>&1 | head -3 ) &
 sleep 4
 echo "== regmap devices"; ls /sys/kernel/debug/regmap/ 2>&1
 echo "== registers while playing"
