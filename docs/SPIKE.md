@@ -62,6 +62,12 @@ Install, **after the first boot of each image** (the system sets itself up first
 - Test run on a Mac and in `dash`, against a fake `/proc` and `/sys` copy: `sh tests/test_spike_report.sh`. **That proves the
   file format and the no-personal-data rule, not that any measurement is right on a unit.**
 
+**Guided checks without the unit's menu** (TreeOS's menu is in Chinese): `tools/spike/guided-checks.py`, run in a real Terminal
+(it asks questions): `PK_PASS=tree python3 tools/spike/guided-checks.py <ip> tree`. It names each button, stick, shoulder and volume key and records the
+code the pad sends, plays the three soft cues through the speaker and then the headphones and asks what you heard (level, clicks), takes your stopwatch
+times, and can restart the unit and time the way back. Output: `~/pk-spike-<ip>/guided-<time>.txt`. `tools/spike/unit-run.sh` runs one command on the unit.
+Parsers tested on a Mac (`python3 tests/test_guided_checks.py`); never run on a unit.
+
 After the spike, Pockette's own image runs this tool on first boot (a roadmap item), so every beta tester's card brings the same
 report back.
 

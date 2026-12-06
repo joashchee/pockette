@@ -52,6 +52,7 @@ Steps, images with their hashes, what to record and the results table: `docs/SPI
 
 - [x] `tools/spike/pockette-spike-report` written (2026-12-06): one report per boot on the FAT partition, tested on a Mac and in dash against a fake /proc and /sys; **not run on a unit**.
 - [x] TreeOS 0.1.3 booted, measured by the report tool over SSH (results in `docs/SPIKE-RESULTS.md`).
+- [ ] [S] Run `tools/spike/guided-checks.py` on TreeOS (buttons, sound and cues, timing, restart; no menu needed). Then the rest of the hand checks below.
 - [ ] [S] Spike by hand on TreeOS: stopwatch to the launcher, every button and stick, speaker and jack with pops, warm and cold reboot, power off, 30 minutes of idle battery fall (the report's `notes.txt`), then re-run the report on a cool unit for a clean thermal figure.
 - [ ] [M] Idle power (rule 14): TreeOS idles at about 1.04 A and 76 to 80 C (launcher 50 percent of a core, `sugov:0` 21 percent); Pockette's menu and governor must beat it. Measure with the USB Ethernet adapter out and the backlight at a fixed level, to split the adapter and screen from the launcher.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz); decide the governor and sustained-clock policy before any speed claim.
