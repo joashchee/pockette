@@ -81,7 +81,11 @@ Blocked on sections 1 to 3.
   level, zram, only the drivers the board has; a `-mcpu=cortex-a35` kernel build is to try, never `-march=native`.
 - [ ] [L] Bootloader recipe (sectors 64, 16384, 24576) and the boot chain with a mainline `Image` and DTB.
 - [ ] [L] Graphics: Panfrost under SDL KMSDRM; compare with the blob on the same ports.
-- [ ] [L] Audio: the RK817 codec's controls differ from the vendor kernel's.
+- [x] Speaker found (2026-12-06): silent on mainline because the headphone charge pump is off; `AHP_CP` 0x3f must be 0x11 (`docs/R36S-AUDIO.md`); the image sets it from `pockette-sound` as a stopgap.
+- [ ] [M] Codec patch: the mainline `rk817_codec.c` powers the headphone charge pump on the speaker route (as the stock kernel does), tested on the unit, then offered upstream; replaces the `i2cset` stopgap.
+- [ ] [S] Verify on the unit: the speaker plays the cues at volume 170 (level, pops), the jack switches HP and SPK by itself with headphones in, the pump stays on after a route change, and the idle current with the speaker route (pump on).
+- [ ] [S] Ask r3i6nos to merge `docs/R36S-AUDIO.md` into its `docs/hardware-findings.md` and `docs/SOUND.md` (a `needs r3i6nos:` line in the hub entry).
+- [ ] [L] Audio: the RK817 codec's controls differ from the vendor kernel's; the shared output (dmix or a server), jack hot-plug and the cue tool on the new route.
 - [ ] [L] Input: joypad driver, new device identity. Face buttons must work before any panel is known (the carousel).
 - [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to the boot drive (with the setup log), so every beta tester's card brings the same file back.
 - [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `pockette-cue` with `working` (soft ping every 4 s while a job runs), `done`,
