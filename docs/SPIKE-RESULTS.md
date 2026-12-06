@@ -210,3 +210,23 @@ What the kernel log shows: `init` starts at 1.66 s; the sound card registers at 
 My module loop (a pass over every device alias) cost about 5 s, and the first-run script started at 12.6 s: both are to fix (the image now loads its six modules by name and logs how long each boot script takes).
 **Why nothing was heard is not yet known:** the report did not record the mixer state or whether `aplay` failed. The image now logs both (`/run/pockette-sound.log`, `/run/pockette-cue.log`, the mixer in the report).
 The backlight comparison: the next image sets 105 of 160 so the power figures compare with TreeOS.
+
+## Stage 1 image, second build, booted and collected over SSH (2026-12-06, `report-boot6.txt`)
+
+SSH worked (root, password `pockette`, USB Ethernet, the `ssh-on` switch). Kernel 6.15.6 (TreeOS's) with the Buildroot userland, backlight **105 of 160, the same as the TreeOS runs**, so the power figures compare.
+
+**Boot, from the image's own timing log (uptime seconds since the kernel started):** `S01base` starts at 1.92 s; `S05modules` 1.94 to 2.59 s (the six modules by name: 0.65 s, against about 5 s for the alias loop); `S10sound` 2.60 to 2.72;
+`S20devnet` 2.73 to 2.89; **`S30firstrun` starts at 2.90 s**; `S90power` ends at 2.97 s. The first text was on screen at 1.5 s (the framebuffer). So **the image reaches its first-run screen 2.9 s after the kernel starts: the "under 5 s" target is met**
+(TreeOS: 11.7 s to its launcher). The loader's time before the kernel is still not counted.
+
+| | TreeOS 0.1.3 (backlight 105) | Pockette stage 1 (backlight 105) |
+|---|---|---|
+| Idle current | 1.04 A at 3.63 V (about 3.8 W) | **0.70 to 0.73 A at 3.77 V (about 2.7 W)**, 30 percent less |
+| Idle load average | 2.2 to 2.5 | **0.20** (95 percent idle) |
+| Idle SoC temperature | 76 to 80 C | **48 to 50 C** |
+| Memory in use | about 216 MB | **67 MB** |
+| Four busy loops, 15 s | 83 to 88 C, clock down to 600 to 1200 MHz | 70 to 81 C, **clock held at 1296 MHz**, 1.21 to 1.25 A |
+
+**Sound, still silent for the maintainer's ears, but the logs say the set-up is right:** `pockette-sound` logged `SPK at 170`, the mixer reads `Playback Mux` = 1 (SPK), and **`/run/pockette-cue.log` is empty, so `aplay` reported no error** for the pings.
+So the route, the volume and the player all look correct and nothing was heard: the cause is below the mixer settings (a very low level at -32 dB through a quiet amp, the speaker amplifier not enabled, or the pings not running).
+The next test plays the cue directly at a higher level over SSH while the maintainer listens.
