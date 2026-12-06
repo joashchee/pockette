@@ -14,8 +14,8 @@ repository and never will be. Use a **spare card**, not the original stock card 
 
 URLs: `https://github.com/ROCKNIX/distribution/releases/tag/20261202` and `https://github.com/metahubaifeel/treeos/releases/tag/v0.1.3`.
 **`-a` or `-b`:** ROCKNIX's build files have an `a_boot.ini` (its comment says "legacy U-Boot") and a `b_boot.ini` beside an
-`extlinux.conf`; I did not read what the two images are for. Start with **`-a`** (the one chosen earlier), then try **`-b`**
-only if `-a` fails, and write down which booted, because the loader route is what Pockette will build.
+`extlinux.conf`; I have since read them (2026-12-06): **`-a` has the old U-Boot 2017.09, `-b` has mainline U-Boot 2025.10**, the loader Pockette will build.
+Try **`-b` first**; `-a` stayed black on the maintainer's unit.
 TreeOS is a **pre-release**; its SSH is on with user `tree`, password `tree`: change the password at once, trusted network only.
 
 **Card size** (read from the images' gzip trailers, 2026-12-06): the ROCKNIX images unpack to **2.2 GB**, so a 4 GB card is the

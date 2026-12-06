@@ -37,3 +37,18 @@ The maintainer's original card was captured earlier into r3i6nos's `local_hardwa
 - The generated `mipi-panel.dtbo` (2,781 bytes, SHA-256 `1d3a0b63...3930`) is **made from the vendor's panel data, so it is not committed**;
   whether panel init data taken from a stock firmware may be shipped in Pockette's public image is an open question (roadmap).
 - Not yet tried on the unit.
+
+## Second try on `-a`: r36s device tree and generated panel overlay (2026-12-06)
+
+Applied and checked from the Mac: `overlays/mipi-panel.dtbo` is the generated file (SHA-256 `1d3a0b63...3930`), and `extlinux/extlinux.conf`
+is now identical to `extlinux.conf.r36s` (forces `rk3326-gameconsole-r36s.dtb`; the original is kept as `extlinux.conf.orig`). Reported by the
+maintainer: **same as before, black screen with backlight**. `fs-resize.log` is unchanged (it is written on the first boot only), so no new
+log reached the readable partition.
+
+**What `-a` and `-b` are (read from the first 20 MiB of each downloaded image, 2026-12-06):**
+- **`-a` carries U-Boot 2017.09**, the old vendor-style loader (built 2026-12-01), at the loader's usual place; it has some overlay support
+  strings (`fdtoverlay_addr_r`), but whether it applies `FDTOVERLAYS` correctly on this unit is not known.
+- **`-b` carries U-Boot 2025.10**, the **mainline** loader ROCKNIX builds from `rk3326-handheld_defconfig` (the one with display init that Pockette will build),
+  with the same partition layout (FAT at sector 32768, 2 GiB; storage at 4227072).
+- So **`-b` is the loader route Pockette is built on**, and the next test is `-b` with the same overlay and device tree.
+- Why `-a` stays dark is **not known**: possible reasons are the old loader not applying the overlay, the panel's DSI driver failing, or the wrong device tree. No log was readable.
