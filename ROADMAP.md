@@ -36,8 +36,12 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
   kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
 - [x] Read 2026-12-06 (`docs/FIRMWARE-RESEARCH.md`): `px30.dtsi`, U-Boot display init, ROCKNIX, TreeOS and dArkOS build
   files. Result: CPU 1296 MHz mainline (1416 turbo in ROCKNIX), no RGA node, the bootloader is built by us from U-Boot v2025.10.
-- [ ] [S] Read what is left: ROCKNIX's licences folder and the licence of its panel-overlay tool (`importpanel.py`), TreeOS's own licence file, Mesa.
-- [ ] [S] Pin the kernel source: the exact 6.12 point release, ROCKNIX's RK3326 patches by commit and SHA-256, and a keep/drop list per patch (px30s, wifi and other clone-only patches probably dropped).
+- [x] Licences read (2026-12-06): ROCKNIX software GPL-2.0 (its licences folder lists the non-commercial licences for
+  branding and some bundled emulators, not used), generic DSI driver and `importpanel.py` GPL, TreeOS's repo under the kernel's
+  GPL-2.0 text, rkbin `nonfree` (Rockchip's own licence; shipped as binaries, as decided).
+- [x] Pins and the keep/drop list for ROCKNIX's patches written: `docs/PINS.md` (proposed; the patches are not read in full or applied).
+- [ ] [S] **Maintainer: stay on 6.12 LTS or move to 6.18 LTS?** ROCKNIX's RK3326 build is on 7.1.2, so its patches are for 7.x.
+  Recommendation: keep 6.12 for the first slice and re-decide at the spike's report (`docs/PINS.md`).
 
 ## 3. Spike (maintainer's unit)
 

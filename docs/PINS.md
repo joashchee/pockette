@@ -1,0 +1,30 @@
+# Pins: what the first slice is built from (read 2026-12-06)
+
+Read from public sources; **nothing fetched into this repo, built or run**. Every hash is the source's own, copied from its
+build file, not verified by us yet (verify when fetched). A pin moves only with a note here.
+
+| Piece | Pin | Licence | Source |
+|---|---|---|---|
+| Kernel | **6.12.121** (longterm on kernel.org, 2026-12-06; the point release is bumped at each rebuild) | GPL-2.0 | kernel.org stable tree. **ROCKNIX's RK3326 build uses 7.1.2, not 6.12** (patch dirs `7.0`), and TreeOS ported its pieces to 6.12 and 6.15.6 itself: see the open decision below |
+| U-Boot | **v2025.10**, SHA-256 `5414ee86562abc5ed524c6dc5e092511ad281441020a88e7027de6e83fd16116`, config `rk3326-handheld_defconfig` | GPL-2.0+ | `github.com/u-boot/u-boot` (ROCKNIX's `package.mk`) |
+| rkbin | commit `3e288fe814e059dd06833495f845cab04ac20a5c`; files `rk3326_ddr_333MHz_v2.12.bin`, `rk3326_miniloader_v1.40.bin`, `rk3326_bl31_v1.37.elf` | Rockchip's own LICENSE (ROCKNIX labels it `nonfree`) | `github.com/rockchip-linux/rkbin`; fetched at build time, never committed |
+| Generic DSI panel driver and `importpanel.py` | commit `04e5e55b82d30c5c03d060f44cb6d7cd8840f531`, SHA-256 `e3cc86a517b1c84d6abbf8054e156fc82c95da84abb202d779148d80675b79c9` | GPL-2.0 (driver header; package says GPL) | `github.com/stolen/overlay_server` via ROCKNIX's `generic-dsi` package |
+| ROCKNIX patches and dts | distribution commit `da6856852cf76e1f04a2ddc4f26119a4258dc12d` (2026-12-06), `projects/ROCKNIX/devices/RK3326/` | GPL-2.0 (branding CC BY-NC-SA: not used) | `github.com/ROCKNIX/distribution` |
+| Joypad driver | TreeOS's 6.12 port (`0004`, `0005`) of Arch R's `odroidgo3-joypad`; TreeOS commit `326a977069a07b8d1ff5ba0a1f97a14d096885f1` | GPL-2.0 (TreeOS's repo is under the kernel's GPL-2.0 text) | `github.com/metahubaifeel/treeos` |
+
+## ROCKNIX RK3326 patches: proposed keep or drop (from file names and a few headers; **not read in full, not applied**)
+
+- **Keep for the first slice** (genuine R36S): `001-panel-updates`, `007-ogs-panel-timings`, the input patches `003-input-add-input-polldev-driver`
+  (6.12 has no `input-polldev`: TreeOS rewrote this part), `004-input-drivers`, `002-gpiolib-of-legacy-api`, `005-unigue-gpio-guid`;
+  USB `dwc2` fixes (`003`, `004`, `010`, `035`, `038`); `0008-mmc-sd-retry-a-failed-resume`; `030-pwm-vibra-kick`.
+- **To try for speed** (own roadmap items, not the first slice): `036-px30-dmc-devfreq`, `037-px30-dmc-pass-dram-settings-to-bl31` (memory scaling),
+  `039-drm-rockchip-vop-add-afbc-support-for-px30` (framebuffer compression).
+- **Drop**: all `*px30s*` patches (023 to 034: RK3326S clone silicon; Pockette is genuine RK3326 only), the `mali-bifrost` kernel-module
+  patches (they are for the Mali blob; Panfrost is in the mainline kernel), `008-esp-8089-wifi` until a Wi-Fi item exists.
+- Patches written for 7.x must be checked against 6.12 one by one; any that does not apply is a work item, not a surprise.
+
+## Open decision (maintainer): stay on 6.12 LTS or move to 6.18 LTS
+
+6.12 and 6.18 are both longterm today (kernel.org front page). ROCKNIX's RK3326 patches target 7.0/7.1 and its RK3399 uses
+6.18; TreeOS proved 6.12 and 6.15.6. **Recommendation: keep 6.12 for the first slice** (your decision, and the only one with an R36S
+result in hand), **and re-decide at the spike's report**: if most ROCKNIX patches fail on 6.12, 6.18 LTS is the closer base.

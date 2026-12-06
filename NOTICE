@@ -9,4 +9,5 @@ Origins read (nothing vendored yet; record each pinned patch here when taken):
   - Arch R: kernel patches GPL-2.0; its branding, themes and boot images are CC BY-NC-SA 4.0 and are NOT used.
   - TreeOS: dts and panel driver GPL-2.0+ (its own licence file for the rest still to read).
   - U-Boot v2025.10: GPL-2.0+. Rockchip rkbin: its own LICENSE, fetched at build time, never committed.
+Pins and their hashes: docs/PINS.md.
 (none vendored yet)
