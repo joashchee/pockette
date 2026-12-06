@@ -28,3 +28,10 @@ build file, not verified by us yet (verify when fetched). A pin moves only with 
 6.12 and 6.18 are both longterm today (kernel.org front page). ROCKNIX's RK3326 patches target 7.0/7.1 and its RK3399 uses
 6.18; TreeOS proved 6.12 and 6.15.6. **Recommendation: keep 6.12 for the first slice** (your decision, and the only one with an R36S
 result in hand), **and re-decide at the spike's report**: if most ROCKNIX patches fail on 6.12, 6.18 LTS is the closer base.
+
+## Update after the spike (2026-12-06)
+
+TreeOS booted with a working panel on the maintainer's unit and ROCKNIX (`-a`, `-b`) did not, so **the first slice's device tree, DSI panel driver and joypad
+driver start from TreeOS's** (`dts/rk3326-r36s.dts`, `dts/panel-r36s.c`, the `odroidgo3-joypad` patches, all GPL-2.0/2.0+; TreeOS commit above), on 6.12 where TreeOS has a
+6.12 build, with ROCKNIX's patches taken one by one where they help (memory scaling, VOP compression, USB fixes). The mainline U-Boot v2025.10 route is still
+the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.ini`**, so the first slice may start on that and move to mainline U-Boot after.

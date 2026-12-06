@@ -57,13 +57,12 @@ Steps, images with their hashes, what to record and the results table: `docs/SPI
 - [ ] [M] Idle power (rule 14): TreeOS idles at about 1.04 A and 76 to 80 C (launcher 50 percent of a core, `sugov:0` 21 percent); Pockette's menu and governor must beat it. Measure with the USB Ethernet adapter out and the backlight at a fixed level, to split the adapter and screen from the launcher.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz); decide the governor and sustained-clock policy before any speed claim.
 - [x] (done) Spike: flash TreeOS 0.1.3 on the spike card, boot with the USB Ethernet adapter, run `tools/spike/collect-over-ssh.sh <ip> tree` (docs/SPIKE.md). ROCKNIX `-a` and `-b` booted to user space with a dark panel and no way in; first-slice item: Pockette's image must never be silent when the screen fails (cues, a network or serial route on by default, the report on the boot drive).
-- [ ] [S] Spike step (done twice, panel stayed dark on `-a` and `-b`): copy the generated `mipi-panel.dtbo` and `extlinux.conf.r36s` onto the ROCKNIX card and boot again (`docs/SPIKE-RESULTS.md`).
+- [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose: cause unknown (overlay not applied, driver or device tree); TreeOS shows the panel works, so Pockette follows TreeOS's panel path. Retry only if serial or a way to enable ROCKNIX's SSH appears.
 - [ ] [M] **Where the panel table comes from, and may it ship:** the six stock variants import with ROCKNIX's tool; decide whether init sequences read from a vendor firmware may be shipped in a public image, or must be taken from ROCKNIX's/mainline panel drivers (GPL) or re-measured; record the licence in `NOTICE`.
-- [ ] [S] Install it on each spike image (steps in `docs/SPIKE.md`) and bring the files back; Claude writes `docs/SPIKE-RESULTS.md`.
-- [ ] [S] Start the benchmark notes at the spike: stock figures for the rows of the README's Performance section (idle draw,
-  boot seconds, CPU top frequency, GPU frame time on one SDL test), so mainline can be compared with them.
-- [ ] [S] Boot ROCKNIX's RK3326 image (20261202 `-a`) and write down panel, sound, buttons, battery and GPU.
-- [ ] [S] The same with TreeOS (Debian 13 + mainline; its cold-boot regression is marked pending).
+- [x] Report tool installed and run on TreeOS (3 runs over SSH); ROCKNIX could not be reached (no open ports with a dark panel).
+- [x] Benchmark baselines taken from TreeOS (boot, CPU, GPU, memory, idle power, heat, storage): `docs/SPIKE-RESULTS.md`, README Performance. Still to repeat on a cool unit with the adapter out.
+- [x] ROCKNIX RK3326 `-a` and `-b` booted to user space on the unit; panel dark with the generated overlay (`docs/SPIKE-RESULTS.md`).
+- [x] TreeOS 0.1.3 booted with a working panel; report collected (`docs/SPIKE-RESULTS.md`).
 
 ## 4. First slice: our image to the menu on one unit (about 20-30 working days by r3i6nos's estimate)
 
