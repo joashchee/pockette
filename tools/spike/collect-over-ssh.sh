@@ -26,8 +26,9 @@ run() {
   else B=$(printf '%s' "$*" | base64 | tr -d '\n'); ssh $O "$U@$IP" "printf '%s\n' '$PW' | sudo -S -p '' sh -c \"\$(printf %s $B | base64 -d)\""; fi
 }
 echo "connecting to $U@$IP"; run true || { echo "cannot log in"; exit 1; }
+# Dropbear (the image's SSH server) has no SFTP, so no scp: push the file through the connection itself.
 # shellcheck disable=SC2086
-scp $O "$HERE/pockette-spike-report" "$U@$IP:/tmp/pockette-spike-report" >/dev/null || exit 1
+ssh $O "$U@$IP" 'cat > /tmp/pockette-spike-report' < "$HERE/pockette-spike-report" || exit 1
 run 'chmod +x /tmp/pockette-spike-report; /tmp/pockette-spike-report --no-cue 2>&1 | tail -3; cp /tmp/pockette-spike-report /usr/local/bin/ 2>/dev/null || cp /tmp/pockette-spike-report /storage/ 2>/dev/null; true'
 run 'dmesg' > "$OUT/dmesg.txt" 2>&1
 run 'cat /var/log/boot.log 2>&1; echo ----; journalctl -b --no-pager 2>&1 | tail -400' > "$OUT/boot-and-journal.txt"
