@@ -245,3 +245,11 @@ With the speaker route live, read from the kernel while a tone played:
 - Regulators: the boost rail `usb_midu` is enabled at 5.0 V (the same setup as ROCKNIX's tree); no other regulator is involved.
 - The stock device tree (Panel 4) has **no GPIO-driven amplifier regulator or hog**: its only fixed regulator is `vcc3v8_sys`; its codec node sets `spk-volume = 3` and `hp-volume = 20`, which are the vendor driver's gains, with no mainline equivalent.
 Conclusion so far: **the software and the codec are set up correctly for the speaker, and the output stays silent.** Not yet known: whether this unit's speaker produces sound under the original or r3i6nos firmware (the decisive next test).
+
+## The same unit's speaker works on r3i6nos: the register comparison (2026-12-06; `codec-stock.txt` against `codec-mainline.txt`, `tools/spike/regdiff.py`)
+
+The maintainer heard the 1 kHz tone loudly on the r3i6nos card (stock 4.4 kernel, `Playback Path` = SPK), so that capture is of a working speaker; the mainline capture (same tone, `Playback Mux` = SPK, volume 255) was silent.
+The codec registers (0x12 to 0x4f) that differ, stock against mainline: `0x41 ACLASSD_CFG2` 0x4c / 0x7f (**the four class-D over-current protection bits are set on mainline, clear on stock**); `0x40 ACLASSD_CFG1` 0xa5 / 0xa9 (mute-ramp rate bits);
+`0x2f ADAC_CFG1` 0x00 / 0x03 (stock powers all DACs, mainline only the speaker DAC); `0x3d AHP_CFG0` 0x80 / 0xe0 and `0x3f AHP_CP` 0x11 / 0x09 (stock also has the headphone stage on in speaker mode);
+`0x38 DDAC_MUTE_MIXCTL` 0x10 / 0xb0; the DAC volume registers 0x0a / 0x00 (mainline is the louder). Next: set the stock values live with `i2cset` on the mainline image, one group at a time (`tools/spike/speaker-experiment.sh`),
+to find which makes the speaker sound. This is the cause of the silent speaker to be fixed in Pockette's kernel or device tree.
