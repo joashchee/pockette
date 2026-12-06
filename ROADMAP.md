@@ -40,8 +40,11 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
   branding and some bundled emulators, not used), generic DSI driver and `importpanel.py` GPL, TreeOS's repo under the kernel's
   GPL-2.0 text, rkbin `nonfree` (Rockchip's own licence; shipped as binaries, as decided).
 - [x] Pins and the keep/drop list for ROCKNIX's patches written: `docs/PINS.md` (proposed; the patches are not read in full or applied).
-- [ ] [S] **Maintainer: stay on 6.12 LTS or move to 6.18 LTS?** ROCKNIX's RK3326 build is on 7.1.2, so its patches are for 7.x.
-  Recommendation: keep 6.12 for the first slice and re-decide at the spike's report (`docs/PINS.md`).
+- [x] **Kernel: stay on 6.12 LTS for the first slice, re-decide at the spike's report** (decided 2026-12-06; `docs/PINS.md`).
+- [ ] [S] **Userland base: Buildroot or Debian 13** (`docs/PLAN.md`, "Userland base"). Recommendation: Buildroot builds the base image
+  (kernel, U-Boot, rootfs, menu, the cue tool, from source, with its `legal-info` giving the licence and source list the shipping rules
+  need), and Debian 13 is an optional layer later for ports that need it. The kernel and bootloader work is the same either way,
+  so this can be decided at the spike's report; nothing in the first slice's kernel and bootloader items waits on it.
 
 ## 3. Spike (maintainer's unit)
 
@@ -73,7 +76,7 @@ Blocked on sections 1 to 3.
 
 ## 5. Beyond the first slice
 
-- [ ] [M] Debian 13 on the mainline kernel.
+- [ ] [M] Userland layer: Debian 13 on the mainline kernel (the base itself if Debian wins the decision above; an optional layer if Buildroot does).
 - [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); start at the spike.
 - [ ] [XL] Panels beyond Panel 4: a panel table for the carousel, a board-name question, a boot-time picker, one owner per revision; each panel untested until an owner confirms it.
 - [ ] [XL] Ports and runtimes re-tested on the new image; anything linking `librga.so.2` fixed or replaced.

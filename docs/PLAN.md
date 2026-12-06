@@ -48,6 +48,24 @@ of the work is the image, which is this repository's. Four things decide it:
 | Release | image + `SHA256SUMS` (+ signature), card size minimum, panel file format | Pockette | not started |
 | Installer | no original card, optional backup of the target, board choice, hash-verified image, write, read-back, first-boot log | Pockette (this repo) | not started |
 
+## Userland base: Buildroot or Debian 13 (asked 2026-12-06, researched, not decided)
+
+A second assistant suggested **Buildroot** with Debian as an optional layer, and said an R36S-specific mainline Linux, U-Boot and
+Buildroot path exists. **I could not confirm that path**: searches found no R36S or RK3326 Buildroot tree. What exists:
+Buildroot itself (real, mature; `br2-external` trees keep a board's files outside it); **TiniLinux** (`haoict/TiniLinux`, a
+Buildroot external tree for H700 and RGB30 handhelds with Panfrost, SDL2 KMSDRM and a read-only squashfs root, kernel 7.0.x,
+patches taken from ROCKNIX; its RGB30 board is RK3566, **no R36S board**); and the R36S boards of ROCKNIX, TreeOS and nixos-r36s read earlier.
+Unverified: any claim that LCD, GPU, sound, controls, USB Ethernet and battery all work in one Buildroot tree on the R36S.
+
+| | Buildroot base | Debian 13 base |
+|---|---|---|
+| Fits | small, predictable, fast boot, reproducible, no package manager at run time; `make legal-info` lists every licence and source, which the shipping rules need; the menu and the cue tool need no desktop | what r3i6nos's ports, LÖVE and the DOS runtime were built for (Debian 12 today); apt for users; armhf libraries for 32-bit PortMaster ports |
+| Costs | every package is built from source by us (LÖVE is not known to be a Buildroot package: **unchecked**); a user cannot `apt install`; 32-bit ports need a multilib or a separate 32-bit root; Mesa's Panfrost option was reported to pull in LLVM (a Buildroot issue, check the version) | bigger image and boot, more background services to trim, licences and sources harder to list |
+| Same either way | kernel 6.12 with the ROCKNIX and TreeOS patches, U-Boot v2025.10, panels, audio cues, carousel | |
+
+Recommendation: **Buildroot builds the base image; Debian 13 is an optional layer** (a second root or a chroot on the games
+partition) for the ports that need glibc packages. Decide at the spike's report; the kernel and bootloader recipes do not depend on it.
+
 ## The optimisation programme (rule 19, benchmark first)
 
 Nothing here is a claim; each row is *measure, then decide*, with the figures going into the README's Performance section.
