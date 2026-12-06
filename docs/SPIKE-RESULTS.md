@@ -60,3 +60,11 @@ Reported by the maintainer: **black screen again**. Read from the card: `fs-resi
 with the same successful resize, so **the mainline-loader image also boots Linux and its user space with no stock card, and again only the display is dark**.
 Both loaders, same kernel, same result: the fault is in the display path (panel overlay not applied, panel driver or device tree), not in the loader.
 Next: a USB Ethernet adapter (works on r3i6nos's card) in the OTG port, then SSH for the kernel log and the report tool.
+
+## Network access to ROCKNIX `-b` (2026-12-06)
+
+With the USB Ethernet adapter in the OTG port the unit **answered on the network** (192.168.50.52: the connection to port 22 was refused, not timed out), so
+the adapter, the OTG host mode and DHCP work on the mainline kernel. **Ports 22, 80, 139, 445, 8080, 5900 and 2222 were all closed**: ROCKNIX starts
+`sshd` only when its `ssh.enabled` setting is on (read in its `daemons/001-ssh`), and the setting can be turned on only from its menu, which needs the display.
+So no SSH, no file share and no log from ROCKNIX with a dark panel. Next: TreeOS 0.1.3, whose panel data was measured on this panel (its Panel 4) and
+which has SSH on by default.

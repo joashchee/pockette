@@ -51,7 +51,8 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 Steps, images with their hashes, what to record and the results table: `docs/SPIKE.md` (prepared 2026-12-06). Nothing has run.
 
 - [x] `tools/spike/pockette-spike-report` written (2026-12-06): one report per boot on the FAT partition, tested on a Mac and in dash against a fake /proc and /sys; **not run on a unit**.
-- [ ] [S] Spike step: copy the generated `mipi-panel.dtbo` and `extlinux.conf.r36s` onto the ROCKNIX card and boot again (`docs/SPIKE-RESULTS.md`).
+- [ ] [S] Spike: flash TreeOS 0.1.3 on the spike card, boot with the USB Ethernet adapter, run `tools/spike/collect-over-ssh.sh <ip> tree` (docs/SPIKE.md). ROCKNIX `-a` and `-b` booted to user space with a dark panel and no way in; first-slice item: Pockette's image must never be silent when the screen fails (cues, a network or serial route on by default, the report on the boot drive).
+- [ ] [S] Spike step (done twice, panel stayed dark on `-a` and `-b`): copy the generated `mipi-panel.dtbo` and `extlinux.conf.r36s` onto the ROCKNIX card and boot again (`docs/SPIKE-RESULTS.md`).
 - [ ] [M] **Where the panel table comes from, and may it ship:** the six stock variants import with ROCKNIX's tool; decide whether init sequences read from a vendor firmware may be shipped in a public image, or must be taken from ROCKNIX's/mainline panel drivers (GPL) or re-measured; record the licence in `NOTICE`.
 - [ ] [S] Install it on each spike image (steps in `docs/SPIKE.md`) and bring the files back; Claude writes `docs/SPIKE-RESULTS.md`.
 - [ ] [S] Start the benchmark notes at the spike: stock figures for the rows of the README's Performance section (idle draw,
