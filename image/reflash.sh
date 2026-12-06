@@ -4,7 +4,7 @@
 # usage: image/reflash.sh /dev/diskN [--ssh-on]      (look up N with `diskutil list`; it must be the SPARE card)
 set -euo pipefail
 DISK=${1:?usage: reflash.sh /dev/diskN [--ssh-on]}; SSH=0; [ "${2:-}" = "--ssh-on" ] && SSH=1
-IMG="$HOME/pockette-build/rootfs.ext4"
+IMG="$(cd "$(dirname "$0")/.." && pwd)/build-out/rootfs.ext4"
 [ -f "$IMG" ] || { echo "no $IMG: run image/build.sh first"; exit 1; }
 case $DISK in /dev/disk[0-9]*) ;; *) echo "give the whole disk, like /dev/disk4"; exit 1;; esac
 N=${DISK#/dev/disk}; [[ $N =~ ^[0-9]+$ ]] || { echo "give the whole disk, like /dev/disk4"; exit 1; }

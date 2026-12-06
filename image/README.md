@@ -15,7 +15,7 @@ On boot the screen shows `POCKETTE`, a soft ping plays every 4 s while the repor
    `PK_PASS=tree tools/spike/unit-run.sh 192.168.50.52 tree 'tar czf - -C / lib/modules/$(uname -r) lib/firmware/rtl_nic' > ~/pk-treeos-modules.tgz`
    (the kernel's own modules, GPL; they stay on your Mac, never in the repository). Without them the image boots but has no USB Ethernet.
 2. **Build:** `colima start --cpu 4 --memory 8 --disk 60` (or start Docker Desktop), then `image/build.sh --modules ~/pk-treeos-modules.tgz`. The first build downloads and compiles
-   a toolchain and takes a while (an hour or more); the result is `~/pockette-build/rootfs.ext4` (about 160 MB) and `legal-info.tgz`. Send me the last lines if it stops.
+   a toolchain and takes a while (an hour or more); the result is `build-out/rootfs.ext4` (about 160 MB) and `legal-info.tgz`. Send me the last lines if it stops.
 3. **Reflash:** card in the Mac, `diskutil list` to find its number, then `image/reflash.sh /dev/diskN --ssh-on`. It refuses an internal disk or a card whose partition 1 is not `BOOT`, makes you type the disk number,
    writes partition 2 with `dd`, reads it back and compares the hash, and writes `ssh-on`. **This erases TreeOS's root on that card**; to go back, flash the TreeOS image again.
 4. **Boot it** with the USB Ethernet adapter in. Expect text on the screen within 2 s, `POCKETTE`, the soft pings, then the done tone, `report written to the boot drive`. Then

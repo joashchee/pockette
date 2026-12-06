@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the image's root file system in Docker (Colima or Docker Desktop must be running). Output: ~/pockette-build/rootfs.ext4
+# Builds the image's root file system in Docker (Colima or Docker Desktop must be running). Output: build-out/rootfs.ext4
 # usage: image/build.sh [--modules ~/pk-treeos-modules.tgz]
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
@@ -14,10 +14,10 @@ if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -
   [ -n "$DH" ] && export DOCKER_HOST="$DH"
 fi
 docker info >/dev/null 2>&1 || { echo "Docker is not running (try: colima start --cpu 4 --memory 8 --disk 60)"; exit 1; }
-OUT="$HOME/pockette-build"; mkdir -p "$OUT"
+OUT="$REPO/build-out"; mkdir -p "$OUT"
 docker build -q -t pockette-br "$HERE/docker" >/dev/null
 MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$(basename "$MODULES"):/modules.tgz:ro")
 docker run --rm -e BR_VERSION="$BR_VERSION" -e BR_SHA256="$BR_SHA256" \
-  -v "$REPO":/repo:ro -v pockette-br-build:/build -v pockette-br-dl:/dl -v "$OUT":/artifacts "${MOUNT[@]}" \
+  -v "$REPO":/repo:ro -v pockette-br-build:/build -v pockette-br-dl:/dl -v "$OUT":/artifacts ${MOUNT[@]+"${MOUNT[@]}"} \
   pockette-br bash /repo/image/docker/inside-build.sh
 echo "built: $OUT/rootfs.ext4"

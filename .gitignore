@@ -7,3 +7,4 @@ build/
 # vendor files and downloaded third-party images never go in this repo
 local_hardware_assets/
 third_party_images/
+build-out/
