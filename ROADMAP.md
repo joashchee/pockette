@@ -48,6 +48,8 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 
 ## 3. Spike (maintainer's unit)
 
+Steps, images with their hashes, what to record and the results table: `docs/SPIKE.md` (prepared 2026-12-06). Nothing has run.
+
 - [ ] [S] Start the benchmark notes at the spike: stock figures for the rows of the README's Performance section (idle draw,
   boot seconds, CPU top frequency, GPU frame time on one SDL test), so mainline can be compared with them.
 - [ ] [S] Boot ROCKNIX's RK3326 image (20261202 `-a`) and write down panel, sound, buttons, battery and GPU.
