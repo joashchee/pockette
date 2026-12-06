@@ -1,0 +1,9 @@
+.claude/settings.local.json
+target/
+node_modules/
+dist/
+build/
+.DS_Store
+# vendor files and downloaded third-party images never go in this repo
+local_hardware_assets/
+third_party_images/
