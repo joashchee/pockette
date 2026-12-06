@@ -1,0 +1,4 @@
+# the commit is DOSBox Staging v0.81.2's (r3i6nos's scripts/build-dos-runtime.sh pins the same one)
+sha256  266b3d29a77d17f7bacd218a0eb71ca2d06ad45266e14c5ce75374df0aec7b56  dosbox-staging-pockette-10de14255b48900d631985d7ffaf33ad7a9f707b.tar.gz
+# DOSBox 0.74-3's source, for its DBOPL (pinned by r3i6nos, which checks the same hash)
+sha256  c0d13dd7ed2ed363b68de615475781e891cd582e8162b5c3669137502222260a  dosbox_0.74-3.orig.tar.gz

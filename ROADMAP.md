@@ -80,7 +80,9 @@ Blocked on sections 1 to 3.
   licence notices, GPL source offer. Config for speed (rule 19, kernel side): cpufreq governor and OPP table, `PREEMPT`
   level, zram, only the drivers the board has; a `-mcpu=cortex-a35` kernel build is to try, never `-march=native`.
 - [ ] [L] Bootloader recipe (sectors 64, 16384, 24576) and the boot chain with a mainline `Image` and DTB.
-- [ ] [L] Graphics: Panfrost under SDL KMSDRM; compare with the blob on the same ports.
+- [ ] [L] Graphics: Panfrost under SDL KMSDRM; compare with the blob on the same ports. Started 2026-12-06 with the DOS runtime's needs (`docs/DOS-RUNTIME.md`): a second Buildroot config (`pockette_r36s_dos_defconfig`) with Mesa Panfrost, SDL2 KMS and OpenGL ES; building (host LLVM), not yet run.
+- [ ] [M] DOS runtime: build `pockette_r36s_dos_defconfig`, flash, run IO Checker for DOS with all its voices (UltraSound 14, 24, 32, FM 9, 18, combined, PCM) on headphones, and compare with r3i6nos's figures; check the pad translation (`docs/DOS-RUNTIME.md`).
+- [ ] [M] Mesa for Panfrost without LLVM on the target (Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`, to keep the image bare.
 - [x] Speaker found (2026-12-06): silent on mainline because the headphone charge pump is off; `AHP_CP` 0x3f must be 0x11 (`docs/R36S-AUDIO.md`); the image sets it from `pockette-sound` as a stopgap.
 - [ ] [M] Codec patch: the mainline `rk817_codec.c` powers the headphone charge pump on the speaker route (as the stock kernel does), tested on the unit, then offered upstream; replaces the `i2cset` stopgap.
 - [ ] [S] Verify on the unit: the speaker plays the cues at volume 170 (level, pops), the jack switches HP and SPK by itself with headphones in, the pump stays on after a route change, and the idle current with the speaker route (pump on).

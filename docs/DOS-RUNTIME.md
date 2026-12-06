@@ -1,0 +1,34 @@
+# The DOS runtime on Pockette (started 2026-12-06)
+
+**Status: written and its Buildroot configuration checked; not built (the graphics libraries it needs take hours), never run on a unit.** It reuses r3i6nos's DOS runtime
+(`../r3i6nos/docs/DOS-APPS.md`, checkpoint 0.3.0, which ran on an R36S through temporary menu entries). Pockette's rule: the DOS runtime is reused with its GPL notice and source (`ROADMAP.md`, section 1).
+
+## What it is
+DOSBox Staging **0.81.2** (commit `10de14255b48900d631985d7ffaf33ad7a9f707b`, GPL-2.0-or-later) with **r3i6nos's changes** (`image/br2-external/package/dosbox-staging-pockette/`):
+- built for the Cortex-A35 (Buildroot's `cortex-a35` flags; **never `-march=native`**, which killed the first trial with SIGILL on the unit), with the ARM64 recompiler (`core = dynamic`), **8000 cycles**;
+- UltraSound, Sound Blaster 16, OPL3 (classic DOSBox's lighter DBOPL via `r3_fast_opl`), and an 8-bit DAC on the printer port (`lpt_dac = covox`);
+- only the rows of the picture that changed are uploaded (`r3_partial_upload`), through SDL2's OpenGL ES renderer on KMS;
+- long file names (INT 21h AH=71h) and the pad as keys and a mouse.
+Nothing from r3i6nos's repository is edited: the patch files are **copies** (`r3/`, `patches/0001-r3i6nos.patch`), recorded in `NOTICE`. Pockette's one change: `r3_pad.cpp` translates the mainline gamepad's button numbers (below).
+
+## The pad on Pockette's kernel
+r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 4.4 kernel. The mainline `r36s_Gamepad` driver numbers buttons by ascending evdev code instead. From the codes measured on this unit
+(`SPIKE-RESULTS.md`), SDL's indexes are: 0 B (`BTN_SOUTH`), 1 A (`BTN_EAST`), 2 X (`BTN_NORTH`), 3 Y (`BTN_WEST`), 4 L1, 5 R1, 6 L2, 7 R2, 8 Select, 9 Start, 10 Fn (`BTN_MODE`), 11 L3, 12 R3, 13 to 16 D-pad up, down, left, right
+(the D-pad is four buttons there too). `R3I6NOS_PAD_LAYOUT=mainline` (set by `pockette-run-dos`) selects this; without it the stock numbers are used. **Both the codes and this arithmetic are untested on a running DOSBox**
+(SDL's numbering rule is read from its source, not observed); the sticks are assumed to be axes 0 to 3 as on the stock kernel.
+
+## Running it
+`pockette-run-dos <folder or program>` is r3i6nos's launcher with Pockette's paths. The folder is the program's `C:`; `r3i6nos-run.txt`, `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in it work as in r3i6nos. DOS programs live on the games card, which the image mounts at `/roms`
+(exFAT, partition 3), in `/roms/DOS/`. Select and Start held for two seconds leave.
+
+**IO Checker for DOS** (ansiapps-dos, closed source and free; the released `IOCHECK-0.4.1-dosbox.zip`, or the local 0.6.0 build with the software MIDI mixer) is **not in the image**: copy its folder to `EASYROMS/DOS/IOCHECK/` on the games card from a Mac.
+Its sound loads (UltraSound 14, 24 and 32 voices, FM 9 and 18, 32 + 18 together, plus PCM: 51 voices at most) report "kept up" or not; r3i6nos's figures on the unit are the baseline below.
+
+## Baseline (r3i6nos, one unit, 2026-12-06; Pockette has none yet)
+Up to 50 voices kept up (97 percent), 91 percent with PCM added, 84 and 80 percent with the speaker and the printer-port DAC; one thread at 82 to 99 percent of a core; peak memory about 190 MB; power 1.7 to 1.8 W while a program runs (stock kernel, the Mali blob).
+Pockette uses Panfrost, not the blob, so the picture path and these figures can differ: **to measure**.
+
+## Costs and caveats
+- **Graphics stack:** SDL2 on KMS needs Mesa. Buildroot 2026.02.3's Mesa requires LLVM for Panfrost (a long host build and a large LLVM on the target), which is against the bare-bones rule; a Mesa without target LLVM is a follow-up (roadmap).
+- **Sound:** the speaker on this board needs the headphone charge pump (`R36S-AUDIO.md`); **the speaker was still silent for short sounds in the latest tests, so use headphones for the IO Check until that is solved.**
+- Licences: DOSBox Staging and DBOPL GPL-2.0-or-later; iir1 MIT; r3i6nos's launcher MIT; the libraries from Buildroot keep theirs (`make legal-info`).

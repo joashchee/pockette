@@ -1,0 +1,2 @@
+source "$BR2_EXTERNAL_POCKETTE_PATH/package/iir1/Config.in"
+source "$BR2_EXTERNAL_POCKETTE_PATH/package/dosbox-staging-pockette/Config.in"

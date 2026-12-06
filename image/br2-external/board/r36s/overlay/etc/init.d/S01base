@@ -8,6 +8,8 @@ mkdir -p /var/log /var/run /var/tmp
 hostname pockette
 # the FAT boot drive: reports and the development switch live here
 mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
+# the games card (exFAT, partition 3): programs and their saved files; DOS programs live in /roms/DOS
+mkdir -p /roms; mount -t exfat -o noatime /dev/mmcblk0p3 /roms 2>/dev/null
 echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
 # same backlight as the TreeOS measurements (105 of 160) so power figures compare; a setting in the menu later
 echo "${POCKETTE_BACKLIGHT:-105}" > /sys/class/backlight/backlight/brightness 2>/dev/null
