@@ -1,0 +1,8 @@
+# Kernel modules the bare-bones image keeps (plus what they depend on). One name a line; # comments.
+# Taken from what TreeOS's kernel loaded on this unit (`lsmod`, spike run, 2026-12-06) minus what Pockette does not use yet.
+r8153_ecm
+cdc_ether
+usbnet
+r8152
+rk805_pwrkey
+snd_soc_rockchip_i2s

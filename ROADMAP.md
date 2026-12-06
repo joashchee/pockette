@@ -70,7 +70,8 @@ Blocked on sections 1 to 3.
 - [ ] [S] Development switch: a file `ssh-on` on the boot drive starts SSH and DHCP for the USB Ethernet adapter; off by default, the menu shows when it is on (so a dark panel can be inspected).
 - [x] Stage 1 image written (`image/`, 2026-12-06): Buildroot 2026.02.3 external tree, defconfig checked against its option names, Docker build, reflash script, boot screen, cues, report and dev SSH switch. **Never built or run.**
 - [x] Stage 1 rootfs **built** in Colima (2026-12-06, about 25 min first time, 2 min after): 160 MB ext4, 22 MB used, `e2fsck` clean, only our six init scripts, the cues, the report tool and the dev SSH switch checked by listing the image. Bugs found by reading it and fixed before any flash: Buildroot's own dropbear, syslogd and crond scripts would have started; no /boot directory.
-- [ ] [S] Finish stage 1: save the TreeOS modules from the unit (your step), rebuild with `--modules` (2 min), `image/reflash.sh`, boot, collect (`image/README.md`); then fix what it shows.
+- [x] TreeOS modules saved (75 MB, 1,281 modules), cut to the 6 the image uses (`modules.allow`, 284 MB to 3.6 MB), image rebuilt with them: `e2fsck` clean, 27 MB used.
+- [ ] [S] Finish stage 1: `image/reflash.sh`, boot, collect (`image/README.md`); then fix what it shows.
 - [ ] [M] **Buildroot external tree** (`br2-external`, in this repository): an RK3326 defconfig (aarch64, Cortex-A35 flags, kernel 6.12 with TreeOS's dts, panel
   and joypad drivers, U-Boot, Mesa with Panfrost, SDL2 on KMSDRM, systemd or a lighter init, decided in the item), an SD image target, `legal-info` checked.
   Stage 2 of the tree: our own kernel (6.12) with TreeOS's dts, panel and joypad drivers, and our own U-Boot, replacing the TreeOS kernel and loader that stage 1 borrows. Check first that Panfrost does not drag LLVM onto the target (a Buildroot report). Built in the shared build image once delivered.
