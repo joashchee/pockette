@@ -160,3 +160,10 @@ The maintainer reports **every button worked**. The tool recorded these codes fr
 Sound: **the three cue tones through the speaker were not heard** (`FAIL speaker cues heard`, level "too quiet", no click). The tool did not record `aplay`'s exit status, so it is unknown
 whether the tones played to a silent route (the mainline codec's `Playback Mux` / volume) or `aplay` failed; the tool now records the status and error. Headphones, timing and restart were skipped.
 The cue tool needs this answered before the first slice's audio can work (roadmap).
+
+## TreeOS guided checks, second run (2026-12-06): not trusted
+
+The file `guided-20261206-211059.txt` has **every answer one control off** (the first control got no press, then each name received the previous control's code) because that run asked for
+an Enter before each control and the presses fell out of step. It still taught three things: **`BTN_NORTH` 307 exists (X)**, **`BTN_MODE` 316 exists (the F button)**, and **the right stick's axes include `ABS_RY`**
+(so `ABS_RX`/`ABS_RY`, left stick `ABS_X`/`ABS_Y`, each -1800 to 1800). The sound result was the same as the first run (not heard). The tool now counts 3, 2, 1 and says NOW
+instead of waiting for Enter, and waits for the key to come up. The first run's table stands for the face buttons, shoulders, triggers, D-pad, clicks and volume; X and the sticks need one clean re-test.

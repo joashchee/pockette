@@ -172,20 +172,23 @@ def main(argv):
     elif not streams:
         r.add("SKIP", "buttons", "no gamepad found in /proc/bus/input/devices")
     else:
-        print("\nPress each button when asked (8 seconds each; just wait to skip). The unit's own menu may react: ignore it.\n")
+        print("\nEach control: the tool counts 3, 2, 1, then says NOW: press and release only that one, then wait for the next. 8 seconds each; wait to skip.\n")
         for name, kind in BUTTONS:
             label = "vol" if kind == "key@vol" else "pad"
             if label not in streams:
                 r.add("SKIP", f"button {name}", "no such device"); continue
             p, q, ranges = streams[label]
-            input(f"  next: {name}  (get ready, then press Enter, then do it within 8 s) ") if sys.stdin.isatty() else None
-            while not q.empty(): q.get_nowait()
-            print("  now ... ", end="", flush=True)
+            print(f"  next: {name} ... ", end="", flush=True)
+            for n in (3, 2, 1):
+                print(n, end=" ", flush=True); time.sleep(1.0)
+            while not q.empty(): q.get_nowait()          # drop anything pressed while counting
+            print("NOW", flush=True)
             got, end = None, time.time() + 8
             while time.time() < end and not got:
                 try: ev = parse_event(q.get(timeout=0.5))
                 except queue.Empty: continue
                 got = ev and classify(ev, ranges, kind)
+            if got: time.sleep(0.8)                       # let the key come up before the next one
             if got: r.add("PASS", f"button {name}", got)
             else: r.add("FAIL" if "if you have it" not in name else "SKIP", f"button {name}", "no press seen in 8 s")
         for p, _, _ in streams.values(): p.terminate()
