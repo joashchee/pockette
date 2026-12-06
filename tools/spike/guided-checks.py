@@ -193,6 +193,10 @@ def main(argv):
             else: r.add("FAIL" if "if you have it" not in name else "SKIP", f"button {name}", "no press seen in 8 s")
         for p, _, _ in streams.values(): p.terminate()
     r.sec("sound")
+    svc = os.environ.get("PK_STOP_SERVICE", "")     # a service that holds the sound card open (TreeOS: treeos-emulationstation.service); stopped for the test, started after
+    if svc and "sound" in only:
+        u.run(f"systemctl stop {shlex.quote(svc)}", timeout=30); time.sleep(2)
+        r.add("INFO", "sound test", f"{svc} stopped for the test, started again afterwards")
     ok = u.run("command -v aplay", sudo=False).stdout.strip()
     if "sound" not in only:
         r.add("SKIP", "sound", "not asked for")
@@ -213,6 +217,8 @@ def main(argv):
             r.add("PASS" if heard.startswith("y") else "FAIL", f"{tag} cues heard", heard)
             r.add("INFO", f"{tag} level", {"l": "too loud", "q": "too quiet"}.get(loud[:1], "ok"))
             r.add("PASS" if pop.startswith("n") else "FAIL", f"{tag} no click or pop", pop)
+    if svc and "sound" in only:
+        u.run(f"systemctl start {shlex.quote(svc)}", timeout=30)
     r.sec("timing (stopwatch, from pressing the power button)")
     for key in (() if "timing" not in only else ("seconds to first text", "seconds to the logo", "seconds to the launcher")):
         v = ask(f"{key} (Enter to skip): ")

@@ -175,3 +175,11 @@ From `aplay -l`, `amixer contents` and `/dev/shm/treeos-boot-timing.log` on the 
 - **The cause of the silence is the mixer:** `Playback Mux` was **0 = HP** (the headphone path) while the jack was empty, and `Master Playback Volume` was **125 of 255, about -48 dB**. So the tones went to the headphone output, very quietly. Nothing was wrong with the tones, `aplay` or the codec.
   On mainline the speaker/headphone choice is this one switch (the stock kernel's `Playback Path` is gone), so **the cue tool and the image's sound setup must set `Playback Mux` from the jack state and the volume deliberately**.
 - **TreeOS's boot stamps (uptime clock, which starts at the kernel):** the launcher wrapper starts at **11.70 s**, the splash has gone at 12.34 s and the launcher is exec'd at **12.35 s**. The loader's time before the kernel is not counted. (The second pair, 103 s, is the restart of ES by hand.)
+
+## TreeOS holds the sound card exclusively (2026-12-06)
+
+On the unit: `/proc/asound/card0/pcm0p/sub0/status` says **`state: RUNNING`, `owner_pid: 609`** (EmulationStation) with the hardware pointer moving since 106 s after boot, and
+`speaker-test` (device `default`) fails with **`Playback open error: -16, Device or resource busy`**. So:
+- **The default ALSA device here is the raw hardware device: only one program can play at a time.** The earlier silent cues were partly this (the mixer was also on HP at -48 dB).
+- **EmulationStation keeps the playback stream open and running while idle** (it is feeding the card silence): a power and CPU cost to add to the idle figures, and a sign the menu's audio must not do this.
+- For Pockette: the image needs **a shared output** (ALSA `dmix` and a `softvol`, or a small sound server) so the menu, the cue tool and a running port can each make sound, and the menu must close or pause its stream when it has nothing to play.
