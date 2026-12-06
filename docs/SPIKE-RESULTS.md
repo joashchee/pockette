@@ -189,3 +189,24 @@ On the unit: `/proc/asound/card0/pcm0p/sub0/status` says **`state: RUNNING`, `ow
 `build-out/rootfs.ext4` (167,772,160 bytes, SHA-256 `b652234a...a5ff`) written to partition 2 of the spare card (`/dev/disk4s2`) with `image/reflash.sh`; the **read-back hash matches**;
 `ssh-on` written to BOOT; loader, kernel, device tree and `boot.ini` untouched (TreeOS's). Not yet booted. (Two bugs in the script were found and fixed on the way: the plist read under Python 3.9 and the read-back
 aborting on SIGPIPE; neither wrote anything wrong.)
+
+## Stage 1 image booted (2026-12-06): the first bare-bones figures
+
+Read from the boot drive afterwards (`BOOT/pockette-spike/report-boot4.txt`, written by the image's own first run; the network was not used). The maintainer's account: boot messages as normal, then
+the banner text `POCKETTE`; **nothing heard**. Kernel 6.15.6 (TreeOS's), Buildroot 2026.02.3 userland, USB Ethernet adapter attached, backlight **51 of 160** (TreeOS's runs were at 105: not the same, see below).
+
+| Item | TreeOS 0.1.3 | Pockette stage 1 | Target |
+|---|---|---|---|
+| Idle current / power | 1.04 A, about 3.8 W (backlight 105) | **0.64 A at 3.84 V, about 2.4 W** (backlight 51) | at or below r3i6nos's 1.3 W: **met, but at half the backlight** |
+| Idle load average | 2.3 to 2.5 | **0.32, falling to 0.03** (97 percent idle) | below 0.1: met |
+| Idle SoC temperature | 76 to 80 C | **43 to 45 C** (a cool unit; TreeOS's was warm) | under 50 C: met |
+| Memory in use | about 216 MB | **61 MB** | under 100 MB: met |
+| Four busy loops, 15 s | 83 to 88 C, clock down to 600 to 1200 MHz | 66 to 77 C, clock **held at 1296 MHz**, 1.12 to 1.16 A | not a clean comparison (cool start) |
+| Kernel start to the first-run script | ES at 11.7 s | **12.6 s** | under 5 s: **not met** (module loading and the Ethernet link wait; see below) |
+| Storage write, 32 MB fsync to `/boot` | about 20 MB/s | about 19 MB/s (1.67 s) | |
+| Loaded modules | 23 | **3** | |
+
+What the kernel log shows: `init` starts at 1.66 s; the sound card registers at 2.78 s (so it existed when the sound script ran); the power key at 3.7 s; the USB Ethernet driver at 6.2 to 6.7 s; the Ethernet link at 12.2 s.
+My module loop (a pass over every device alias) cost about 5 s, and the first-run script started at 12.6 s: both are to fix (the image now loads its six modules by name and logs how long each boot script takes).
+**Why nothing was heard is not yet known:** the report did not record the mixer state or whether `aplay` failed. The image now logs both (`/run/pockette-sound.log`, `/run/pockette-cue.log`, the mixer in the report).
+The backlight comparison: the next image sets 105 of 160 so the power figures compare with TreeOS.

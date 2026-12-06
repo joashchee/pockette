@@ -1,7 +1,3 @@
 #!/bin/sh
-# load the drivers for what the kernel found (one pass over the devices' module aliases), then a second pass for what that brought
-for _pass in 1 2; do
-  find /sys/devices -name modalias 2>/dev/null | while read -r f; do
-    modprobe -b "$(cat "$f")" 2>/dev/null
-  done
-done
+# load exactly the modules this image ships (the list is /etc/pockette-modules; dependencies come from modprobe's own index)
+grep -v '^#' /etc/pockette-modules | while read -r m; do [ -n "$m" ] && modprobe -b "$m" 2>/dev/null; done

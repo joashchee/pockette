@@ -1,3 +1,8 @@
 #!/bin/sh
-# Runs every S* script in order. Nothing else starts at boot.
-for s in /etc/init.d/S*; do [ -x "$s" ] && "$s" start; done
+# Runs every S* script in order and logs how long each took (uptime seconds: start end name) to /run/pockette-boot.log. Nothing else starts at boot.
+now() { cut -d' ' -f1 /proc/uptime; }
+for s in /etc/init.d/S*; do
+  [ -x "$s" ] || continue
+  a=$(now); "$s" start
+  echo "$a $(now) ${s##*/}" >> /run/pockette-boot.log 2>/dev/null
+done

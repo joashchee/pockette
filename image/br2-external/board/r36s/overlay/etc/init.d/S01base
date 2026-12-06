@@ -9,5 +9,7 @@ hostname pockette
 # the FAT boot drive: reports and the development switch live here
 mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
 echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
+# same backlight as the TreeOS measurements (105 of 160) so power figures compare; a setting in the menu later
+echo "${POCKETTE_BACKLIGHT:-105}" > /sys/class/backlight/backlight/brightness 2>/dev/null
 # last: the root file system is read-only from here on
 mount -o remount,ro / 2>/dev/null

@@ -5,6 +5,7 @@ T=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
 python3 "$HERE/gen-cues.py" "$T/usr/share/pockette/cues"
+install -m 0644 "$HERE/modules.allow" "$T/etc/pockette-modules"
 install -m 0755 "$REPO/tools/spike/pockette-spike-report" "$T/usr/bin/pockette-spike-report"
 # no login prompts: the image has no getty (a development SSH switch is the only way in)
 sed -i '/getty/d' "$T/etc/inittab" 2>/dev/null || true

@@ -1,3 +1,4 @@
 #!/bin/sh
-# the mainline codec has ONE switch for speaker or headphones (Playback Mux), and a low default volume: set both on purpose.
-/usr/bin/pockette-sound
+# the mainline codec has ONE switch for speaker or headphones (Playback Mux) and a low default volume: set both on purpose, once the card exists.
+i=0; while [ ! -e /proc/asound/card0 ] && [ $i -lt 8 ]; do sleep 1; i=$((i+1)); done
+/usr/bin/pockette-sound > /run/pockette-sound.log 2>&1

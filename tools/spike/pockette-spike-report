@@ -103,6 +103,11 @@ if [ -s "$KLOG" ]; then
 else emit SKIP "kernel log" "dmesg gave nothing (needs root)"; fi
 emit INFO "the maintainer's stopwatch" "write the seconds from power button to first picture in notes.txt"
 
+# how long each boot script took (the Pockette image writes this; other systems do not)
+if [ -r "$ROOT/run/pockette-boot.log" ]; then
+  while read -r a b n; do emit INFO "init script $n" "start $a s, end $b s"; done < "$ROOT/run/pockette-boot.log"
+else emit SKIP "init timing" "no /run/pockette-boot.log (not a Pockette image)"; fi
+
 # ---------------------------------------------------------------- 2 system
 step "system"
 sec system
@@ -157,6 +162,8 @@ sec sound
 dump "alsa cards" "$ROOT/proc/asound/cards"
 if have aplay; then emit INFO "playback devices" "$(aplay -l 2>/dev/null | grep '^card' | tr '\n' '|')"; else emit SKIP "aplay" "not installed"; fi
 if have amixer; then emit INFO "mixer controls" "$(amixer scontrols 2>/dev/null | head -12 | tr '\n' '|')"; else emit SKIP "amixer" "not installed"; fi
+if have amixer; then for k in "Playback Mux" "Master Playback Volume"; do emit INFO "mixer $k" "$(amixer cget name="$k" 2>/dev/null | tail -1 | tr -d ' ')"; done; fi
+for f in pockette-sound pockette-cue; do [ -r "$ROOT/run/$f.log" ] && emit INFO "$f log" "$(head -c 300 "$ROOT/run/$f.log" | tr '\n' '|')"; done
 emit INFO "audible cues" "$([ "$CUEOK" = 1 ] && echo 'played through aplay at low volume: say in notes.txt whether you heard working, done and error' || echo 'not played (needs python3 and aplay, or --no-cue)')"
 
 # ---------------------------------------------------------------- 6 input
