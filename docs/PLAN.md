@@ -77,7 +77,7 @@ Nothing here is a claim; each row is *measure, then decide*, with the figures go
 | CPU | `-mcpu=cortex-a35` for the hot packages (SDL2, Mesa, LuaJIT, ffmpeg, DOSBox); governor and OPP table (mainline may cap below the vendor's 1512 MHz); four cores only after per-thread measurement | per-thread load, frame time, temperature |
 | Real-time | `SCHED_FIFO` for sound threads (granted on the unit today); limits set in the image | underruns at 128/256 frames |
 | GPU | Panfrost vs blob on the same ports (KlamANSI 33 ms target is in r3i6nos) | frame time per port |
-| VPU and RGA | mainline's Hantro driver has a `px30_vpu_variant` (JPEG encode, MPEG2, VP8 and H.264 decode; the compatible table and `px30.dtsi` node were not read); the 2D engine (RGA) is unconfirmed: **to check**, not claimed | decode of the streaming samples |
+| VPU and RGA | **measured 2026-12-06 (TreeOS): the VPU registers an encoder and a decoder; no RGA lines.** Mainline's Hantro driver has a `px30_vpu_variant` (JPEG encode, MPEG2, VP8 and H.264 decode; the compatible table and `px30.dtsi` node were not read); the 2D engine (RGA) is unconfirmed: **to check**, not claimed | decode of the streaming samples |
 | Memory and storage | 1 GB RAM: zram, `vm.*` settings, tmpfs sizes; ext4 mount options and read-ahead on SD; boot time (`systemd-analyze`) | idle RAM, load times, boot seconds |
 | Power | the other side of every row (rule 14): idle draw, Wi-Fi off, deep idle | battery log |
 

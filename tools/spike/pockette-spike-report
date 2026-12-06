@@ -26,6 +26,7 @@ done
 now() { date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo unknown; }
 upt() { if [ -r "$ROOT/proc/uptime" ]; then read -r u _ < "$ROOT/proc/uptime"; echo "$u"; else echo 0; fi; }
 rd() { [ -r "$1" ] && { read -r REPLY < "$1"; printf '%s' "$REPLY"; } || printf ''; }   # first line of a file
+nap() { sleep "${PK_NAP:-$1}"; }   # tests set PK_NAP=0
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # ---- where the output goes: the first FAT (vfat) mount a Mac can read, else /storage, else /tmp
@@ -189,9 +190,12 @@ for t in "$ROOT"/sys/class/thermal/thermal_zone*; do [ -d "$t" ] && emit INFO "$
 # ---------------------------------------------------------------- 9 idle window (30 s)
 step "idle window"
 sec "idle 30 s"
-sample() { printf '%s mV=%s mA=%s cap=%s temp=%s f0=%s' "$(upt)" "$(rd "$ROOT/sys/class/power_supply/battery/voltage_now")" "$(rd "$ROOT/sys/class/power_supply/battery/current_now")" "$(rd "$ROOT/sys/class/power_supply/battery/capacity")" "$(rd "$ROOT"/sys/class/thermal/thermal_zone0/temp)" "$(rd "$C0/scaling_cur_freq")"; }
+# the battery is whichever power_supply says type Battery (rk817-battery on mainline, battery on the stock kernel)
+BATD=""
+for _p in "$ROOT"/sys/class/power_supply/*; do [ "$(rd "$_p/type")" = Battery ] && { BATD=$_p; break; }; done
+sample() { printf '%s uV=%s uA=%s cap=%s temp=%s f0=%s' "$(upt)" "$(rd "$BATD/voltage_now")" "$(rd "$BATD/current_now")" "$(rd "$BATD/capacity")" "$(rd "$ROOT"/sys/class/thermal/thermal_zone0/temp)" "$(rd "$C0/scaling_cur_freq")"; }
 if [ "$LOAD" = 1 ]; then
-  i=0; while [ $i -lt 6 ]; do emit INFO "idle sample $i" "$(sample)"; i=$((i+1)); sleep 5; done
+  i=0; while [ $i -lt 6 ]; do emit INFO "idle sample $i" "$(sample)"; i=$((i+1)); nap 5; done
   emit INFO "idle load average" "$(rd "$ROOT/proc/loadavg")"
 else emit SKIP "idle window" "--no-load"; fi
 
@@ -200,7 +204,7 @@ step "busy window"
 sec "busy 15 s"
 if [ "$LOAD" = 1 ]; then
   PIDS=""; for _k in 1 2 3 4; do ( while :; do :; done ) & PIDS="$PIDS $!"; done
-  i=0; while [ $i -lt 5 ]; do sleep 3; emit INFO "busy sample $i" "$(sample)"; i=$((i+1)); done
+  i=0; while [ $i -lt 5 ]; do nap 3; emit INFO "busy sample $i" "$(sample)"; i=$((i+1)); done
   # shellcheck disable=SC2086  # PIDS is a list of numbers
   kill $PIDS 2>/dev/null; wait 2>/dev/null
   emit INFO "after load, cpu cur freq" "$(rd "$C0/scaling_cur_freq")"

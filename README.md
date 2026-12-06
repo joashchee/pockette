@@ -23,12 +23,14 @@ roadmap item (section 5). Weighed against battery use in every row.
 | More cores | to try | four Cortex-A35; measure per thread first, since synchronising can cost more than it gains. Mainline's table tops at 1296 MHz (vendor 1512); ROCKNIX adds a 1416 MHz turbo entry: to measure whether that is stable and worth the heat |
 | The CPU's own instructions | to try | `-mcpu=cortex-a35` for SDL2, Mesa, LuaJIT, ffmpeg, DOSBox, and for the kernel if it measures better; **never `-march=native`** (SIGILL on the unit, 2026-12-05); third-party builds tested on `qemu-aarch64 -cpu cortex-a53` |
 | GPU (Mali-G31) | to try | Panfrost under SDL KMSDRM (GLES 3.1 reported by ROCKNIX and TreeOS); no Mali blob in the image. Frame time against the blob on the same ports |
-| Video decoder and 2D engine | to try | mainline's Hantro has a PX30 variant (JPEG, MPEG2, VP8, H.264 decode; not read in detail); mainline's `px30.dtsi` has a VPU node and **no RGA node**, so the 2D engine is not used. Anything linking `librga.so.2` black-screens on mainline |
+| Video decoder and 2D engine | to try | the VPU registers an encoder and a decoder on the unit under TreeOS; mainline's Hantro has a PX30 variant (JPEG, MPEG2, VP8, H.264 decode; not read in detail); mainline's `px30.dtsi` has a VPU node and **no RGA node**, so the 2D engine is not used. Anything linking `librga.so.2` black-screens on mainline |
 | Runtime | to try | LÖVE 12.0 (LuaJIT, JIT on) against 11.5 (JIT off, about 10 times slower on pure Lua); DOS runtime cycles and frame skip per game |
 | Memory | to try | 1 GB RAM: zram, `vm.*`, tmpfs sizes; idle RAM; memory-speed scaling (DMC devfreq, in ROCKNIX's patches) |
 | Storage | to try | ext4 mount options and read-ahead on SD; boot time (`systemd-analyze`) |
 | Display | to try | the panel's refresh is stated as 77.378 FPS: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes |
 | Power | to try | the other side of every row: idle draw, Wi-Fi off, deep idle; battery log from the benchmark harness |
+
+**Baseline figures so far** (TreeOS 0.1.3 on the maintainer's unit, one run, 2026-12-06; Pockette itself has no figures): CPU 600 to 1296 MHz, GPU up to 480 MHz under Panfrost, a Hantro VPU decoder and encoder present, no RGA, 978 MB RAM with 501 MB zram, 14.2 s boot (1.9 s kernel), about 21 MB/s fsync writes on the boot partition, and under four busy cores the SoC reached 85 C and the clock fell to 816 to 1008 MHz. Details: `docs/SPIKE-RESULTS.md`.
 
 Required before any release: the *to try* rows replaced with figures. The programme is in `docs/PLAN.md`.
 

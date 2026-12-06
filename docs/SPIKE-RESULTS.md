@@ -76,3 +76,32 @@ unit (Panel 4) the display works under TreeOS's own device tree and panel driver
 mainline Linux can drive this panel on this unit without the stock card, and gives Pockette a working reference for the panel path
 (`dts/rk3326-r36s.dts`, `dts/panel-r36s.c` in TreeOS; GPL-2.0+).
 Not yet measured: seconds to the picture and to the launcher, sound, buttons, battery, network, GPU driver, CPU and GPU frequencies (the report tool's job).
+
+## TreeOS 0.1.3 measured by `pockette-spike-report` (2026-12-06, over SSH from the Mac, one run, boot 1)
+
+Source: the report and the kernel log pulled with `tools/spike/collect-over-ssh.sh` (the raw files stay on the maintainer's Mac: they carry the unit's
+network details). The report started 359 s after boot, run by hand over SSH, with the launcher open. Kernel `6.15.6 #4 PREEMPT`, Debian 13, the unit's own
+device tree `rockchip,rk3326-r36s`. **Nobody pressed a button or listened during the run, so input and sound are not tested; cues were off.**
+
+| Item | Result |
+|---|---|
+| Boot | `systemd-analyze`: **1.9 s kernel + 12.3 s user space = 14.2 s**. In the kernel log: the panel driver probes at 1.19 s, the framebuffer exists at **1.5 s**, systemd starts at 2.2 s. The loader time before the kernel is not in the log. |
+| Panel | connected, 640x480, the DSI panel driver `panel-r36s` (4 lanes), backlight 105 of 160 |
+| CPU | 4 x Cortex-A35 (r0p2), `cpufreq-dt`, **600 to 1296 MHz** (600, 816, 1008, 1200, 1296), governors schedutil/ondemand/performance/userspace; no 1416 or 1512 |
+| CPU, sustained load | four busy loops for 15 s: temperature **84 to 85 C** and the clock **fell to 816 to 1008 MHz**. Idle was already 74 to 76 C at a load of 2.3 (the launcher and this report running), so this is a hot start, not a clean figure; thermal trip points were not read. |
+| GPU | Mali-G31 under **Panfrost** (id 0x7093), EGL 1.5, OpenGL core renderer "Mali-G31 (Panfrost)"; devfreq 200, 300, 400, **480 MHz**, at 480 MHz when read |
+| Decoder, 2D | **Hantro VPU registers an encoder and a decoder** (`rockchip,px30-vpu-enc`, `-dec`, `/dev/video0` and `/dev/video1`). **No RGA lines** in the log. |
+| Memory | 978,624 kB total, 761,544 kB available, zram 501 MB (swap 489 MB) |
+| Sound | one card, `rockchip,rk817-codec`; the mixer shows only **Master, Mic Capture Gain, Playback Mux** (no `Playback Path` as on the stock kernel); a headphone jack input device exists. Whether sound plays: not tested. |
+| Input | devices: `r36s_Gamepad` (one device for pad and sticks), `gpio-keys-vol`, the headphone jack, `rk805 pwrkey`. Buttons: not tested. |
+| Battery | `rk817-battery` 87 percent, status Discharging; `rk817-charger` offline (cable out). Voltage and current were not captured (the tool looked for a device named `battery`; **fixed since**). |
+| Network | USB Ethernet adapter works (`r8153_ecm`, `cdc_ether`), `eth0` up: the OTG port is in host mode on this kernel. |
+| Storage | `/boot` is vfat on `mmcblk0p1`, 258 MB; `/roms` is exFAT on `mmcblk0p3`. A 32 MB write with fsync to `/boot` took 1.55 s (**about 21 MB/s**). |
+| Kernel log | 426 lines; the only errors are the missing `regulatory.db` firmware (Wi-Fi regulatory data) |
+
+What it settles, and what it does not:
+- Mainline 6.15.6 with Panfrost, the VPU, USB host, the RK817 codec and charger works on this unit with no stock card. The first picture is **1.5 s into the kernel**, after the loader.
+- **A sustained 4-core load heats the SoC to 85 C and the clock falls well below 1296 MHz**, so speed work needs temperature in every figure.
+- Mainline's top clock here is **1296 MHz**, as `px30.dtsi` said: the 1416 MHz ROCKNIX entry and the vendor 1512 are not present in TreeOS's tree.
+- The RGA is absent in the log, as expected: any port using `librga` stays broken.
+- Still to measure by hand: boot to the launcher by stopwatch, buttons, sound and pops, warm and cold reboot, power off, battery drain, idle power on a cool unit.
