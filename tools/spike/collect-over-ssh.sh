@@ -8,16 +8,24 @@ IP=${1:?usage: collect-over-ssh.sh <ip> [user]}; U=${2:-root}
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT="$HOME/pk-spike-$IP"; mkdir -p "$OUT"
 CP="${TMPDIR:-/tmp}/pk-ssh-$$"
-O="-o ControlMaster=auto -o ControlPath=$CP -o ControlPersist=300 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$HOME/.ssh/known_hosts_pockette"
-# shellcheck disable=SC2086
-# On ROCKNIX the user is root. On TreeOS it is `tree`, and the commands run through sudo with the same password (asked once, never stored).
-PW=
-if [ "$U" != root ]; then printf "password for %s@%s (also used for sudo): " "$U" "$IP"; stty -echo 2>/dev/null; read -r PW; stty echo 2>/dev/null; echo; fi
+O="-o ControlMaster=auto -o ControlPath=$CP -o ControlPersist=300 -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_pockette"
+# The login password comes from $PK_PASS, or is asked once (hidden). It feeds ssh and scp through SSH_ASKPASS, so nothing else is asked, and
+# (when the user is not root, as on TreeOS) the commands run through sudo with the same password. Never stored; the defaults are public:
+# ROCKNIX root/rocknix, TreeOS tree/tree. Use only on a trusted network.
+PW=${PK_PASS:-}
+if [ -z "$PW" ]; then
+  printf "password for %s@%s: " "$U" "$IP" >&2; stty -echo 2>/dev/null; read -r PW; stty echo 2>/dev/null; echo >&2
+fi
+[ -n "$PW" ] || { echo "no password given (set PK_PASS or type it)"; exit 1; }
+ASK="${TMPDIR:-/tmp}/pk-askpass-$$"; printf '#!/bin/sh\necho "$PK_PW"\n' > "$ASK"; chmod 700 "$ASK"
+trap 'rm -f "$ASK"' EXIT
+export PK_PW="$PW" SSH_ASKPASS="$ASK" SSH_ASKPASS_REQUIRE=force DISPLAY=${DISPLAY:-none}
+# shellcheck disable=SC2086  # $O is a list of options
 run() {
   if [ "$U" = root ]; then ssh $O "$U@$IP" "$@"
   else B=$(printf '%s' "$*" | base64 | tr -d '\n'); ssh $O "$U@$IP" "printf '%s\n' '$PW' | sudo -S -p '' sh -c \"\$(printf %s $B | base64 -d)\""; fi
 }
-echo "connecting (the ssh login password is asked once)"; run true || { echo "cannot log in"; exit 1; }
+echo "connecting to $U@$IP"; run true || { echo "cannot log in"; exit 1; }
 # shellcheck disable=SC2086
 scp $O "$HERE/pockette-spike-report" "$U@$IP:/tmp/pockette-spike-report" >/dev/null || exit 1
 run 'chmod +x /tmp/pockette-spike-report; /tmp/pockette-spike-report --no-cue 2>&1 | tail -3; cp /tmp/pockette-spike-report /usr/local/bin/ 2>/dev/null || cp /tmp/pockette-spike-report /storage/ 2>/dev/null; true'
