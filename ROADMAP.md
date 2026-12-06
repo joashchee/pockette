@@ -51,6 +51,8 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 Steps, images with their hashes, what to record and the results table: `docs/SPIKE.md` (prepared 2026-12-06). Nothing has run.
 
 - [x] `tools/spike/pockette-spike-report` written (2026-12-06): one report per boot on the FAT partition, tested on a Mac and in dash against a fake /proc and /sys; **not run on a unit**.
+- [ ] [S] Spike step: copy the generated `mipi-panel.dtbo` and `extlinux.conf.r36s` onto the ROCKNIX card and boot again (`docs/SPIKE-RESULTS.md`).
+- [ ] [M] **Where the panel table comes from, and may it ship:** the six stock variants import with ROCKNIX's tool; decide whether init sequences read from a vendor firmware may be shipped in a public image, or must be taken from ROCKNIX's/mainline panel drivers (GPL) or re-measured; record the licence in `NOTICE`.
 - [ ] [S] Install it on each spike image (steps in `docs/SPIKE.md`) and bring the files back; Claude writes `docs/SPIKE-RESULTS.md`.
 - [ ] [S] Start the benchmark notes at the spike: stock figures for the rows of the README's Performance section (idle draw,
   boot seconds, CPU top frequency, GPU frame time on one SDL test), so mainline can be compared with them.

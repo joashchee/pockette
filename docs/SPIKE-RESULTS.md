@@ -24,3 +24,16 @@ Read from the card's FAT partition afterwards (the partition is the only part a 
   and not depend on the stock DTB at run time. For this spike the official route is to **generate the overlay from the original card's DTB**
   (`importpanel.py`, read-only on the original card).
 - A dark screen with a working system is exactly the case the audible cues are for: here nothing told the user whether it had booted.
+
+## Panel overlay generated from the stock card's backup (2026-12-06)
+
+The maintainer's original card was captured earlier into r3i6nos's `local_hardware_assets/` (read only here, never committed). Its
+`ScreenFiles/` holds **six panel variants** (Panel 0 original, 1, 2, 3, 4, 5 "Soy Sauce Console"), each with its own
+`rk3326-r35s-linux.dtb`; the top-level dtb is **identical to Panel 4's** (same SHA-256 prefix `ac546dd7ca90`), the maintainer's unit.
+- ROCKNIX's `importpanel.py` (GPL, commit `04e5e55`) turned **all six** dtbs into panel descriptions, so the tool works on every variant.
+  Each is 640x480, 4 lanes, with its own init sequence (lines: Panel 0 24, 1 25, 2 187, 3 188, 4 155, 5 19). Panels 2 and 3 are not the same
+  sequence (different hashes), so the stock card's own numbering is a usable panel table for the carousel (`FIRST-RUN.md`).
+- Panel 4's description has 12 timing modes (default clock 23,040 kHz) and compatible `rocknix,generic-dsi` at `/dsi@ff450000/panel@0`.
+- The generated `mipi-panel.dtbo` (2,781 bytes, SHA-256 `1d3a0b63...3930`) is **made from the vendor's panel data, so it is not committed**;
+  whether panel init data taken from a stock firmware may be shipped in Pockette's public image is an open question (roadmap).
+- Not yet tried on the unit.
