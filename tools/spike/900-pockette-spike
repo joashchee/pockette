@@ -1,0 +1,4 @@
+#!/bin/sh
+# ROCKNIX runs every script in /storage/.config/autostart at boot. This waits for the system to settle, then runs the spike
+# report in the background so the boot is not slowed (the report records its own start time on the uptime clock).
+( sleep 25; /storage/pockette-spike-report >/storage/pockette-spike.log 2>&1 ) &

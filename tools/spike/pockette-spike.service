@@ -1,0 +1,12 @@
+# TreeOS (Debian 13, systemd): install as /etc/systemd/system/pockette-spike.service, then `systemctl enable pockette-spike`.
+[Unit]
+Description=Pockette spike report
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 25
+ExecStart=/usr/local/bin/pockette-spike-report
+
+[Install]
+WantedBy=multi-user.target

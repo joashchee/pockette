@@ -50,6 +50,8 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 
 Steps, images with their hashes, what to record and the results table: `docs/SPIKE.md` (prepared 2026-12-06). Nothing has run.
 
+- [x] `tools/spike/pockette-spike-report` written (2026-12-06): one report per boot on the FAT partition, tested on a Mac and in dash against a fake /proc and /sys; **not run on a unit**.
+- [ ] [S] Install it on each spike image (steps in `docs/SPIKE.md`) and bring the files back; Claude writes `docs/SPIKE-RESULTS.md`.
 - [ ] [S] Start the benchmark notes at the spike: stock figures for the rows of the README's Performance section (idle draw,
   boot seconds, CPU top frequency, GPU frame time on one SDL test), so mainline can be compared with them.
 - [ ] [S] Boot ROCKNIX's RK3326 image (20261202 `-a`) and write down panel, sound, buttons, battery and GPU.
@@ -66,6 +68,7 @@ Blocked on sections 1 to 3.
 - [ ] [L] Graphics: Panfrost under SDL KMSDRM; compare with the blob on the same ports.
 - [ ] [L] Audio: the RK817 codec's controls differ from the vendor kernel's.
 - [ ] [L] Input: joypad driver, new device identity. Face buttons must work before any panel is known (the carousel).
+- [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to the boot drive (with the setup log), so every beta tester's card brings the same file back.
 - [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `pockette-cue` with `working` (soft ping every 4 s while a job runs), `done`,
   `attention`, `error`, `carousel-failed`; synthesised, volume capped and ramped, never the only report. Offline test renders
   each cue and checks length, peak and clipping (Mac, no unit); tuned by ear and checked for amp safety on the unit. Needs the audio item.

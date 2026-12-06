@@ -31,7 +31,37 @@ diskutil eject /dev/disk4
 Check the disk number twice; a wrong one erases that disk. Put the card in **TF1** (the slot next to the screen side the original
 boots from). First boot may take minutes while the system sets itself up: wait for a picture or 5 minutes before giving up.
 
-## What to write down (copy the template at the end; "no" and "didn't try" are results)
+## The automatic report (`tools/spike/`)
+
+`pockette-spike-report` writes everything the program can measure to **one text file per boot** on the card's FAT boot
+partition, which a Mac can read: `pockette-spike/report-boot1.txt`, `report-boot2.txt` and so on (none replaces another), plus
+`dmesg-bootN.txt` (the whole kernel log), `running-dt-bootN.dts` (the running device tree, if `dtc` is there),
+`buttons-bootN.txt`, `progress.txt` (`step n of 14`, so a hung run shows where) and `notes.txt` (a template for what only a
+person can say). It is the ansiapps device-report grammar (`STATUS key: value`, `== section ==`, `end` last; a run that dies
+leaves `report-bootN.txt.partial` with no `end` and plays the error tone). It takes about 90 seconds and sends nothing anywhere: no Wi-Fi names, addresses or MAC
+addresses are read. Sections: boot (uptime at start, first kernel lines for display, sound, storage, kernel errors), system,
+cpu (frequencies, governors), gpu display video (devfreq, DRM, decoder and 2D lines, backlight), sound, input (devices; a 25 s
+button capture if `evtest` is there), battery, thermal, a 30 s idle window and a 15 s busy window (battery voltage and current, temperature
+and CPU frequency every few seconds), storage (mounts, a 32 MB write and read), USB and network (names and state only).
+Soft cues (a working ping, a done tone, an error tone) play through `aplay` if `python3` and `aplay` exist; this is also the first
+try of the cue design in `FIRST-RUN.md`: **say in notes.txt whether you heard them and whether they were too loud**
+(`--no-cue` turns them off). It must be run as root.
+
+Install, **after the first boot of each image** (the system sets itself up first; both have SSH):
+
+- **ROCKNIX** (`root`, password `rocknix`; trusted network only): from this repository's folder on the Mac,
+  `scp tools/spike/pockette-spike-report root@<ip>:/storage/` and `scp tools/spike/900-pockette-spike root@<ip>:/storage/.config/autostart/`,
+  then `ssh root@<ip> 'chmod +x /storage/pockette-spike-report /storage/.config/autostart/900-pockette-spike'`, then reboot: from then on every boot writes a report.
+- **TreeOS** (`tree`, then `sudo`): copy `pockette-spike-report` to `/usr/local/bin/` and `pockette-spike.service` to
+  `/etc/systemd/system/`, `chmod +x`, `systemctl enable pockette-spike`, reboot.
+- Either way you can also run it by hand: `pockette-spike-report` (the report's folder is printed).
+- Test run on a Mac and in `dash`, against a fake `/proc` and `/sys` copy: `sh tests/test_spike_report.sh`. **That proves the
+  file format and the no-personal-data rule, not that any measurement is right on a unit.**
+
+After the spike, Pockette's own image runs this tool on first boot (a roadmap item), so every beta tester's card brings the same
+report back.
+
+## What only a person can write down (in `notes.txt`; "no" and "didn't try" are results)
 
 1. **Boots?** Which image (`a`, `b`, TreeOS), how many seconds to a picture, is the picture correct (colours, orientation, tearing)?
    Does it work **with no stock card ever inserted** (this is Pockette's case)? Which **panel** does it say it chose, and is it right for Panel 4?
@@ -53,7 +83,7 @@ boots from). First boot may take minutes while the system sets itself up: wait f
    - Video: `ls /dev/video* /dev/dri` (is there a decoder node? a 2D engine node?), `dmesg | grep -i "rga\|hantro\|vpu"`.
 8. **Photos** of the back label (board name and panel number) and of anything odd on screen.
 
-Save the files and notes outside this repository (they are the maintainer's own card's data); paste only the results table into
+The report files come off the card's boot partition; save them and the notes outside this repository (they are the maintainer's own card's data); give them to Claude, who writes the results table into
 `docs/SPIKE-RESULTS.md`.
 
 ## What the results decide

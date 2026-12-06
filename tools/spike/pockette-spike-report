@@ -1,0 +1,249 @@
+#!/bin/sh
+# pockette-spike-report: one run on an R36S booted into ROCKNIX, TreeOS or (later) Pockette. It measures what the spike needs
+# (docs/SPIKE.md), logs it, and writes one plain text report in the ansiapps device-report grammar to the card's FAT boot
+# partition, which a Mac can read. Read only except for its own output folder and a few seconds of CPU load. No personal data:
+# no Wi-Fi names, addresses, MAC addresses, passwords or file names from the user's folders.
+#
+#   STATUS key: value    PASS or FAIL (a check with a goal), INFO (a fact), SKIP (did not run, and why)
+#   == name ==           a section; the last line of a whole report is `end`.
+#
+# usage: pockette-spike-report [--no-load] [--no-cue] [--out DIR]        env PK_ROOT=<dir> reads a copy of / (tests)
+# Written for busybox ash, dash and bash. Untested on a unit.
+
+VERSION=0.1.0
+ROOT=${PK_ROOT:-}
+LOAD=1; CUE=1; OUT=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --no-load) LOAD=0 ;;
+    --no-cue) CUE=0 ;;
+    --out) shift; OUT=$1 ;;
+    *) echo "usage: $0 [--no-load] [--no-cue] [--out DIR]" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+now() { date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo unknown; }
+upt() { if [ -r "$ROOT/proc/uptime" ]; then read -r u _ < "$ROOT/proc/uptime"; echo "$u"; else echo 0; fi; }
+rd() { [ -r "$1" ] && { read -r REPLY < "$1"; printf '%s' "$REPLY"; } || printf ''; }   # first line of a file
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---- where the output goes: the first FAT (vfat) mount a Mac can read, else /storage, else /tmp
+pick_out() {
+  [ -n "$OUT" ] && { echo "$OUT"; return; }
+  for d in /flash /boot /boot/firmware /mnt/boot /storage /tmp; do
+    [ -d "$ROOT$d" ] && [ -w "$ROOT$d" ] && { echo "$ROOT$d/pockette-spike"; return; }
+  done
+  echo "${TMPDIR:-/tmp}/pockette-spike"
+}
+OUT=$(pick_out); mkdir -p "$OUT" 2>/dev/null
+N=$(rd "$OUT/boot-count"); N=$(( ${N:-0} + 1 )); echo "$N" > "$OUT/boot-count" 2>/dev/null
+REPORT="$OUT/report-boot$N.txt"; TMPF="$REPORT.tmp"; PROG="$OUT/progress.txt"; : > "$TMPF"
+START_UP=$(upt)
+
+emit() { printf '%s %s: %s\n' "$1" "$2" "$3" >> "$TMPF"; case $1 in PASS) P=$((P+1));; FAIL) F=$((F+1));; INFO) I=$((I+1));; SKIP) S=$((S+1));; esac; }
+sec() { printf '\n== %s ==\n' "$1" >> "$TMPF"; }
+P=0; F=0; I=0; S=0
+STEPS=14; STEP=0
+step() { STEP=$((STEP+1)); printf 'step %s of %s: %s\n' "$STEP" "$STEPS" "$1" > "$PROG.tmp"; mv "$PROG.tmp" "$PROG"; }
+# a file's content as INFO lines (limited), or a SKIP
+dump() {  # dump KEY FILE
+  if [ -r "$2" ]; then emit INFO "$1" "$(head -c 300 "$2" 2>/dev/null | tr '\n\0' '; ')"; else emit SKIP "$1" "no $2"; fi
+}
+
+# ---- audible cues (docs/FIRST-RUN.md design, tried here): soft, low volume, only if python3 and aplay exist
+CUEDIR="${TMPDIR:-/tmp}/pk-cue.$$"; CUEOK=0
+cue_make() {
+  have python3 && have aplay || return 1
+  mkdir -p "$CUEDIR" || return 1
+  python3 - "$CUEDIR" <<'PY' 2>/dev/null || return 1
+import sys,wave,struct,math
+d=sys.argv[1]
+def tone(name,notes,vol=0.12):
+    w=wave.open(f"{d}/{name}.wav","wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050)
+    for f,ms in notes:
+        n=int(22050*ms/1000)
+        for i in range(n):
+            env=min(1,i/(0.02*22050),(n-i)/(0.06*22050))   # ramp in and out: no click
+            w.writeframes(struct.pack("<h",int(32767*vol*env*math.sin(2*math.pi*f*i/22050))))
+    w.close()
+tone("working",[(660,150)])
+tone("done",[(523,160),(784,220)])
+tone("error",[(392,180),(294,260),(392,180),(294,260),(392,180),(294,260)],0.16)
+PY
+}
+cue() { [ "$CUEOK" = 1 ] && aplay -q "$CUEDIR/$1.wav" >/dev/null 2>&1; return 0; }
+[ "$CUE" = 1 ] && cue_make && CUEOK=1
+# a run that dies before `end` plays the error cue and leaves the partial file (its missing `end` says it was cut short)
+FINISHED=0
+trap 'exit 1' INT TERM HUP
+trap '[ "$FINISHED" = 1 ] || { cue error; mv "$TMPF" "$REPORT.partial" 2>/dev/null; }; rm -rf "$CUEDIR" 2>/dev/null' EXIT
+
+printf '# pockette spike report\n' >> "$TMPF"
+printf 'tool: pockette-spike-report %s\nboot: %s\nmade: %s\nhow: automatic at boot (or run by hand)\nfor: Claude. Copy %s to a computer and give it to Claude in the Pockette repo.\n' "$VERSION" "$N" "$(now)" "$REPORT" >> "$TMPF"
+printf '# RUNS: boot-count %s (one file per boot; none replaces another)\n' "$N" >> "$TMPF"
+
+# ---------------------------------------------------------------- 1 boot
+step "boot"; cue working
+sec boot
+emit INFO "uptime when this report started (s)" "$START_UP"
+emit INFO "output folder" "${OUT#"$ROOT"}"
+dump "cmdline" "$ROOT/proc/cmdline"
+if have systemd-analyze; then emit INFO "systemd-analyze" "$(systemd-analyze 2>/dev/null | head -1)"; else emit SKIP "systemd-analyze" "not installed"; fi
+# the dark time before a picture: first kernel messages about the display and about sound, from the kernel log
+KLOG="$OUT/dmesg-boot$N.txt"; dmesg > "$KLOG" 2>/dev/null
+if [ -s "$KLOG" ]; then
+  for pat in 'drm\|panel\|dsi' 'fb0\|framebuffer\|fbcon' 'rk817\|asoc\|sound\|snd' 'mmcblk' 'Run /init\|systemd\['; do
+    l=$(grep -i -m1 "$pat" "$KLOG" | head -1)
+    emit INFO "first kernel line matching [$pat]" "${l:-none}"
+  done
+  emit INFO "kernel log lines / errors / warnings" "$(wc -l < "$KLOG") / $(grep -ci ' error\|failed' "$KLOG") / $(grep -ci 'warn' "$KLOG")"
+else emit SKIP "kernel log" "dmesg gave nothing (needs root)"; fi
+emit INFO "the maintainer's stopwatch" "write the seconds from power button to first picture in notes.txt"
+
+# ---------------------------------------------------------------- 2 system
+step "system"
+sec system
+emit INFO "kernel" "$(uname -srm 2>/dev/null)"
+if [ -r "$ROOT/etc/os-release" ]; then emit INFO "os" "$(. "$ROOT/etc/os-release"; echo "${PRETTY_NAME:-unknown}")"; else emit SKIP "os" "no /etc/os-release"; fi
+dump "model" "$ROOT/proc/device-tree/model"
+dump "dt compatible" "$ROOT/proc/device-tree/compatible"
+dump "cpu model" "$ROOT/proc/cpuinfo"
+if [ -r "$ROOT/proc/cpuinfo" ]; then emit INFO "cpu count" "$(grep -c '^processor' "$ROOT/proc/cpuinfo")"; else emit SKIP "cpu count" "no /proc/cpuinfo"; fi
+if [ -r "$ROOT/proc/meminfo" ]; then emit INFO "memory" "$(grep -E 'MemTotal|MemAvailable|SwapTotal' "$ROOT/proc/meminfo" | tr -s ' \n' ' ')"; else emit SKIP "memory" "no /proc/meminfo"; fi
+if [ -r "$ROOT/sys/block/zram0/disksize" ]; then emit INFO "zram" "$(rd "$ROOT/sys/block/zram0/disksize") bytes"; else emit INFO "zram" "none"; fi
+if [ -r "$ROOT/proc/modules" ]; then emit INFO "loaded modules" "$(wc -l < "$ROOT/proc/modules")"; else emit SKIP "loaded modules" "no /proc/modules"; fi
+if have dtc && [ -d "$ROOT/proc/device-tree" ]; then dtc -I fs -O dts "$ROOT/proc/device-tree" > "$OUT/running-dt-boot$N.dts" 2>/dev/null && emit INFO "running device tree" "saved as running-dt-boot$N.dts"; else emit SKIP "running device tree" "dtc not installed"; fi
+
+# ---------------------------------------------------------------- 3 cpu
+step "cpu"
+sec cpu
+C0="$ROOT/sys/devices/system/cpu/cpu0/cpufreq"
+if [ -d "$C0" ]; then
+  emit INFO "available frequencies (kHz)" "$(rd "$C0/scaling_available_frequencies")"
+  emit INFO "governor / available" "$(rd "$C0/scaling_governor") / $(rd "$C0/scaling_available_governors")"
+  emit INFO "min / max (kHz)" "$(rd "$C0/scaling_min_freq") / $(rd "$C0/scaling_max_freq")"
+  emit INFO "driver" "$(rd "$C0/scaling_driver")"
+else emit SKIP "cpufreq" "no cpufreq directory"; fi
+emit INFO "cpu flags" "$(grep -m1 -i 'features' "$ROOT/proc/cpuinfo" 2>/dev/null)"
+
+# ---------------------------------------------------------------- 4 gpu, display, decoder
+step "gpu and display"
+sec "gpu display video"
+for d in "$ROOT"/sys/class/devfreq/*; do
+  [ -d "$d" ] || continue
+  emit INFO "devfreq ${d##*/}" "freqs: $(rd "$d/available_frequencies"); governor: $(rd "$d/governor"); now: $(rd "$d/cur_freq")"
+done
+emit INFO "dri nodes" "$(ls "$ROOT/dev/dri" 2>/dev/null | tr '\n' ' ')"
+emit INFO "video nodes" "$(ls "$ROOT"/dev/video* "$ROOT"/dev/media* 2>/dev/null | tr '\n' ' ')"
+if [ -s "$KLOG" ]; then
+  emit INFO "gpu driver lines" "$(grep -i 'panfrost\|mali' "$KLOG" | head -3 | tr '\n' '|')"
+  emit INFO "decoder and 2d engine lines" "$(grep -i 'hantro\|rga\|vpu\|rkvdec' "$KLOG" | head -4 | tr '\n' '|')"
+  emit INFO "panel lines" "$(grep -i 'panel\|dsi' "$KLOG" | head -4 | tr '\n' '|')"
+fi
+for c in "$ROOT"/sys/class/drm/card*-*; do
+  [ -d "$c" ] || continue
+  emit INFO "drm ${c##*/}" "status: $(rd "$c/status"); modes: $(head -3 "$c/modes" 2>/dev/null | tr '\n' ' ')"
+done
+for f in "$ROOT"/sys/class/graphics/fb0/virtual_size "$ROOT"/sys/class/graphics/fb0/bits_per_pixel; do [ -r "$f" ] && emit INFO "fb0 ${f##*/}" "$(rd "$f")"; done
+for b in "$ROOT"/sys/class/backlight/*; do [ -d "$b" ] && emit INFO "backlight ${b##*/}" "$(rd "$b/brightness") of $(rd "$b/max_brightness")"; done
+if have glxinfo || have eglinfo; then emit INFO "gl" "$( (eglinfo 2>/dev/null || glxinfo -B 2>/dev/null) | grep -i 'renderer\|version' | head -3 | tr '\n' '|')"; else emit SKIP "gl" "no eglinfo or glxinfo"; fi
+
+# ---------------------------------------------------------------- 5 sound
+step "sound"
+sec sound
+dump "alsa cards" "$ROOT/proc/asound/cards"
+if have aplay; then emit INFO "playback devices" "$(aplay -l 2>/dev/null | grep '^card' | tr '\n' '|')"; else emit SKIP "aplay" "not installed"; fi
+if have amixer; then emit INFO "mixer controls" "$(amixer scontrols 2>/dev/null | head -12 | tr '\n' '|')"; else emit SKIP "amixer" "not installed"; fi
+emit INFO "audible cues" "$([ "$CUEOK" = 1 ] && echo 'played through aplay at low volume: say in notes.txt whether you heard working, done and error' || echo 'not played (needs python3 and aplay, or --no-cue)')"
+
+# ---------------------------------------------------------------- 6 input
+step "input"
+sec input
+if [ -r "$ROOT/proc/bus/input/devices" ]; then
+  emit INFO "input devices" "$(grep '^N: Name' "$ROOT/proc/bus/input/devices" | sed 's/N: Name=//' | tr '\n' '|')"
+  emit INFO "input handlers" "$(grep '^H: Handlers' "$ROOT/proc/bus/input/devices" | sed 's/H: Handlers=//' | tr '\n' '|')"
+else emit SKIP "input devices" "no /proc/bus/input/devices"; fi
+BTN="$OUT/buttons-boot$N.txt"; : > "$BTN"
+if [ "$LOAD" = 1 ] && have evtest; then
+  # 25 seconds: press every button, stick and shoulder key once; each press is a ping
+  for e in "$ROOT"/dev/input/event*; do [ -c "$e" ] && ( timeout 25 evtest "$e" 2>/dev/null | grep -i 'EV_KEY\|EV_ABS' | grep -v 'value 0$' | sed "s|^|${e##*/} |" >> "$BTN" ) & done
+  cue working; wait
+  emit INFO "button capture (25 s, evtest)" "$(wc -l < "$BTN") events, saved as buttons-boot$N.txt; distinct codes: $(grep -o '(KEY_[A-Z0-9_]*\|(BTN_[A-Z0-9_]*\|(ABS_[A-Z0-9_]*' "$BTN" | sort -u | tr '\n' ' ')"
+else emit SKIP "button capture" "needs evtest and a run without --no-load"; fi
+
+# ---------------------------------------------------------------- 7 power supply
+step "battery"
+sec battery
+for p in "$ROOT"/sys/class/power_supply/*; do
+  [ -d "$p" ] || continue
+  emit INFO "power_supply ${p##*/}" "type $(rd "$p/type"); status $(rd "$p/status"); capacity $(rd "$p/capacity"); voltage_uV $(rd "$p/voltage_now"); current_uA $(rd "$p/current_now"); online $(rd "$p/online")"
+done
+[ -d "$ROOT/sys/class/power_supply" ] || emit SKIP "power_supply" "no class"
+
+# ---------------------------------------------------------------- 8 thermal
+step "thermal"
+sec thermal
+for t in "$ROOT"/sys/class/thermal/thermal_zone*; do [ -d "$t" ] && emit INFO "${t##*/} $(rd "$t/type")" "$(rd "$t/temp") m degC"; done
+
+# ---------------------------------------------------------------- 9 idle window (30 s)
+step "idle window"
+sec "idle 30 s"
+sample() { printf '%s mV=%s mA=%s cap=%s temp=%s f0=%s' "$(upt)" "$(rd "$ROOT/sys/class/power_supply/battery/voltage_now")" "$(rd "$ROOT/sys/class/power_supply/battery/current_now")" "$(rd "$ROOT/sys/class/power_supply/battery/capacity")" "$(rd "$ROOT"/sys/class/thermal/thermal_zone0/temp)" "$(rd "$C0/scaling_cur_freq")"; }
+if [ "$LOAD" = 1 ]; then
+  i=0; while [ $i -lt 6 ]; do emit INFO "idle sample $i" "$(sample)"; i=$((i+1)); sleep 5; done
+  emit INFO "idle load average" "$(rd "$ROOT/proc/loadavg")"
+else emit SKIP "idle window" "--no-load"; fi
+
+# ---------------------------------------------------------------- 10 busy window (4 busy loops, 15 s)
+step "busy window"
+sec "busy 15 s"
+if [ "$LOAD" = 1 ]; then
+  PIDS=""; for _k in 1 2 3 4; do ( while :; do :; done ) & PIDS="$PIDS $!"; done
+  i=0; while [ $i -lt 5 ]; do sleep 3; emit INFO "busy sample $i" "$(sample)"; i=$((i+1)); done
+  # shellcheck disable=SC2086  # PIDS is a list of numbers
+  kill $PIDS 2>/dev/null; wait 2>/dev/null
+  emit INFO "after load, cpu cur freq" "$(rd "$C0/scaling_cur_freq")"
+else emit SKIP "busy window" "--no-load"; fi
+
+# ---------------------------------------------------------------- 11 storage
+step "storage"
+sec storage
+emit INFO "mounts (device type mount)" "$(awk '$1 ~ /^\/dev\// {print $1" "$3" "$2}' "$ROOT/proc/mounts" 2>/dev/null | tr '\n' '|')"
+emit INFO "free space in the output folder" "$(df -k "$OUT" 2>/dev/null | tail -1 | awk '{print $4" kB free of "$2}')"
+if [ "$LOAD" = 1 ]; then
+  T="$OUT/.speed-test"; t0=$(upt)
+  dd if=/dev/zero of="$T" bs=1048576 count=32 conv=fsync 2>/dev/null; t1=$(upt)
+  dd if="$T" of=/dev/null bs=1048576 2>/dev/null; t2=$(upt); rm -f "$T"
+  emit INFO "write 32 MB then read (seconds, uptime clock)" "$(awk -v a="$t0" -v b="$t1" -v c="$t2" 'BEGIN{printf "write %.2f s read %.2f s (read may come from cache)", b-a, c-b}')"
+else emit SKIP "storage speed" "--no-load"; fi
+
+# ---------------------------------------------------------------- 12 usb and network (no addresses, no names)
+step "usb and network"
+sec "usb network"
+emit INFO "usb devices" "$(ls "$ROOT/sys/bus/usb/devices" 2>/dev/null | tr '\n' ' ')"
+emit INFO "network interfaces (names and state only)" "$(for n in "$ROOT"/sys/class/net/*; do [ -d "$n" ] && printf '%s:%s ' "${n##*/}" "$(rd "$n/operstate")"; done)"
+
+# ---------------------------------------------------------------- 13 summary
+step "summary"
+sec summary
+emit INFO "elapsed since the report started (s)" "$(awk -v a="$START_UP" -v b="$(upt)" 'BEGIN{printf "%.1f", b-a}')"
+printf 'PASS %s  FAIL %s  INFO %s  SKIP %s\n' "$P" "$F" "$I" "$S" >> "$TMPF"
+printf 'end\n' >> "$TMPF"
+mv "$TMPF" "$REPORT"
+[ -e "$OUT/notes.txt" ] || cat > "$OUT/notes.txt" <<'NOTES'
+Fill this in by hand on a computer after the run (the program cannot see these):
+image and boot (rocknix-a, rocknix-b, treeos):
+seconds from power button to first picture:
+picture correct on Panel 4 (colours, orientation, tearing):
+board name and panel number on the back label:
+heard the working ping, the done tone, the error tone (and were they too loud):
+every button, d-pad, shoulder and stick worked:
+speaker, headphone jack, pops at start or stop:
+warm reboot, power off, sleep and wake:
+anything else odd:
+NOTES
+FINISHED=1; step "done"; cue "done"
+echo "pockette-spike-report: wrote ${REPORT#$ROOT}"
+rm -rf "$CUEDIR" 2>/dev/null
+exit 0
