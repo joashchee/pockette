@@ -74,9 +74,9 @@ class Unit:
         os.chmod(self.ask, 0o700)
         self.env = dict(os.environ, PK_PW=pw, SSH_ASKPASS=self.ask, SSH_ASKPASS_REQUIRE="force", DISPLAY=os.environ.get("DISPLAY", "none"))
         cp = os.path.join(tempfile.gettempdir(), f"pk-ssh-g{os.getpid()}")
-        self.opts = ["-o", "ControlMaster=auto", "-o", f"ControlPath={cp}", "-o", "ControlPersist=600", "-o", "StrictHostKeyChecking=accept-new",
+        self.opts = ["-o", "ControlMaster=auto", "-o", f"ControlPath={cp}", "-o", "ControlPersist=600", "-o", "StrictHostKeyChecking=no", "-o", "LogLevel=ERROR",
                      "-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1",
-                     "-o", "UserKnownHostsFile=" + os.path.expanduser("~/.ssh/known_hosts_pockette"), "-o", "ConnectTimeout=8"]
+                     "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=8"]
 
     def cmd(self, remote, sudo=True):
         if sudo and self.user != "root":

@@ -8,7 +8,7 @@ IP=${1:?usage: collect-over-ssh.sh <ip> [user]}; U=${2:-root}
 HERE=$(cd "$(dirname "$0")" && pwd)
 OUT="$HOME/pk-spike-$IP"; mkdir -p "$OUT"
 CP="${TMPDIR:-/tmp}/pk-ssh-$$"
-O="-o ControlMaster=auto -o ControlPath=$CP -o ControlPersist=300 -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_pockette"
+O="-o ControlMaster=auto -o ControlPath=$CP -o ControlPersist=300 -o StrictHostKeyChecking=no -o LogLevel=ERROR -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 -o UserKnownHostsFile=/dev/null"
 # The login password comes from $PK_PASS, or is asked once (hidden). It feeds ssh and scp through SSH_ASKPASS, so nothing else is asked, and
 # (when the user is not root, as on TreeOS) the commands run through sudo with the same password. Never stored; the defaults are public:
 # ROCKNIX root/rocknix, TreeOS tree/tree. Use only on a trusted network.

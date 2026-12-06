@@ -6,7 +6,7 @@ IP=${1:?usage: unit-run.sh <ip> <user> <command>}; U=${2:?user}; shift 2
 PW=${PK_PASS:?set PK_PASS}
 ASK="${TMPDIR:-/tmp}/pk-askpass-$$"; printf '#!/bin/sh\necho "$PK_PW"\n' > "$ASK"; chmod 700 "$ASK"; trap 'rm -f "$ASK"' EXIT
 export PK_PW="$PW" SSH_ASKPASS="$ASK" SSH_ASKPASS_REQUIRE=force DISPLAY=${DISPLAY:-none}
-O="-o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_pockette -o ConnectTimeout=8"
+O="-o StrictHostKeyChecking=no -o LogLevel=ERROR -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no -o NumberOfPasswordPrompts=1 -o UserKnownHostsFile=/dev/null -o ConnectTimeout=8"
 B=$(printf '%s' "$*" | base64 | tr -d '\n')
 if [ "$U" = root ]; then
   # shellcheck disable=SC2086

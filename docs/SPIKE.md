@@ -62,6 +62,8 @@ Install, **after the first boot of each image** (the system sets itself up first
 - Test run on a Mac and in `dash`, against a fake `/proc` and `/sys` copy: `sh tests/test_spike_report.sh`. **That proves the
   file format and the no-personal-data rule, not that any measurement is right on a unit.**
 
+**SSH host keys:** the spike tools do not remember host keys (`UserKnownHostsFile=/dev/null`), because the unit is reflashed often and gets a new key each time. Trusted network only.
+
 **Guided checks without the unit's menu** (TreeOS's menu is in Chinese): `tools/spike/guided-checks.py`, run in a real Terminal
 (it asks questions): `PK_PASS=tree python3 tools/spike/guided-checks.py <ip> tree`. It names each button, stick, shoulder and volume key and records the
 code the pad sends, plays the three soft cues through the speaker and then the headphones and asks what you heard (level, clicks), takes your stopwatch
