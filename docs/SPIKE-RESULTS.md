@@ -253,3 +253,7 @@ The codec registers (0x12 to 0x4f) that differ, stock against mainline: `0x41 AC
 `0x2f ADAC_CFG1` 0x00 / 0x03 (stock powers all DACs, mainline only the speaker DAC); `0x3d AHP_CFG0` 0x80 / 0xe0 and `0x3f AHP_CP` 0x11 / 0x09 (stock also has the headphone stage on in speaker mode);
 `0x38 DDAC_MUTE_MIXCTL` 0x10 / 0xb0; the DAC volume registers 0x0a / 0x00 (mainline is the louder). Next: set the stock values live with `i2cset` on the mainline image, one group at a time (`tools/spike/speaker-experiment.sh`),
 to find which makes the speaker sound. This is the cause of the silent speaker to be fixed in Pockette's kernel or device tree.
+
+**Live experiment on the mainline image (`speaker-experiment.sh`, cumulative register changes to the stock values, a tone after each): the speaker is first heard at trial 4**, which added the headphone stage (`0x3d AHP_CFG0` = 0x80 and `0x3f AHP_CP` = 0x11) after
+the class-D over-current bits (0x41), the mute-ramp bits (0x40) and the DAC power register (0x2f) had made no difference. So **on this board the speaker needs the headphone amplifier stage powered** (the mainline driver says the speaker output and the
+left headphone pin are internally the same); the stock kernel powers it in speaker mode, mainline does not. `speaker-isolate.sh` narrows it to pre-amp, output stage or charge pump.
