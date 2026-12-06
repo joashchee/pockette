@@ -68,3 +68,11 @@ the adapter, the OTG host mode and DHCP work on the mainline kernel. **Ports 22,
 `sshd` only when its `ssh.enabled` setting is on (read in its `daemons/001-ssh`), and the setting can be turned on only from its menu, which needs the display.
 So no SSH, no file share and no log from ROCKNIX with a dark panel. Next: TreeOS 0.1.3, whose panel data was measured on this panel (its Panel 4) and
 which has SSH on by default.
+
+## TreeOS 0.1.3 (Debian 13, mainline 6.15.6), first boot, no stock card (2026-12-06)
+
+Reported by the maintainer: **boots; boot messages appear almost immediately, then the logo, then a launcher.** So on the maintainer's
+unit (Panel 4) the display works under TreeOS's own device tree and panel driver, where both ROCKNIX images stayed dark. This confirms
+mainline Linux can drive this panel on this unit without the stock card, and gives Pockette a working reference for the panel path
+(`dts/rk3326-r36s.dts`, `dts/panel-r36s.c` in TreeOS; GPL-2.0+).
+Not yet measured: seconds to the picture and to the launcher, sound, buttons, battery, network, GPU driver, CPU and GPU frequencies (the report tool's job).
