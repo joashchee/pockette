@@ -1,7 +1,17 @@
 #!/bin/sh
 # Sets the output route from the headphone jack and a moderate volume. Run at boot and again when the jack changes.
+# Mainline's codec driver leaves the headphone CHARGE PUMP off on the speaker route, and on this board the speaker is silent without it
+# (found 2026-12-06 by comparing the working stock kernel's registers: AHP_CP 0x3f is 0x11 on stock, 0x09 on mainline). Until the kernel patch
+# (roadmap), set bit 4 and clear bit 3 here, after the route is chosen, through the I2C bus (codec at bus 0 address 0x20).
 VOL=${POCKETTE_VOLUME:-170}
 if amixer cget iface=CARD,name='Headphones Jack' 2>/dev/null | grep -q 'values=on'; then ROUTE=HP; else ROUTE=SPK; fi
 amixer -q cset name='Playback Mux' "$ROUTE" 2>/dev/null
 amixer -q cset name='Master Playback Volume' "$VOL,$VOL" 2>/dev/null
+if [ "$ROUTE" = SPK ] && command -v i2cget >/dev/null 2>&1; then
+  v=$(i2cget -f -y 0 0x20 0x3f 2>/dev/null)
+  if [ -n "$v" ]; then
+    n=$(( (v | 0x10) & ~0x08 & 0xff ))
+    i2cset -f -y 0 0x20 0x3f "$n" 2>/dev/null && echo "speaker charge pump: AHP_CP $v -> $(printf '0x%02x' "$n")"
+  fi
+fi
 echo "pockette-sound: $ROUTE at $VOL"
