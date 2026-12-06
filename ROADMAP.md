@@ -41,18 +41,13 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
   GPL-2.0 text, rkbin `nonfree` (Rockchip's own licence; shipped as binaries, as decided).
 - [x] Pins and the keep/drop list for ROCKNIX's patches written: `docs/PINS.md` (proposed; the patches are not read in full or applied).
 - [x] **Kernel: stay on 6.12 LTS for the first slice, re-decide at the spike's report** (decided 2026-12-06; `docs/PINS.md`).
-- [ ] [S] **Userland base: Buildroot or Debian 13** (`docs/PLAN.md`, "Userland base"). Recommendation: Buildroot builds the base image
-  (kernel, U-Boot, rootfs, menu, the cue tool, from source, with its `legal-info` giving the licence and source list the shipping rules
-  need), and Debian 13 is an optional layer later for ports that need it. The kernel and bootloader work is the same either way,
-  so this can be decided at the spike's report; nothing in the first slice's kernel and bootloader items waits on it.
-
-## 3. Spike (maintainer's unit)
-
-Steps, images with their hashes, what to record and the results table: `docs/SPIKE.md` (prepared 2026-12-06). Nothing has run.
-
+- [x] **Userland base: Buildroot** (decided 2026-12-06): Buildroot builds the whole image from source (kernel, U-Boot, root file system, menu,
+  cue tool), `make legal-info` supplies the licence and source list; Debian 13 stays an optional layer for ports that need it (section 5).
+  Its first items are in section 4.
 - [x] `tools/spike/pockette-spike-report` written (2026-12-06): one report per boot on the FAT partition, tested on a Mac and in dash against a fake /proc and /sys; **not run on a unit**.
 - [x] TreeOS 0.1.3 booted, measured by the report tool over SSH (results in `docs/SPIKE-RESULTS.md`).
-- [ ] [S] Run `tools/spike/guided-checks.py` on TreeOS (buttons, sound and cues, timing, restart; no menu needed). Then the rest of the hand checks below.
+- [x] Guided checks run once on TreeOS (buttons all work, pad codes recorded; the speaker cues were **not heard**, `docs/SPIKE-RESULTS.md`).
+- [ ] [S] Find why the cue tones were silent on TreeOS (mixer route, volume, or the device): `amixer`, `aplay` errors, then `guided-checks.py <ip> tree sound` again. The cue tool needs this answered.
 - [ ] [S] Spike by hand on TreeOS: stopwatch to the launcher, every button and stick, speaker and jack with pops, warm and cold reboot, power off, 30 minutes of idle battery fall (the report's `notes.txt`), then re-run the report on a cool unit for a clean thermal figure.
 - [ ] [M] Idle power (rule 14): TreeOS idles at about 1.04 A and 76 to 80 C (launcher 50 percent of a core, `sugov:0` 21 percent); Pockette's menu and governor must beat it. Measure with the USB Ethernet adapter out and the backlight at a fixed level, to split the adapter and screen from the launcher.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz); decide the governor and sustained-clock policy before any speed claim.
@@ -68,6 +63,10 @@ Steps, images with their hashes, what to record and the results table: `docs/SPI
 
 Blocked on sections 1 to 3.
 
+- [ ] [M] **Buildroot external tree** (`br2-external`, in this repository): an RK3326 defconfig (aarch64, Cortex-A35 flags, kernel 6.12 with TreeOS's dts, panel
+  and joypad drivers, U-Boot, Mesa with Panfrost, SDL2 on KMSDRM, systemd or a lighter init, decided in the item), an SD image target, `legal-info` checked.
+  Check first that Panfrost does not drag LLVM onto the target (a Buildroot report). Built in the shared build image once delivered.
+- [ ] [M] What the menu needs in Buildroot: SDL2, LuaJIT and LÖVE (LÖVE is not known to be a Buildroot package: a package of our own if so), fonts, the cue tool.
 - [ ] [L] Kernel recipe: kernel.org 6.12 LTS plus pinned patches, CI cross-build in the shared build image once delivered,
   licence notices, GPL source offer. Config for speed (rule 19, kernel side): cpufreq governor and OPP table, `PREEMPT`
   level, zram, only the drivers the board has; a `-mcpu=cortex-a35` kernel build is to try, never `-march=native`.

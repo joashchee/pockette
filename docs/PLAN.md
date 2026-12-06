@@ -48,7 +48,7 @@ of the work is the image, which is this repository's. Four things decide it:
 | Release | image + `SHA256SUMS` (+ signature), card size minimum, panel file format | Pockette | not started |
 | Installer | no original card, optional backup of the target, board choice, hash-verified image, write, read-back, first-boot log | Pockette (this repo) | not started |
 
-## Userland base: Buildroot or Debian 13 (asked 2026-12-06, researched, not decided)
+## Userland base: Buildroot (decided 2026-12-06; researched the same day)
 
 A second assistant suggested **Buildroot** with Debian as an optional layer, and said an R36S-specific mainline Linux, U-Boot and
 Buildroot path exists. **I could not confirm that path**: searches found no R36S or RK3326 Buildroot tree. What exists:
@@ -63,7 +63,7 @@ Unverified: any claim that LCD, GPU, sound, controls, USB Ethernet and battery a
 | Costs | every package is built from source by us (LÖVE is not known to be a Buildroot package: **unchecked**); a user cannot `apt install`; 32-bit ports need a multilib or a separate 32-bit root; Mesa's Panfrost option was reported to pull in LLVM (a Buildroot issue, check the version) | bigger image and boot, more background services to trim, licences and sources harder to list |
 | Same either way | kernel 6.12 with the ROCKNIX and TreeOS patches, U-Boot v2025.10, panels, audio cues, carousel | |
 
-Recommendation: **Buildroot builds the base image; Debian 13 is an optional layer** (a second root or a chroot on the games
+**Decided: Buildroot builds the base image; Debian 13 is an optional layer** (a second root or a chroot on the games
 partition) for the ports that need glibc packages. Decide at the spike's report; the kernel and bootloader recipes do not depend on it.
 
 ## The optimisation programme (rule 19, benchmark first)

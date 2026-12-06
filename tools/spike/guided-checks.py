@@ -138,6 +138,7 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__); return 2
     ip, user = argv[1], (argv[2] if len(argv) > 2 else "tree")
+    only = set((argv[3] if len(argv) > 3 else "buttons,sound,timing,restart").split(","))   # e.g. python3 guided-checks.py <ip> tree sound
     pw = os.environ.get("PK_PASS") or getpass.getpass(f"password for {user}@{ip}: ")
     u = Unit(ip, user, pw)
     r = Report()
@@ -150,13 +151,25 @@ def main(argv):
     vol = next((v for k, v in devs.items() if "vol" in k.lower()), None)
     streams = {}
     for label, node in (("pad", pad), ("vol", vol)):
-        if not node:
+        if not node or "buttons" not in only:
             continue
-        hdr = u.run(f"evtest --info /dev/input/{node} 2>&1 | head -200", timeout=20).stdout.decode(errors="replace")
-        q = queue.Queue(); p = u.stream(f"exec evtest /dev/input/{node}")
-        threading.Thread(target=lambda p=p, q=q: [q.put(l) for l in p.stdout], daemon=True).start()
-        streams[label] = (p, q, parse_ranges(hdr))
-    if not streams:
+        q = queue.Queue(); p = u.stream(f"exec evtest /dev/input/{node}"); rng = {}
+        head = []
+        def pump(p=p, q=q, head=head, rng=rng):
+            seen_events = False
+            for l in p.stdout:
+                if not seen_events and "Testing ..." in l:
+                    rng.update(parse_ranges("".join(head))); seen_events = True; continue
+                if not seen_events: head.append(l)
+                else: q.put(l)
+        threading.Thread(target=pump, daemon=True).start()
+        streams[label] = (p, q, rng)
+    time.sleep(2.0)   # let the headers arrive
+    for lab, (_, _, rng) in streams.items():
+        r.add("INFO", f"{lab} axis ranges", ", ".join(f"{k} {v[0]}..{v[1]}" for k, v in rng.items()) or "none found (stick tests would be unreliable)")
+    if "buttons" not in only:
+        r.add("SKIP", "buttons", "not asked for")
+    elif not streams:
         r.add("SKIP", "buttons", "no gamepad found in /proc/bus/input/devices")
     else:
         print("\nPress each button when asked (8 seconds each; just wait to skip). The unit's own menu may react: ignore it.\n")
@@ -165,8 +178,9 @@ def main(argv):
             if label not in streams:
                 r.add("SKIP", f"button {name}", "no such device"); continue
             p, q, ranges = streams[label]
+            input(f"  next: {name}  (get ready, then press Enter, then do it within 8 s) ") if sys.stdin.isatty() else None
             while not q.empty(): q.get_nowait()
-            print(f"  press: {name} ... ", end="", flush=True)
+            print("  now ... ", end="", flush=True)
             got, end = None, time.time() + 8
             while time.time() < end and not got:
                 try: ev = parse_event(q.get(timeout=0.5))
@@ -177,7 +191,9 @@ def main(argv):
         for p, _, _ in streams.values(): p.terminate()
     r.sec("sound")
     ok = u.run("command -v aplay", sudo=False).stdout.strip()
-    if not ok:
+    if "sound" not in only:
+        r.add("SKIP", "sound", "not asked for")
+    elif not ok:
         r.add("SKIP", "sound", "aplay not on the unit")
     else:
         for route in ("speaker", "headphones (plug them in first; Enter to skip)"):
@@ -185,7 +201,8 @@ def main(argv):
                 r.add("SKIP", "headphones", "skipped"); continue
             print(f"\nTurn the unit's volume LOW. Playing the three cues through the {route.split(' ')[0]} ...")
             for cue, notes in CUES.items():
-                time.sleep(1.0); print(f"  {cue}"); u.run("aplay -q -", sudo=False, timeout=30, stdin=tone_wav(notes))
+                time.sleep(1.0); print(f"  {cue}"); pr = u.run("aplay -q -", sudo=False, timeout=30, stdin=tone_wav(notes))
+                r.add("INFO" if pr.returncode == 0 else "FAIL", f"aplay {cue}", f"exit {pr.returncode} {pr.stderr.decode(errors='replace').strip()[:160]}")
             heard = ask("Did you hear all three (working, done, error)? y/n: ", "n")
             loud = ask("Level: too loud / ok / too quiet (l/o/q): ", "o")
             pop = ask("Any click or pop at the start or end of a tone? y/n: ", "n")
@@ -194,11 +211,11 @@ def main(argv):
             r.add("INFO", f"{tag} level", {"l": "too loud", "q": "too quiet"}.get(loud[:1], "ok"))
             r.add("PASS" if pop.startswith("n") else "FAIL", f"{tag} no click or pop", pop)
     r.sec("timing (stopwatch, from pressing the power button)")
-    for key in ("seconds to first text", "seconds to the logo", "seconds to the launcher"):
+    for key in (() if "timing" not in only else ("seconds to first text", "seconds to the logo", "seconds to the launcher")):
         v = ask(f"{key} (Enter to skip): ")
         r.add("INFO" if v else "SKIP", key, v or "not measured")
     r.sec("restart")
-    if ask("\nRestart the unit now to time the way back? y/N: ", "n").lower().startswith("y"):
+    if "restart" in only and ask("\nRestart the unit now to time the way back? y/N: ", "n").lower().startswith("y"):
         t0 = time.time(); u.run("reboot", timeout=15)
         print("waiting for SSH to go away and come back ...")
         down = False; back = None

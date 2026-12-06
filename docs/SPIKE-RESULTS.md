@@ -138,3 +138,25 @@ TreeOS's launcher is EmulationStation (service `treeos-emulationstation.service`
 with ES stopped, and ES restarted (backup kept as `es_settings.cfg.zh-backup`). Whether the menu now shows English: see the next entry.
 Note for Pockette: `pgrep -x emulationstation` finds nothing because the kernel cuts process names to 15 characters; match `emulationstatio` or use `-f`.
 Result: with the `Language` line removed and ES restarted, **the menu is English** (maintainer, 2026-12-06).
+
+## TreeOS guided checks, first run (2026-12-06, `tools/spike/guided-checks.py`)
+
+The maintainer reports **every button worked**. The tool recorded these codes from `r36s_Gamepad` (event1) and `gpio-keys-vol` (event0):
+
+| Control | Code |
+|---|---|
+| A | BTN_EAST 305 |
+| B | BTN_SOUTH 304 |
+| Y | BTN_WEST 308 |
+| X | recorded BTN_TL 310, the same as L1: **a mis-timed press, not trusted** (expect BTN_NORTH 307; re-test) |
+| L1, R1 | BTN_TL 310, BTN_TR 311 |
+| L2, R2 | BTN_TL2 312, BTN_TR2 313 (buttons, not axes) |
+| Start, Select | BTN_START 315, BTN_SELECT 314 |
+| D-pad | BTN_DPAD_UP/DOWN/LEFT/RIGHT 544 to 547 (keys, not a hat axis) |
+| L3, R3 | BTN_THUMBL 317, BTN_THUMBR 318 |
+| Volume up, down | KEY_VOLUMEUP 115, KEY_VOLUMEDOWN 114 (`gpio-keys-vol`) |
+| Sticks | axes `ABS_X`, `ABS_Y`, range seen **-1800 to 1800**; **the per-direction results are not trusted**: the tool had not read the axis ranges and accepted any movement (fixed in the tool since). The right stick's own axes were not told apart. |
+
+Sound: **the three cue tones through the speaker were not heard** (`FAIL speaker cues heard`, level "too quiet", no click). The tool did not record `aplay`'s exit status, so it is unknown
+whether the tones played to a silent route (the mainline codec's `Playback Mux` / volume) or `aplay` failed; the tool now records the status and error. Headphones, timing and restart were skipped.
+The cue tool needs this answered before the first slice's audio can work (roadmap).
