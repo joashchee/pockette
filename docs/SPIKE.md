@@ -18,6 +18,10 @@ URLs: `https://github.com/ROCKNIX/distribution/releases/tag/20261202` and `https
 only if `-a` fails, and write down which booted, because the loader route is what Pockette will build.
 TreeOS is a **pre-release**; its SSH is on with user `tree`, password `tree`: change the password at once, trusted network only.
 
+**Card size** (read from the images' gzip trailers, 2026-12-06): the ROCKNIX images unpack to **2.2 GB**, so a 4 GB card is the
+bare minimum and leaves almost nothing for the report files; use **8 GB or more**. TreeOS unpacks to exactly **16 GiB**, so it needs a
+**16 GB card or larger** (a "16 GB" card is often a little under 16 GiB: use 32 GB). Pockette's own minimum is not set yet.
+
 ## Flash (macOS, in your own Terminal: this erases the card you name)
 
 ```
