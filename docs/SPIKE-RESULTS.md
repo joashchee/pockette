@@ -230,3 +230,7 @@ SSH worked (root, password `pockette`, USB Ethernet, the `ssh-on` switch). Kerne
 **Sound, still silent for the maintainer's ears, but the logs say the set-up is right:** `pockette-sound` logged `SPK at 170`, the mixer reads `Playback Mux` = 1 (SPK), and **`/run/pockette-cue.log` is empty, so `aplay` reported no error** for the pings.
 So the route, the volume and the player all look correct and nothing was heard: the cause is below the mixer settings (a very low level at -32 dB through a quiet amp, the speaker amplifier not enabled, or the pings not running).
 The next test plays the cue directly at a higher level over SSH while the maintainer listens.
+
+Sound test over SSH (2026-12-06): `aplay` of `error.wav` three times at **volume 215 of 255 (about -17 dB), route SPK**: all three exited 0 with no error, the PCM state was `closed` afterwards. **Whether it was heard: pending the maintainer's answer.**
+Bug found: `amixer cget name="Headphones Jack"` fails ("Cannot find the given element"), because it is a CARD control: the right form is `amixer cget iface=CARD,name='Headphones Jack'` (fixed in `pockette-sound`; until then the image always chose the speaker).
+The device tree's audio card (TreeOS's `rk3326-r36s.dts`): the codec's own speaker output `SPKO`, a headphone-detect GPIO (GPIO2_C6), no separate amplifier GPIO: so the `SPK` route should be enough.
