@@ -52,3 +52,11 @@ log reached the readable partition.
   with the same partition layout (FAT at sector 32768, 2 GiB; storage at 4227072).
 - So **`-b` is the loader route Pockette is built on**, and the next test is `-b` with the same overlay and device tree.
 - Why `-a` stays dark is **not known**: possible reasons are the old loader not applying the overlay, the panel's DSI driver failing, or the wrong device tree. No log was readable.
+
+## ROCKNIX RK3326 `-b` (mainline U-Boot 2025.10) with the r36s device tree and the generated overlay (2026-12-06)
+
+Applied as for `-a` (overlay SHA-256 `1d3a0b63...3930`, `extlinux.conf` identical to `extlinux.conf.r36s`; both checked from the Mac).
+Reported by the maintainer: **black screen again**. Read from the card: `fs-resize.log` is new (unit clock 11:26, the first log was 10:00),
+with the same successful resize, so **the mainline-loader image also boots Linux and its user space with no stock card, and again only the display is dark**.
+Both loaders, same kernel, same result: the fault is in the display path (panel overlay not applied, panel driver or device tree), not in the loader.
+Next: a USB Ethernet adapter (works on r3i6nos's card) in the OTG port, then SSH for the kernel log and the report tool.
