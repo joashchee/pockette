@@ -68,9 +68,11 @@ Blocked on sections 1 to 3.
 - [ ] [S] **Bare-bones budget** (`docs/BARE-BONES.md`): write `docs/PACKAGES.md` (the allow-list, one reason a line), the size budget for the root file system and kernel, and the boot, idle load, memory and idle draw budget.
 - [ ] [M] Build checks: the build fails on a package not in the allow-list and on going over the size budget; the first-run report prints the on-unit budget (boot seconds, idle load, process list, memory, idle draw) and a release is blocked on it.
 - [ ] [S] Development switch: a file `ssh-on` on the boot drive starts SSH and DHCP for the USB Ethernet adapter; off by default, the menu shows when it is on (so a dark panel can be inspected).
+- [x] Stage 1 image written (`image/`, 2026-12-06): Buildroot 2026.02.3 external tree, defconfig checked against its option names, Docker build, reflash script, boot screen, cues, report and dev SSH switch. **Never built or run.**
+- [ ] [S] Run stage 1: save the TreeOS modules, `image/build.sh`, `image/reflash.sh`, boot, collect (`image/README.md`); then fix what it shows.
 - [ ] [M] **Buildroot external tree** (`br2-external`, in this repository): an RK3326 defconfig (aarch64, Cortex-A35 flags, kernel 6.12 with TreeOS's dts, panel
   and joypad drivers, U-Boot, Mesa with Panfrost, SDL2 on KMSDRM, systemd or a lighter init, decided in the item), an SD image target, `legal-info` checked.
-  Check first that Panfrost does not drag LLVM onto the target (a Buildroot report). Built in the shared build image once delivered.
+  Stage 2 of the tree: our own kernel (6.12) with TreeOS's dts, panel and joypad drivers, and our own U-Boot, replacing the TreeOS kernel and loader that stage 1 borrows. Check first that Panfrost does not drag LLVM onto the target (a Buildroot report). Built in the shared build image once delivered.
 - [ ] [M] What the menu needs in Buildroot: SDL2, LuaJIT and LÖVE (LÖVE is not known to be a Buildroot package: a package of our own if so), fonts, the cue tool.
 - [ ] [L] Kernel recipe: kernel.org 6.12 LTS plus pinned patches, CI cross-build in the shared build image once delivered,
   licence notices, GPL source offer. Config for speed (rule 19, kernel side): cpufreq governor and OPP table, `PREEMPT`

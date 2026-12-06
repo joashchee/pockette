@@ -7,18 +7,19 @@
 #   STATUS key: value    PASS or FAIL (a check with a goal), INFO (a fact), SKIP (did not run, and why)
 #   == name ==           a section; the last line of a whole report is `end`.
 #
-# usage: pockette-spike-report [--no-load] [--no-cue] [--out DIR]        env PK_ROOT=<dir> reads a copy of / (tests)
+# usage: pockette-spike-report [--no-load] [--no-cue] [--no-buttons] [--out DIR]        env PK_ROOT=<dir> reads a copy of / (tests)
 # Written for busybox ash, dash and bash. Untested on a unit.
 
 VERSION=0.1.0
 ROOT=${PK_ROOT:-}
-LOAD=1; CUE=1; OUT=
+LOAD=1; CUE=1; BTN=1; OUT=
 while [ $# -gt 0 ]; do
   case $1 in
     --no-load) LOAD=0 ;;
     --no-cue) CUE=0 ;;
+    --no-buttons) BTN=0 ;;
     --out) shift; OUT=$1 ;;
-    *) echo "usage: $0 [--no-load] [--no-cue] [--out DIR]" >&2; exit 2 ;;
+    *) echo "usage: $0 [--no-load] [--no-cue] [--no-buttons] [--out DIR]" >&2; exit 2 ;;
   esac
   shift
 done
@@ -166,12 +167,12 @@ if [ -r "$ROOT/proc/bus/input/devices" ]; then
   emit INFO "input handlers" "$(grep '^H: Handlers' "$ROOT/proc/bus/input/devices" | sed 's/H: Handlers=//' | tr '\n' '|')"
 else emit SKIP "input devices" "no /proc/bus/input/devices"; fi
 BTN="$OUT/buttons-boot$N.txt"; : > "$BTN"
-if [ "$LOAD" = 1 ] && have evtest; then
+if [ "$LOAD" = 1 ] && [ "$BTN" = 1 ] && have evtest && have timeout; then
   # 25 seconds: press every button, stick and shoulder key once; each press is a ping
   for e in "$ROOT"/dev/input/event*; do [ -c "$e" ] && ( timeout 25 evtest "$e" 2>/dev/null | grep -i 'EV_KEY\|EV_ABS' | grep -v 'value 0$' | sed "s|^|${e##*/} |" >> "$BTN" ) & done
   cue working; wait
   emit INFO "button capture (25 s, evtest)" "$(wc -l < "$BTN") events, saved as buttons-boot$N.txt; distinct codes: $(grep -o '(KEY_[A-Z0-9_]*\|(BTN_[A-Z0-9_]*\|(ABS_[A-Z0-9_]*' "$BTN" | sort -u | tr '\n' ' ')"
-else emit SKIP "button capture" "needs evtest and a run without --no-load"; fi
+else emit SKIP "button capture" "needs evtest and timeout, and a run without --no-load or --no-buttons"; fi
 
 # ---------------------------------------------------------------- 7 power supply
 step "battery"

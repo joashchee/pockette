@@ -8,7 +8,7 @@ say ""
 say "booting: kernel $(uname -r), up $(cut -d' ' -f1 /proc/uptime) s"
 (
   ( while :; do pockette-cue working; sleep 4; done ) & P=$!
-  pockette-spike-report --out /boot/pockette-spike --no-cue > /tmp/report.log 2>&1
+  pockette-spike-report --out /boot/pockette-spike --no-cue --no-buttons > /tmp/report.log 2>&1
   R=$?
   kill $P 2>/dev/null
   if [ $R -eq 0 ]; then say "report written to the boot drive (pockette-spike)"; pockette-cue 'done'; else say "REPORT FAILED ($R)"; pockette-cue error; fi
