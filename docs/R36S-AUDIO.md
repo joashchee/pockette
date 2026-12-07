@@ -36,6 +36,11 @@ Controls: `Headphones Jack` (a **CARD**-level boolean, read with `amixer cget if
 - **Channels (2026-12-07, the maintainer, on the HP route):** the **speaker plays only the LEFT channel** (mono, as r3i6nos found); with 3.5 mm earphones in, **only the left earphone sounded and the speaker went silent** (so the jack DOES cut the speaker in hardware, even though the detect pin never moves); taken out, the speaker played again (left only). On HP the driver leaves `0x2f` = 0x04 where stock has 0x00; the menu's **Right earphone lab** writes 0x2f = 0x00 (then 0x38, 0x40, 0x41 as stock) while a right-only tone plays, to find the fix. Meanwhile the image's ALSA default device **mixes both channels into one** (`/etc/asound.conf`, `pockette_mono`), so a program's right channel is not lost on the speaker; `pockette-sound mode stereo` (the menu's Output item) turns it off.
 - **Persistence:** once the pump is on it stayed on through later streams and route re-selects in the tests (DAPM only writes when a widget changes state). A route change to HP and back may switch it off again: **untested**; the image's `pockette-sound` re-applies it after every route choice.
 - **Levels:** `Master Playback Volume` 215 (about -17 dB) with a half-scale square wave was **very loud** on the speaker; 190 on headphones was clear. For soft cues (sine notes at 0.12 of full scale) **170 (about -32 dB)** is the starting value (not yet listened to on the speaker: pending).
+- **No amplifier switch anywhere (read 2026-12-07, sources only, no unit):** TreeOS's `rk3326-r36s.dts` (commit `326a977`) and the stock Panel 4 tree have no
+  amp-enable GPIO, regulator, hog or `use-ext-amplifier`, and mainline `rk817_codec.c` (v6.12.60) reads no amplifier property; `SPKO` and `HPOL` both hang off
+  `Playback Mux`. With the speaker left-only, playing on HP and cut by the jack in hardware, the likeliest wiring is the speaker fed from HPL behind the socket's
+  switch (through an always-powered amp, if any). **So Pockette's kernel describes it rather than patches it:** the HP route for the speaker, and the sound
+  card's routing says `"Speaker", "HPOL"`; a driver patch for the SPK route is needed only if a board turns up where HP does not reach the speaker.
 - **Cost:** the pump is a little extra idle current on the speaker route: **not yet measured**.
 
 ## Things that cost time (all hit on this board)
@@ -48,7 +53,7 @@ Controls: `Headphones Jack` (a **CARD**-level boolean, read with `amixer cget if
 
 ## What to do in a new firmware (checklist)
 1. Wait for `card0`; set `Playback Mux` from the jack (`HP` when plugged, `SPK` otherwise) and a deliberate volume (soft cues: about 170; the speaker is loud above about 200).
-2. On the speaker route set `AHP_CP` (`0x3f`) to stock's `0x11` (read it, set bit 4, clear bit 3) until the kernel does it. **The proper fix is a small patch to the mainline codec driver** (power the charge pump on the speaker route); it would help every R36S on mainline (roadmap item; not yet written).
+2. Use `Playback Mux` = HP for the speaker (it plays there, and the jack cuts the speaker by itself); describe it in the dts (`"Speaker", "HPOL"`). The SPK route needs `AHP_CP` (`0x3f`) = `0x11`, `0x3d` = `0x80` and `0x2f` = `0x00` written by hand; a codec driver patch for it is needed only if a board turns up where HP does not reach the speaker (2026-12-07).
 3. Share the output (dmix or a server) so a menu and a port can both play; close idle streams.
 4. Check the headphone-detect polarity with headphones in (`amixer cget iface=CARD,name='Headphones Jack'` should read `on`).
 
