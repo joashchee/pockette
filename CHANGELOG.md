@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.6 (2026-12-07)
 
 - **GPU switch, Panfrost or Arm's Mali driver, for comparison tests** (`docs/GPU-SWITCH.md`): Panfrost is now a module, and the graphics
   image carries Arm's open-source kernel driver (`mali_kbase`, ROCKNIX's fork, pinned) and our own kernel. `pockette-gpu` switches without
