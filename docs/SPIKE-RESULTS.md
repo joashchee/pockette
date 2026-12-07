@@ -279,3 +279,15 @@ with nothing plugged in (not scanned with earphones in). **Why the cues were sil
 with a two-channel table), while the sound check plays stereo files straight to `plughw:0`. Fixed the same day: the cues are stereo and
 played straight to the card like the sound check; the default device now converts to two channels before the mixer (suspected cause; ALSA's
 null device in a container took both the old and the new config, so it is not proven). Not yet heard on the unit.
+
+### Stage 2a, second boot with the cue fix (2026-12-07, `report-boot16.txt`, `pin-scan-3.txt`)
+
+- **The cues are heard:** the maintainer heard the `working` ping and the `done` tone in Full report; `pockette-cue`'s log is empty (stereo cues
+  played straight to the card).
+- **Jack pin scan:** no GPIO line changed with earphones in (29 lines read; gpio 86 stays `in hi`), as in every earlier scan. So the R36S has
+  no software-visible jack detect on this tree; the jack only cuts the speaker in hardware.
+- **Idle draw: 1.26 W** (0.31 to 0.34 A at 4.04 V on battery, backlight 105 of 160, no USB device attached, measured while the report ran):
+  within the 1.3 W target. Menu at 2.65 s after the kernel starts; 79 MB in use.
+- **No USB device enumerated on either stage 2a boot** (the dwc2 controller registers bus 1, but no `new high-speed USB device` line), where
+  every stage 1 boot on TreeOS's 6.15.6 enumerated the USB Ethernet adapter at about 1.2 s. Whether the adapter was plugged in for these two
+  boots is to confirm; the tree sets `dr_mode = "otg"`.

@@ -85,8 +85,11 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 - [x] **Stage 2a booted on the unit** (2026-12-07, `docs/SPIKE-RESULTS.md`): our 6.12.121-pockette kernel on TreeOS's loader; the panel
   lights, the pad works, the speaker plays the sound check; menu 2.69 s after the kernel starts, about 1.19 W idle (adapter state not
   recorded), 83 MB in use. The cues failed in `aplay` (mono through the default device); fixed, rebuilt, not yet heard.
-- [ ] [S] On the unit with the rebuilt stage 2a root (`image/reflash.sh /dev/diskN --stage2`): Full report: are the ping and the done tone heard
-  now; idle current with the USB Ethernet adapter out for 5 minutes; optionally the Jack pin scan with earphones in.
+- [x] **Stage 2a, second boot** (2026-12-07): the cues are heard; the jack pin scan finds no line that moves (no software jack detect: the
+  jack only cuts the speaker in hardware); idle 1.26 W with no USB device attached (within 1.3 W).
+- [ ] [S] **USB host on our kernel:** no USB device enumerated on either stage 2a boot (TreeOS's 6.15.6 enumerated the USB Ethernet adapter
+  every time). Confirm the adapter was in; if so, try `dr_mode = "host"` for the OTG port in our dts (no role switch needed for a handheld's
+  host port), else compare dwc2 and the USB PHY with 6.15.6 and ROCKNIX's dwc2 patches.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz on TreeOS); decide the
