@@ -190,8 +190,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Rest of the public-readiness audit** (2026-12-07, `docs/PUBLIC-AUDIT.md`): every tracked file checked; `NOTICE` completed (UI kit,
   font, icons, kernel patches and config); the GPL source offer (`docs/SOURCE-OFFER.md`) enforced by the release script. Two upstream
   fixes left, below. Stage 1's root file system holds TreeOS kernel modules, so it is not released without TreeOS's kernel source.
-- [ ] [S] The vendored card code names a private repository: fixed in the shared package's working tree (2026-12-07), **waiting on its
-  commit there** (this session's sandbox cannot write that repository's git); then sync the copy again (`tools/sync.mjs`).
+- [x] **The vendored card code no longer names a private repository** (2026-12-07): public wording committed in the shared package
+  (`dbde78d`), the copy synced again, the copy check passes.
 - [ ] [S] ANSIapps Mono's `OFL.txt` links the font's repository, which is not public: make it public or change the line there, then
   take a fresh copy. Waits on the maintainer.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,

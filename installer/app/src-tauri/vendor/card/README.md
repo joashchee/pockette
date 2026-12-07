@@ -1,7 +1,6 @@
 # ansiapps-card
 
-The card code of the ansiapps R36S card installers, in one copy: r3i6nos-installer takes it by path, Pockette's public
-installer by a granted copy (`grants.toml`, recipe `pockette-installer-card`). MIT.
+The card code of the ansiapps R36S card installers, in one copy, shared by each of them. MIT.
 
 | Module | What |
 |---|---|
@@ -20,7 +19,7 @@ Linux listing and raw access are still to come.
   empty table, a cancel leaves it too, a fake-capacity card (writes wrap) is caught by the read-back and never gets
   the real table, plans that would overwrite the table, run past the card or overlap are refused before a byte is
   written, and a source shorter or longer than it says is an error.
-- On the maintainer's Mac (2026-12-06, from r3i6nos-installer, before the move): `list_cards` on a 62.7 GB card in a
+- On the maintainer's Mac (2026-12-06, before the code moved here): `list_cards` on a 62.7 GB card in a
   USB reader, the read-only raw open both directly and through `authopen`.
 - **Never run:** `open_write` (direct or through `authopen`), `write` on a real card, the lock-switch key on a locked
   card. Nothing on Windows or Linux.

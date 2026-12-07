@@ -20,9 +20,7 @@ file against the shipping rules (`CLAUDE.md`) before the first release is publis
 
 ## Open (each also a roadmap item)
 
-1. **The vendored card code names a private repository** (`installer/app/src-tauri/vendor/card/README.md`, `src/lib.rs`): fixed
-   in the shared package's working tree on 2026-12-07, waiting on its commit there; then the copy is synced again. Copies are never
-   edited here.
+1. ~~The vendored card code names a private repository~~: fixed in the shared package (`dbde78d`) and synced, 2026-12-07.
 2. **ANSIapps Mono's `OFL.txt` copyright line links the font's repository, which is not public** (the link answers 404 signed
    out). The fix is in the font's own repository (make it public, or change the line there), then a fresh copy here; a licence
    text is never edited in a copy.
