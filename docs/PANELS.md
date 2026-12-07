@@ -39,4 +39,4 @@ register writes the panel needs before it shows a picture. The R36S's stock firm
      line; each stays "untested" until then (`FIRST-RUN.md`, the carousel).
 3. Record the panel driver's licence and every entry's source in `NOTICE`.
 
-**Waiting on the maintainer:** accept routes 1 and 2 (or choose import-only). Until then the roadmap keeps Panel 4 only.
+**Decided (maintainer, 2026-12-07): Panel 4 only for now.** Routes for other panels are not chosen yet; this assessment stands for when they are.

@@ -161,7 +161,7 @@ flow, the board-file format, the signed-release fetch, the board step); none has
 **The critical path is now group 4, our own kernel and loader**, in two steps: **2a** our 6.12.121 kernel and dts on TreeOS's loader
 (built 2026-12-07, not yet run; `ROADMAP.md` section 4), then **2b** our U-Boot and `rkbin` and a whole-card image. Everything the
 beta needs (graphics, the menu port, audio, input, carousel, power) sits on 2a. Items the beta does not need moved to section 5.
-What the maintainer can clear quickly: the panel route and kernel line (section 1), the sound sitting and the 2a boot (section 3), the
+Decided 2026-12-07: Panel 4 only for now, kernel stays on 6.12 LTS. What the maintainer can clear quickly: the sound sitting and the 2a boot (section 3), the
 installer's three Mac tries (section 6), and the two upstream fixes (section 5b).
 
 ## What to do first (2026-12-06; done)

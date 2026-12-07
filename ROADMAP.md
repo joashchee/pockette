@@ -34,12 +34,10 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   (was: at the beta), so the installer can fetch releases with no token. Releases are GitHub Releases on this repository, every
   one marked **pre-release** until the first beta, each with `SHA256SUMS`, its minisign signature and the GPL source offer. The
   installer trusts the release key, not the host. Old commits keep the folder names of the maintainer's machine; accepted.
-- [ ] [S] **Panels beyond Panel 4: which route may ship** (`docs/PANELS.md`, assessed 2026-12-07): ship Panel 4 from TreeOS's GPL driver;
-  for other panels, import from the user's own stock card at install time, and/or a shipped table entry once an owner confirms it.
-  Waits on the maintainer's choice; until then Panel 4 only.
-- [ ] [S] **Kernel line: stay on 6.12 or move to 6.18 LTS** (recommendation 2026-12-07: stay on 6.12 for the first slice, it is the only
-  line with an R36S boot behind it here, and TreeOS's 6.12 patches apply cleanly to 6.12.121; take 6.18 when ROCKNIX's patches are
-  wanted, since they target 6.18 and 7.x and do not exist for 6.12). Waits on the maintainer; nothing blocks on it now.
+- [x] **Panels: Panel 4 only for now** (decided by the maintainer, 2026-12-07): the image ships Panel 4 from TreeOS's GPL driver; the
+  import-from-stock-card and shipped-table routes (`docs/PANELS.md`) wait until a later decision.
+- [x] **Kernel line: stay on 6.12 LTS** (decided by the maintainer, 2026-12-07): the first slice stays on 6.12 (TreeOS's patches apply to
+  6.12.121, and its 6.12 kernel booted the R36S); 6.18 is reconsidered only if ROCKNIX's patches are wanted.
 
 ## 2. Research (Claude, no unit)
 

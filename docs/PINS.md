@@ -23,7 +23,9 @@ build file, not verified by us yet (verify when fetched). A pin moves only with 
   patches from the first slice (Panfrost is in the mainline kernel; the optional libmali route below takes ROCKNIX's kbase fork), `008-esp-8089-wifi` until a Wi-Fi item exists.
 - Patches written for 7.x must be checked against 6.12 one by one; any that does not apply is a work item, not a surprise.
 
-## Open decision (maintainer): stay on 6.12 LTS or move to 6.18 LTS
+## Decided (maintainer, 2026-12-07): stay on 6.12 LTS
+
+Was an open decision between 6.12 and 6.18 LTS; the reasoning below stands.
 
 6.12 and 6.18 are both longterm today (kernel.org front page). ROCKNIX's RK3326 patches target 7.0/7.1 and its RK3399 uses
 6.18; TreeOS proved 6.12 and 6.15.6. **Recommendation: keep 6.12 for the first slice** (your decision, and the only one with an R36S
