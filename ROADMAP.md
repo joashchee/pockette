@@ -142,7 +142,7 @@ Blocked on sections 1 to 3.
   (ignored); sibling-repo paths in README and docs became plain references to r3i6nos's docs. Checked: no file over 1 MB ever
   committed, `build-out/` ignored, no `rkbin`, Mali, nttplay or nttview binary tracked. Two old commits (`562a580`, `d3ade5c`)
   still show folder names of the maintainer's machine; the maintainer accepted that rather than rewrite history.
-- [ ] [S] Make the repository public on GitHub (the maintainer: Settings, Danger Zone, Change visibility).
+- [x] Repository made public on GitHub by the maintainer (2026-12-07, `gh repo edit --visibility public`); the page loads signed out.
 - [ ] [M] Rest of the public-readiness audit: licence and source recorded for every vendored piece, GPL source offer in place,
   no Rockchip or other vendor binary beyond what its licence allows (`rkbin` terms accepted, notices kept), no ROMs, BIOS or
   proprietary emulator assets. Needed before the first release is published.
