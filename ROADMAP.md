@@ -159,7 +159,8 @@ Blocked on sections 1 to 3.
 - [ ] [S] Board-file format: the panel name written to the boot drive.
 - [x] Release fetch and verify, the library (2026-12-07): `installer/fetch` `release`: `SHA256SUMS` and `SHA256SUMS.minisig` (minisign, Ed25519) fetched fresh, checked against the built-in key, unsafe or duplicate names refused, each file checked against the signed list; with no key set it refuses releases. 14 tests (signed, tampered, wrong key, garbage and missing signature) on a Mac.
 - [x] **The release key** (2026-12-07): Ed25519, made by the maintainer with `minisign -G -E`, public key in `RELEASE_PUBLIC_KEY`; the secret key stays on the maintainer's Mac. A first key made with minisign 2's default (SLH-DSA) was replaced: no Rust verifier reads that format yet.
-- [ ] [S] Check a real signature from the key against the crate (sign a test `SHA256SUMS` with `-t`, confirm the file is `.minisig`, not minisign 2's `.minisig2`); then decide where releases are hosted (the image repo is private until the beta) and add the signing step to the image's release script.
+- [x] A real signature from the key checked (2026-12-07): minisign 2 with the Ed25519 key writes `SHA256SUMS.minisig` (prehashed, `RU`), the crate verifies it and reads the signed comment; a tampered list is refused. Reusable: `POCKETTE_RELEASE_DIR=<folder> cargo test real_release_signature -- --ignored` in `installer/fetch`.
+- [ ] [M] Decide where releases are hosted (the image repo is private until the beta) and add the signing step to the image's release script.
 - [ ] [M] Release fetch in the app: the image step downloads only when the user starts it, with progress, shows the signed comment (version).
 - [ ] [M] Flow: target card, optional system backup of a card that holds a stock layout, board name, image, write, read-back, eject, first boot.
 - [x] macOS release script written (2026-12-07): `installer/app/scripts/build-release.sh`, from Coupler's; `sh -n` passes, **never run**.

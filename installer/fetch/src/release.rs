@@ -155,6 +155,16 @@ mod tests {
         assert!(matches!(e, FetchError::BadSignature { .. }), "{e}");
     }
 
+    /// Checks a real signed list with the built-in key: `POCKETTE_RELEASE_DIR=<folder with SHA256SUMS and
+    /// SHA256SUMS.minisig> cargo test real_release_signature -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_release_signature() {
+        let dir = PathBuf::from(std::env::var("POCKETTE_RELEASE_DIR").expect("set POCKETTE_RELEASE_DIR"));
+        let rel = check(RELEASE_PUBLIC_KEY.unwrap(), &dir.join(LIST), &dir.join(SIGNATURE)).unwrap();
+        println!("signed comment: {}; files: {:?}", rel.comment, rel.files.iter().map(|e| &e.name).collect::<Vec<_>>());
+    }
+
     #[test]
     fn signed_release_fetches_and_checks_files() {
         let keys = Keys::new();
