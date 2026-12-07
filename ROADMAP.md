@@ -200,13 +200,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: the GPU switch's first run (`docs/GPU-SWITCH.md`, "On the unit"): `reflash.sh --dos`, Arm's driver on BOOT, does Panfrost
   bind as a module, does kbase bind (`/dev/mali0`, its probe lines in the kernel log), do all ten compare runs finish and both screen runs show a cube,
   and does a round trip back to Panfrost work. If kmscube cannot use libmali's GBM, try Rockchip's `hook/` (an [M] then).
-- [ ] [S] The graphics image has no `bash`, and `pockette-run-dos` is a bash script (found 2026-12-07 in the built root): the DOS runtime cannot
-  start there. Either `BR2_PACKAGE_BASH` with a line in `docs/PACKAGES.md` (a bare-bones decision for the maintainer) or the launcher rewritten
-  for BusyBox ash (it uses arrays).
+- [x] **`bash` in the graphics image** (decided by the maintainer, 2026-12-07): `pockette-run-dos` is a bash script and the image had none, so the DOS
+  runtime could not start there. `BR2_PACKAGE_BASH` (with `BUSYBOX_SHOW_OTHERS`, which Buildroot needs to offer it); `/bin/sh` stays BusyBox; root
+  298 MB of 340. Built; the launcher not yet started on a unit.
 - [ ] [S] Stage 2 rebuilt with Panfrost as a module: `build-out`'s stage 2 kernel still has it built in (the change was built only in the graphics
   image). With no GL library in stage 2, no GPU driver loads there at all.
 - [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default: `pockette-gpu compare` gives the
-  synthetic side; the DOS runtime (IO Checker) under each driver, then LÖVE and the ports as they come. Waits on the two items above.
+  synthetic side; the DOS runtime (IO Checker) under each driver, then LÖVE and the ports as they come. Waits on the switch's first run above.
 - [ ] [S] USB headphones: route to the USB card as r3i6nos does, now that our kernel has `snd-usb-audio` (stage 2a); was [L] for the
   kernel part.
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).

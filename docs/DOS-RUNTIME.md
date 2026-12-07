@@ -24,7 +24,7 @@ r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 
 - iir1 1.9.3 builds with `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (its CMake minimum is older than CMake 4 accepts).
 
 ## Running it
-`pockette-run-dos <folder or program>` is r3i6nos's launcher with Pockette's paths. The folder is the program's `C:`; `r3i6nos-run.txt`, `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in it work as in r3i6nos. DOS programs live on the games card, which the image mounts at `/roms`
+`pockette-run-dos <folder or program>` is r3i6nos's launcher with Pockette's paths (a bash script; the image has carried `bash` since 2026-12-07, before which the launcher could not start). The folder is the program's `C:`; `r3i6nos-run.txt`, `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in it work as in r3i6nos. DOS programs live on the games card, which the image mounts at `/roms`
 (exFAT, partition 3), in `/roms/DOS/`. Select and Start held for two seconds leave.
 
 **IO Checker for DOS** (ansiapps-dos, closed source and free; the released `IOCHECK-0.4.1-dosbox.zip`, or the local 0.6.0 build with the software MIDI mixer) is **not in the image**: copy its folder to `EASYROMS/DOS/IOCHECK/` on the games card from a Mac.

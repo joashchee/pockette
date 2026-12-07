@@ -29,8 +29,8 @@ Kbuild needs `PM_DEVFREQ`, `DEVFREQ_THERMAL`, `DEVFREQ_GOV_SIMPLE_ONDEMAND`, `DM
 - **Shell** (SSH switch): `pockette-gpu status`, `pockette-gpu use mali|panfrost [--save]`, `pockette-gpu run PROGRAM`, `eval "$(pockette-gpu env)"`.
 - **At boot:** `pockette/gpu.txt` on BOOT (`format: 1`, `driver: mali` or `panfrost`, `written`, `by`; written through a `.tmp` that is read back and
   renamed). No file means Panfrost.
-- **The DOS runtime** (`pockette-run-dos`) takes the driver that runs and says which in its log. **But** the graphics image has no `bash`,
-  which the launcher needs, so it cannot start there yet (`ROADMAP.md`, section 5).
+- **The DOS runtime** (`pockette-run-dos`) takes the driver that runs and says which in its log. (The launcher is a bash script; the
+  graphics image has carried `bash` since 2026-12-07.)
 
 A switch happens without a reboot, as long as no program has the GPU open: the old module is unloaded (refused while in use, and then
 nothing changes), the new one is loaded, and its device must appear within three seconds, or it is unloaded and the old one comes back.

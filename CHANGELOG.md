@@ -12,6 +12,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
   *Graphics driver* and *Graphics compare* (the same five `kmscube` runs on both drivers: frames a second, watts, GPU clock, in the unit's
   folder); the DOS runtime runs on whichever is chosen; `reflash.sh --dos` puts the graphics image on a card. Tested against a fake root
   (`tests/test_gpu.sh`, dash and bash); **never run on a unit**.
+- **`bash` in the graphics image:** the DOS launcher is a bash script and the image had none, so the DOS runtime could not start there.
 
 ## 0.0.5 (2026-12-07)
 
