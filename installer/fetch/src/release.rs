@@ -11,10 +11,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-/// The release key's public half: the second line of minisign's `.pub` file, for an **Ed25519** key (`minisign -G -E`;
-/// base64, starts with `RW`). minisign 2's default SLH-DSA keys are not readable by any Rust verifier yet. `None`
-/// until the maintainer makes the key; this build then refuses to fetch releases.
-pub const RELEASE_PUBLIC_KEY: Option<&str> = None;
+/// The release key's public half: the second line of minisign's `.pub` file, an Ed25519 key (`minisign -G -E`; made
+/// by the maintainer 2026-12-07). The secret half never leaves the maintainer's machine. minisign 2's default SLH-DSA
+/// keys are not readable by any Rust verifier yet.
+pub const RELEASE_PUBLIC_KEY: Option<&str> = Some("RWRG8eWh22vFfpBZV9+BKTX+CofRl412FE0I6Jd0rm4DpN8Jx13Rlrb7");
 
 pub const LIST: &str = "SHA256SUMS";
 pub const SIGNATURE: &str = "SHA256SUMS.minisig";
@@ -144,10 +144,15 @@ mod tests {
     }
 
     #[test]
-    fn no_key_means_no_release() {
-        assert!(RELEASE_PUBLIC_KEY.is_none(), "set by the maintainer: update this test then");
-        let e = fetch_release("http://127.0.0.1:9", &tmp("rel-nokey"), &no()).unwrap_err();
-        assert!(matches!(e, FetchError::NoReleaseKey));
+    fn the_release_key_is_readable_and_others_are_refused() {
+        let key = RELEASE_PUBLIC_KEY.expect("the release key is set");
+        minisign_verify::PublicKey::from_base64(key).expect("the release key parses");
+        // a list signed by another key is refused under the release key
+        let other = Keys::new();
+        let list = sums(&[("a.img", b"a")]);
+        let base = server(vec![route("/o/SHA256SUMS", list.as_bytes()), route("/o/SHA256SUMS.minisig", &other.sign(list.as_bytes(), "pockette 0.1.0"))]);
+        let e = fetch_release(&format!("{base}/o"), &tmp("rel-other"), &no()).unwrap_err();
+        assert!(matches!(e, FetchError::BadSignature { .. }), "{e}");
     }
 
     #[test]
