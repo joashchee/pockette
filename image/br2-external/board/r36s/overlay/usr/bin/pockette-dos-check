@@ -1,0 +1,127 @@
+#!/bin/sh
+# pockette-dos-check: the DOS runtime with IO Checker for DOS's self-run (IOCHECK /A), once on each GPU driver (Panfrost, then Arm's Mali
+# driver when it is on the card), and the figures side by side in dos-check-N.txt in the unit's folder. docs/DOS-RUNTIME.md.
+#
+#   pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--limit SECONDS]
+#
+# IO Checker for DOS is not in the image (closed source, free): copy its folder IOCHECK (from IOCHECK-0.4.1-dosbox.zip) to DOS/ on the games
+# card (/roms/DOS/IOCHECK), or to pockette/dos/ on the boot drive. Each run is stopped after --limit seconds (default 600). It plays IO
+# Checker's sound loads aloud. The driver that ran before is put back.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+
+say() { printf 'pockette-dos-check: %s\n' "$*" >&2; }
+rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
+KEPT=97   # percent: IO Checker's clock against real time at or above which the emulator kept up (as r3i6nos's spikes read it)
+
+out=; which=both; limit=600
+while [ $# -gt 0 ]; do
+  case $1 in --out) shift; out=$1;; --driver) shift; which=$1;; --limit) shift; limit=$1;; *) say "usage: pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--limit SECONDS]"; exit 2;; esac
+  shift
+done
+IOC=
+for d in "$R/roms/DOS/IOCHECK" "$R/boot/pockette/dos/IOCHECK"; do [ -f "$d/IOCHECK.EXE" ] && { IOC=$d; break; }; done
+[ -n "$IOC" ] || { say "IO Checker for DOS is not on this card: copy its IOCHECK folder to DOS/ on the games card (or pockette/dos/ on the boot drive)"; exit 1; }
+command -v pockette-run-dos >/dev/null 2>&1 || { say "the DOS runtime is not in this image (the graphics image has it)"; exit 1; }
+[ -n "$out" ] || out=$(pk_unit_dir)
+mkdir -p "$out" || { say "cannot write to $out"; exit 1; }
+n=1; while [ -e "$out/dos-check-$n.txt" ]; do n=$((n+1)); done
+F=$out/dos-check-$n.txt; LOGS=$out/dos-check-$n; mkdir -p "$LOGS"
+W=$RUN/dos-check; rm -rf "$W"; mkdir -p "$W"
+
+orig=$(pockette-gpu status 2>/dev/null | sed -n 's/^driver: //p')
+st=$(pockette-gpu status 2>/dev/null | sed -n 's/^arm driver: \([a-z-]*\).*/\1/p')
+case $which in
+  both) drivers=panfrost; [ "$st" = checked ] && drivers="panfrost mali" ;;
+  panfrost|mali) drivers=$which ;;
+  *) say "no such driver: $which"; exit 2 ;;
+esac
+
+battery() { for _b in "$R"/sys/class/power_supply/*; do [ "$(rd "$_b/type")" = Battery ] && { echo "$_b"; return; }; done; }
+BAT=$(battery)
+# once a second while DOSBox runs: battery microwatts, the GPU clock, and each DOSBox thread's CPU ticks (name and utime+stime)
+sampler() {
+  while :; do
+    i=; v=; if [ -n "$BAT" ]; then i=$(rd "$BAT/current_now"); [ -n "$i" ] || i=$(rd "$BAT/current_avg"); v=$(rd "$BAT/voltage_now"); [ -n "$v" ] || v=$(rd "$BAT/voltage_avg"); fi
+    f=; for x in "$R"/sys/class/devfreq/*gpu*/cur_freq; do [ -r "$x" ] && f=$(rd "$x"); done
+    echo "P ${i:-} ${v:-} ${f:-} $(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq")" >> "$1"
+    p=$(pgrep -x dosbox 2>/dev/null | head -n 1)
+    if [ -n "$p" ]; then
+      for t in "$R"/proc/"$p"/task/*; do
+        [ -r "$t/stat" ] || continue
+        # comm can hold spaces: take what is between the brackets, then fields 14 and 15 after them
+        sed 's/^[0-9]* (\(.*\)) [A-Z] \(.*\)$/\1|\2/' "$t/stat" 2>/dev/null | awk -F'|' -v tid="${t##*/}" '{n=split($2,a," "); gsub(/ /,"_",$1); print "T", tid, $1, a[12]+a[13]}' >> "$1"
+      done
+      echo "M $(sed -n 's/^VmHWM: *\([0-9]*\).*/\1/p' "$R/proc/$p/status" 2>/dev/null)" >> "$1"
+    fi
+    sleep "${PK_DOS_SAMPLE:-1}"
+  done
+}
+
+one_run() {   # one_run DRIVER: a block of result lines, IOCHECK.TXT and the DOSBox log kept in $LOGS
+  d=$1; S=$W/samples-$d; : > "$S"
+  if ! pockette-gpu use "$d" > "$W/use-$d.txt" 2>&1; then echo "$d	switch	FAIL	$(tr '\n' ' ' < "$W/use-$d.txt")"; return; fi
+  rm -f "$IOC/IOCHECK.TXT" "$IOC/BENCH.TXT"
+  sampler "$S" & sp=$!
+  t0=$(cut -d' ' -f1 "$R/proc/uptime")
+  POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$d-dosbox.log" 2>&1; rc=$?
+  t1=$(cut -d' ' -f1 "$R/proc/uptime")
+  kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
+  wall=$(echo "$t0 $t1" | awk '{printf "%.0f", $2-$1}')
+  res=; for x in IOCHECK.TXT BENCH.TXT; do [ -r "$IOC/$x" ] && { cp "$IOC/$x" "$LOGS/$d-$x"; [ -z "$res" ] && res=$LOGS/$d-$x; }; done
+  how="exit $rc"; [ "$rc" = 124 ] && how="stopped at the ${limit} s limit"
+  echo "$d	run	$([ -n "$res" ] && echo PASS || echo FAIL)	$how, ${wall} s, IOCHECK.TXT $([ -n "$res" ] && echo written || echo missing)"
+  # the DOSBox thread's and the busiest others' share of one core over the run (clock ticks at 100 a second)
+  awk -v wall="$wall" '$1=="T" {t[$2]=$4; nm[$2]=$3; if (!(($2) in f)) f[$2]=$4}
+    END {for (k in t) {u=(t[k]-f[k])/100/(wall>0?wall:1)*100; if (u>=1) printf "%.0f %s\n", u, nm[k]}}' "$S" | sort -rn | head -n 4 |
+    awk -v d="$d" 'BEGIN{s=""} {s=s (s==""?"":", ") $2 " " $1 "%"} END{print d "\tcpu\tINFO\t" (s==""?"not seen":s)}'
+  echo "$d	memory peak	INFO	$(awk '$1=="M" && $2>m {m=$2} END{print (m?m " kB":"not seen")}' "$S")"
+  echo "$d	battery	INFO	$(awk '$1=="P" && $2!="" && $3!="" {i=$2; if (i<0) i=-i; s+=i*$3/1e12; n++} END{if (n) printf "%.2f W mean over %d readings", s/n, n; else print "no reading (charger in?)"}' "$S")"
+  echo "$d	gpu clock	INFO	$(awk '$1=="P" && $4!="" {s+=$4; n++} END{if (n) printf "%.0f MHz mean", s/n/1e6; else print "not seen"}' "$S")"
+  echo "$d	cpu clock	INFO	$(awk '$1=="P" && $5!="" {s+=$5; n++} END{if (n) printf "%.0f MHz mean", s/n/1000; else print "not seen"}' "$S")"
+  echo "$d	underruns	INFO	$(grep -c -i 'underrun' "$LOGS/$d-dosbox.log")"
+  echo "$d	renderer	INFO	$(grep -i -m 1 -E 'renderer|opengl|gles' "$LOGS/$d-dosbox.log" | tr '\t' ' ' | head -c 160)"
+  [ -n "$res" ] || return
+  # the sound loads: level, voices ... clock% frames verdict (IO Checker's table)
+  grep -E '^(UltraSound|FM|US|all) .* [0-9]+% +[0-9]+ ' "$res" | while IFS= read -r l; do
+    lv=$(echo "$l" | sed 's/  .*//'); ck=$(echo "$l" | sed -n 's/.* \([0-9][0-9]*\)% *\([0-9][0-9]*\) .*/\1/p'); fr=$(echo "$l" | sed -n 's/.* \([0-9][0-9]*\)% *\([0-9][0-9]*\) .*/\2/p')
+    echo "$d	load	$lv	$ck	$fr"
+  done
+  grep -E '^(Processor, |Memory copy|640x480 8-bit |Mixing in software|mixing by the program|most kept up)' "$res" | while IFS= read -r l; do echo "$d	iocheck	INFO	$l"; done
+}
+
+: > "$W/results"
+for d in $drivers; do
+  echo "== $d: IO Checker's self-run (up to $limit s) ==" >&2
+  one_run "$d" >> "$W/results"
+done
+[ -n "$orig" ] && [ "$orig" != none ] && [ "$orig" != "$(pockette-gpu status 2>/dev/null | sed -n 's/^driver: //p')" ] && pockette-gpu use "$orig" >/dev/null 2>&1
+
+{
+  echo "# pockette DOS check (IO Checker for DOS, self-run), $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+  echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
+  echo "io checker: $IOC ($(head -c 64 "$IOC/README.TXT" 2>/dev/null | head -n 1))"
+  echo "dosbox: $(pockette-run-dos --version 2>/dev/null | head -n 1)"
+  echo "drivers: $drivers$([ "$st" = checked ] || echo " (Arm's driver: $st)")"
+  echo "battery: ${BAT##*/} ($(rd "$BAT/status"))"
+  C0=$R/sys/devices/system/cpu/cpu0/cpufreq
+  echo "cpu: governor $(rd "$C0/scaling_governor"), $(($(rd "$C0/scaling_max_freq" | grep . || echo 0) / 1000)) MHz at most (r3i6nos's baseline: performance, 1512 MHz, stock kernel)"
+  echo "temperature at the end: $(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
+  echo "kept up means IO Checker's clock at $KEPT % or more of real time; frames are its redraws a second (70 asked)"
+  echo
+  echo "== runs (tab separated) =="
+  grep -v '	load	' "$W/results"
+  echo
+  echo "== sound loads: clock % of real time and frames a second, per driver =="
+  awk -F'\t' -v kept="$KEPT" '$2=="load" {k=$3; if (!(k in seen)) {seen[k]=1; order[++n]=k} c[$1 SUBSEP k]=$4; f[$1 SUBSEP k]=$5; d[$1]=1}
+    END {
+      printf "%-24s  %-20s %-20s\n", "load", "panfrost", "mali"
+      for (i=1; i<=n; i++) { k=order[i]; line=sprintf("%-24s", k)
+        for (j=1; j<=2; j++) { dr=(j==1?"panfrost":"mali")
+          if ((dr SUBSEP k) in c) line=line sprintf(" %5s%% %3s fps %-5s", c[dr SUBSEP k], f[dr SUBSEP k], (c[dr SUBSEP k]>=kept?"kept":"LATE")); else line=line sprintf(" %18s", "-") }
+        print line }
+      for (dr in d) { m=0; t=0; for (i=1; i<=n; i++) { k=order[i]; if ((dr SUBSEP k) in c) { t++; if (c[dr SUBSEP k]>=kept) m++ } }
+        printf "%s: %d of %d loads kept up\n", dr, m, t } }' "$W/results"
+  echo
+  echo "logs: ${LOGS##*/}/ (IOCHECK.TXT and the DOSBox log for each driver)"
+} > "$F"
+echo "$F"

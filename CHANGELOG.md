@@ -3,6 +3,12 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **DOS IO Check** in the menu: IO Checker for DOS tests itself (`IOCHECK /A`) through the DOS runtime on Panfrost, then on Arm's Mali
+  driver, and the sound loads kept up, frames, CPU, memory, power and underruns of each go side by side in the unit's folder
+  (`docs/DOS-RUNTIME.md`). IO Checker is not in the image: it goes in `DOS/IOCHECK` on the games card. Tested with a fake DOSBox.
+
 ## 0.0.7 (2026-12-07)
 
 - **The GPU switch ran on the unit:** Arm's kernel driver binds the GPU on our kernel and the switch works both ways. **Panfrost's first

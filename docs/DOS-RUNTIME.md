@@ -30,6 +30,23 @@ r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 
 **IO Checker for DOS** (ansiapps-dos, closed source and free; the released `IOCHECK-0.4.1-dosbox.zip`, or the local 0.6.0 build with the software MIDI mixer) is **not in the image**: copy its folder to `EASYROMS/DOS/IOCHECK/` on the games card from a Mac.
 Its sound loads (UltraSound 14, 24 and 32 voices, FM 9 and 18, 32 + 18 together, plus PCM: 51 voices at most) report "kept up" or not; r3i6nos's figures on the unit are the baseline below.
 
+## The DOS check: IO Checker's self-run on each GPU driver (written 2026-12-07)
+
+`pockette-dos-check` (the menu's *DOS IO Check*) runs IO Checker for DOS by itself (`IOCHECK /A`, its self-run: graphics, timing and the seven
+sound loads, no input needed) through `pockette-run-dos`, once on Panfrost and once on Arm's Mali driver when it is on the card
+(`GPU-SWITCH.md`), then puts back the driver that ran before. Figures go to `dos-check-N.txt` in the unit's folder, with each run's
+`IOCHECK.TXT` and DOSBox log in `dos-check-N/`:
+
+- for each driver: finished or not and how long (each run stopped at 600 s), the busiest threads' share of a core, peak memory, the battery's
+  mean draw, the GPU and CPU clocks, sound underruns in DOSBox's log, the renderer line;
+- for each sound load: IO Checker's clock against real time and its frames a second, **kept** at 97 % or more (r3i6nos's reading), and how
+  many loads kept up on each driver.
+
+IO Checker is not in the image: copy the `IOCHECK` folder of `IOCHECK-0.4.1-dosbox.zip` to `DOS/` on the games card (or to `pockette/dos/` on
+BOOT). It plays its sound loads aloud. The DOSBox thread does the emulation on one core whichever driver runs; what the driver changes is the
+picture's upload and present, and with it the time left for the emulation. `tests/test_dos_check.sh` (18 checks, dash and bash) runs the real
+launcher and switch with a fake DOSBox; **not run on a unit**.
+
 ## Baseline (r3i6nos, one unit, 2026-12-06; Pockette has none yet)
 Up to 50 voices kept up (97 percent), 91 percent with PCM added, 84 and 80 percent with the speaker and the printer-port DAC; one thread at 82 to 99 percent of a core; peak memory about 190 MB; power 1.7 to 1.8 W while a program runs (stock kernel, the Mali blob).
 Pockette uses Panfrost, not the blob, so the picture path and these figures can differ: **to measure**.

@@ -185,8 +185,11 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 
 Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not need them:
 
-- [ ] [S] On the unit: the DOS runtime (`rootfs-dos.ext4`), IO Checker for DOS with all its voices on headphones, compared with r3i6nos's
-  figures; the pad translation (`docs/DOS-RUNTIME.md`). Was [M]; the build is done.
+- [x] **The DOS check** (2026-12-07, `docs/DOS-RUNTIME.md`): `pockette-dos-check` and the menu's *DOS IO Check* run IO Checker for DOS's self-run
+  (`IOCHECK /A`) through the DOS launcher on Panfrost and on Arm's driver, and log per driver the kept-up sound loads, clock and frames, run time,
+  thread CPU, memory, draw and underruns; `pockette-run-dos` takes a program line with arguments. `tests/test_dos_check.sh` (18 checks, fake DOSBox).
+- [ ] [S] On the unit: *DOS IO Check* with IO Checker 0.4.1 in `DOS/IOCHECK` on the games card: does DOSBox start on our kernel at all (never yet),
+  the pad, and the figures on each driver against r3i6nos's baseline in `docs/DOS-RUNTIME.md` (stock kernel, blob: up to 50 voices kept up at 8000 cycles).
 - [x] **`mali_kbase` for our kernel, built** (2026-12-07, `docs/GPU-SWITCH.md`): ROCKNIX's `mali_kbase` at `39da994b` (r54p2-02eac0) as our package
   `mali-kbase-pockette`, the devicetree platform as ROCKNIX builds it; it builds against 6.12.121 (`vermagic 6.12.121-pockette`, one warning in Arm's
   code: an unchecked `regulator_enable`), 1 MB in `updates/`. Our config already had what its Kbuild needs (`GPU_TRACEPOINTS` is not needed). Panfrost
@@ -208,7 +211,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `MALI_WSIALLOC_MEMORY_HEAP_NAME` as a path; with `/dev/dma_heap/system` all five runs finish (`Mali-G31`, GLES 3.2). First comparison: Arm's
   driver about twice as fast on GPU-heavy work (shader +101 %, msaa4 +123 % at 0.9 W less), Panfrost ahead on tiny frames (smooth -72 %,
   textured -50 %; kbase stayed at 200 MHz), both 78.2 fps on the panel (Arm +0.4 W). No hook needed. `docs/GPU-SWITCH.md`.
-- [ ] [S] Repeat the compare (three runs, cool unit, charger out) so the figures have a spread; then the DOS runtime under each driver.
+- [ ] [S] Repeat the compare (three runs, cool unit, charger out) so the figures have a spread.
 - [ ] [S] Take strace out of the graphics image (it was for this diagnosis; `docs/PACKAGES.md` says so), unless another diagnosis needs it.
 - [ ] [M] kbase's power bug: `unbalanced disables for vdd_logic` at every GPU suspend (kbase disables the shared logic rail without enabling it;
   the regulator core refuses, so nothing turns off). Fix in kbase's devicetree platform (a patch to our package) before Arm's driver is offered
