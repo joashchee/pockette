@@ -495,7 +495,7 @@ export default function App() {
             <p>Free, MIT licence. By ANSI Apps.</p>
             <h3>Credits</h3>
             <ul>
-              <li>ANSIapps Mono, by ANSI Apps, SIL Open Font License 1.1.</li>
+              <li>ANSIapps Mono, by ANSI Apps, MIT License.</li>
               <li>Arm's Mali driver, when you download it, is Arm's, under Arm's licence.</li>
             </ul>
             <div className="dialog-buttons">

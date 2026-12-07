@@ -26,5 +26,5 @@ Publisher ANSI Apps, `com.ansiapps.pockette-installer`. It lives in the Pockette
 The macOS release: `scripts/build-release.sh` (signed and notarized on the maintainer's Mac); written, never run yet.
 
 ## Licences
-Own code MIT. ANSIapps Mono (`public/fonts/ansiapps/`) SIL OFL 1.1, unmodified, with `OFL.txt` and `NOTICE`. The icon and mark are original.
+Own code MIT. ANSIapps Mono (`public/fonts/ansiapps/`) MIT, unmodified, with `LICENSE-MIT` and `NOTICE`. The icon and mark are original.
 Arm's driver is never in this repository or the app: it is downloaded at the user's request, under Arm's licence, which the app shows first.

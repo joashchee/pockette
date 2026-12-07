@@ -190,8 +190,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   fixes left, below. Stage 1's root file system holds TreeOS kernel modules, so it is not released without TreeOS's kernel source.
 - [x] **The vendored card code no longer names a private repository** (2026-12-07): public wording committed in the shared package
   (`dbde78d`), the copy synced again, the copy check passes.
-- [ ] [S] ANSIapps Mono's `OFL.txt` links the font's repository, which is not public: make it public or change the line there, then
-  take a fresh copy. Waits on the maintainer.
+- [x] **ANSIapps Mono is public and MIT** (the maintainer, 2026-12-07): fresh copy of the font files (v0.2.1, commit `18e6f8d`),
+  `LICENSE-MIT` and `NOTICE` in the installer, `OFL.txt` removed, About and `NOTICE` updated.
+- [ ] [S] The UI kit's copy of `glyphs.css` still names the OFL in a comment: fixed in the kit's working tree with its two docs
+  (2026-12-07), waiting on its commit there; then sync the kit again. Copies are never edited here.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
   every port) and where reports go. Waits on the first slice booting on the unit.
 
@@ -200,7 +202,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 
 - [x] Scaffolded (2026-12-07): `installer/app`, Tauri 2 + React, `com.ansiapps.pockette-installer`, MIT. A folder of this repo until the
   beta, then split into its own public repo (`git subtree split`; the maintainer, 2026-12-07). UI kit `errors`, `progress`, `startup`, `theme`
-  synced (kit `c4b1354`), ANSIapps Mono with its OFL, splash at once, gear menu (ANSIapps theme, colour themes, About), the Faster graphics step
+  synced (kit `c4b1354`), ANSIapps Mono with its licence, splash at once, gear menu (ANSIapps theme, colour themes, About), the Faster graphics step
   wired to the fetch crate. `tsc`, the kit check, `vite build`, `cargo build` and clippy pass; **the window was not opened** (the sandbox cannot
   launch apps). No web build, so the PWA rule does not apply.
 - [ ] [S] Open the app (`npm run tauri dev`) and look at both themes: splash, the licence dialog, the download bar and Stop, an error toast
