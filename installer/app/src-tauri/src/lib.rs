@@ -1,6 +1,8 @@
 //! The installer's backend. Slow work runs on blocking threads, never on the UI thread; every error is a message for
 //! the user (the frontend floats it until acknowledged).
 
+mod flow;
+
 use pockette_fetch::libmali::{fetch, is_verified, BLOB, EULA};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -8,6 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 
 static CANCEL: AtomicBool = AtomicBool::new(false);
+/// The card write's own Stop, apart from the download's.
+static WRITE_CANCEL: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize)]
 struct AppInfo {
@@ -116,10 +120,82 @@ async fn list_cards() -> Result<Vec<Card>, String> {
     }
 }
 
+/// Looks at an image file the user picked (`flow::inspect`): a card image, and a signed release when its signed list is beside it.
+#[tauri::command]
+async fn inspect_image(path: String) -> Result<flow::ImageInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || flow::inspect(std::path::Path::new(&path), pockette_fetch::release::RELEASE_PUBLIC_KEY))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[derive(Clone, Serialize)]
+struct WriteProgress {
+    /// "write", "check" or "finish"
+    phase: &'static str,
+    done: u64,
+    total: u64,
+}
+
+#[derive(Serialize)]
+struct WriteDone {
+    /// False when the card was written and checked but macOS would not eject it.
+    ejected: bool,
+}
+
+/// Erases the card the user confirmed (`id`, with the size they saw) and writes the image to it, then ejects it.
+/// The card is looked at again first: a different card, or one now locked, is refused before anything is opened.
+#[tauri::command]
+async fn write_card(app: AppHandle, id: String, size_bytes: u64, image: String) -> Result<WriteDone, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use ansiapps_card::card::{recheck_for_write, Confirmed};
+        use ansiapps_card::write::Phase;
+        tauri::async_runtime::spawn_blocking(move || {
+            WRITE_CANCEL.store(false, Ordering::Relaxed);
+            let now = ansiapps_card::macos::card_now(&id).map_err(|_| "The card is not there any more. Put it back and choose it again.".to_string())?;
+            recheck_for_write(&Confirmed { id: id.clone(), size_bytes }, &now).map_err(|r| format!("Nothing was written: {r}."))?;
+            ansiapps_card::macos::unmount_disk(&id).map_err(|e| format!("Nothing was written: the card's volumes could not be closed ({e}). Quit any app using the card and try again."))?;
+            let mut dev = ansiapps_card::rawdev::open_write(&id).map_err(|e| match e.kind() {
+                std::io::ErrorKind::PermissionDenied => "Nothing was written: writing a card needs your password, and it was not given.".to_string(),
+                _ => format!("Nothing was written: the card could not be opened for writing ({e})."),
+            })?;
+            let mut last = (Phase::Prepare, 0u64);
+            let mut progress = |phase: Phase, _: &str, done: u64, total: u64| {
+                if phase != last.0 || done == total || done >= last.1 + total / 200 {
+                    last = (phase, done);
+                    let phase = match phase {
+                        Phase::Prepare | Phase::Write => "write",
+                        Phase::ReadBack => "check",
+                        Phase::Table => "finish",
+                    };
+                    let _ = app.emit("card-progress", WriteProgress { phase, done, total });
+                }
+            };
+            flow::write_image(&mut dev, std::path::Path::new(&image), now.size_bytes, &WRITE_CANCEL, &mut progress)?;
+            drop(dev);
+            let ejected = std::process::Command::new("/usr/sbin/diskutil").args(["eject", &id]).output().map(|o| o.status.success()).unwrap_or(false);
+            Ok(WriteDone { ejected })
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, id, size_bytes, image);
+        Err("Writing cards works only on macOS for now.".into())
+    }
+}
+
+#[tauri::command]
+fn write_cancel() {
+    WRITE_CANCEL.store(true, Ordering::Relaxed);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info, libmali_cached, libmali_licence, libmali_download, libmali_cancel, list_cards])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![app_info, libmali_cached, libmali_licence, libmali_download, libmali_cancel, list_cards, inspect_image, write_card, write_cancel])
         .setup(|app| {
             // the window is made here, after the page's static splash is ready to paint (fast start)
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())

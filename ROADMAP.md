@@ -106,7 +106,7 @@ Blocked on sections 1 to 3.
 - [ ] [L] `mali_kbase` for 6.12: build `rocknix/mali_kbase` at commit `39da994b` as an out-of-tree module in Buildroot (`CONFIG_MALI_MIDGARD=m`, `CONFIG_MALI_PLATFORM_NAME=devicetree`, `CONFIG_MALI_REAL_HW=y`); our kernel needs `GPU_TRACEPOINTS`, `DMA_SHARED_BUFFER`, `PM_DEVFREQ`, `DEVFREQ_THERMAL`, `DEVFREQ_GOV_SIMPLE_ONDEMAND`, `FW_LOADER`. Its Kbuild handles kernels below 6.13, but 6.12 is untested with it. Panfrost and kbase bind the same GPU: one is chosen at boot. Waits on our own kernel (stage 2).
 - [ ] [M] Image side: if the card holds the blob (`pockette/libmali/` on the boot drive with the EULA and `SOURCE.txt`, written last; check the hashes there), boot loads kbase and points EGL, GLES and GBM at libmali; otherwise Panfrost. The image builds Rockchip's hook library (`hook/`, GPL-2.0+, same repo and commit) and the EGL, GLES and GBM names that point at libmali, as ROCKNIX does. The boot drive needs about 60 MB free for it. A menu setting switches (takes a reboot); the device report says which runs.
 - [x] Installer side, the fetch (2026-12-07): `installer/fetch` (Rust, MIT; was `libmali-fetch`): pinned URL, size and SHA-256 for the blob and the EULA, download to a `.part` file, verify, cache, write to the card's `pockette/libmali/` with read-back and `SOURCE.txt` last; errors in the user's words. 9 tests on a Mac against a local server, plus the real 60 MB download once; not run on Windows or Linux.
-- [ ] [S] Installer side, writing to the card (needs the card steps, section 6; the download and licence screen are in the app): an opt-in step "Faster graphics (Arm's Mali driver)" that shows Arm's licence, downloads the pinned file, checks its SHA-256, and writes it with the EULA to the card; a failed download or a bad hash is an error the user acknowledges, and the card still works on Panfrost. Untested on Windows and Linux until run there.
+- [ ] [S] Installer side, writing to the card (the card write is in, section 6; waits on writing a file to BOOT after the image, the same step as the board file; the download and licence screen are in the app): an opt-in step "Faster graphics (Arm's Mali driver)" that shows Arm's licence, downloads the pinned file, checks its SHA-256, and writes it with the EULA to the card; a failed download or a bad hash is an error the user acknowledges, and the card still works on Panfrost. Untested on Windows and Linux until run there.
 - [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default; the Zenith figures are unverified.
 - [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB, `libLLVMSPIRVLib` 4.5 MB on the target, about half the DOS image; Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`, to keep the image bare.
 - [x] Speaker found (2026-12-06): silent on mainline because the headphone charge pump is off; `AHP_CP` 0x3f must be 0x11 (`docs/R36S-AUDIO.md`); the image sets it from `pockette-sound` as a stopgap.
@@ -180,7 +180,23 @@ Blocked on sections 1 to 3.
 - [ ] [M] Release fetch in the app: from this repository's GitHub Releases (pre-releases included until the beta, said plainly
   on screen as "pre-release: not yet tested on a unit" or what is true then); the image step downloads only when the user
   starts it, with progress, shows the signed comment (version).
-- [ ] [M] Flow: target card, optional system backup of a card that holds a stock layout, board name, image, write, read-back, eject, first boot.
+- [x] Card flow, first part (2026-12-07): choose the card (only what the card-safety rules allow; a locked card shown but not chosen),
+  choose a `.img` file (a card image with a partition table; when `SHA256SUMS` and its signature sit beside it, checked against the
+  release key and the file's hash, and the signed version shown; a list that does not check is an error, never "unsigned"), a
+  confirm that names the card, its size and id, then a recheck of the card, unmount, raw open (the password through authopen),
+  the write in the shared order (empty table, image, full read-back, real table last) with a determinate bar per phase and Stop,
+  then eject. `installer/app/src-tauri/src/flow.rs`: 10 tests on memory and temporary files (written whole and its table last,
+  a too-small card refused before a byte, Stop leaves an empty table, not-an-image, unsigned, signed, mismatched and wrong-key
+  lists). `cargo test`, clippy, `npm run check` and `vite build` pass. **Never run on a real card; the window not opened.**
+- [ ] [S] Try the card flow on a spare card on the maintainer's Mac (`npm run tauri dev`): the password prompt, the bar through
+  the three phases, Stop (then write again), eject, and the card's contents compared with the image (`cmp` on the raw disk).
+- [ ] [S] Ask before quitting while a card is being written (closing the window mid-write leaves an empty table: safe, but say so).
+- [ ] [S] After the write: mount BOOT and write files to it (the board file, Arm's driver when downloaded, the setup log with
+  what ran and the hashes `write` returns), read each back, eject. Needs the board-file format.
+- [ ] [S] Board name step: ask the board name (the back of the console), show what was chosen; written by the step above.
+- [ ] [M] A card that holds a stock R36S layout: recognise it from its partition table and offer a backup to a file first
+  (read, verify), never erase it unasked.
+- [ ] [S] Compressed images: read the release's image format (raw `.img` or `.img.xz`) once the image release script decides it.
 - [x] macOS release script written (2026-12-07): `installer/app/scripts/build-release.sh`, from Coupler's; `sh -n` passes, **never run**.
 - [ ] [S] Run it on the maintainer's Mac (`--bundles app`; needs `rustup target add x86_64-apple-darwin` if missing) and fix what it shows. Was: macOS release script from Coupler's `scripts/build-release.sh`: universal, Developer ID, hardened runtime, notarized
   with the shared `scorelessmusic` profile on the maintainer's Mac, `spctl` check, stapled zip; never on CI, no Apple
