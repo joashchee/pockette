@@ -46,7 +46,7 @@ START_UP=$(upt)
 emit() { printf '%s %s: %s\n' "$1" "$2" "$3" >> "$TMPF"; case $1 in PASS) P=$((P+1));; FAIL) F=$((F+1));; INFO) I=$((I+1));; SKIP) S=$((S+1));; esac; }
 sec() { printf '\n== %s ==\n' "$1" >> "$TMPF"; }
 P=0; F=0; I=0; S=0
-STEPS=14; STEP=0
+STEPS=15; STEP=0
 step() { STEP=$((STEP+1)); printf 'step %s of %s: %s\n' "$STEP" "$STEPS" "$1" > "$PROG.tmp"; mv "$PROG.tmp" "$PROG"; }
 # a file's content as INFO lines (limited), or a SKIP
 dump() {  # dump KEY FILE
@@ -93,7 +93,7 @@ emit INFO "output folder" "${OUT#"$ROOT"}"
 dump "cmdline" "$ROOT/proc/cmdline"
 if have systemd-analyze; then emit INFO "systemd-analyze" "$(systemd-analyze 2>/dev/null | head -1)"; else emit SKIP "systemd-analyze" "not installed"; fi
 # the dark time before a picture: first kernel messages about the display and about sound, from the kernel log
-KLOG="$OUT/dmesg-boot$N.txt"; dmesg > "$KLOG" 2>/dev/null
+KLOG="$OUT/dmesg-boot$N.txt"; if [ -n "${PK_DMESG:-}" ]; then cat "$PK_DMESG" > "$KLOG"; else dmesg > "$KLOG" 2>/dev/null; fi   # PK_DMESG: tests
 if [ -s "$KLOG" ]; then
   for pat in 'drm\|panel\|dsi' 'fb0\|framebuffer\|fbcon' 'rk817\|asoc\|sound\|snd' 'mmcblk' 'Run /init\|systemd\['; do
     l=$(grep -i -m1 "$pat" "$KLOG" | head -1)
@@ -133,6 +133,62 @@ _sd=""; for _b in "$ROOT"/sys/block/mmcblk*/device/cid; do [ -r "$_b" ] && { _sd
 if [ -r "$ROOT/sys/block/zram0/disksize" ]; then emit INFO "zram" "$(rd "$ROOT/sys/block/zram0/disksize") bytes"; else emit INFO "zram" "none"; fi
 if [ -r "$ROOT/proc/modules" ]; then emit INFO "loaded modules" "$(wc -l < "$ROOT/proc/modules")"; else emit SKIP "loaded modules" "no /proc/modules"; fi
 if have dtc && [ -d "$ROOT/proc/device-tree" ]; then dtc -I fs -O dts "$ROOT/proc/device-tree" > "$OUT/running-dt-boot$N.dts" 2>/dev/null && emit INFO "running device tree" "saved as running-dt-boot$N.dts"; else emit SKIP "running device tree" "dtc not installed"; fi
+
+# ---------------------------------------------------------------- 2b fingerprint (docs/UNITS.md): what tells this unit's model and revision apart
+step "fingerprint"
+sec fingerprint
+# genuine RK3326 first (CLAUDE.md: genuine boards only): four Cortex-A35 (part 0xd04), about 1 GB, a readable OTP
+GEN=""; _np=$(grep -c '^CPU part.*0xd04' "$ROOT/proc/cpuinfo" 2>/dev/null); _nc=$(grep -c '^processor' "$ROOT/proc/cpuinfo" 2>/dev/null)
+[ "${_np:-0}" = 4 ] && [ "${_nc:-0}" = 4 ] || GEN="$GEN cpu(${_np:-0} of ${_nc:-0} cores are Cortex-A35)"
+_mk=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$ROOT/proc/meminfo" 2>/dev/null)
+[ -n "$_mk" ] && [ "$_mk" -gt 900000 ] && [ "$_mk" -lt 1100000 ] || GEN="$GEN memory(${_mk:-?} kB)"
+[ -n "$OTPF" ] || GEN="$GEN otp(unreadable)"
+if [ -z "$GEN" ]; then emit PASS "fp genuine RK3326" "4 x Cortex-A35, ${_mk} kB, OTP readable"
+else emit FAIL "fp genuine RK3326" "possible clone or other board:$GEN; do not run the speaker or codec labs on it"; fi
+# the panel's own ID (our panel driver logs it once, kernel patch 0006) and what the display says
+_pid=$(grep -o 'r36s: panel id: .*' "$KLOG" 2>/dev/null | head -1 | sed 's/r36s: panel id: //')
+if [ -n "$_pid" ]; then emit INFO "fp panel id" "$_pid"; else emit SKIP "fp panel id" "not in the kernel log (a kernel without the read, or another panel driver)"; fi
+_dsi=""; for _c in "$ROOT"/sys/class/drm/card*-DSI-*; do [ -d "$_c" ] && { _dsi="${_c##*/} $(rd "$_c/status") $(head -1 "$_c/modes" 2>/dev/null)"; break; }; done
+emit INFO "fp display" "${_dsi:-no DSI connector}"
+# the PMIC and its codec, from regmap debugfs (mounted here if needed; reading changes nothing)
+DBG="$ROOT/sys/kernel/debug"
+if [ -z "$ROOT" ] && [ ! -d /sys/kernel/debug/regmap ]; then mount -t debugfs none /sys/kernel/debug 2>/dev/null; fi
+RM=""; for _r in "$DBG"/regmap/*0020*/registers; do [ -r "$_r" ] && { RM=$_r; break; }; done
+if [ -n "$RM" ]; then
+  regv() { sed -n "s/^0*$1: *\([0-9a-f]*\)/\1/p" "$RM" | head -1; }
+  emit INFO "fp rk817 chip name / version (0xed / 0xee)" "$(regv ed) / $(regv ee)"
+  grep -E '^0*(1[2-9a-f]|[23][0-9a-f]|4[0-9a-f]):' "$RM" > "$OUT/codec-boot$N.txt"
+  emit INFO "fp codec registers 0x12-0x4f at boot" "saved as codec-boot$N.txt ($(wc -l < "$OUT/codec-boot$N.txt") lines)"
+else emit SKIP "fp rk817 registers" "no regmap debugfs for 0-0020"; fi
+# a GPIO snapshot: lines, names and directions differ between board revisions
+if [ -r "$DBG/gpio" ]; then
+  cp "$DBG/gpio" "$OUT/gpio-boot$N.txt" 2>/dev/null
+  emit INFO "fp gpio" "$(grep -c 'gpio-' "$DBG/gpio") lines, $(grep -c '|' "$DBG/gpio") claimed; saved as gpio-boot$N.txt"
+else emit SKIP "fp gpio" "no debugfs gpio"; fi
+# Wi-Fi or anything else on SDIO
+_sd=""; for _d in "$ROOT"/sys/bus/sdio/devices/*; do [ -d "$_d" ] && _sd="$_sd $(rd "$_d/vendor"):$(rd "$_d/device")"; done
+emit INFO "fp sdio (wi-fi)" "${_sd:- none}"
+# the pad: names, and each stick axis at rest with its range (evtest's header; nothing is pressed)
+_pads=$(grep '^N: Name' "$ROOT/proc/bus/input/devices" 2>/dev/null | sed 's/N: Name=//; s/"//g' | tr '\n' '|')
+emit INFO "fp input names" "${_pads:-none}"
+_axes=""
+if have evtest && have timeout; then
+  for _e in "$ROOT"/dev/input/event*; do
+    [ -c "$_e" ] || continue
+    _h=$(timeout 1 evtest "$_e" 2>/dev/null | sed -n '1,120p')
+    case $_h in *Gamepad*|*gamepad*|*joypad*) ;; *) continue;; esac
+    _axes=$(printf '%s\n' "$_h" | awk '/Event code [0-9]+ \(ABS_/ {a=$4; gsub(/[()]/,"",a)} /Value/ && a {v=$2} /Min/ && a {mi=$2} /Max/ && a {printf "%s=%s[%s..%s] ", a, v, mi, $2; a=""}')
+    break
+  done
+fi
+emit INFO "fp pad axes at rest" "${_axes:-not read (needs evtest, timeout and a gamepad device)}"
+# the battery's design and learned capacity
+for _b in "$ROOT"/sys/class/power_supply/*; do [ "$(rd "$_b/type")" = Battery ] || continue
+  emit INFO "fp battery" "design $(rd "$_b/charge_full_design") uAh, full $(rd "$_b/charge_full") uAh"; break; done
+# one hash of what should be equal on two units of the same model and revision (not the unit ID, not values that move)
+FP="fp-$(h8 "$_np|$_nc|$(( ${_mk:-0} / 10000 ))|${_pid:-}|$( [ -n "$RM" ] && echo "$(regv ed)$(regv ee)")|$_sd|$_pads|$(grep -c 'gpio-' "$DBG/gpio" 2>/dev/null)")"
+emit INFO "fp model hash" "$FP (equal on two units of the same model and revision, if the parts above are)"
+{ printf 'fingerprint: %s\npanel-id: %s\ngenuine: %s\n' "$FP" "${_pid:-unknown}" "$( [ -z "$GEN" ] && echo yes || echo "no:$GEN")"; } > "$OUT/fingerprint.txt.tmp" 2>/dev/null && mv "$OUT/fingerprint.txt.tmp" "$OUT/fingerprint.txt"
 
 # ---------------------------------------------------------------- 3 cpu
 step "cpu"
@@ -295,16 +351,17 @@ printf 'PASS %s  FAIL %s  INFO %s  SKIP %s\n' "$P" "$F" "$I" "$S" >> "$TMPF"
 printf 'end\n' >> "$TMPF"
 mv "$TMPF" "$REPORT"
 [ -e "$OUT/notes.txt" ] || cat > "$OUT/notes.txt" <<'NOTES'
-Fill this in by hand on a computer after the run (the program cannot see these):
-image and boot (rocknix-a, rocknix-b, treeos):
-seconds from power button to first picture:
-picture correct on Panel 4 (colours, orientation, tearing):
-board name and panel number on the back label:
-heard the working ping, the done tone, the error tone (and were they too loud):
-every button, d-pad, shoulder and stick worked:
-speaker, headphone jack, pops at start or stop:
-warm reboot, power off, sleep and wake:
-anything else odd:
+Fill this in on a computer, beside unit.txt (docs/TESTERS.md). Leave a line empty if you do not know.
+board label (exact text from the back or under the cover, e.g. R36S-V20 2023-12-23):
+panel number, if you know it (the stock card's "Panel N" folder):
+where and when bought:
+original card still in use (yes or no):
+screen: picture right, dark, or wrong colours or size:
+buttons, D-pad, sticks, shoulders: all work, or which do not:
+speaker: heard the menu's sound check (left, both), the ping and the done tone:
+earphones (3.5 mm, TRS plug): both sides heard, speaker went quiet:
+seconds from the power button to the menu (a phone's stopwatch):
+anything odd (heat, noise, crackle, a smell, a crash):
 NOTES
 FINISHED=1; step "done"; cue "done"
 echo "pockette-spike-report: wrote ${REPORT#$ROOT}"

@@ -36,4 +36,14 @@ case $e in c-????????) ok "no OTP gives a card ID ($e)";; *) bad "card ID: $e";;
 otp rockchip-otp0 00000000000000000000000000000000
 [ "$(u id)" = "$e" ] && ok "a blank OTP falls back to the card ID" || bad "blank OTP"
 [ "$(u dir)" = "$R/boot/pockette-units/$e" ] && ok "dir is the unit's folder" || bad "dir: $(u dir)"
+# the genuine check at boot, and the fingerprint from the last report
+otp rockchip-otp0 a1b2c3d4e5f60718293a4b5c6d7e8f90
+for c in 0 1 2 3; do printf 'processor\t: %s\nCPU part\t: 0xd04\n\n' $c; done > "$R/proc/cpuinfo"
+g=$(u id); printf 'fingerprint: fp-12345678\npanel-id: da=38 db=21 dc=1f power=9c\ngenuine: yes\n' > "$R/boot/pockette-units/$g/fingerprint.txt"
+u register
+[ ! -e "$R/run/pockette/clone-suspect" ] && grep -q '^genuine: yes$' "$R/boot/pockette-units/$g/unit.txt" && ok "genuine: no clone flag" || bad "genuine flagged"
+grep -q '^fingerprint: fp-12345678$' "$R/boot/pockette-units/$g/unit.txt" && grep -q 'fp-12345678' "$R/boot/pockette-units/index.tsv" && ok "the fingerprint reaches unit.txt and the index" || bad "fingerprint in unit.txt/index"
+printf 'processor\t: 0\nCPU part\t: 0xc07\n\nprocessor\t: 1\nCPU part\t: 0xc07\n' > "$R/proc/cpuinfo"
+u register
+[ -e "$R/run/pockette/clone-suspect" ] && grep -q '^genuine: no: cpu(0/2' "$R/boot/pockette-units/$g/unit.txt" && ok "another CPU: clone suspect set and said" || bad "clone suspect ($(cat "$R/run/pockette/clone-suspect" 2>/dev/null))"
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"; exit $fail

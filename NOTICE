@@ -16,7 +16,7 @@ Vendored in the repository (copies, with their licences):
     0001 (mfd rk8xx codec compatible), 0002 (input drivers, from Arch R v3.0.3 via TreeOS), 0003 (odroidgo3-joypad on 6.12) are
     TreeOS's kernel/patches 0001, 0004, 0005 unchanged; 0004 packages TreeOS's dts/rk3326-r36s.dts, dts/rk3326-odroid-go.dtsi and
     dts/panel-r36s.c (GPL-2.0+) as kernel files with their Kconfig, Makefile and dtb lines; all from github.com/metahubaifeel/treeos
-    commit 326a977069a07b8d1ff5ba0a1f97a14d096885f1. 0005 (the speaker on HPOL) is Pockette's.
+    commit 326a977069a07b8d1ff5ba0a1f97a14d096885f1. 0005 (the speaker on HPOL) and 0006 (the panel driver logs its DCS ID once) are Pockette's.
     SHA-256: 0001 6cda566b1db24904960b8fd645905af2594fcd5ae1dc56fb07e543b8904922ce (hunk regenerated for no fuzz), 0002 5d770d9d7fd60b54a30746307824ca57ea15bafd26673b27f7c8eef82a7e0244,
     0003 a8b4c5e01acf88c524c6afd02c5c320a163342dd1b5d6b8c29521b67828b1e97, 0004 cac77802e3902951d11e02e9443eb53a19e9b7d0e729c4b3ba708a8ebe09a4c2.
   - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256

@@ -36,11 +36,27 @@ pockette-units/
 The menu's bar shows the unit ID; the device report and the measuring report print it. Every tool that saves a result writes to the
 unit's folder (`pockette-unit dir`). Results from before 2026-12-07 stay in `pockette-spike/`.
 
-## Still to do (`ROADMAP.md`, section 3)
+## The fingerprint (step 3, 2026-12-07; tested against fakes, not run on a unit)
 
-3. The fingerprint section in the report (panel ID read over DSI, RK817 and codec registers at boot, GPIO snapshot, Wi-Fi present, pad
-   names and stick ranges, battery design and measured capacity, clone markers first).
-4. A sheet for testers: the board label, what to write in `notes.txt`, what to send back.
+The measuring report's `fingerprint` step, before any load:
+- **Genuine RK3326 first:** four Cortex-A35 (part 0xd04), about 1 GB, a readable OTP. `S06unit` runs the same check at boot and leaves
+  `/run/pockette/clone-suspect` when it fails; the menu then refuses the four labs that write codec registers or play loud tones.
+- **Panel ID:** our panel driver reads DCS 0xda, 0xdb, 0xdc and the power mode 0x0a once after the display is on and logs
+  `r36s: panel id: ...` (kernel patch 0006); the report takes it from the kernel log. Other panels' drivers log nothing yet.
+- **Display:** the DSI connector, its status and first mode.
+- **RK817:** chip name and version (0xed, 0xee) and the codec's registers 0x12 to 0x4f at boot (`codec-bootN.txt`), from regmap debugfs.
+- **GPIO:** the whole table (`gpio-bootN.txt`), lines and claimed lines.
+- **SDIO:** vendor and device of anything there (Wi-Fi), or none.
+- **Pad:** input device names, and each stick axis at rest with its range (evtest's header, one second).
+- **Battery:** design and learned capacity.
+- **Model hash** `fp-...`: one hash of what should be equal on two units of the same model and revision (CPU, memory to 10 MB, panel ID,
+  RK817 ID, SDIO, input names, GPIO line count). Written with the panel ID and the genuine result to `fingerprint.txt`; `S06unit` copies
+  them into `unit.txt` and `index.tsv` at the next boot.
+
+## The tester sheet (step 4)
+
+`docs/TESTERS.md`: one page for anyone given a test card: genuine boards only, the board label, what to do on the console (a dark
+screen is a result too), the questions in `notes.txt`, what to send back and what the folder does and does not hold.
 
 **Safety:** genuine RK3326 R36S only. On a unit whose panel is not Panel 4 the screen stays dark, but the boot, the cues and the report on
 BOOT still work; that is how other panels' units report back.

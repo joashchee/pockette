@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Fingerprint and tester sheet:** the report records what tells R36S models apart (panel ID, PMIC, GPIO, pad, battery, a model
+  hash) after checking the board is a genuine RK3326; the menu refuses the loud sound labs on a suspected clone; `docs/TESTERS.md`
+  for anyone given a test card. Not yet run on a unit.
 - **Units:** each R36S gets an ID from its SoC's factory OTP (hashed), and its own results folder on the card with an index, so one
   card can carry results from many units (`docs/UNITS.md`). On the unit: the OTP ID reads and the unit's folder is made.
 - **Our own kernel booted on the unit** (stage 2a): panel, pad and speaker work, menu 2.69 s after the kernel starts, about 1.19 W idle.

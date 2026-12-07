@@ -53,6 +53,16 @@ pk_card_id() {   # a hash of the SD card's CID: the same card in another unit sh
   [ -n "$_c" ] && echo "s-$(pk_hash8 "pockette-sd:$_c")" || echo unknown
 }
 
+pk_genuine() {   # empty output: a genuine RK3326 by what Linux can see (4 x Cortex-A35, about 1 GB, a readable OTP); else what differs
+  _g=; _np=$(grep -c '^CPU part.*0xd04' "$R/proc/cpuinfo" 2>/dev/null); _nc=$(grep -c '^processor' "$R/proc/cpuinfo" 2>/dev/null)
+  { [ "${_np:-0}" = 4 ] && [ "${_nc:-0}" = 4 ]; } || _g="$_g cpu(${_np:-0}/${_nc:-0} Cortex-A35)"
+  _mk=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$R/proc/meminfo" 2>/dev/null)
+  { [ -n "$_mk" ] && [ "$_mk" -gt 900000 ] && [ "$_mk" -lt 1100000 ]; } || _g="$_g memory(${_mk:-?} kB)"
+  pk_otp >/dev/null || _g="$_g otp(unreadable)"
+  printf '%s' "$_g"
+}
+pk_clone_suspect() { [ -e "$RUN/clone-suspect" ]; }   # set at boot by register: the menu then refuses the speaker and codec labs
+
 pk_unit_register() {   # writes UNITS/<id>/unit.txt (whole, through a .tmp) and rebuilds UNITS/index.tsv from every unit.txt
   _id=$(pk_unit_id); _d=$(pk_unit_dir); _f=$_d/unit.txt
   _boots=0; _first=
@@ -61,6 +71,9 @@ pk_unit_register() {   # writes UNITS/<id>/unit.txt (whole, through a .tmp) and 
   fi
   case $_boots in ''|*[!0-9]*) _boots=0;; esac
   _k=$(uname -r 2>/dev/null); [ -n "$_first" ] || _first=$_k
+  _gen=$(pk_genuine)
+  if [ -n "$_gen" ]; then mkdir -p "$RUN" 2>/dev/null; printf '%s\n' "$_gen" > "$RUN/clone-suspect"; else rm -f "$RUN/clone-suspect"; fi
+  _fpv() { sed -n "s/^$1: //p" "$_d/fingerprint.txt" 2>/dev/null; }   # from the last measuring report (pockette-spike-report)
   _mem=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$R/proc/meminfo" 2>/dev/null)
   _board=; _panel=
   if [ -r "$R/boot/pockette/board.txt" ]; then
@@ -70,16 +83,17 @@ pk_unit_register() {   # writes UNITS/<id>/unit.txt (whole, through a .tmp) and 
     printf 'unit: %s\nid-source: %s\nboots: %s\nfirst-kernel: %s\nlast-kernel: %s\n' "$_id" "$(pk_unit_src)" "$((_boots + 1))" "$_first" "$_k"
     printf 'memtotal-kb: %s\ncpu-leakage: %s\nperformance: %s\nsd-card: %s\n' "${_mem:-?}" "$(pk_otp_hex 23 1 || echo '?')" "$(pk_otp_hex 30 1 || echo '?')" "$(pk_card_id)"
     printf 'board-name: %s\npanel: %s\n' "${_board:-unknown (write it in notes.txt beside this file)}" "${_panel:-panel4 (built in)}"
+    printf 'genuine: %s\nfingerprint: %s\npanel-id: %s\n' "$( [ -z "$_gen" ] && echo yes || echo "no:$_gen")" "$(_fpv fingerprint || true)" "$(_fpv panel-id || true)"
   } > "$_f.tmp" 2>/dev/null && mv "$_f.tmp" "$_f"
   # the index: one line per unit this card has seen
   _i=$UNITS/index.tsv
   {
-    printf 'unit\tid-source\tboots\tlast-kernel\tmemtotal-kb\tcpu-leakage\tperformance\tsd-card\tboard-name\tpanel\n'
+    printf 'unit\tid-source\tboots\tlast-kernel\tmemtotal-kb\tcpu-leakage\tperformance\tsd-card\tboard-name\tpanel\tgenuine\tfingerprint\tpanel-id\n'
     for _u in "$UNITS"/*/unit.txt; do
       [ -r "$_u" ] || continue
       _v() { sed -n "s/^$1: //p" "$_u"; }
-      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(_v unit)" "$(_v id-source)" "$(_v boots)" "$(_v last-kernel)" "$(_v memtotal-kb)" \
-        "$(_v cpu-leakage)" "$(_v performance)" "$(_v sd-card)" "$(_v board-name)" "$(_v panel)"
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(_v unit)" "$(_v id-source)" "$(_v boots)" "$(_v last-kernel)" "$(_v memtotal-kb)" \
+        "$(_v cpu-leakage)" "$(_v performance)" "$(_v sd-card)" "$(_v board-name)" "$(_v panel)" "$(_v genuine)" "$(_v fingerprint)" "$(_v panel-id)"
     done
   } > "$_i.tmp" 2>/dev/null && mv "$_i.tmp" "$_i"
 }

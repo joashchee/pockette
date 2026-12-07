@@ -47,6 +47,13 @@ keys_start
 toast_init
 VOLP=$(pockette-sound volume get 2>/dev/null)
 ui_start
+# the speaker and codec labs write codec registers or play loud tones: never on a board that may be a clone (speaker over-drive is reported on
+# some clones; docs/UNITS.md). S06unit leaves /run/pockette/clone-suspect when the board does not look like a genuine RK3326.
+lab_ok() {
+  pk_clone_suspect || return 0
+  cls; echo "Not on this unit: it may not be a genuine RK3326 R36S"; echo "($(cat "$RUN/clone-suspect" 2>/dev/null))."
+  echo "This test writes the sound chip's settings or plays loud tones,"; echo "which can over-drive the speaker on some clones."; echo; echo "Press a button."; wait_key; return 1
+}
 SEL=1; COUNT=14
 trap 'keys_stop; ui_stop; exit 0' TERM INT
 while [ "$EOF_SEEN" = 0 ]; do
@@ -57,12 +64,12 @@ while [ "$EOF_SEEN" = 0 ]; do
     down) SEL=$((SEL+1)); [ "$SEL" -gt "$COUNT" ] && SEL=1 ;;
     a) case $SEL in
          1) sound_check; echo; echo "Press a button."; wait_key ;;
-         2) sc_output_test SPK; echo; echo "Press a button."; wait_key ;;
-         3) sc_output_test HP; echo; echo "Press a button."; wait_key ;;
+         2) lab_ok && { sc_output_test SPK; echo; echo "Press a button."; wait_key; } ;;
+         3) lab_ok && { sc_output_test HP; echo; echo "Press a button."; wait_key; } ;;
          4) sc_jackwatch ;;
          5) sc_pinscan; echo; echo "Press a button."; wait_key ;;
-         6) sc_speaker_lab; echo; echo "Press a button."; wait_key ;;
-         7) sc_channel_lab; echo; echo "Press a button."; wait_key ;;
+         6) lab_ok && { sc_speaker_lab; echo; echo "Press a button."; wait_key; } ;;
+         7) lab_ok && { sc_channel_lab; echo; echo "Press a button."; wait_key; } ;;
          8) m=$(pockette-sound mode); if [ "$m" = mono ]; then pockette-sound mode stereo; else pockette-sound mode mono; fi
             cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one (the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
          9) run_report ;;

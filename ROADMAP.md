@@ -94,10 +94,15 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 - [x] **The OTP is readable on the unit** (2026-12-07): the bar shows `u-a1a10604`, the report says `PASS unit id from OTP` (from
   `rockchip-otp0`) with the same ID, and BOOT has `pockette-units/u-a1a10604/` with `unit.txt` and `index.tsv`; grading cells
   `cpu-leakage` 0x15, `performance` 0x00.
-- [ ] [M] **Units step 3, the fingerprint** in the report: the panel's ID read over DSI (a small addition to the panel driver to log it),
-  RK817 and codec registers at boot, a GPIO snapshot, Wi-Fi present, pad names and stick ranges at rest, battery design and measured
-  capacity; clone markers checked first, and on a clone nothing writes codec registers or plays loud tones.
-- [ ] [S] **Units step 4, a sheet for testers:** reading the board label, what to write in `notes.txt` beside `unit.txt`, what to send back.
+- [x] **Units step 3, the fingerprint** (2026-12-07, `docs/UNITS.md`): a `fingerprint` step in the measuring report (genuine RK3326 check
+  first, panel ID from the kernel log, display, RK817 ID and codec registers, GPIO table, SDIO, pad names and stick ranges, battery
+  capacity, a model hash `fp-...`), kernel patch 0006 (the panel driver logs DCS 0xda/0xdb/0xdc and 0x0a once), the genuine check at boot
+  with the menu refusing the four sound labs on a suspected clone, the fingerprint in `unit.txt` and `index.tsv`. Tested against fakes
+  (report 44 checks, units in dash and bash); the menu's refusal itself has no test; **not run on a unit** (whether the panel answers
+  DCS reads is the first thing to see).
+- [x] **Units step 4, the tester sheet** (2026-12-07, `docs/TESTERS.md`) and the matching `notes.txt` questions the report writes.
+- [ ] [S] On the unit: rebuilt stage 2a with patch 0006: Full report: is there a `fp panel id` line, are the RK817 ID, GPIO and pad axes read,
+  what is the model hash.
 - [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
 - [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (postponed by the maintainer, 2026-12-07) (not yet tried: no device was connected on the second stage 2a boot,
   and the first boot's state is not recorded): does it enumerate and does SSH work? If not, try `dr_mode = "host"` for the OTG port in our
