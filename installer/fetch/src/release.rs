@@ -11,7 +11,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-/// The release key's public half: the second line of minisign's `.pub` file (base64, starts with `RW`). `None`
+/// The release key's public half: the second line of minisign's `.pub` file, for an **Ed25519** key (`minisign -G -E`;
+/// base64, starts with `RW`). minisign 2's default SLH-DSA keys are not readable by any Rust verifier yet. `None`
 /// until the maintainer makes the key; this build then refuses to fetch releases.
 pub const RELEASE_PUBLIC_KEY: Option<&str> = None;
 

@@ -10,8 +10,8 @@ description = "The Pockette installer's downloads: every file checked before use
 sha2 = "0.10"
 thiserror = "2"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
-minisign-verify = "0.2"
+minisign-verify = "0.3"
 
 [dev-dependencies]
 # makes a throwaway key pair and signatures in the tests; never used outside them
-minisign = "0.7"
+minisign = "0.10"
