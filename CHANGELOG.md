@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.4 (2026-12-07)
 
 - **Stage 2a, our own kernel:** Linux 6.12.121 from kernel.org (pinned by SHA-256) with TreeOS's R36S patches, device tree and
   panel driver, and our patch describing the speaker on the headphone output; built (41 MB `Image`, 11 MB root); booted by TreeOS's loader for now
