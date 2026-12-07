@@ -4,17 +4,17 @@
 
 **Pockette is ansiapps' own optimised R36S CFW for pocket computing on a handheld console**: built from the ground up for the
 original R36S hardware, installed with **no original stock card**, tuned for speed, running native ports and runtime-based
-ports. It is separate from **r3i6nos**, whose own installer (`../r3i6nos-installer`) keeps the two original-card plans
+ports. It is separate from **r3i6nos**, whose own installer keeps the two original-card plans
 (`original-system`, `original-full`) and takes the vendor kernel, modules, boot files and Mali blob from the user's own
 card. Pockette takes none of that and **ships its own installer** (section 6 of `ROADMAP.md`). Decided 2026-12-06: Pockette
 lives in its own repository (this one); how much of r3i6nos (menu, ports, runtimes) it reuses is decided per piece.
 
-**Rules that bind this plan** (global instructions, 2026-12-06): every R36S build moves to one shared build image owned by
+**Rules that bind this plan** (the maintainer's, 2026-12-06): every R36S build moves to one shared build image owned by
 r3i6nos once it is delivered (not built yet); rule 19's performance rows are in the README's Performance section; the
 installer follows the shared UI rules and the macOS signing pipeline (`scorelessmusic` notarytool profile).
 
 Sources: `FIRMWARE-RESEARCH.md` (what other firmwares do; read from public pages, nothing run),
-`../r3i6nos/docs/MAINLINE-KERNEL.md` (the maintainer's estimate), `../r3i6nos/docs/PERFORMANCE.md` (rule 19).
+r3i6nos's `docs/MAINLINE-KERNEL.md` (the maintainer's estimate), r3i6nos's `docs/PERFORMANCE.md` (rule 19).
 **Nothing in this plan has run on a unit.**
 
 ## Verdict
@@ -148,7 +148,7 @@ more). "Waits on" is what stops it now. Items that clear together are grouped.
 
 | # | Item | Effort |
 |---|---|---|
-| 17 | Pockette flow pipeline tested on a synthetic release: verify hash, write order, board file, read-back (card code shared with r3i6nos-installer) | M |
+| 17 | Pockette flow pipeline tested on a synthetic release: verify hash, write order, board file, read-back (card code shared with r3i6nos's installer) | M |
 | 18 | Board-file format (panel name on BOOT), agreed with Pockette | S |
 | 19 | Release fetch and verify (user-started download only, `SHA256SUMS` and signature) | M |
 | 20 | The installer's first screen (target card, board name) with time estimates | S, after the Tauri scaffold |

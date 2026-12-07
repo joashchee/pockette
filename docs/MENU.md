@@ -5,7 +5,7 @@ headphones trouble showed first in r3i6nos's device report and sound checks, and
 Pockette had none of the three (only a route set once at boot), so this is the part of r3i6nos that matters most for the silent speaker.
 **Nothing here has run on a unit.** Tested on a computer against a fake codec, jack, pad and sysfs (`tests/test_menu_sound.sh`, run with dash and bash; BusyBox ash was not available to test with).
 
-## What r3i6nos found, and what Pockette does about each (read from `../r3i6nos` `CHANGELOG.md`, `docs/SOUND.md`, `docs/HOTPLUG.md`)
+## What r3i6nos found, and what Pockette does about each (read from r3i6nos `CHANGELOG.md`, `docs/SOUND.md`, `docs/HOTPLUG.md`)
 
 | r3i6nos found | Where | Pockette |
 |---|---|---|

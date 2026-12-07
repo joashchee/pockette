@@ -1,8 +1,8 @@
 # What other R36S firmwares do to build a clean system card (2026-12-06)
 
 Read by subagents from public pages on 2026-12-06; **nothing was run, no image was downloaded or inspected**, nothing
-copied. Earlier survey (flashing, panels, first boot, guides): `../r3i6nos/docs/reference-kit/firmware-survey.md`;
-mainline estimate: `../r3i6nos/docs/MAINLINE-KERNEL.md`. This file only adds what the build side showed. Each claim
+copied. Earlier survey (flashing, panels, first boot, guides): r3i6nos's `docs/reference-kit/firmware-survey.md`;
+mainline estimate: r3i6nos's `docs/MAINLINE-KERNEL.md`. This file only adds what the build side showed. Each claim
 is the reader's report of a README or Makefile; check at the source before relying on one.
 
 ## The routes, side by side

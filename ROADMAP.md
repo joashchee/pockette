@@ -5,13 +5,12 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 
 ## 0. Setup
 
-- [x] Repository scaffolded (2026-12-06): CLAUDE.md, README, ROADMAP, docs, hub grant. Moved here from `r3i6nos-installer`
+- [x] Repository scaffolded (2026-12-06): CLAUDE.md, README, ROADMAP, docs. Moved here from r3i6nos's installer repository
   after the maintainer split Pockette from r3i6nos (2026-12-06): Pockette ships its own installer.
-- [x] Files moved to the repository root `~/Coding/pockette` (2026-12-06, this session). The scaffold's own `.git` (commit
-  `562a580`) and `.gitignore` are still in the inner `pockette/` folder, because the sandbox refuses to move `.git`.
-- [x] Repo layout fixed and pushed to the private repository `joashchee/pockette` (2026-12-06).
-- [x] First checkpoint v0.0.1 (2026-12-06): `VERSION`, tag, hub entry rewritten without its `seeded:` line; `built: none` (nothing to build).
-- [x] Hub grant (`.claude/settings.local.json`, ignored by git) and the hub entry `apps/pockette.md` exist.
+- [x] Files moved to the repository root (2026-12-06), from the scaffold's inner `pockette/` folder (commit `562a580`).
+- [x] Repo layout fixed and pushed to `joashchee/pockette`, then private (2026-12-06).
+- [x] First checkpoint v0.0.1 (2026-12-06): `VERSION`, tag; nothing to build.
+- [x] The maintainer's local tool settings and notes (`.claude/settings.local.json`, `CLAUDE.local.md`) are ignored by git.
 
 ## 1. Decisions (maintainer)
 
@@ -27,12 +26,16 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
   its GPL notice and source; nttplay and nttview (proprietary, R36S-only grant) only as binaries from r3i6nos's releases, never in this repo.
 - [x] **Licences** (decided 2026-12-06): installer MIT; image repo's own code MIT (`LICENSE`, `NOTICE`); kernel patches, dts
   and drivers GPL-2.0; third-party code keeps its own licence; the name "Pockette" and its art are reserved.
-- [x] **Beta trigger** (decided 2026-12-06): the repo goes public when the first slice boots to the menu on the maintainer's
+- [x] **Beta trigger** (decided 2026-12-06): the first beta is when the first slice boots to the menu on the maintainer's
   unit with working sound, input and Panel 4.
+- [x] **Public early; releases on GitHub** (decided by the maintainer, 2026-12-07): the repository goes public before the beta
+  (was: at the beta), so the installer can fetch releases with no token. Releases are GitHub Releases on this repository, every
+  one marked **pre-release** until the first beta, each with `SHA256SUMS`, its minisign signature and the GPL source offer. The
+  installer trusts the release key, not the host. Old commits keep the folder names of the maintainer's machine; accepted.
 
 ## 2. Research (Claude, no unit)
 
-- [x] Asked r3i6nos for the shared R36S build image (`needs r3i6nos:` in the hub entry, 2026-12-06), with the extra packages a
+- [x] Asked r3i6nos for the shared R36S build image (2026-12-06), with the extra packages a
   kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
 - [x] Read 2026-12-06 (`docs/FIRMWARE-RESEARCH.md`): `px30.dtsi`, U-Boot display init, ROCKNIX, TreeOS and dArkOS build
   files. Result: CPU 1296 MHz mainline (1416 turbo in ROCKNIX), no RGA node, the bootloader is built by us from U-Boot v2025.10.
@@ -109,7 +112,7 @@ Blocked on sections 1 to 3.
 - [x] Speaker found (2026-12-06): silent on mainline because the headphone charge pump is off; `AHP_CP` 0x3f must be 0x11 (`docs/R36S-AUDIO.md`); the image sets it from `pockette-sound` as a stopgap.
 - [ ] [M] Codec patch: the mainline `rk817_codec.c` powers the headphone charge pump on the speaker route (as the stock kernel does), tested on the unit, then offered upstream; replaces the `i2cset` stopgap.
 - [ ] [S] Verify on the unit: the speaker plays the cues at volume 170 (level, pops), the jack switches HP and SPK by itself with headphones in, the pump stays on after a route change, and the idle current with the speaker route (pump on).
-- [ ] [S] Ask r3i6nos to merge `docs/R36S-AUDIO.md` into its `docs/hardware-findings.md` and `docs/SOUND.md` (a `needs r3i6nos:` line in the hub entry).
+- [ ] [S] Ask r3i6nos to merge `docs/R36S-AUDIO.md` into its `docs/hardware-findings.md` and `docs/SOUND.md` (asked of r3i6nos by the maintainer).
 - [ ] [L] Audio: the RK817 codec's controls differ from the vendor kernel's; the shared output (dmix or a server), jack hot-plug and the cue tool on the new route.
 - [ ] [L] Input: joypad driver, new device identity. Face buttons must work before any panel is known (the carousel).
 - [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to the boot drive (with the setup log), so every beta tester's card brings the same file back.
@@ -133,14 +136,18 @@ Blocked on sections 1 to 3.
 - [x] README Performance section written with every row as used, not used or to try (2026-12-06; all untested).
 - [ ] [M] README Performance section: replace each *to try* with the figures that decided it (needs the benchmark harness and the unit); required before any release.
 
-## 5b. Going public (the image repo, at the first beta)
+## 5b. Going public (early, decided 2026-12-07) and the beta
 
-- [ ] [M] Public-readiness audit of the image repo: licence and source recorded for every vendored piece, GPL source offer
-  in place, no Rockchip or other vendor binary beyond what its licence allows (`rkbin` terms accepted, notices kept), no ROMs,
-  BIOS or proprietary emulator assets, no private paths, names or hub state in docs, and the whole git history checked,
-  not only the tip. Waits on the licence and shipping-rule decisions.
-- [ ] [S] Release the beta: make the repository public, publish the image with `SHA256SUMS`, say plainly what is untested
-  (panels beyond Panel 4, every port) and where reports go.
+- [x] Private paths and names out of the tracked files (2026-12-07): the private rules moved from `CLAUDE.md` to `CLAUDE.local.md`
+  (ignored); sibling-repo paths in README and docs became plain references to r3i6nos's docs. Checked: no file over 1 MB ever
+  committed, `build-out/` ignored, no `rkbin`, Mali, nttplay or nttview binary tracked. Two old commits (`562a580`, `d3ade5c`)
+  still show folder names of the maintainer's machine; the maintainer accepted that rather than rewrite history.
+- [ ] [S] Make the repository public on GitHub (the maintainer: Settings, Danger Zone, Change visibility).
+- [ ] [M] Rest of the public-readiness audit: licence and source recorded for every vendored piece, GPL source offer in place,
+  no Rockchip or other vendor binary beyond what its licence allows (`rkbin` terms accepted, notices kept), no ROMs, BIOS or
+  proprietary emulator assets. Needed before the first release is published.
+- [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
+  every port) and where reports go. Waits on the first slice booting on the unit.
 
 ## 6. The Pockette installer (macOS first; no original card)
 
@@ -151,19 +158,23 @@ Blocked on sections 1 to 3.
   launch apps). No web build, so the PWA rule does not apply.
 - [ ] [S] Open the app (`npm run tauri dev`) and look at both themes: splash, the licence dialog, the download bar and Stop, an error toast
   (pull the network), About.
-- [x] `grants.toml` entry granted (2026-12-07, ansiapps-packages `456c0b9`): app `pockette`, recipe `pockette-installer-card`,
-  packages `rust/card`, MIT, writes `installer/app/src-tauri/vendor/card`.
-- [x] Shared card code delivered (2026-12-07, ansiapps-packages `456c0b9`): `ansiapps-card` (`rust/card`, MIT): card-safety
-  rules, macOS disk listing, raw read and write (authopen fallback), MBR tables, a write that survives a pulled card (empty
-  table first, read-back, real table last); 24 tests there, never written to a real card.
-- [ ] [S] Take the granted copy: run the `pockette-installer-card` recipe of `tools/sync.mjs` into `installer/app/src-tauri/vendor/card`,
-  wire it into the Tauri app, build and test. Needs ansiapps-packages `456c0b9` pushed first (it was not yet, 2026-12-07).
+- [x] Shared card code delivered and granted to this installer (2026-12-07): `ansiapps-card` (MIT), shared with r3i6nos's
+  installer: card-safety rules, macOS disk listing, raw read and write (authopen fallback), MBR tables, a write that survives a
+  pulled card (empty table first, read-back, real table last); 24 tests where it lives, never written to a real card. It comes
+  in as committed copies in `installer/app/src-tauri/vendor/card`.
+- [ ] [S] Take the granted copy into `installer/app/src-tauri/vendor/card`, wire it into the Tauri app, build and test. Waits on the
+  maintainer pushing the delivery.
 - [ ] [S] Board-file format: the panel name written to the boot drive.
 - [x] Release fetch and verify, the library (2026-12-07): `installer/fetch` `release`: `SHA256SUMS` and `SHA256SUMS.minisig` (minisign, Ed25519) fetched fresh, checked against the built-in key, unsafe or duplicate names refused, each file checked against the signed list; with no key set it refuses releases. 14 tests (signed, tampered, wrong key, garbage and missing signature) on a Mac.
 - [x] **The release key** (2026-12-07): Ed25519, made by the maintainer with `minisign -G -E`, public key in `RELEASE_PUBLIC_KEY`; the secret key stays on the maintainer's Mac. A first key made with minisign 2's default (SLH-DSA) was replaced: no Rust verifier reads that format yet.
 - [x] A real signature from the key checked (2026-12-07): minisign 2 with the Ed25519 key writes `SHA256SUMS.minisig` (prehashed, `RU`), the crate verifies it and reads the signed comment; a tampered list is refused. Reusable: `POCKETTE_RELEASE_DIR=<folder> cargo test real_release_signature -- --ignored` in `installer/fetch`.
-- [ ] [M] Decide where releases are hosted (the image repo is private until the beta) and add the signing step to the image's release script.
-- [ ] [M] Release fetch in the app: the image step downloads only when the user starts it, with progress, shows the signed comment (version).
+- [x] Where releases are hosted (decided 2026-12-07): GitHub Releases on this repository, marked pre-release until the first beta (section 1).
+- [ ] [M] Image release script: build, `SHA256SUMS`, sign it on the maintainer's Mac (`minisign -S`, the Ed25519 key, the version as
+  the trusted comment), the GPL source offer (kernel and U-Boot source archives, or the written offer), check it with
+  `real_release_signature`, then `gh release create --prerelease` with every file. Waits on an image worth releasing.
+- [ ] [M] Release fetch in the app: from this repository's GitHub Releases (pre-releases included until the beta, said plainly
+  on screen as "pre-release: not yet tested on a unit" or what is true then); the image step downloads only when the user
+  starts it, with progress, shows the signed comment (version).
 - [ ] [M] Flow: target card, optional system backup of a card that holds a stock layout, board name, image, write, read-back, eject, first boot.
 - [x] macOS release script written (2026-12-07): `installer/app/scripts/build-release.sh`, from Coupler's; `sh -n` passes, **never run**.
 - [ ] [S] Run it on the maintainer's Mac (`--bundles app`; needs `rustup target add x86_64-apple-darwin` if missing) and fix what it shows. Was: macOS release script from Coupler's `scripts/build-release.sh`: universal, Developer ID, hardened runtime, notarized

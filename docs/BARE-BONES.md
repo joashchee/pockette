@@ -9,7 +9,7 @@ nothing is installed unless it is selected. TreeOS (measured in `SPIKE-RESULTS.m
 
 | What | TreeOS 0.1.3 measured | r3i6nos measured | Pockette target |
 |---|---|---|---|
-| Idle draw, screen on, menu showing | about 3.8 W (1.04 A), launcher 50 percent of a core | **1.3 W** (`../r3i6nos/docs/POWER.md`, 2026-11-12, stock 4.4 kernel, 68 percent charge, nothing on the OTG port) | at or below r3i6nos's 1.3 W |
+| Idle draw, screen on, menu showing | about 3.8 W (1.04 A), launcher 50 percent of a core | **1.3 W** (r3i6nos's `docs/POWER.md`, 2026-11-12, stock 4.4 kernel, 68 percent charge, nothing on the OTG port) | at or below r3i6nos's 1.3 W |
 | Idle temperature | 76 to 80 C | not recorded here | under 50 C on a cool unit (to check) |
 | Time from kernel start to the menu | 12.4 s (kernel 1.9 s, user space 12.3 s) | not recorded here | **under 5 s**, with a picture in the first 2 s |
 | Memory in use when idle | about 216 MB of 978 MB | not recorded here | under 100 MB |

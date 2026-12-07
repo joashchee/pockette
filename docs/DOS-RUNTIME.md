@@ -1,7 +1,7 @@
 # The DOS runtime on Pockette (started 2026-12-06)
 
 **Status: built 2026-12-07 (`image/build.sh --config dos --jobs 2`: `rootfs-dos.ext4`, `e2fsck` clean, about 305 MB used, of which about 157 MB is Mesa's LLVM and clang; DOSBox configured with the ARM64 recompiler); never run on a unit.** It reuses r3i6nos's DOS runtime
-(`../r3i6nos/docs/DOS-APPS.md`, checkpoint 0.3.0, which ran on an R36S through temporary menu entries). Pockette's rule: the DOS runtime is reused with its GPL notice and source (`ROADMAP.md`, section 1).
+(r3i6nos's `docs/DOS-APPS.md`, checkpoint 0.3.0, which ran on an R36S through temporary menu entries). Pockette's rule: the DOS runtime is reused with its GPL notice and source (`ROADMAP.md`, section 1).
 
 ## What it is
 DOSBox Staging **0.81.2** (commit `10de14255b48900d631985d7ffaf33ad7a9f707b`, GPL-2.0-or-later) with **r3i6nos's changes** (`image/br2-external/package/dosbox-staging-pockette/`):

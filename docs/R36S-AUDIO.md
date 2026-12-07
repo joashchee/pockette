@@ -4,7 +4,7 @@
 the jack cuts the speaker, the SPK route needs `0x3d` and `0x2f`) are in the sections dated 2026-12-07 below.*
 
 **Read this first if you are building firmware for the R36S (RK3326, genuine boards) and sound does not come out of the speaker.** Everything below was measured on **one unit** (Panel 4, the maintainer's)
-or read from a named source; each fact says which. **Untested** says what has not been tried. The stock-kernel side is also in `../r3i6nos/docs/SOUND.md` and `hardware-findings.md`; this page adds the mainline side
+or read from a named source; each fact says which. **Untested** says what has not been tried. The stock-kernel side is also in r3i6nos's `docs/SOUND.md` and `hardware-findings.md`; this page adds the mainline side
 and the cause of the silent speaker. Raw captures are kept on the maintainer's machine (they carry network details); the method is in the last section.
 
 ## The hardware

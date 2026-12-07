@@ -2,10 +2,17 @@
 
 ansiapps' own optimised CFW for the **R36S** handheld (RK3326): pocket computing on a handheld console. Built from the
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
-installer. Private repository. **Nothing is built yet**; the plan and the blockers are in `docs/PLAN.md`, the order of
+installer. Public and **pre-release**: nothing has booted to the menu on a unit yet; the plan and the blockers are in `docs/PLAN.md`, the order of
 work in `ROADMAP.md`.
 
-It is separate from **r3i6nos** (`../r3i6nos`), which is installed from an original card by `../r3i6nos-installer`.
+It is separate from **r3i6nos**, which is installed from an original card by its own installer.
+
+## Releases
+
+Releases are published on this repository's GitHub Releases page. **Every release is a pre-release until the first beta**
+(the first build that boots to the menu on an R36S with sound, input and the panel working); none has been published yet.
+Each release carries `SHA256SUMS` and its minisign signature (`SHA256SUMS.minisig`, Ed25519); the installer checks them
+against the public key in `installer/fetch` before it writes anything. The GPL source offer comes with every release.
 
 ## Licence
 
@@ -13,7 +20,7 @@ Own code MIT (`LICENSE`); kernel patches and drivers GPL-2.0; every vendored pie
 
 ## Performance
 
-R36S rule 19 (`../r3i6nos/docs/PERFORMANCE.md`): each row says *used*, *not used* (why) or *to try*, with the figures that
+R36S rule 19 (r3i6nos's `docs/PERFORMANCE.md`): each row says *used*, *not used* (why) or *to try*, with the figures that
 decided it. **Everything below is untested: nothing has run on a unit, so no row is *used* yet.** Each *to try* is a
 roadmap item (section 5). Weighed against battery use in every row.
 
