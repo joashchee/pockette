@@ -24,3 +24,20 @@ On boot the menu appears (Sound check, Device report, Sound status, Full report,
 ## If it does not boot
 Black screen: the kernel started but `init` did not (a wrong path or a missing library): take the card to the Mac and read `BOOT/pockette-spike` (nothing is written if init never ran), then reflash the TreeOS image and tell me what you saw.
 Kernel panic text on the screen ("No working init"): photograph it. The kernel's own messages are on the screen until `init` clears it.
+
+## Stage 2a: our own kernel on TreeOS's loader (2026-12-07)
+
+`image/build.sh --config stage2 --jobs 4` builds Linux 6.12.121 with TreeOS's R36S patches, dts and panel driver and our speaker patch
+(`br2-external/board/r36s/linux/`), and the stage 1 userland with the kernel's own modules cut to `modules.allow`. **Built 2026-12-07:**
+`Image-stage2` 41 MB (SHA-256 `094f52f0...c884`), `rk3326-r36s-stage2.dtb` 50 KB (`9ed34437...c9be`), `rootfs-stage2.ext4` with 11 MB used
+(`e2fsck` clean, 11 modules of 1,278 kept), `legal-info-stage2.tgz` with the kernel's source. **Never run on a unit.**
+
+To try it (a spare card that boots TreeOS, as for stage 1): `image/reflash.sh /dev/diskN --stage2 --ssh-on`. It writes partition 2, then on BOOT
+keeps TreeOS's `Image` and `rk3326-r36s-treeos.dtb` once as `*.treeos` and puts ours under those names (TreeOS's `boot.ini` loads them), checks
+both copies and prints BOOT's free space (BOOT needs about 41 MB free for TreeOS's saved kernel). To go back: `image/reflash.sh /dev/diskN
+--restore-kernel` (the stage 1 or 2 root stays; reflash stage 1 for TreeOS's modules to match).
+
+What to look at on the first boot: the panel lights (our build of TreeOS's panel driver), the pad (`evtest`), `uname -r` says
+`6.12.121-pockette`, the sound card appears and the menu's Sound check plays on the speaker (the HP route), the power key, the battery
+reading, the USB Ethernet adapter (for SSH). The kernel log is in the report on BOOT. If the screen stays dark, SSH in (the switch is on) and
+run `dmesg | grep -i -E 'dsi|panel|drm'`; if there is no network either, `--restore-kernel` and send the report folder.

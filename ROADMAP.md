@@ -2,7 +2,7 @@
 
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more. **Where it stands (2026-12-07):** the stage 1 image (our Buildroot userland on
-TreeOS's kernel and loader) boots on the maintainer's unit to the menu in 2.9 s; our own kernel (stage 2a) is written and building; nothing of
+TreeOS's kernel and loader) boots on the maintainer's unit to the menu in 2.9 s; our own kernel (stage 2a) is built and waits for the unit; nothing of
 our own kernel or loader has run on a unit. The beta needs the first slice (section 4) to boot our own kernel to the menu with sound, input and Panel 4.
 
 ## 0. Setup
@@ -85,8 +85,8 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   earphone lab, jack pin scan, jack watch while plugging, cue levels by ear, idle current on the HP route with the USB Ethernet
   adapter out. Replaces the seven separate sound items of 2026-12-07; each answer's decision is in the doc.
 - [ ] [S] **Boot stage 2a on the unit** (`image/reflash.sh /dev/diskN --stage2 --ssh-on`): our 6.12.121 kernel and dts on TreeOS's
-  loader. Panel, pad, sound on the HP route, power key, battery, USB Ethernet; `--restore-kernel` puts TreeOS's back. Waits on the
-  stage 2a build.
+  loader. Panel, pad, sound on the HP route, power key, battery, USB Ethernet; `--restore-kernel` puts TreeOS's back. Built and ready
+  (`image/README.md`, stage 2a).
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). Part of it is in the sound sitting.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz on TreeOS); decide the
@@ -116,7 +116,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   patches 0001, 0004, 0005 and its dts, dtsi and panel driver as kernel patches (all apply to 6.12.121), our patch putting the speaker
   on HPOL, TreeOS's 6.12 config plus `pockette.fragment` (no debug info, `snd-usb-audio`), modules cut to `modules.allow`;
   `reflash.sh --stage2` puts `Image` and the dtb on BOOT under the names TreeOS's `boot.ini` loads and keeps TreeOS's for
-  `--restore-kernel`. Recorded in `NOTICE`. **Build started 2026-12-07; never run on a unit.**
+  `--restore-kernel`. Recorded in `NOTICE`. **Built 2026-12-07** (`Image` 41 MB, dtb 50 KB, root file system 11 MB used, `e2fsck` clean,
+  11 modules kept; the config has the panel, pad, codec and Panfrost built in; the dtb routes the speaker from HPOL). The first build
+  stopped on patch 0001 (GNU `patch` needed fuzz; regenerated). **Never run on a unit.**
 - [ ] [M] Kernel config trimmed to this board (the TreeOS base is Debian's, about 1,100 modules and a 48 MB `Image`): only the board's
   drivers, `PREEMPT` level, cpufreq governor, zram; `Image` budget 16 MB enforced after. A `-mcpu=cortex-a35` kernel build is to try,
   never `-march=native`.

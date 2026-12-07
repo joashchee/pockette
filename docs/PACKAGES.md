@@ -42,9 +42,9 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | Config | Budget | Measured | Note |
 |---|---|---|---|
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
-| `stage2` | **40 MB** | not built yet | stage 1 plus our kernel's modules, cut to `modules.allow` |
+| `stage2` | **40 MB** | 11.0 MB target tree (2026-12-07 build) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
 | `dos` | **340 MB** | 320 MB ext4 used (2026-12-07 build) | about half is LLVM and clang; the budget drops to **180 MB** when Mesa is built without target LLVM |
-| kernel `Image` (stage 2) | target 16 MB, not enforced yet | not built yet | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
+| kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41 MB (2026-12-07) | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)
 

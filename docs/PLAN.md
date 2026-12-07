@@ -159,7 +159,7 @@ Section 1's decisions are made, the spike is done, and the stage 1 image (our Bu
 boots to the menu on the unit in 2.9 s. So the plan's groups 1 to 3 are done, and group 6's items 17 to 20 are written (the card
 flow, the board-file format, the signed-release fetch, the board step); none has written a real card.
 **The critical path is now group 4, our own kernel and loader**, in two steps: **2a** our 6.12.121 kernel and dts on TreeOS's loader
-(written and building 2026-12-07; `ROADMAP.md` section 4), then **2b** our U-Boot and `rkbin` and a whole-card image. Everything the
+(built 2026-12-07, not yet run; `ROADMAP.md` section 4), then **2b** our U-Boot and `rkbin` and a whole-card image. Everything the
 beta needs (graphics, the menu port, audio, input, carousel, power) sits on 2a. Items the beta does not need moved to section 5.
 What the maintainer can clear quickly: the panel route and kernel line (section 1), the sound sitting and the 2a boot (section 3), the
 installer's three Mac tries (section 6), and the two upstream fixes (section 5b).

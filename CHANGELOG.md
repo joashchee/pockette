@@ -6,7 +6,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 ## Unreleased
 
 - **Stage 2a, our own kernel:** Linux 6.12.121 from kernel.org (pinned by SHA-256) with TreeOS's R36S patches, device tree and
-  panel driver, and our patch describing the speaker on the headphone output; booted by TreeOS's loader for now
+  panel driver, and our patch describing the speaker on the headphone output; built (41 MB `Image`, 11 MB root); booted by TreeOS's loader for now
   (`image/reflash.sh --stage2`, `--restore-kernel` to go back). Not yet run on a unit.
 - **Installer:** the screen and board name step; after the write, the board file (`docs/BOARD-FILE.md`), Arm's driver when chosen
   and a setup log are written to the card's BOOT drive and read back; Finish retries that step; quitting mid-write asks first.
