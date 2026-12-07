@@ -91,8 +91,9 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   the raw serial; a card-bound ID when the OTP cannot be read), the chip's grading cells, the SD card's hash; `S06unit` writes
   `pockette-units/<id>/unit.txt` and `index.tsv` on BOOT; every result goes to the unit's folder; the ID is on the menu bar and in both
   reports. `tests/test_units.sh` (dash, bash), the menu and report tests updated; **not run on a unit**.
-- [ ] [S] **On the unit: is the OTP readable?** Boot the rebuilt stage 2a root: does the bar show `u-...` (not `c-...`), and does the report
-  say `PASS unit id from OTP`? If not, the OTP node or driver needs work (`docs/UNITS.md`).
+- [x] **The OTP is readable on the unit** (2026-12-07): the bar shows `u-a1a10604`, the report says `PASS unit id from OTP` (from
+  `rockchip-otp0`) with the same ID, and BOOT has `pockette-units/u-a1a10604/` with `unit.txt` and `index.tsv`; grading cells
+  `cpu-leakage` 0x15, `performance` 0x00.
 - [ ] [M] **Units step 3, the fingerprint** in the report: the panel's ID read over DSI (a small addition to the panel driver to log it),
   RK817 and codec registers at boot, a GPIO snapshot, Wi-Fi present, pad names and stick ranges at rest, battery design and measured
   capacity; clone markers checked first, and on a clone nothing writes codec registers or plays loud tones.

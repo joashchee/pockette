@@ -1,7 +1,8 @@
 # Units: one card, many R36S (written 2026-12-07)
 
 So the same test card can bring back results from several units and models, and every finding says which units it was seen on.
-**Steps 1 and 2 are built and tested against a fake `/sys`; nothing here has run on a unit yet.**
+**Steps 1 and 2 are built; on the maintainer's unit (2026-12-07, our 6.12.121 kernel) the OTP read works:** the boot script and the
+report both give `u-a1a10604` from `rockchip-otp0`, grading cells `cpu-leakage` 0x15 and `performance` 0x00. One unit only so far.
 
 ## The unit ID
 
