@@ -83,6 +83,29 @@ export const onQuitRequested = (onAsk: () => void) => listen("quit-requested", (
 /** Stops the write and quits (after the user said so). */
 export const quitNow = () => invoke("quit_now");
 
+/** The newest published release (pre-releases included until the beta), its signed list checked. */
+export interface NewestRelease {
+  tag: string;
+  /** The signed version, e.g. "pockette 0.1.0". */
+  version: string;
+  /** The card image in it, or null if it has none this installer can write. */
+  image: string | null;
+}
+export const releaseNewest = () => invoke<NewestRelease>("release_newest");
+/** Downloads the release's image, checked against its signed list; resolves to what the image step shows. */
+export async function releaseDownload(r: NewestRelease, onProgress: (share: number) => void): Promise<ImageInfo> {
+  const stop = await listen<{ done: number; total: number }>("release-progress", (e) => {
+    if (e.payload.total > 0) onProgress(e.payload.done / e.payload.total);
+  });
+  try {
+    return await invoke<ImageInfo>("release_download", { tag: r.tag, image: r.image });
+  } finally {
+    stop();
+  }
+}
+/** Stops a download (Arm's driver or a release). */
+export const downloadCancel = () => invoke("libmali_cancel");
+
 /** "62.7 GB", as the Finder counts. */
 export function sizeText(bytes: number): string {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;

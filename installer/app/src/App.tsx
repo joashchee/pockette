@@ -19,6 +19,9 @@ import {
   onQuitRequested,
   panels as listPanels,
   quitNow,
+  releaseDownload,
+  releaseNewest,
+  downloadCancel,
   sizeText,
   writeCancel,
   writeCard,
@@ -27,6 +30,7 @@ import {
   type ImageInfo,
   type WritePhase,
   type WrittenInfo,
+  type NewestRelease,
 } from "./backend";
 
 /** Launch-time calls; the splash shows their share done and the one still running. */
@@ -58,6 +62,7 @@ export default function App() {
   /** A card written and checked whose BOOT files are not written yet (finishing failed): Finish tries again. */
   const [unfinished, setUnfinished] = useState<{ card: Card; image: ImageInfo; written: WrittenInfo } | null>(null);
   const [askQuit, setAskQuit] = useState(false);
+  const [newest, setNewest] = useState<NewestRelease | null>(null);
   const [menu, setMenu] = useState(false);
   const [about, setAbout] = useState(false);
   const [ansiapps, setAnsiapps] = useState(theme.loadTheme() === "ansiapps");
@@ -146,6 +151,27 @@ export default function App() {
         reportError(e);
       }
     }, "image");
+  };
+
+  const lookForRelease = () =>
+    runActivity("Looking for the newest Pockette…", async () => {
+      try {
+        setNewest(await releaseNewest());
+      } catch (e) {
+        reportError(e);
+      }
+    }, "release");
+
+  const downloadRelease = () => {
+    if (!newest?.image) return;
+    runActivity(`Downloading ${newest.image}…`, async (update) => {
+      try {
+        setImage(await releaseDownload(newest, (value) => update({ value })));
+        say(`${newest.version} is downloaded and checked.`);
+      } catch (e) {
+        reportError(e);
+      }
+    }, "release");
   };
 
   const card = cards?.find((c) => c.id === cardId) ?? null;
@@ -280,7 +306,30 @@ export default function App() {
           </li>
           <li className="step">
             <h2>Pockette</h2>
-            <p>Pockette is a pre-release: it has not yet started on an R36S. Choose the Pockette image file (.img).</p>
+            <p>
+              Pockette is a pre-release: no release has been tested as a whole on an R36S yet. Download the newest one here, or choose an image file
+              (.img) you already have.
+            </p>
+            {newest && (
+              <p>
+                Newest: <strong>{newest.version}</strong> <span className="warn">(pre-release, not yet tested on an R36S)</span>
+                {!newest.image && <span className="warn"> · it has no card image this installer can write</span>}
+              </p>
+            )}
+            {newest?.image ? (
+              <button onClick={downloadRelease} disabled={isBusy("release") || writing}>
+                Download {newest.image}
+              </button>
+            ) : (
+              <button className="secondary" onClick={lookForRelease} disabled={isBusy("release") || writing}>
+                Find the newest Pockette
+              </button>
+            )}
+            {isBusy("release") && (
+              <button className="secondary" onClick={() => downloadCancel().catch(reportError)}>
+                Stop
+              </button>
+            )}
             {image && (
               <p>
                 {image.name}, {sizeText(image.size_bytes)}

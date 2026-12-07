@@ -153,6 +153,70 @@ struct WriteProgress {
     total: u64,
 }
 
+/// The newest published release, as the page shows it.
+#[derive(Serialize)]
+struct NewestRelease {
+    tag: String,
+    /// The signed comment, e.g. "pockette 0.1.0".
+    version: String,
+    /// The card image in it (a raw `.img`), if it has one this installer can write.
+    image: Option<String>,
+}
+
+fn release_dir(app: &AppHandle, tag: &str) -> Result<PathBuf, String> {
+    if tag.is_empty() || !tag.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+')) || tag.starts_with('.') {
+        return Err("That release name is not one this installer accepts.".into());
+    }
+    app.path().app_cache_dir().map(|d| d.join("releases").join(tag)).map_err(|e| format!("Could not find a folder for downloads: {e}."))
+}
+
+/// Looks up the newest release on this repository's releases page (pre-releases included until the beta) and checks
+/// its signed list. Nothing large is downloaded.
+#[tauri::command]
+async fn release_newest(app: AppHandle) -> Result<NewestRelease, String> {
+    let root = app.path().app_cache_dir().map(|d| d.join("releases")).map_err(|e| format!("Could not find a folder for downloads: {e}."))?;
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        CANCEL.store(false, Ordering::Relaxed);
+        let probe = root.join("newest");
+        let n = pockette_fetch::release::fetch_newest(&probe, &CANCEL).map_err(|e| e.to_string())?;
+        // keep the checked list in the release's own folder, beside where its image will go
+        let dir = release_dir(&handle, &n.tag)?;
+        std::fs::create_dir_all(&dir).map_err(|e| format!("Could not make the download folder: {e}."))?;
+        for f in [pockette_fetch::release::LIST, pockette_fetch::release::SIGNATURE] {
+            std::fs::rename(probe.join(f), dir.join(f)).map_err(|e| format!("Could not keep the release's list: {e}."))?;
+        }
+        let image = n.release.files.iter().map(|e| e.name.clone()).find(|f| f.ends_with(".img"));
+        Ok(NewestRelease { tag: n.tag, version: n.release.comment, image })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Downloads the release's image (checked against its signed list) and returns what `inspect_image` says about it.
+#[tauri::command]
+async fn release_download(app: AppHandle, tag: String, image: String) -> Result<flow::ImageInfo, String> {
+    let dir = release_dir(&app, &tag)?;
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        use pockette_fetch::release::{check, fetch_file, LIST, RELEASES, SIGNATURE};
+        CANCEL.store(false, Ordering::Relaxed);
+        let key = pockette_fetch::release::RELEASE_PUBLIC_KEY.ok_or("This installer has no release key, so it does not download releases.")?;
+        let rel = check(key, &dir.join(LIST), &dir.join(SIGNATURE)).map_err(|e| e.to_string())?;
+        let mut last = 0u64;
+        let mut progress = |done: u64, total: u64| {
+            if done == total || done >= last + total / 200 {
+                last = done;
+                let _ = handle.emit("release-progress", Progress { done, total });
+            }
+        };
+        let path = fetch_file(&rel, &format!("{RELEASES}/download/{tag}"), &image, &dir, &mut progress, &CANCEL).map_err(|e| e.to_string())?;
+        flow::inspect(&path, Some(key))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// What was written and read back, kept by the page until the BOOT files are written (`finish_card`).
 #[derive(Clone, Serialize, serde::Deserialize)]
 struct WrittenInfo {
@@ -316,7 +380,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             app_info, libmali_cached, libmali_licence, libmali_download, libmali_cancel, list_cards, inspect_image, write_card, write_cancel,
-            panels, finish_card, quit_now
+            panels, finish_card, quit_now, release_newest, release_download
         ])
         .setup(|app| {
             // the window is made here, after the page's static splash is ready to paint (fast start)

@@ -222,9 +222,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   tag and a clean tree required). `tests/test_release.sh` (8 checks, a throwaway key). Never run with the real key.
 - [ ] [S] First real pre-release: run `image/release.sh` with the release key on a stage 2 image and `legal-info.tgz`. Waits on an image
   worth releasing (stage 2a booting) and, for stage 1 files, TreeOS's kernel source as an extra archive.
-- [ ] [M] Release fetch in the app: from this repository's GitHub Releases (pre-releases included until the beta, said plainly
-  on screen as "pre-release: not yet tested on a unit" or what is true then); the image step downloads only when the user
-  starts it, with progress, shows the signed comment (version).
+- [x] **Release fetch in the app** (2026-12-07): "Find the newest Pockette" reads this repository's releases feed (pre-releases included),
+  fetches and checks the signed list, shows the signed version with "pre-release, not yet tested on an R36S", and downloads the
+  `.img` only when the user presses Download, with progress and Stop, into the release's own folder beside its list (so the image
+  step shows it as signed). `fetch_newest` has 2 new tests against a local server (found and checked, no release, wrong key);
+  **never run against GitHub** (no release exists yet) and the window not opened.
 - [x] Card flow, first part (2026-12-07): choose the card (only what the card-safety rules allow; a locked card shown but not chosen),
   choose a `.img` file (a card image with a partition table; when `SHA256SUMS` and its signature sit beside it, checked against the
   release key and the file's hash, and the signed version shown; a list that does not check is an error, never "unsigned"), a

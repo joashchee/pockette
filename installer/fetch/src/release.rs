@@ -6,7 +6,7 @@
 //!     minisign -S -s <secret key> -m SHA256SUMS -t "pockette <version>"
 //! and `SHA256SUMS` and `SHA256SUMS.minisig` are uploaded with the release's files.
 
-use crate::{download, Expect, FetchError};
+use crate::{download, io, Expect, FetchError};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -112,6 +112,43 @@ pub fn fetch_file(release: &Release, base_url: &str, name: &str, dir: &Path, pro
     let e = release.entry(name).ok_or_else(|| FetchError::NotInRelease { name: name.into() })?;
     let url = format!("{}/{}", base_url.trim_end_matches('/'), e.name);
     download(&url, &Expect { name: &e.name, sha256: Some(&e.sha256), size: None, limit: FILE_LIMIT }, dir, progress, cancel)
+}
+
+/// This repository's releases: the Atom feed lists every release, pre-releases included, newest first.
+pub const RELEASES: &str = "https://github.com/joashchee/pockette/releases";
+const FEED_LIMIT: u64 = 1024 * 1024;
+
+/// The newest release's tag in a GitHub releases Atom feed (the first `/releases/tag/<tag>` link), if any. The tag only
+/// says where to look: what is trusted is the signed list fetched from there.
+pub fn newest_tag(feed: &str) -> Option<String> {
+    let at = feed.find("/releases/tag/")? + "/releases/tag/".len();
+    let tag: String = feed[at..].chars().take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+')).collect();
+    (!tag.is_empty() && tag.len() <= 64 && !tag.starts_with('.')).then_some(tag)
+}
+
+/// A release found from the feed: its tag, the folder its files download from, and its checked list.
+#[derive(Debug, Clone)]
+pub struct Newest {
+    pub tag: String,
+    pub base_url: String,
+    pub release: Release,
+}
+
+/// Finds the newest release under `releases` (normally [`RELEASES`]) and fetches and checks its signed list into `dir`.
+pub fn fetch_newest_with(public_key: &str, releases: &str, dir: &Path, cancel: &AtomicBool) -> Result<Newest, FetchError> {
+    let releases = releases.trim_end_matches('/');
+    let feed = download(&format!("{releases}.atom"), &Expect { name: "releases.atom", sha256: None, size: None, limit: FEED_LIMIT }, dir, &mut |_, _| {}, cancel)?;
+    let text = fs::read_to_string(&feed).map_err(io("the list of releases"))?;
+    let _ = fs::remove_file(&feed);
+    let tag = newest_tag(&text).ok_or(FetchError::NoRelease)?;
+    let base_url = format!("{releases}/download/{tag}");
+    let release = fetch_release_with(public_key, &base_url, dir, cancel)?;
+    Ok(Newest { tag, base_url, release })
+}
+
+/// [`fetch_newest_with`] with the built-in key and this repository.
+pub fn fetch_newest(dir: &Path, cancel: &AtomicBool) -> Result<Newest, FetchError> {
+    fetch_newest_with(RELEASE_PUBLIC_KEY.ok_or(FetchError::NoReleaseKey)?, RELEASES, dir, cancel)
 }
 
 #[cfg(test)]
@@ -237,5 +274,40 @@ mod tests {
         ] {
             assert!(matches!(parse_list(&bad), Err(FetchError::BadList { .. })), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn newest_tag_is_the_first_link() {
+        let feed = r#"<feed><entry><link rel="alternate" type="text/html" href="https://github.com/o/pockette/releases/tag/v0.1.1"/></entry>
+<entry><link href="https://github.com/o/pockette/releases/tag/v0.1.0"/></entry></feed>"#;
+        assert_eq!(newest_tag(feed).as_deref(), Some("v0.1.1"));
+        assert_eq!(newest_tag("<feed></feed>"), None);
+        assert_eq!(newest_tag("x/releases/tag/\"/>"), None);
+        assert_eq!(newest_tag("x/releases/tag/../../evil\""), None);
+    }
+
+    #[test]
+    fn newest_release_is_found_and_checked() {
+        let keys = Keys::new();
+        let image = b"pretend image".repeat(100);
+        let list = sums(&[("pockette-0.1.1.img", &image)]);
+        let feed = br#"<feed><entry><link href="https://github.com/o/pockette/releases/tag/v0.1.1"/></entry></feed>"#;
+        let base = server(vec![
+            route("/r.atom", feed),
+            route("/r/download/v0.1.1/SHA256SUMS", list.as_bytes()),
+            route("/r/download/v0.1.1/SHA256SUMS.minisig", &keys.sign(list.as_bytes(), "pockette 0.1.1")),
+            route("/r/download/v0.1.1/pockette-0.1.1.img", &image),
+        ]);
+        let dir = tmp("newest");
+        let n = fetch_newest_with(&keys.public(), &format!("{base}/r/"), &dir, &no()).unwrap();
+        assert_eq!((n.tag.as_str(), n.release.comment.as_str()), ("v0.1.1", "pockette 0.1.1"));
+        assert!(!dir.join("releases.atom").exists());
+        let p = fetch_file(&n.release, &n.base_url, "pockette-0.1.1.img", &dir, &mut |_, _| {}, &no()).unwrap();
+        assert_eq!(fs::read(p).unwrap(), image);
+        // a feed with no release, and a release signed by another key
+        let empty = server(vec![route("/r.atom", b"<feed></feed>")]);
+        assert!(matches!(fetch_newest_with(&keys.public(), &format!("{empty}/r"), &tmp("newest-none"), &no()), Err(FetchError::NoRelease)));
+        let other = Keys::new();
+        assert!(matches!(fetch_newest_with(&other.public(), &format!("{base}/r"), &tmp("newest-bad"), &no()), Err(FetchError::BadSignature { .. })));
     }
 }

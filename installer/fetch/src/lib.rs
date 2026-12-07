@@ -44,6 +44,8 @@ pub enum FetchError {
     NotInRelease { name: String },
     #[error("This build of the installer cannot check Pockette's releases yet, so it does not download them.")]
     NoReleaseKey,
+    #[error("No Pockette release has been published yet. Choose an image file instead.")]
+    NoRelease,
 }
 
 pub(crate) fn io(what: impl Into<String>) -> impl FnOnce(std::io::Error) -> FetchError {
