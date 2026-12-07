@@ -72,3 +72,5 @@ pk_append_event() {
   _c=$(wc -l < "$_f")
   if [ "${_c:-0}" -gt 60 ]; then tail -n 40 "$_f" > "$_f.tmp" && mv "$_f.tmp" "$_f"; fi
 }
+# which R36S this is, and its results folder on BOOT (docs/UNITS.md)
+. "${PK_LIB:-/usr/lib/pockette}/unit.sh"

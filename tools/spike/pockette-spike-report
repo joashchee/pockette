@@ -118,6 +118,18 @@ dump "dt compatible" "$ROOT/proc/device-tree/compatible"
 dump "cpu model" "$ROOT/proc/cpuinfo"
 if [ -r "$ROOT/proc/cpuinfo" ]; then emit INFO "cpu count" "$(grep -c '^processor' "$ROOT/proc/cpuinfo")"; else emit SKIP "cpu count" "no /proc/cpuinfo"; fi
 if [ -r "$ROOT/proc/meminfo" ]; then emit INFO "memory" "$(grep -E 'MemTotal|MemAvailable|SwapTotal' "$ROOT/proc/meminfo" | tr -s ' \n' ' ')"; else emit SKIP "memory" "no /proc/meminfo"; fi
+# which unit (docs/UNITS.md): a hash of the SoC's OTP cpu_id (id@7, 16 bytes), never the raw serial; the chip's grading cells; the SD card's hash
+OTPF=""; for _d in "$ROOT"/sys/bus/nvmem/devices/*otp* "$ROOT"/sys/bus/nvmem/devices/*efuse*; do [ -r "$_d/nvmem" ] && { OTPF=$_d/nvmem; break; }; done
+otp_hex() { dd if="$OTPF" bs=1 skip="$1" count="$2" 2>/dev/null | od -An -v -tx1 | tr -d ' \n'; }
+h8() { if have sha256sum; then printf '%s' "$1" | sha256sum | cut -c1-8; else printf '%s' "$1" | shasum -a 256 | cut -c1-8; fi; }
+if [ -n "$OTPF" ]; then
+  _cid=$(otp_hex 7 16)
+  case $_cid in ''|00000000000000000000000000000000|ffffffffffffffffffffffffffffffff) emit FAIL "unit id from OTP" "${OTPF#"$ROOT"} readable but cpu_id is empty";;
+    *) emit PASS "unit id from OTP" "u-$(h8 "pockette-unit:$_cid") (${OTPF#"$ROOT"})";; esac
+  emit INFO "OTP cpu-leakage / performance cells" "$(otp_hex 23 1) / $(otp_hex 30 1)"
+else emit FAIL "unit id from OTP" "no readable OTP nvmem under /sys/bus/nvmem/devices (results are bound to the card, not the unit)"; fi
+_sd=""; for _b in "$ROOT"/sys/block/mmcblk*/device/cid; do [ -r "$_b" ] && { _sd=$(rd "$_b"); break; }; done
+[ -n "$_sd" ] && emit INFO "sd card" "s-$(h8 "pockette-sd:$_sd")" || emit SKIP "sd card" "no mmcblk cid"
 if [ -r "$ROOT/sys/block/zram0/disksize" ]; then emit INFO "zram" "$(rd "$ROOT/sys/block/zram0/disksize") bytes"; else emit INFO "zram" "none"; fi
 if [ -r "$ROOT/proc/modules" ]; then emit INFO "loaded modules" "$(wc -l < "$ROOT/proc/modules")"; else emit SKIP "loaded modules" "no /proc/modules"; fi
 if have dtc && [ -d "$ROOT/proc/device-tree" ]; then dtc -I fs -O dts "$ROOT/proc/device-tree" > "$OUT/running-dt-boot$N.dts" 2>/dev/null && emit INFO "running device tree" "saved as running-dt-boot$N.dts"; else emit SKIP "running device tree" "dtc not installed"; fi

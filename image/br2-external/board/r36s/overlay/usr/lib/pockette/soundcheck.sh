@@ -78,10 +78,9 @@ sc_follow() {   # the jack changed to $1: did the daemon follow by itself, and d
 sc_events() { [ -r "$EV" ] && wc -l < "$EV" || echo 0; }
 
 sound_check() {
-  n=1; while [ -e "$R/boot/pockette-spike/sound-check-$n.txt" ]; do n=$((n+1)); done
-  mkdir -p "$R/boot/pockette-spike" 2>/dev/null
-  SC_OUT=$R/boot/pockette-spike/sound-check-$n.txt
-  [ -w "$R/boot/pockette-spike" ] || SC_OUT=$RUN/sound-check-$n.txt
+  _ud=$(pk_unit_dir)
+  n=1; while [ -e "$_ud/sound-check-$n.txt" ]; do n=$((n+1)); done
+  SC_OUT=$_ud/sound-check-$n.txt
   SC_P=0; SC_F=0; SC_S=0
   printf '# pockette sound check %s, kernel %s\n' "$n" "$(uname -r 2>/dev/null)" > "$SC_OUT"
   cls; sc_head "Sound check"
@@ -168,9 +167,9 @@ sound_check() {
 
 # ---- the output test and the jack watch (2026-12-07, after the first unit run: nothing heard, no jack change seen) -------------------
 sc_open() {   # sc_open NAME: the result file, boot-drive/pockette-spike/NAME-N.txt
-  n=1; while [ -e "$R/boot/pockette-spike/$1-$n.txt" ]; do n=$((n+1)); done
-  mkdir -p "$R/boot/pockette-spike" 2>/dev/null
-  SC_OUT=$R/boot/pockette-spike/$1-$n.txt; [ -w "$R/boot/pockette-spike" ] || SC_OUT=$RUN/$1-$n.txt
+  _ud=$(pk_unit_dir)
+  n=1; while [ -e "$_ud/$1-$n.txt" ]; do n=$((n+1)); done
+  SC_OUT=$_ud/$1-$n.txt
   SC_P=0; SC_F=0; SC_S=0
   printf '# pockette %s %s, kernel %s\n' "$1" "$n" "$(uname -r 2>/dev/null)" > "$SC_OUT"
 }

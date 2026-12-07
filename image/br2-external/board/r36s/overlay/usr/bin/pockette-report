@@ -4,7 +4,7 @@
 # The sound section is the one built to carry the audio clues: route against jack, the charge pump, both jack readings, the daemon, the last toasts.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 SAVE=0; [ "${1:-}" = --save ] && SAVE=1
-OUT=$R/boot/pockette-spike
+OUT=$(pk_unit_dir)
 if [ $SAVE = 1 ]; then
   mkdir -p "$OUT" 2>/dev/null; n=1; while [ -e "$OUT/device-report-$n.txt" ]; do n=$((n+1)); done
   F=$OUT/device-report-$n.txt; exec 3>&1 1>"$F" 2>&1
@@ -16,6 +16,8 @@ echo "# pockette device report, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
 
 S system
 E INFO kernel "$(uname -sr 2>/dev/null)"
+E INFO unit "$(pk_unit_id) (from $(pk_unit_src); docs/UNITS.md)"
+E INFO "sd card" "$(pk_card_id)"
 E INFO model "$(tr -d '\0' < "$R/proc/device-tree/model" 2>/dev/null)"
 read -r up _ < "$R/proc/uptime" 2>/dev/null; E INFO uptime "${up:-?} s"
 E INFO image "$(rd "$R/etc/pockette-version")"

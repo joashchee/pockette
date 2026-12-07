@@ -87,7 +87,18 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   recorded), 83 MB in use. The cues failed in `aplay` (mono through the default device); fixed, rebuilt, not yet heard.
 - [x] **Stage 2a, second boot** (2026-12-07): the cues are heard; the jack pin scan finds no line that moves (no software jack detect: the
   jack only cuts the speaker in hardware); idle 1.26 W with no USB device attached (within 1.3 W; the maintainer confirmed nothing was plugged in).
-- [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (not yet tried: no device was connected on the second stage 2a boot,
+- [x] **Units: one card, many R36S, steps 1 and 2** (2026-12-07, `docs/UNITS.md`): the unit ID from the RK3326's OTP `cpu_id` (hashed, never
+  the raw serial; a card-bound ID when the OTP cannot be read), the chip's grading cells, the SD card's hash; `S06unit` writes
+  `pockette-units/<id>/unit.txt` and `index.tsv` on BOOT; every result goes to the unit's folder; the ID is on the menu bar and in both
+  reports. `tests/test_units.sh` (dash, bash), the menu and report tests updated; **not run on a unit**.
+- [ ] [S] **On the unit: is the OTP readable?** Boot the rebuilt stage 2a root: does the bar show `u-...` (not `c-...`), and does the report
+  say `PASS unit id from OTP`? If not, the OTP node or driver needs work (`docs/UNITS.md`).
+- [ ] [M] **Units step 3, the fingerprint** in the report: the panel's ID read over DSI (a small addition to the panel driver to log it),
+  RK817 and codec registers at boot, a GPIO snapshot, Wi-Fi present, pad names and stick ranges at rest, battery design and measured
+  capacity; clone markers checked first, and on a clone nothing writes codec registers or plays loud tones.
+- [ ] [S] **Units step 4, a sheet for testers:** reading the board label, what to write in `notes.txt` beside `unit.txt`, what to send back.
+- [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
+- [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (postponed by the maintainer, 2026-12-07) (not yet tried: no device was connected on the second stage 2a boot,
   and the first boot's state is not recorded): does it enumerate and does SSH work? If not, try `dr_mode = "host"` for the OTG port in our
   dts, then compare dwc2 and the USB PHY with TreeOS's 6.15.6 and ROCKNIX's dwc2 patches.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured

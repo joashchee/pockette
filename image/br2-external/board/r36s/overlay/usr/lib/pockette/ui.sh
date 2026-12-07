@@ -75,7 +75,7 @@ top_text() {   # what the bar says when there is no toast: the unit's output and
   bt=
   for p in "$R"/sys/class/power_supply/*; do t=; read -r t < "$p/type" 2>/dev/null; [ "$t" = Battery ] && { read -r bt < "$p/capacity" 2>/dev/null; break; }; done
   sw=; [ -e "$R/boot/ssh-on" ] && sw='   SSH on'   # the development switch is on: say so (BARE-BONES.md)
-  printf 'POCKETTE   out: %s   vol: %s%%   bat: %s%%%s' "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"
+  printf 'POCKETTE %s   out: %s   vol: %s%%   bat: %s%%%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"
 }
 toast_draw() {
   [ "$T_DIRTY" = 1 ] || return 0

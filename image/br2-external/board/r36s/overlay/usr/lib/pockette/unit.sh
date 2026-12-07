@@ -1,0 +1,85 @@
+# Which R36S this is, so one card can carry the results of many units (docs/UNITS.md). Sourced after common.sh, never run.
+# The unit ID is a hash of the RK3326's factory OTP cpu_id (mainline px30.dtsi: nvmem cell id@7, 16 bytes), never the raw serial, so reports
+# can be shared. Without a readable OTP the ID is bound to the card instead (c-...), and says so. Results go to BOOT/pockette-units/<id>/.
+UNITS=$R/boot/pockette-units
+
+pk_sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
+pk_hash8() { printf '%s' "$1" | pk_sha | cut -c1-8; }
+
+pk_otp() {   # the OTP's nvmem file, if the kernel exposes one
+  for _d in "$R"/sys/bus/nvmem/devices/*otp* "$R"/sys/bus/nvmem/devices/*efuse*; do
+    [ -r "$_d/nvmem" ] && { echo "$_d/nvmem"; return 0; }
+  done
+  return 1
+}
+pk_otp_hex() {   # pk_otp_hex OFFSET LENGTH: those OTP bytes as lower-case hex, or nothing
+  _f=$(pk_otp) || return 1
+  dd if="$_f" bs=1 skip="$1" count="$2" 2>/dev/null | od -An -v -tx1 | tr -d ' \n'
+}
+
+pk_unit_id() {   # prints the unit ID; sets nothing else. Cached for the boot in /run/pockette/unit-id (and unit-src: otp or card)
+  if [ -s "$RUN/unit-id" ]; then cat "$RUN/unit-id"; return 0; fi
+  _id=; _src=
+  _h=$(pk_otp_hex 7 16 2>/dev/null)
+  case $_h in
+    ''|*[!0-9a-f]*) ;;
+    00000000000000000000000000000000|ffffffffffffffffffffffffffffffff) ;;
+    *) [ ${#_h} -eq 32 ] && { _id=u-$(pk_hash8 "pockette-unit:$_h"); _src=otp; } ;;
+  esac
+  if [ -z "$_id" ]; then
+    _cf=$UNITS/card-id
+    if [ ! -s "$_cf" ]; then
+      mkdir -p "$UNITS" 2>/dev/null
+      _seed=$(cat "$R/proc/sys/kernel/random/uuid" 2>/dev/null || echo "$$-$(date +%s)")
+      printf 'c-%s\n' "$(pk_hash8 "pockette-card:$_seed")" > "$_cf.tmp" 2>/dev/null && mv "$_cf.tmp" "$_cf"
+    fi
+    _id=$(cat "$_cf" 2>/dev/null); _src=card
+    [ -n "$_id" ] || _id=c-unknown
+  fi
+  mkdir -p "$RUN" 2>/dev/null
+  printf '%s\n' "$_id" > "$RUN/unit-id"; printf '%s\n' "$_src" > "$RUN/unit-src"
+  echo "$_id"
+}
+pk_unit_src() { pk_unit_id >/dev/null; cat "$RUN/unit-src" 2>/dev/null || echo card; }
+
+pk_unit_dir() {   # prints this unit's results folder on BOOT (made if needed); a RAM folder if BOOT cannot be written
+  _d=$UNITS/$(pk_unit_id)
+  mkdir -p "$_d" 2>/dev/null
+  if [ -w "$_d" ]; then echo "$_d"; else mkdir -p "$RUN/out" 2>/dev/null; echo "$RUN/out"; fi
+}
+
+pk_card_id() {   # a hash of the SD card's CID: the same card in another unit shows the same value
+  _c=; for _b in "$R"/sys/block/mmcblk*/device/cid; do [ -r "$_b" ] && { read -r _c < "$_b"; break; }; done
+  [ -n "$_c" ] && echo "s-$(pk_hash8 "pockette-sd:$_c")" || echo unknown
+}
+
+pk_unit_register() {   # writes UNITS/<id>/unit.txt (whole, through a .tmp) and rebuilds UNITS/index.tsv from every unit.txt
+  _id=$(pk_unit_id); _d=$(pk_unit_dir); _f=$_d/unit.txt
+  _boots=0; _first=
+  if [ -r "$_f" ]; then
+    _boots=$(sed -n 's/^boots: //p' "$_f"); _first=$(sed -n 's/^first-kernel: //p' "$_f")
+  fi
+  case $_boots in ''|*[!0-9]*) _boots=0;; esac
+  _k=$(uname -r 2>/dev/null); [ -n "$_first" ] || _first=$_k
+  _mem=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$R/proc/meminfo" 2>/dev/null)
+  _board=; _panel=
+  if [ -r "$R/boot/pockette/board.txt" ]; then
+    _board=$(sed -n 's/^board-name: //p' "$R/boot/pockette/board.txt"); _panel=$(sed -n 's/^panel: //p' "$R/boot/pockette/board.txt")
+  fi
+  {
+    printf 'unit: %s\nid-source: %s\nboots: %s\nfirst-kernel: %s\nlast-kernel: %s\n' "$_id" "$(pk_unit_src)" "$((_boots + 1))" "$_first" "$_k"
+    printf 'memtotal-kb: %s\ncpu-leakage: %s\nperformance: %s\nsd-card: %s\n' "${_mem:-?}" "$(pk_otp_hex 23 1 || echo '?')" "$(pk_otp_hex 30 1 || echo '?')" "$(pk_card_id)"
+    printf 'board-name: %s\npanel: %s\n' "${_board:-unknown (write it in notes.txt beside this file)}" "${_panel:-panel4 (built in)}"
+  } > "$_f.tmp" 2>/dev/null && mv "$_f.tmp" "$_f"
+  # the index: one line per unit this card has seen
+  _i=$UNITS/index.tsv
+  {
+    printf 'unit\tid-source\tboots\tlast-kernel\tmemtotal-kb\tcpu-leakage\tperformance\tsd-card\tboard-name\tpanel\n'
+    for _u in "$UNITS"/*/unit.txt; do
+      [ -r "$_u" ] || continue
+      _v() { sed -n "s/^$1: //p" "$_u"; }
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(_v unit)" "$(_v id-source)" "$(_v boots)" "$(_v last-kernel)" "$(_v memtotal-kb)" \
+        "$(_v cpu-leakage)" "$(_v performance)" "$(_v sd-card)" "$(_v board-name)" "$(_v panel)"
+    done
+  } > "$_i.tmp" 2>/dev/null && mv "$_i.tmp" "$_i"
+}

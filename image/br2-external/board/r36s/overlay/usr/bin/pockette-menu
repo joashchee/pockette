@@ -18,11 +18,11 @@ run_report() {   # the quick device report on screen and on the boot drive
 }
 run_status() { { pockette-sound status; echo; pockette-hotplug status; } > "$RUN/status.txt" 2>&1; pager "$RUN/status.txt"; }
 run_full() {   # the spike's full report: about two minutes of measuring, a soft ping while it runs
-  cls; echo "Full report: about two minutes. Leave the unit alone."; echo "It is saved on the boot drive (pockette-spike)."
-  pockette-spike-report --out "$R/boot/pockette-spike" --no-cue --no-buttons > "$RUN/full.log" 2>&1 & fp=$!
+  cls; echo "Full report: about two minutes. Leave the unit alone."; echo "It is saved on the boot drive (pockette-units/$(pk_unit_id))."
+  pockette-spike-report --out "$(pk_unit_dir)" --no-cue --no-buttons > "$RUN/full.log" 2>&1 & fp=$!
   while kill -0 "$fp" 2>/dev/null; do
     pockette-cue working
-    at 7 1; printf '%s\033[K' "$(cat "$R/boot/pockette-spike/progress.txt" 2>/dev/null)"
+    at 7 1; printf '%s\033[K' "$(cat "$(pk_unit_dir)/progress.txt" 2>/dev/null)"
     wait_key 4; [ "$EOF_SEEN" = 1 ] && { kill "$fp" 2>/dev/null; return 0; }
   done
   wait "$fp"; if [ $? -eq 0 ]; then pockette-cue 'done'; echo "Done."; else pockette-cue error; echo "The report failed: see $RUN/full.log"; fi

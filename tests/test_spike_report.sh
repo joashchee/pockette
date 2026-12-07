@@ -21,6 +21,7 @@ echo up > "$R/sys/class/net/wlan0/operstate"
 printf 'N: Name="r36s_Gamepad"\nH: Handlers=event0 js0\n' > "$R/proc/bus/input/devices"
 echo 'MyHomeWifi 192.168.1.20 aa:bb:cc:dd:ee:ff' > "$R/etc/should-never-appear"
 
+mkdir -p "$R/sys/bus/nvmem/devices/rockchip-otp0"; python3 -c "import sys;b=bytearray(64);b[7:23]=bytes.fromhex('a1b2c3d4e5f60718293a4b5c6d7e8f90');b[23]=0x2a;b[30]=5;open(sys.argv[1],'wb').write(b)" "$R/sys/bus/nvmem/devices/rockchip-otp0/nvmem"
 PK_NAP=0 PK_ROOT="$R" sh "$TOOL" --no-cue >/dev/null 2>&1
 F="$R/flash/pockette-spike/report-boot1.txt"
 [ -s "$F" ] && ok "report written to the boot partition" || bad "no report at $F"
@@ -28,6 +29,9 @@ F="$R/flash/pockette-spike/report-boot1.txt"
 head -1 "$F" | grep -q '^# pockette spike report' && ok "header" || bad "header"
 for s in boot system cpu "gpu display video" sound input battery thermal storage summary; do grep -q "^== $s ==" "$F" && ok "section $s" || bad "section $s"; done
 grep -q 'INFO available frequencies (kHz): 600000' "$F" && ok "cpu table read" || bad "cpu table"
+grep -q '^PASS unit id from OTP: u-[0-9a-f]\{8\} ' "$F" && ok "unit id from the OTP, hashed" || bad "unit id ($(grep 'unit id' "$F"))"
+grep -q 'a1b2c3d4' "$F" && bad "the raw cpu_id is in the report" || ok "the raw cpu_id is not in the report"
+grep -q '^INFO OTP cpu-leakage / performance cells: 2a / 05' "$F" && ok "the grading cells" || bad "grading cells"
 grep -q '^== budget ==' "$F" && ok "section budget" || bad "section budget"
 grep -q '^PASS budget: memory in use under 100 MB: 0 MB' "$F" && ok "budget: memory PASS" || bad "budget: memory"
 grep -q '^FAIL budget: idle draw at or below 1.3 W: 3.77 W' "$F" && ok "budget: idle draw 3.77 W is a FAIL" || bad "budget: idle draw ($(grep 'idle draw' "$F"))"

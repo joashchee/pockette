@@ -11,10 +11,10 @@ say ""
 say "booting: kernel $(uname -r), up $(cut -d' ' -f1 /proc/uptime) s"
 (
   ( while :; do pockette-cue working; sleep 4; done ) & P=$!
-  pockette-spike-report --out /boot/pockette-spike --no-cue --no-buttons > /tmp/report.log 2>&1
+  pockette-spike-report --out "$(pockette-unit dir)" --no-cue --no-buttons > /tmp/report.log 2>&1
   R=$?
   kill $P 2>/dev/null
-  if [ $R -eq 0 ]; then say "report written to the boot drive (pockette-spike)"; pockette-cue 'done'; else say "REPORT FAILED ($R)"; pockette-cue error; fi
+  if [ $R -eq 0 ]; then say "report written to the boot drive (pockette-units/$(pockette-unit id))"; pockette-cue 'done'; else say "REPORT FAILED ($R)"; pockette-cue error; fi
   [ -e /boot/ssh-on ] && say "development switch ON: ssh root@$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1)"
   : > /run/pockette-report-done
 ) &

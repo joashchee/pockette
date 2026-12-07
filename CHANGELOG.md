@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Units:** each R36S gets an ID from its SoC's factory OTP (hashed), and its own results folder on the card with an index, so one
+  card can carry results from many units (`docs/UNITS.md`). Not yet run on a unit.
 - **Our own kernel booted on the unit** (stage 2a): panel, pad and speaker work, menu 2.69 s after the kernel starts, about 1.19 W idle.
 - **Cues fixed:** they failed to play on the unit (mono files through the default device); now stereo and played straight to the card.
 - **Cues** raised to 0.35 of full scale (error 0.40) and moved to 880 Hz and above, from what the R36S audio notes say is audible on

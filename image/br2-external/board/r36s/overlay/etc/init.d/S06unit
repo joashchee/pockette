@@ -1,0 +1,5 @@
+#!/bin/sh
+# Which R36S this is (docs/UNITS.md): the unit ID from the SoC's OTP, its folder and the card's index on BOOT. Takes a few milliseconds.
+case "$1" in stop) exit 0;; esac
+pockette-unit register >/dev/null 2>&1
+exit 0

@@ -1,0 +1,11 @@
+#!/bin/sh
+# pockette-unit id|source|dir|card|register : which R36S this is (docs/UNITS.md). register (at boot, S06unit) writes unit.txt and index.tsv on BOOT.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+case ${1:-id} in
+  id) pk_unit_id ;;
+  source) pk_unit_src ;;
+  dir) pk_unit_dir ;;
+  card) pk_card_id ;;
+  register) pk_unit_register ;;
+  *) echo "usage: pockette-unit id|source|dir|card|register" >&2; exit 2 ;;
+esac

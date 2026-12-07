@@ -223,7 +223,7 @@ chk "menu: the bar says the output" "grep -q 'out: ' $W/menu.out"
 printf 'down\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\nb\neof\n' > "$W/keys2"
 PK_KEYFILE="$W/keys2" $SH "$B/pockette-menu" > "$W/menu2.out" 2>&1 < /dev/null
 chk "menu: Device report is shown (first page)" "grep -q '== system ==' $W/menu2.out && grep -q 'pockette device report' $W/menu2.out"
-chk "menu: the report was saved on the boot drive, with PASS lines for the sound" "grep -q 'PASS route follows the jack' $R/boot/pockette-spike/device-report-1.txt"
+chk "menu: the report was saved on the boot drive, with PASS lines for the sound" "grep -q 'PASS route follows the jack' $R/boot/pockette-units/*/device-report-1.txt"
 
 echo "# sound check"
 rm -f "$D/plays" "$R/boot/pockette-volume"; echo off > "$D/jack"; echo 0 > "$D/jack_in"; echo 170 > "$D/vol"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
@@ -231,7 +231,7 @@ rm -f "$D/plays" "$R/boot/pockette-volume"; echo off > "$D/jack"; echo 0 > "$D/j
 { printf 'a\na\na\n'; printf '!echo 190 > %s/vol\nx\n' "$D"; printf '!echo on > %s/jack; echo 1 > %s/jack_in\nx\n' "$D" "$D"
   printf 'a\na\na\nb\n'; printf '!echo off > %s/jack; echo 0 > %s/jack_in\nx\n' "$D" "$D"; printf 'a\neof\n'; } > "$W/keys3"
 PK_KEYFILE="$W/keys3" $SH "$B/pockette-sound-check" > "$W/sc.out" 2>&1 < /dev/null
-SC=$(ls $R/boot/pockette-spike/sound-check-*.txt 2>/dev/null | head -n 1)
+SC=$(ls $R/boot/pockette-units/*/sound-check-*.txt 2>/dev/null | head -n 1)
 [ -n "$PK_SHOW" ] && cat "$SC"
 chk "sound check: wrote a report and ended it with 'end'" "[ -n '$SC' ] && [ \"\$(tail -n 1 $SC)\" = end ]"
 chk "sound check: speaker route PASS and charge pump PASS at start" "grep -q 'PASS route at start' $SC && grep -q 'PASS charge pump at start' $SC"
@@ -245,10 +245,10 @@ chk "sound check: registers recorded at each step" "[ \"\$(grep -c 'INFO registe
 chk "sound check: pop answered B is a PASS" "grep -q 'PASS pop on plug in' $SC"
 chk "sound check: the tones were played in the right order" "[ \"\$(sed -n 1p $D/aplay.log | grep -c left)\" = 1 ]"
 echo "# sound check with a jack whose detect never fires"
-rm -f "$R/boot/pockette-volume"; echo off > "$D/jack"; echo 0 > "$D/jack_in"; echo 120 > "$D/vol"; rm -rf "$R/boot/pockette-spike"
+rm -f "$R/boot/pockette-volume"; echo off > "$D/jack"; echo 0 > "$D/jack_in"; echo 120 > "$D/vol"; rm -f "$R"/boot/pockette-units/*/sound-check-*.txt
 { printf 'a\na\na\n'; printf '!echo 160 > %s/vol\nx\n' "$D"; printf 'a\na\na\na\nb\n'; printf 'a\na\neof\n'; } > "$W/keysm"
 PK_KEYFILE="$W/keysm" $SH "$B/pockette-sound-check" > "$W/scm.out" 2>&1 < /dev/null
-SM=$(ls $R/boot/pockette-spike/sound-check-*.txt | head -n 1)
+SM=$(ls $R/boot/pockette-units/*/sound-check-*.txt | head -n 1)
 chk "manual check: raises a low volume for the check and says so" "grep -q 'INFO volume: raised from 120 to 150' $SM"
 chk "manual check: the volume is put back" "[ \"\$(cat $D/vol)\" = 120 ]"
 chk "manual check: A with no detect is a FAIL that names the pin, and the steps go on" "grep -q 'FAIL jack detect in' $SM && grep -q 'PASS heard headphones left' $SM && grep -q 'PASS speaker silent with headphones' $SM"
