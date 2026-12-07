@@ -102,7 +102,7 @@ Blocked on sections 1 to 3.
 - [ ] [L] `mali_kbase` for 6.12: build `rocknix/mali_kbase` at commit `39da994b` as an out-of-tree module in Buildroot (`CONFIG_MALI_MIDGARD=m`, `CONFIG_MALI_PLATFORM_NAME=devicetree`, `CONFIG_MALI_REAL_HW=y`); our kernel needs `GPU_TRACEPOINTS`, `DMA_SHARED_BUFFER`, `PM_DEVFREQ`, `DEVFREQ_THERMAL`, `DEVFREQ_GOV_SIMPLE_ONDEMAND`, `FW_LOADER`. Its Kbuild handles kernels below 6.13, but 6.12 is untested with it. Panfrost and kbase bind the same GPU: one is chosen at boot. Waits on our own kernel (stage 2).
 - [ ] [M] Image side: if the card holds the blob (`pockette/libmali/` on the boot drive with the EULA and `SOURCE.txt`, written last; check the hashes there), boot loads kbase and points EGL, GLES and GBM at libmali; otherwise Panfrost. The image builds Rockchip's hook library (`hook/`, GPL-2.0+, same repo and commit) and the EGL, GLES and GBM names that point at libmali, as ROCKNIX does. The boot drive needs about 60 MB free for it. A menu setting switches (takes a reboot); the device report says which runs.
 - [x] Installer side, the fetch (2026-12-07): `installer/libmali-fetch` (Rust, MIT): pinned URL, size and SHA-256 for the blob and the EULA, download to a `.part` file, verify, cache, write to the card's `pockette/libmali/` with read-back and `SOURCE.txt` last; errors in the user's words. 9 tests on a Mac against a local server, plus the real 60 MB download once; not run on Windows or Linux.
-- [ ] [M] Installer side, the step in the app (needs the app scaffold, section 6): an opt-in step "Faster graphics (Arm's Mali driver)" that shows Arm's licence, downloads the pinned file, checks its SHA-256, and writes it with the EULA to the card; a failed download or a bad hash is an error the user acknowledges, and the card still works on Panfrost. Untested on Windows and Linux until run there.
+- [ ] [S] Installer side, writing to the card (needs the card steps, section 6; the download and licence screen are in the app): an opt-in step "Faster graphics (Arm's Mali driver)" that shows Arm's licence, downloads the pinned file, checks its SHA-256, and writes it with the EULA to the card; a failed download or a bad hash is an error the user acknowledges, and the card still works on Panfrost. Untested on Windows and Linux until run there.
 - [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default; the Zenith figures are unverified.
 - [ ] [M] Mesa for Panfrost without LLVM on the target (Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`, to keep the image bare.
 - [x] Speaker found (2026-12-06): silent on mainline because the headphone charge pump is off; `AHP_CP` 0x3f must be 0x11 (`docs/R36S-AUDIO.md`); the image sets it from `pockette-sound` as a stopgap.
@@ -143,10 +143,13 @@ Blocked on sections 1 to 3.
 
 ## 6. The Pockette installer (macOS first; no original card)
 
-- [ ] [M] Scaffold the app (Tauri; its own repo or folder, decided with the shipping decision; UI kit synced with
-  `node ../ansiapps-packages/ui/kit/scripts/sync.mjs <app>` for `errors`, `progress`, `startup`, `theme` in the first commit;
-  splash at once; read `ui/kit/docs/ui-rules.md` first; hub entry and `.claude/settings.local.json` grant for the new repo).
-  No web build planned, so the PWA rule does not apply (it would if one is added).
+- [x] Scaffolded (2026-12-07): `installer/app`, Tauri 2 + React, `com.ansiapps.pockette-installer`, MIT. A folder of this repo until the
+  beta, then split into its own public repo (`git subtree split`; the maintainer, 2026-12-07). UI kit `errors`, `progress`, `startup`, `theme`
+  synced (kit `c4b1354`), ANSIapps Mono with its OFL, splash at once, gear menu (ANSIapps theme, colour themes, About), the Faster graphics step
+  wired to `libmali-fetch`. `tsc`, the kit check, `vite build`, `cargo build` and clippy pass; **the window was not opened** (the sandbox cannot
+  launch apps). No web build, so the PWA rule does not apply.
+- [ ] [S] Open the app (`npm run tauri dev`) and look at both themes: splash, the licence dialog, the download bar and Stop, an error toast
+  (pull the network), About.
 - [ ] [S] Ask `ansiapps-packages` for a `grants.toml` entry (app, recipe, packages, licence, writes) so the public installer can
   take the shared card code as committed copies; the installer's own sessions may not edit that repo. Add it as a `needs
   ansiapps-packages:` line in the hub entry.

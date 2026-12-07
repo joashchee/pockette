@@ -1,0 +1,76 @@
+<!--
+  Reference markup for the static splash. Copy it into the app's index.html and
+  fill in APP_NAME, APP_KEY (the app's folder name), the mark and the colours.
+  The styles are inline in <head> so the splash paints before any JS or CSS
+  loads; StartupScreen.tsx renders the same markup once React mounts. This file
+  is not imported by anything.
+-->
+
+<!-- in <head> -->
+<style>
+  html, body { margin: 0; height: 100%; background: #14161a; }
+  .startup-screen {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #14161a; color: #e7e9ee;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    transition: opacity 0.2s ease;
+  }
+  .startup-screen.leaving { opacity: 0; pointer-events: none; }
+  .startup-mark { width: 96px; height: 96px; }
+  .startup-name { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .startup-accent { color: #60a5fa; }
+  .startup-progress { width: 220px; height: 6px; margin-top: 6px; }
+  .startup-label { min-height: 16px; font-size: 12px; color: #8b93a1; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .startup-error { color: #f2545b; max-width: 90vw; text-align: center; }
+  /* ANSIapps theme: each colour theme's page, Nord when none is named
+     (theme/ansiapps-base.css finishes the job once it loads) */
+  /* palettes:start (npm run palettes) */
+  html[data-theme="ansiapps"], html[data-theme="ansiapps"] body,
+  html[data-theme="ansiapps"] .startup-screen { background: #2e3440; }
+  html[data-theme="ansiapps"][data-palette="vga-classic"], html[data-theme="ansiapps"][data-palette="vga-classic"] body,
+  html[data-theme="ansiapps"][data-palette="vga-classic"] .startup-screen { background: #0000aa; }
+  html[data-theme="ansiapps"][data-palette="dark"], html[data-theme="ansiapps"][data-palette="dark"] body,
+  html[data-theme="ansiapps"][data-palette="dark"] .startup-screen { background: #1e1e1e; }
+  html[data-theme="ansiapps"][data-palette="light"], html[data-theme="ansiapps"][data-palette="light"] body,
+  html[data-theme="ansiapps"][data-palette="light"] .startup-screen { background: #fafafa; }
+  html[data-theme="ansiapps"][data-palette="high-contrast"], html[data-theme="ansiapps"][data-palette="high-contrast"] body,
+  html[data-theme="ansiapps"][data-palette="high-contrast"] .startup-screen { background: #000000; }
+  html[data-theme="ansiapps"][data-palette="solarized-dark"], html[data-theme="ansiapps"][data-palette="solarized-dark"] body,
+  html[data-theme="ansiapps"][data-palette="solarized-dark"] .startup-screen { background: #002b36; }
+  html[data-theme="ansiapps"][data-palette="solarized-light"], html[data-theme="ansiapps"][data-palette="solarized-light"] body,
+  html[data-theme="ansiapps"][data-palette="solarized-light"] .startup-screen { background: #fdf6e3; }
+  html[data-theme="ansiapps"][data-palette="gruvbox-dark"], html[data-theme="ansiapps"][data-palette="gruvbox-dark"] body,
+  html[data-theme="ansiapps"][data-palette="gruvbox-dark"] .startup-screen { background: #282828; }
+  html[data-theme="ansiapps"][data-palette="dracula"], html[data-theme="ansiapps"][data-palette="dracula"] body,
+  html[data-theme="ansiapps"][data-palette="dracula"] .startup-screen { background: #282a36; }
+  html[data-theme="ansiapps"][data-palette="mono-white"], html[data-theme="ansiapps"][data-palette="mono-white"] body,
+  html[data-theme="ansiapps"][data-palette="mono-white"] .startup-screen { background: #000000; }
+  html[data-theme="ansiapps"][data-palette="mono-green"], html[data-theme="ansiapps"][data-palette="mono-green"] body,
+  html[data-theme="ansiapps"][data-palette="mono-green"] .startup-screen { background: #001400; }
+  html[data-theme="ansiapps"][data-palette="mono-amber"], html[data-theme="ansiapps"][data-palette="mono-amber"] body,
+  html[data-theme="ansiapps"][data-palette="mono-amber"] .startup-screen { background: #140c00; }
+  html[data-theme="ansiapps"][data-palette="mono-paper"], html[data-theme="ansiapps"][data-palette="mono-paper"] body,
+  html[data-theme="ansiapps"][data-palette="mono-paper"] .startup-screen { background: #ffffff; }
+  /* palettes:end */
+</style>
+<!-- Applies the stored theme and colour theme before first paint. The keys and
+     values must match createTheme() in theme/theme.ts. This is for a modern
+     default; an app that defaults to ANSIapps tests: !== "modern". -->
+<script>
+  try {
+    if (localStorage.getItem("APP_KEY.theme") === "ansiapps") document.documentElement.dataset.theme = "ansiapps";
+    var palette = localStorage.getItem("APP_KEY.palette");
+    if (palette) document.documentElement.dataset.palette = palette;
+  } catch (e) {}
+</script>
+
+<!-- in <body> -->
+<div id="root">
+  <div class="startup-screen">
+    <img class="startup-mark" src="/favicon.svg" alt="" />
+    <div class="startup-name">APP_NAME<span class="startup-accent">.</span></div>
+    <div class="startup-progress"></div>
+    <div class="startup-label"></div>
+  </div>
+</div>

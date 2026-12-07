@@ -1,0 +1,25 @@
+/* Errors float over everything, dialogs included, wherever the page scrolls.
+   The ANSIapps look is in ../theme/ansiapps-base.css. */
+.error-toasts {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  width: min(560px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.error-toast {
+  background: var(--panel, #1b1e24);
+  color: var(--warn, #f2545b);
+  border: 2px solid var(--warn, #f2545b);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.error-toast p { margin: 0 0 6px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; -webkit-user-select: text; cursor: text; }
+.error-toast-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted, #8b93a1); }

@@ -1,0 +1,119 @@
+/* ANSIapps theme, the part every app shares (docs/ansiapps-theme.md): the font,
+   the colour themes (palettes.css), the role tokens, one-size type, the grid's rules for generic
+   elements, buttons, fields, controls, progress, the launch screen and errors.
+   Everything is scoped to html[data-theme="ansiapps"], so the modern theme is
+   untouched. Import it after the modern CSS; the app's own ansiapps-theme.css
+   comes after this and places its panels, menus, dialogs and own colours.
+   Each rule here was in at least four apps' stylesheets, or is the on-grid
+   form from Coupler, where the grid was first built.
+
+   Font: ANSIapps Mono (../glyphs/glyphs.css, which says what an app ships). */
+
+/* The 16 colours (--dos-*) and what each role takes from them (--ac-*), per
+   colour theme; Nord when <html> names none. */
+@import "./palettes.css";
+@import "../glyphs/glyphs.css";
+
+:root[data-theme="ansiapps"] {
+  --bg: var(--ac-desktop);
+  --panel: var(--ac-desktop);
+  --panel-2: var(--ac-desktop);
+  --line: var(--ac-frame);
+  --text: var(--ac-text);
+  --muted: var(--ac-muted);
+  --accent: var(--ac-accent);
+  --accent-dim: var(--ac-accent-dim);
+  --warn: var(--ac-warn);
+  --good: var(--ac-good);
+  --font-ui: "ANSIapps Mono", ui-monospace, monospace;
+  --font-mono: "ANSIapps Mono", ui-monospace, monospace;
+  --dos-shadow: 16px 16px 0 var(--ac-shadow);
+  --dos-shadow-small: 8px 8px 0 var(--ac-shadow);
+}
+
+/* One size and weight: a bitmap font is only crisp at its native 16px and has
+   no bold. One row: every line of text is exactly one cell tall. */
+:root[data-theme="ansiapps"] body,
+:root[data-theme="ansiapps"] body * {
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+  font-synthesis: none;
+  line-height: 16px !important;
+  border-radius: 0 !important;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* Hung from the line's top, so a line holding one stays 16px. */
+:root[data-theme="ansiapps"] button,
+:root[data-theme="ansiapps"] input,
+:root[data-theme="ansiapps"] textarea,
+:root[data-theme="ansiapps"] svg,
+:root[data-theme="ansiapps"] img { vertical-align: top; }
+:root[data-theme="ansiapps"] th,
+:root[data-theme="ansiapps"] td { vertical-align: top; }
+
+/* Text fields: one row, no border, a cell of padding each side. */
+:root[data-theme="ansiapps"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="ansiapps"] textarea { appearance: none; -webkit-appearance: none; border: none; margin: 0; padding: 0 8px; }
+:root[data-theme="ansiapps"] input:not([type="checkbox"]):not([type="radio"]) { height: 16px; }
+:root[data-theme="ansiapps"] textarea { resize: none; }
+
+:root[data-theme="ansiapps"] code { font-family: var(--font-mono); color: var(--ac-accent); }
+:root[data-theme="ansiapps"] ::selection { background: var(--ac-select); color: var(--ac-select-text); }
+:root[data-theme="ansiapps"] input:focus,
+:root[data-theme="ansiapps"] button:focus-visible,
+:root[data-theme="ansiapps"] a:focus-visible { outline: 2px dashed var(--ac-focus) !important; outline-offset: 1px; }
+:root[data-theme="ansiapps"] ::-webkit-scrollbar { width: 16px; height: 16px; background: var(--ac-scroll); }
+:root[data-theme="ansiapps"] ::-webkit-scrollbar-thumb { background: var(--ac-scroll-thumb); border: 3px solid var(--ac-scroll); }
+
+/* Buttons are just clickable: a flat bar that never moves; colour alone shows its state. */
+:root[data-theme="ansiapps"] button { background: var(--ac-window); color: var(--ac-window-text); border: none; margin: 0; padding: 0 8px; box-shadow: none; transform: none; transition: none; }
+:root[data-theme="ansiapps"] button:hover { background: var(--ac-hover); color: var(--ac-hover-text); }
+:root[data-theme="ansiapps"] button.primary { background: var(--ac-primary); color: var(--ac-primary-text); }
+:root[data-theme="ansiapps"] button.primary:hover { background: var(--ac-hover); color: var(--ac-hover-text); }
+:root[data-theme="ansiapps"] button.danger-fill { background: var(--ac-error); color: var(--ac-error-text); }
+:root[data-theme="ansiapps"] button.danger-fill:hover { background: var(--ac-danger-hover); color: var(--ac-danger-hover-text); }
+:root[data-theme="ansiapps"] button:disabled,
+:root[data-theme="ansiapps"] button[aria-disabled="true"] { opacity: 1; color: var(--ac-disabled); }
+:root[data-theme="ansiapps"] body button:active:not(:disabled) { background: var(--ac-select); color: var(--ac-select-text); }
+
+/* Checkboxes and radio buttons are the font's own: \2610 and \2611, and the
+   named glyphs ui.check.mixed, ui.radio.off and ui.radio.on. */
+:root[data-theme="ansiapps"] input[type="checkbox"],
+:root[data-theme="ansiapps"] input[type="radio"] { appearance: none; -webkit-appearance: none; width: auto !important; height: auto !important; margin: 0; font-family: var(--font-mono); color: inherit; }
+:root[data-theme="ansiapps"] input[type="checkbox"]::before { content: "\2610"; }
+:root[data-theme="ansiapps"] input[type="checkbox"]:checked::before { content: "\2611"; }
+:root[data-theme="ansiapps"] input[type="checkbox"]:indeterminate::before { content: "\10f649"; }
+:root[data-theme="ansiapps"] input[type="radio"]::before { content: "\10f64b"; }
+:root[data-theme="ansiapps"] input[type="radio"]:checked::before { content: "\10f64a"; }
+:root[data-theme="ansiapps"] input[type="checkbox"]:disabled,
+:root[data-theme="ansiapps"] input[type="radio"]:disabled { color: var(--ac-disabled); }
+
+/* Progress: a dark or tinted track with a solid block fill that jumps, never eases. */
+:root[data-theme="ansiapps"] .progress-bar { height: 16px; background: var(--ac-track); border: none; }
+:root[data-theme="ansiapps"] .progress-bar-fill { background: repeating-linear-gradient(90deg, var(--ac-fill) 0 7px, var(--ac-fill-dim) 7px 8px); }
+:root[data-theme="ansiapps"] .progress-bar-determinate .progress-bar-fill { transition: none; }
+:root[data-theme="ansiapps"] .progress-bar-indeterminate .progress-bar-fill { animation-timing-function: steps(12, end); }
+:root[data-theme="ansiapps"] .progress-eta,
+:root[data-theme="ansiapps"] .activity-label { color: var(--ac-muted); }
+:root[data-theme="ansiapps"] .activity-row { gap: 0; margin: 0 0 16px; }
+
+/* Launch screen (markup and base styles: startup/splash.html) */
+:root[data-theme="ansiapps"] .startup-screen { background: var(--ac-desktop); color: var(--ac-text); font-family: var(--font-ui); transition: none; gap: 16px; }
+:root[data-theme="ansiapps"] .startup-accent { color: var(--ac-accent); }
+:root[data-theme="ansiapps"] .startup-label { color: var(--ac-muted); font-family: var(--font-mono); min-height: 16px; }
+:root[data-theme="ansiapps"] .startup-progress { width: 224px; height: 16px; margin: 0; }
+:root[data-theme="ansiapps"] .startup-error { background: var(--ac-error); color: var(--ac-error-text); padding: 0 8px; }
+
+/* Errors: a bar of their own ground (red as text fails on some desktops) */
+:root[data-theme="ansiapps"] .error-toasts { top: 16px; left: 16px; transform: none; width: calc(100vw - 32px); max-width: 560px; gap: 16px; }
+:root[data-theme="ansiapps"] .error-toast { background: var(--ac-error); color: var(--ac-error-text); border: none; padding: 0 8px; box-shadow: var(--dos-shadow-small); }
+:root[data-theme="ansiapps"] .error-toast p { margin: 0; color: var(--ac-error-text); }
+:root[data-theme="ansiapps"] .error-toast p::before { content: "\26a0  "; }
+:root[data-theme="ansiapps"] .error-toast-foot { color: var(--ac-error-text); }
+
+/* What "Check the Grid" found off the grid (grid.ts). */
+:root[data-theme="ansiapps"] .grid-off { outline: 2px solid var(--dos-lightmagenta) !important; }

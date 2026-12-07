@@ -1,0 +1,10 @@
+ANSIapps Mono (working name, not yet approved)
+Copyright (c) 2026 ANSI Apps.
+
+Font files (fonts/): SIL Open Font License 1.1, see OFL.txt.
+Source data and tooling (src/, tools/, test/, data/): MIT OR Apache-2.0,
+see LICENSE-MIT and LICENSE-APACHE.
+
+Clean-room: every glyph is drawn from docs/DESIGN-BRIEF.md and Unicode
+character names, never from another font; provenance/LOG.md records each batch.
+data/unicode-names.json lists Unicode character names (Unicode License).

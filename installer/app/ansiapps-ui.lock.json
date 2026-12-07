@@ -1,0 +1,36 @@
+{
+  "commit": "c4b1354e374c278d5e67cb21c77c3c012072349b",
+  "dir": "src/ui",
+  "modules": [
+    "errors",
+    "glyphs",
+    "progress",
+    "startup",
+    "theme"
+  ],
+  "files": {
+    "src/ui/check.mjs": "50699c1388d63963966b2150f4fec79ffe4a8a5a252c4fe7c2ac57d7ceec9c12",
+    "src/ui/errors/ErrorToasts.tsx": "0ff9b0b69d9dd879b8716328935562fc650dc5d5d4d33a699f178037a83ce871",
+    "src/ui/errors/errors.css": "e1964d5b8ae04d8c37659b4258bd2ba879e64f6c22349b5cb4b7dd670eb01cdd",
+    "src/ui/errors/errors.ts": "001c6c872419c1981728ce40ff51c03a8c179f81a9cdc7c48c0825a92e889dcb",
+    "src/ui/errors/useErrors.ts": "63cf9c5b8c5a31196f578c10103e88202921929c22cb8317198b19eaa79feff5",
+    "src/ui/glyphs/Glyph.tsx": "29d57ff395ef88848aa0adab153aa16e66f337c818968ebdcf6b4091111f97bc",
+    "src/ui/glyphs/glyphs.css": "c750158f9ab7f23fb0b5c0c69e5a4ed2e1226dee1616417f58c9a492b52a83ad",
+    "src/ui/glyphs/glyphs.ts": "600acaaf0a5740afef78773d4f61e8ca31cdf998e4673937b2c13a6fec58afd8",
+    "src/ui/glyphs/names.ts": "d5071a1afb1b37c60c09602cbca02cacaf6a335a6d30b7c3fe6d18eb61577d05",
+    "src/ui/progress/ActivityStatus.tsx": "9a4880b07aabb243c54d3bc4fed75733d0faf8f3e3f4e95a659008ab123a293d",
+    "src/ui/progress/ProgressBar.tsx": "ee238bec5da6788fd7488c354085633d29b4332d1d6bd00208ef37adacf3b7d6",
+    "src/ui/progress/activity.ts": "ed5ce79c2fece16dc2469f855fd4d3bbdb2ba57ab03cc8eb0dfa902928af47a2",
+    "src/ui/progress/estimate.ts": "18f03d59f805cc89da1b21d41a60487333051936446b4d8e94a4ddc4690d2eaa",
+    "src/ui/progress/estimator.ts": "1bb1e004c0099b2498fb8b51a75e14ffdb6fed981304edb5c966e21d69587a34",
+    "src/ui/progress/progress.css": "b707fc1349759cee572bc234f940d00651dd99db6f4767d87da7b52c870794a0",
+    "src/ui/startup/StartupScreen.tsx": "8d3ab8d135c36e08bd693b22d046d7bdece484c3a2241b037e8dd5d382ba1a28",
+    "src/ui/startup/splash.html": "6ad30950ea1b19451c930155762c015850ad7527b8f3026d46098a698d04b2a9",
+    "src/ui/theme/ansiapps-base.css": "665cfeedc70bdcc86b01b1fa28207a86b7082331d6ce198e8efd02ad7d629e36",
+    "src/ui/theme/contrast.ts": "1750c82c36b15f2f41fbcd4f15ffba58184595dab3197f7cf52b773b67ddd152",
+    "src/ui/theme/grid.ts": "ff20b5282c9f8cb09b1b72f5ab105a2ee70f717317f13b690a68f4b52f3a08ed",
+    "src/ui/theme/palettes.css": "a5858c9f0c51fd8757911c000cb91d28e3ffb106b9187944e3a5f70723cdd2b0",
+    "src/ui/theme/palettes.ts": "1a23fece15d1b6c9c439c36575f7707c4a00e264360c3c6622e92ecd15638dca",
+    "src/ui/theme/theme.ts": "02a6fe31d36ed525c0e9fcfffc89fc0e624dfc788d50dbf4f24941befd533802"
+  }
+}

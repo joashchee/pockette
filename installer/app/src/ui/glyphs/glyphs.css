@@ -1,0 +1,27 @@
+/* ANSIapps Mono 8 x 16, SIL OFL 1.1 (Reserved Font Name "ANSIapps Mono"). The
+   kit does not carry it: each app ships the files unmodified from
+   ansiapps-mono-font's fonts/, with its OFL.txt and NOTICE, in
+   public/fonts/ansiapps/ and credits it. */
+@font-face {
+  font-family: "ANSIapps Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/ansiapps/AnsiappsMono-Regular.woff2") format("woff2"),
+    url("/fonts/ansiapps/AnsiappsMono-Regular.woff") format("woff");
+}
+
+/* A glyph keeps its own cells in either theme. */
+.glyph {
+  display: inline-block;
+  vertical-align: top;
+  white-space: pre;
+  font-family: "ANSIapps Mono", ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 16px;
+  letter-spacing: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}

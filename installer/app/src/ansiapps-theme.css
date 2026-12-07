@@ -1,0 +1,13 @@
+/* The installer's own placement in the ANSIapps theme; ansiapps-base.css (the kit) re-points the tokens. Imported last. */
+html[data-theme="ansiapps"] button { border-radius: 0; box-shadow: var(--dos-shadow-small); color: var(--bg); }
+html[data-theme="ansiapps"] button.secondary,
+html[data-theme="ansiapps"] .gear,
+html[data-theme="ansiapps"] .menu-item { box-shadow: none; color: var(--text); }
+html[data-theme="ansiapps"] .bar,
+html[data-theme="ansiapps"] .step,
+html[data-theme="ansiapps"] .menu,
+html[data-theme="ansiapps"] .dialog,
+html[data-theme="ansiapps"] .flash,
+html[data-theme="ansiapps"] .licence { border-radius: 0; border: 2px solid var(--line); }
+html[data-theme="ansiapps"] .dialog { box-shadow: var(--dos-shadow); }
+html[data-theme="ansiapps"] select { border-radius: 0; }
