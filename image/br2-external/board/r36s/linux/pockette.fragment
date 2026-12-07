@@ -1,0 +1,14 @@
+# Pockette's changes to the base kernel config (treeos-6.12.config, TreeOS's 6.12 config that booted the R36S).
+# One reason a line. Trimming the base to this board's drivers is its own roadmap item (docs/PACKAGES.md: kernel budget).
+CONFIG_LOCALVERSION="-pockette"
+# no debug info in the image (size, build time)
+# CONFIG_DEBUG_INFO is not set
+CONFIG_DEBUG_INFO_NONE=y
+# CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT is not set
+# USB headphones (the TreeOS kernel had none; r3i6nos routes to a USB card when one is plugged)
+CONFIG_SND_USB_AUDIO=m
+# the board's own drivers, built in so the menu has a screen, pad and sound without modules
+CONFIG_DRM_PANEL_R36S=y
+CONFIG_JOYSTICK_ODROIDGO3=y
+CONFIG_SND_SOC_RK817=y
+CONFIG_DRM_PANFROST=y

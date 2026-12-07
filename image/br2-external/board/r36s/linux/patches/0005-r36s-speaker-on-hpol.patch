@@ -1,0 +1,21 @@
+From: Pockette
+Subject: [PATCH] arm64: dts: rockchip: r36s: the speaker is fed from HPOL
+
+On the R36S the speaker plays on the headphone route (left channel only) and the jack cuts it in hardware; the
+codec's SPKO output alone is silent and no tree has an amplifier GPIO. Describe that, so DAPM powers the HP stage
+for the speaker. Measured on one unit, 2026-12-07.
+
+diff --git a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+index b4f0515..11e9977 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+@@ -232,6 +232,9 @@
+ 			"MICL", "Mic Jack",
+ 			"Headphones", "HPOL",
+ 			"Headphones", "HPOR",
++			/* Pockette: the speaker is fed from HPOL behind the jack's switch (left only, plays on the HP route, cut by
++			 * the plug; no amplifier GPIO in any tree). SPKO alone is silent on this board. Docs: R36S-AUDIO.md. */
++			"Speaker", "HPOL",
+ 			"Speaker", "SPKO";
+ 
+ 		/* 厂商 DT 指向 codec 子节点，不是 PMIC 本身 */

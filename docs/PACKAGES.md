@@ -7,7 +7,7 @@ system over its budget. Raising a budget or adding a package is a written decisi
 
 ## Allow-list
 
-One package (or sub-option) a line; `configs` names the defconfigs it is allowed in (`stage1`, `dos`; `all` for both).
+One package (or sub-option) a line; `configs` names the defconfigs it is allowed in (`stage1`, `stage2`, `dos`; `all` for every one).
 
 | Symbol | Configs | Why |
 |---|---|---|
@@ -17,7 +17,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_ALSA_UTILS_APLAY` | all | plays the cues (`pockette-cue`) and the sound check's tones |
 | `BR2_PACKAGE_EVTEST` | all | the jack switch and the volume keys, as events (`pockette-hotplug`); the pad in the menu |
 | `BR2_PACKAGE_DROPBEAR` | all | SSH, started only by the development switch (`ssh-on` on BOOT); off by default |
-| `BR2_PACKAGE_KMOD` | all | loads the six modules by name at boot (stage 1 borrows TreeOS's kernel and modules) |
+| `BR2_PACKAGE_KMOD` | all | loads the listed modules by name at boot (`modules.allow`; stage 1 borrows TreeOS's kernel and modules) |
 | `BR2_PACKAGE_LIBDRM` | dos | KMS for SDL2 and Mesa |
 | `BR2_PACKAGE_MESA3D` | dos | Panfrost, the open GPU driver (GLES only) |
 | `BR2_PACKAGE_MESA3D_LLVM` | dos | **temporary**: Buildroot 2026.02.3 requires it for Panfrost; 157 MB on the target; removing it is a roadmap item |
@@ -42,8 +42,9 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | Config | Budget | Measured | Note |
 |---|---|---|---|
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
+| `stage2` | **40 MB** | not built yet | stage 1 plus our kernel's modules, cut to `modules.allow` |
 | `dos` | **340 MB** | 320 MB ext4 used (2026-12-07 build) | about half is LLVM and clang; the budget drops to **180 MB** when Mesa is built without target LLVM |
-| kernel `Image` (stage 2) | **16 MB** | not built yet | only this board's drivers |
+| kernel `Image` (stage 2) | target 16 MB, not enforced yet | not built yet | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)
 

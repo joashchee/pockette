@@ -2,7 +2,7 @@ Pockette's own code is MIT (LICENSE). Everything below keeps its own licence.
 One line per vendored or built-from piece: name, version or commit, licence, source, SHA-256 of what is used.
 
 Kernel patches, device trees and drivers derived from the Linux kernel: GPL-2.0 (each file keeps its header).
-  Sources to record when pinned: ROCKNIX RK3326 patches, TreeOS dts and DSI panel driver, Arch-R joypad driver.
+  Pinned: TreeOS dts, DSI panel driver and joypad patches (below). ROCKNIX RK3326 patches: none taken yet.
 
 Origins read (nothing vendored yet; record each pinned patch here when taken):
   - ROCKNIX distribution: software GPL-2.0; its branding and images are CC BY-NC-SA 4.0 and are NOT used.
@@ -10,6 +10,16 @@ Origins read (nothing vendored yet; record each pinned patch here when taken):
   - TreeOS: dts and panel driver GPL-2.0+ (its own licence file for the rest still to read).
   - U-Boot v2025.10: GPL-2.0+. Rockchip rkbin: its own LICENSE, fetched at build time, never committed.
 Vendored in the repository (copies, with their licences):
+  - image/br2-external/board/r36s/linux/patches/ (kernel 6.12.121 from kernel.org, downloaded at build time, SHA-256
+    7b2d2012e6ec4014dd5c4762100e110bc48ee03852ca687afde8a21e85d62608): GPL-2.0 like the kernel.
+    0001 (mfd rk8xx codec compatible), 0002 (input drivers, from Arch R v3.0.3 via TreeOS), 0003 (odroidgo3-joypad on 6.12) are
+    TreeOS's kernel/patches 0001, 0004, 0005 unchanged; 0004 packages TreeOS's dts/rk3326-r36s.dts, dts/rk3326-odroid-go.dtsi and
+    dts/panel-r36s.c (GPL-2.0+) as kernel files with their Kconfig, Makefile and dtb lines; all from github.com/metahubaifeel/treeos
+    commit 326a977069a07b8d1ff5ba0a1f97a14d096885f1. 0005 (the speaker on HPOL) is Pockette's.
+    SHA-256: 0001 c7b532fc90ec07dc38977df1b9931eb87fdcf003a921eeeb903c3fe8bfdbc445, 0002 5d770d9d7fd60b54a30746307824ca57ea15bafd26673b27f7c8eef82a7e0244,
+    0003 a8b4c5e01acf88c524c6afd02c5c320a163342dd1b5d6b8c29521b67828b1e97, 0004 cac77802e3902951d11e02e9443eb53a19e9b7d0e729c4b3ba708a8ebe09a4c2.
+  - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256
+    378346e2ab8fe3eab9aebf98008077af670f702170abccfbadd085a2baa61287; Pockette's changes are in pockette.fragment beside it.
   - image/br2-external/package/dosbox-staging-pockette/ : r3i6nos's changes to DOSBox Staging 0.81.2 (0001-r3i6nos.patch, r3/lfn.patch, r3/pad.patch, r3/import-dbopl.py, r3/r3_lfn.*, r3/r3_pad.*),
     GPL-2.0-or-later like the files they change, from github.com/ansiapps r3i6nos tools/dos-runtime/patches (checkpoint 0.3.0), by the same maintainer; Pockette's own changes are the button translation in r3/r3_pad.cpp and 0002-pockette-cross-speexdsp.patch (cross build).
     DOSBox Staging itself (commit 10de14255b48900d631985d7ffaf33ad7a9f707b, GPL-2.0-or-later) and DOSBox 0.74-3's DBOPL (Debian's pinned source, GPL-2.0-or-later) are downloaded at build time, never kept here.

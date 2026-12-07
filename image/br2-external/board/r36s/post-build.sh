@@ -12,8 +12,9 @@ sed -i '/getty/d' "$T/etc/inittab" 2>/dev/null || true
 # the modules of the kernel on the card, taken from a unit that boots it (PK_MODULES_TAR, never committed: they are the kernel's, GPL, local test only)
 if [ -n "${PK_MODULES_TAR:-}" ] && [ -f "$PK_MODULES_TAR" ]; then
   tar xzf "$PK_MODULES_TAR" -C "$T"
-  for d in "$T"/lib/modules/*/; do python3 "$HERE/select-modules.py" "${d%/}" "$HERE/modules.allow"; done
-else echo "post-build: no PK_MODULES_TAR, so no kernel modules (no USB Ethernet, no video decoder)"; fi
+elif [ ! -d "$T/lib/modules" ]; then echo "post-build: no PK_MODULES_TAR and no kernel of our own, so no kernel modules (no USB Ethernet)"; fi
+# keep only the listed modules (and what they need), whichever kernel they came from (TreeOS's for stage 1, ours for stage 2)
+for d in "$T"/lib/modules/*/; do [ -f "${d}modules.dep" ] && python3 "$HERE/select-modules.py" "${d%/}" "$HERE/modules.allow"; done
 # Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S05modules, S10sound, S12hotplug, S20devnet, S30firstrun, S90power).
 # Dropbear in particular must NOT start by itself: SSH is the development switch (S20devnet), off unless /boot/ssh-on exists.
 for f in "$T"/etc/init.d/S*; do

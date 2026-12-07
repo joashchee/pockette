@@ -17,5 +17,10 @@ make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
 ( cd /artifacts && sha256sum rootfs$SUF.ext4 > rootfs$SUF.ext4.sha256 )
-if [ "${LEGAL:-1}" = 1 ] && [ "$CONFIG" = stage1 ]; then make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl >/dev/null 2>&1 && tar czf /artifacts/legal-info$SUF.tgz -C $OUTD legal-info || echo "legal-info not made"; fi
+# our own kernel and device tree (stage 2): Image and the dtb, for BOOT
+if [ -f $OUTD/images/Image ]; then
+  cp $OUTD/images/Image /artifacts/Image$SUF; cp $OUTD/images/rk3326-r36s.dtb /artifacts/rk3326-r36s$SUF.dtb
+  ( cd /artifacts && sha256sum Image$SUF rk3326-r36s$SUF.dtb > kernel$SUF.sha256 )
+fi
+if [ "${LEGAL:-1}" = 1 ] && [ "$CONFIG" != dos ]; then make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl >/dev/null 2>&1 && tar czf /artifacts/legal-info$SUF.tgz -C $OUTD legal-info || echo "legal-info not made"; fi
 ls -l /artifacts

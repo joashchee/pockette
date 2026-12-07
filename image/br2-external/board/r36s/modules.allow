@@ -6,3 +6,5 @@ usbnet
 r8152
 rk805_pwrkey
 snd_soc_rockchip_i2s
+# USB headphones and USB audio (our 6.12 kernel only; TreeOS's has none), 2026-12-07
+snd_usb_audio
