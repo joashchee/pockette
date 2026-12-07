@@ -1,0 +1,100 @@
+#!/bin/sh
+# pockette-run-game TYPE PATH: starts a game from the games card with its runtime (docs/RUNTIMES.md); r3i6nos's run_app.sh for Pockette.
+# TYPE: love115 love120 pyxel renpy solarus ags godot dos (the folders "Love 11.5", "Love 12.0", Pyxel, Renpy, Solarus, AGS, Godot, DOS).
+#
+# Every runtime gets: SDL on KMS/DRM, the pad mapped for SDL as r3i6nos maps it (A accepts, B goes back; pockette-games --pad), the GPU
+# driver chosen with pockette-gpu, r3i6nos's LÖVE theme, and somewhere to write (the root is read only): saves in pockette/saves/<type>/ on the
+# games card. The game runs in its own process group and Select+Start held 2 s ends it (pockette-quit), the third-party exit of
+# r3i6nos's input mapping. Its output, and its state every 5 s for the first two minutes (R running, S waiting, D stuck in the kernel), go to
+# runtime-<type>.log in the unit's folder on BOOT, as r3i6nos's run_app.sh logs them. A game that writes POCKETTE_BENCH_OUT (the benchmark
+# games do) gets a system section appended: CPU clocks, heat and battery draw sampled every second while it ran. Exit status: the game's.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+TYPE=${1:-}; TARGET=${2:-}
+usage() { echo "usage: pockette-run-game love115|love120|pyxel|renpy|solarus|ags|godot|dos <game>" >&2; exit 2; }
+[ -n "$TYPE" ] && [ -n "$TARGET" ] || usage
+CMD=$(pk_runtime_cmd "$TYPE"); [ -n "$CMD" ] || usage
+[ -e "$TARGET" ] || { echo "pockette-run-game: not found: $TARGET" >&2; exit 1; }
+have "$CMD" || { echo "pockette-run-game: $(pk_runtime_name "$TYPE") is not in this image ($CMD)" >&2; exit 1; }
+set -- "$TARGET"; [ "$CMD" = pockette-run-love ] && set -- "${TYPE#love}" "$TARGET"   # 115 or 120
+
+# ---- what every runtime needs
+export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm}
+export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
+m=$(pk_pad_sdl_mapping 2>/dev/null) && export SDL_GAMECONTROLLERCONFIG="${SDL_GAMECONTROLLERCONFIG:-$m}"
+export R3I6NOS_PAD_LAYOUT=mainline                       # r3i6nos code that reads raw buttons: the mainline driver's numbering (docs/RUNTIMES.md)
+export R3I6NOS_THEME=${R3I6NOS_THEME:-/usr/share/pockette/theme}
+export LOVE_GRAPHICS_USE_OPENGLES=1                      # the image has OpenGL ES only
+if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
+SAVES=$ROMS/pockette/saves/$TYPE
+mkdir -p "$SAVES" 2>/dev/null && [ -w "$SAVES" ] || SAVES=/tmp/pockette-saves/$TYPE
+mkdir -p "$SAVES" 2>/dev/null
+export HOME="$SAVES" XDG_DATA_HOME="$SAVES/.local/share" XDG_CONFIG_HOME="$SAVES/.config"
+export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/tmp/pockette-cache}   # Mesa's shader cache
+mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" 2>/dev/null
+
+# a DOS program writes in its own folder (its C:): one in the read-only image (the built-in benchmark games) runs from a copy in /tmp
+if [ "$TYPE" = dos ] && [ -d "$TARGET" ] && ! [ -w "$TARGET" ]; then
+  TD=${TMPDIR:-/tmp}/pockette-dos
+  rm -rf "$TD/${TARGET##*/}"; mkdir -p "$TD" && cp -R "$TARGET" "$TD/" && TARGET=$TD/${TARGET##*/} && chmod -R u+w "$TARGET"
+  set -- "$TARGET"
+fi
+UD=$(pk_unit_dir 2>/dev/null)
+LOG=$UD/runtime-$TYPE.log
+# the benchmark file a game may write ("pockette runtime bench 1", docs/RUNTIMES.md): the next free bench-<type>-N.txt in the unit's folder
+n=1; while [ -e "$UD/bench-$TYPE-$n.txt" ]; do n=$((n+1)); done
+export POCKETTE_BENCH_OUT=${POCKETTE_BENCH_OUT:-$UD/bench-$TYPE-$n.txt}
+rm -f "$POCKETTE_BENCH_OUT" 2>/dev/null
+BAT=; for p in "$R"/sys/class/power_supply/*; do [ "$(cat "$p/type" 2>/dev/null)" = Battery ] && { BAT=$p; break; }; done
+SAMPLES=$RUN/game-samples.$$; : > "$SAMPLES" 2>/dev/null
+{ echo "== $(date '+%Y-%m-%d %H:%M:%S') $TYPE $TARGET"; echo "cmd: $CMD $*"; echo "gpu: ${POCKETTE_GPU:-?}"; echo "pad: ${SDL_GAMECONTROLLERCONFIG:-none}"; echo "saves: $SAVES"; } > "$LOG" 2>/dev/null || LOG=/dev/null
+began=$(pk_cs)
+
+setsid "$CMD" "$@" >> "$LOG" 2>&1 < /dev/null &
+GP=$!
+pockette-quit "$GP" >> "$LOG" 2>&1 &
+QP=$!
+( i=0
+  while kill -0 "$GP" 2>/dev/null; do
+    sleep "${POCKETTE_SAMPLE_EVERY:-1}"; i=$((i+1))
+    # power, clocks and heat for the benchmark's system section: microamps, microvolts, kHz of cpu0, millidegrees of zone 0
+    ua=; uv=; [ -n "$BAT" ] && { ua=$(cat "$BAT/current_now" 2>/dev/null || cat "$BAT/current_avg" 2>/dev/null); uv=$(cat "$BAT/voltage_now" 2>/dev/null || cat "$BAT/voltage_avg" 2>/dev/null); }
+    echo "${ua:--} ${uv:--} $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo -) $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo -) $(cat "$R/sys/class/devfreq"/*gpu*/cur_freq 2>/dev/null | head -n 1 || echo -)" >> "$SAMPLES"
+    [ "$i" -le 120 ] && [ $((i % 5)) -eq 0 ] || continue    # the state lines: every 5 samples for the first 120
+    st=$(awk '{print $3, "cpu_ticks=" $14+$15, "threads=" $20}' "$R/proc/$GP/stat" 2>/dev/null)
+    dt=$(grep -l '^State:.D' "$R"/proc/"$GP"/task/*/status 2>/dev/null | wc -l)
+    echo "t=${i}s state=${st:-gone} D_threads=$dt wchan=$(cat "$R/proc/$GP/wchan" 2>/dev/null) rss_kb=$(awk '/VmRSS/{print $2}' "$R/proc/$GP/status" 2>/dev/null)" >> "$LOG"
+  done ) &
+WP=$!
+trap 'kill -TERM "-$GP" 2>/dev/null' TERM INT
+wait "$GP"; rc=$?
+echo "== exit $rc after $(( ($(pk_cs) - began) / 100 )) s" >> "$LOG"
+kill "$QP" "$WP" 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null
+# a DOS program's BENCH.TXT (it cannot see the environment) becomes the bench file
+if [ "$TYPE" = dos ] && [ ! -s "$POCKETTE_BENCH_OUT" ] && [ -d "$TARGET" ]; then
+  for b in "$TARGET"/BENCH.TXT "$TARGET"/bench.txt; do [ -f "$b" ] && { tr -d '\r' < "$b" > "$POCKETTE_BENCH_OUT" 2>/dev/null; break; }; done
+fi
+# the system side of the benchmark: what the game cannot see or should not have to measure
+if [ -s "$POCKETTE_BENCH_OUT" ]; then
+  { echo "== system (pockette-run-game)"
+    echo "image: $(cat "$R/etc/pockette-version" 2>/dev/null || echo ?)"
+    echo "kernel: $(uname -r 2>/dev/null)"
+    echo "unit: $(pk_unit_id 2>/dev/null)"
+    echo "gpu_driver: ${POCKETTE_GPU:-?}"
+    echo "governor: $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor" 2>/dev/null || echo ?)"
+    echo "exit: $rc after $(( ($(pk_cs) - began) / 100 )) s"
+    awk -v every="${POCKETTE_SAMPLE_EVERY:-1}" '
+      { n++; if ($1 != "-" && $2 != "-") { w += ($1 < 0 ? -$1 : $1) * $2 / 1e12; nw++ }
+        if ($3 != "-") { if (!f0 || $3 < f0) f0 = $3; if ($3 > f1) f1 = $3 }
+        if ($4 != "-" && $4 > t1) t1 = $4; if ($5 != "-" && $5 > g1) g1 = $5 }
+      END { printf "samples: %d, every %s s\n", n, every
+            if (nw) printf "battery_w_mean: %.2f (%d samples; with the charger in this is not the draw)\n", w / nw, nw; else print "battery_w_mean: ?"
+            if (f1) printf "cpu0_khz: %d to %d\n", f0, f1; else print "cpu0_khz: ?"
+            if (t1) printf "temp_max_mC: %d\n", t1; else print "temp_max_mC: ?"
+            if (g1) printf "gpu_hz_max: %d\n", g1 }' "$SAMPLES" 2>/dev/null
+    echo "end"; } >> "$POCKETTE_BENCH_OUT"
+  echo "bench: $POCKETTE_BENCH_OUT" >> "$LOG"
+fi
+rm -f "$SAMPLES"
+sync 2>/dev/null
+exit "$rc"

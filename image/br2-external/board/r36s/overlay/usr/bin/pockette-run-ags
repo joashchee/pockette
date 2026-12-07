@@ -1,0 +1,17 @@
+#!/bin/sh
+# pockette-run-ags <game folder | ac2game.dat | game.exe | game.ags> [options]
+# Runs an Adventure Game Studio game with the AGS 3.6 engine (r3i6nos's r3i6nos-run-ags, Pockette's paths). It draws with AGS's software
+# renderer unless the options name another (--gfxdriver): OpenGL ES through AGS's own driver is untested on the unit.
+BIN=${POCKETTE_AGS:-/usr/lib/pockette-runtimes/ags/ags_3.6.aarch64}
+[ -n "${1:-}" ] || { echo "usage: pockette-run-ags <game folder | ac2game.dat | game.exe> [options]" >&2; exit 2; }
+target=$1; shift
+[ -x "$BIN" ] || { echo "pockette-run-ags: AGS is not in this image ($BIN)" >&2; exit 1; }
+[ -e "$target" ] || { echo "pockette-run-ags: $target does not exist" >&2; exit 2; }
+if [ -d "$target" ]; then
+  dir=$target; game=
+  for c in "$dir"/ac2game.dat "$dir"/*.ags "$dir"/*.AGS "$dir"/*.exe "$dir"/*.EXE; do [ -f "$c" ] && { game=$c; break; }; done
+  [ -n "$game" ] || { echo "pockette-run-ags: no ac2game.dat, .ags or .exe in $dir" >&2; exit 2; }
+else dir=$(dirname "$target"); game=$target; fi
+drv=1; for a in "$@"; do [ "$a" = --gfxdriver ] && drv=0; done
+cd "$dir" || exit 1
+if [ "$drv" = 1 ]; then exec "$BIN" --gfxdriver software "$@" "$game"; else exec "$BIN" "$@" "$game"; fi

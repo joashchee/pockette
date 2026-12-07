@@ -1,0 +1,42 @@
+#!/bin/sh
+# pockette-runtime-check [--seconds N] [TYPE...]: runs the benchmark game of every runtime (or those named), one after the other, unattended,
+# and writes runtime-check-N.txt in the unit's folder: each runtime's result (finished, the bench file, its phases) and a summary table.
+# The games are the built-in Pockette_Bench ones (docs/RUNTIMES.md); each writes bench-<type>-N.txt itself. Prints the summary's path.
+# Each phase lasts N seconds (default 5, four phases), so a whole check takes about three minutes plus each runtime's start.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+SECS=5
+[ "${1:-}" = --seconds ] && { SECS=$2; shift 2; }
+TYPES=${*:-love115 love120 pyxel renpy solarus ags godot dos}
+UD=$(pk_unit_dir)
+n=1; while [ -e "$UD/runtime-check-$n.txt" ]; do n=$((n+1)); done
+OUT=$UD/runtime-check-$n.txt
+dir_of() { printf '%s\n' "$PK_GAME_ROOTS" | awk -F'|' -v t="$1" '$2 == t { print $1 }'; }
+{ echo "# pockette runtime check 1"; echo "image: $(cat "$R/etc/pockette-version" 2>/dev/null)"; echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r)"
+  echo "gpu_driver: $(pockette-gpu status 2>/dev/null | sed -n 's/^driver: //p')"; echo "seconds_a_phase: $SECS"; echo; } > "$OUT"
+SUM=
+for t in $TYPES; do
+  d=$(dir_of "$t"); name=$(pk_runtime_name "$t")
+  g=
+  for c in "$BUILTIN_GAMES/$d/Pockette_Bench" "$BUILTIN_GAMES/$d/Pockette_Bench.pck"; do [ -e "$c" ] && { g=$c; break; }; done
+  echo "runtime check: $name" >&2
+  if [ -z "$g" ]; then
+    echo "== $name: SKIP no benchmark game (docs/RUNTIMES.md)" >> "$OUT"; SUM="$SUM$name|SKIP|no benchmark game$NL"; continue
+  fi
+  b=$UD/bench-$t-check-$n.txt; rm -f "$b"
+  POCKETTE_BENCH_OUT=$b POCKETTE_BENCH_SECONDS=$SECS pockette-run-game "$t" "$g" > /dev/null 2>&1; rc=$?
+  if [ -s "$b" ] && grep -q '^ended: done' "$b"; then
+    echo "== $name: PASS (exit $rc)" >> "$OUT"
+    sed -n '/^runtime:/p; /^renderer:/p; /^first_frame_s:/p; /^phase /p; /^rss_kb:/p; /^cpu_s:/p; /^battery_w_mean:/p; /^temp_max_mC:/p; /^cpu0_khz:/p' "$b" | sed 's/^/  /' >> "$OUT"
+    fps=$(awk '/^phase /{ for (i = 1; i <= NF; i++) if ($i ~ /^(fps|fps10)=/) { split($i, a, "="); v = a[2]; if ($i ~ /^fps10=/) v = v / 10; printf "%s%.0f", (n++ ? "/" : ""), v } }' "$b")
+    SUM="$SUM$name|PASS|fps $fps$NL"
+  else
+    echo "== $name: FAIL (exit $rc): the game did not finish its run; see runtime-$t.log" >> "$OUT"
+    tail -n 8 "$UD/runtime-$t.log" 2>/dev/null | sed 's/^/  /' >> "$OUT"
+    SUM="$SUM$name|FAIL|exit $rc$NL"
+  fi
+  echo >> "$OUT"
+done
+{ echo "== summary (frames a second at 0, then more objects: 200, 1000, 3000; DOS: 0, 50, 200, 800)"
+  printf '%s' "$SUM" | awk -F'|' '{ printf "%-10s %-5s %s\n", $1, $2, $3 }'; echo "end"; } >> "$OUT"
+echo "$OUT"

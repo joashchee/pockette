@@ -1,0 +1,9 @@
+config BR2_PACKAGE_LUAJIT_POCKETTE
+	bool "luajit (cross-built on an arm64 build machine)"
+	depends on BR2_aarch64
+	depends on !BR2_PACKAGE_LUA && !BR2_PACKAGE_LUAJIT
+	help
+	  LuaJIT 2.1 at Buildroot 2026.02.3's commit (MIT), for LOVE and
+	  Solarus. Buildroot's own luajit package refuses an arm64 build
+	  machine (Colima on Apple silicon); for an arm64 target the host
+	  compiler already has the target's bitness, so this one builds.

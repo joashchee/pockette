@@ -5,6 +5,16 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Every runtime r3i6nos ships** (`docs/RUNTIMES.md`), in the graphics image: LÖVE 11.5 and 12.0, Solarus, the AGS engine, the Godot 3
+  player, Ren'Py, Pyxel and DOS, reading the same card folders as r3i6nos (`Love 11.5/`, `Love 12.0/`, `Pyxel/`, `Renpy/`, `Solarus/`, `AGS/`,
+  `Godot/`, `DOS/`). LÖVE, Solarus and their LuaJIT and SDL3 are built here; AGS, Godot, Ren'Py and Pyxel are the PortMaster builds r3i6nos
+  uses. The image grew past its old budget for them (now 480 MB), as decided. Not yet run on a unit.
+- **Games in the menu**, and the menu is now grouped (Games, Sound, Checks and reports, Graphics). Hold Select and Start for 2 seconds to
+  leave a game. The pad is mapped for games as r3i6nos maps it (A accepts, B goes back) on our kernel's button numbers.
+- **Benchmark games and the Runtime check:** a small game for each runtime (AGS has none yet) that runs by itself and writes how fast it
+  ran, how long it took to start, its memory and CPU, and with the launcher's help the battery draw, clocks and heat; *Runtime check* runs
+  them all and sums up. r3i6nos's sample games are built in too. They ran on real engines on a computer; not yet on a unit.
+
 - **DOS IO Check** in the menu: IO Checker for DOS tests itself (`IOCHECK /A`) through the DOS runtime on Panfrost, then on Arm's Mali
   driver, and the sound loads kept up, frames, CPU, memory, power and underruns of each go side by side in the unit's folder
   (`docs/DOS-RUNTIME.md`). IO Checker is not in the image: it goes in `DOS/IOCHECK` on the games card. Tested with a fake DOSBox.

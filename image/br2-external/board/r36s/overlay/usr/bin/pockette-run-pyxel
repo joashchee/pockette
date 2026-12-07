@@ -1,0 +1,20 @@
+#!/bin/sh
+# pockette-run-pyxel <game.py | folder with main.py | app.pyxapp | art.pyxres> [args]
+# Runs a Pyxel game with Pyxel 2.2.8's wheel and the image's own Python 3 (r3i6nos's r3i6nos-run-pyxel, Pockette's paths). No root, no mount.
+RT=${POCKETTE_PYXEL_DIR:-/usr/lib/pockette-runtimes/pyxel}
+[ -n "${1:-}" ] || { echo "usage: pockette-run-pyxel <game.py | folder with main.py | app.pyxapp | art.pyxres> [args]" >&2; exit 2; }
+target=$1; shift
+export PYTHONPATH="$RT/site-packages${PYTHONPATH:+:$PYTHONPATH}"
+PY=${POCKETTE_PYTHON:-python3}
+if [ "$target" = --version ]; then exec "$PY" -s -c 'import pyxel; print("pyxel", pyxel.VERSION)'; fi
+if [ -d "$target" ]; then
+  cd "$target" || exit 1
+  [ -f main.py ] || { echo "pockette-run-pyxel: no main.py in $target" >&2; exit 2; }
+  exec "$PY" -s main.py "$@"
+fi
+[ -f "$target" ] || { echo "pockette-run-pyxel: $target is not a file or folder" >&2; exit 2; }
+case $target in
+  *.pyxapp) exec "$PY" -s -m pyxel play "$target" "$@" ;;
+  *.pyxres) exec "$PY" -s -m pyxel edit "$target" "$@" ;;
+  *) cd "$(dirname "$target")" || exit 1; exec "$PY" -s "$(basename "$target")" "$@" ;;
+esac

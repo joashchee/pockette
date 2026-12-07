@@ -1,0 +1,17 @@
+; Pockette_Bench for Godot 3 (docs/RUNTIMES.md, "The benchmark games"). Original, public domain (CC0).
+config_version=4
+
+[application]
+
+config/name="Pockette Bench"
+run/main_scene="res://main.tscn"
+
+[display]
+
+window/size/width=640
+window/size/height=480
+window/vsync/use_vsync=true
+
+[rendering]
+
+quality/driver/driver_name="GLES2"

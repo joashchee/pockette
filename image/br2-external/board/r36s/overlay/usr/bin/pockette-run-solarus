@@ -1,0 +1,9 @@
+#!/bin/sh
+# pockette-run-solarus <quest folder | data.solarus> [options]
+# Runs a Solarus quest with Solarus 1.6.5 (built from source with LuaJIT and OpenGL ES; r3i6nos's r3i6nos-run-solarus, Pockette's paths).
+BIN=${POCKETTE_SOLARUS:-/usr/bin/solarus-run}
+[ -n "${1:-}" ] || { echo "usage: pockette-run-solarus <quest folder | data.solarus> [options]" >&2; exit 2; }
+quest=$1; shift
+[ -x "$BIN" ] || { echo "pockette-run-solarus: Solarus is not in this image ($BIN)" >&2; exit 1; }
+[ -e "$quest" ] || { echo "pockette-run-solarus: $quest does not exist" >&2; exit 2; }
+exec "$BIN" "$@" "$quest"

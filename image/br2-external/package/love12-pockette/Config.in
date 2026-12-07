@@ -1,0 +1,17 @@
+config BR2_PACKAGE_LOVE12_POCKETTE
+	bool "love 12.0 (pinned development commit)"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_PACKAGE_LUAJIT_POCKETTE
+	depends on BR2_PACKAGE_SDL3_POCKETTE
+	select BR2_PACKAGE_OPENAL
+	select BR2_PACKAGE_FREETYPE
+	select BR2_PACKAGE_HARFBUZZ
+	select BR2_PACKAGE_ZLIB
+	select BR2_PACKAGE_LIBMODPLUG
+	select BR2_PACKAGE_LIBVORBIS
+	select BR2_PACKAGE_LIBOGG
+	select BR2_PACKAGE_LIBTHEORA
+	help
+	  LOVE 12.0 (Zlib), not yet released: the love2d/love commit r3i6nos
+	  pins, in /usr/lib/love-12.0; games go in "Love 12.0/" on the games
+	  card (docs/RUNTIMES.md).

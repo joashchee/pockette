@@ -1,0 +1,10 @@
+#!/bin/sh
+# pockette-run-renpy <folder that holds game/> [args]
+# Runs a Ren'Py game with Ren'Py 8.3.4 (its own Python inside) and the image's SDL2 (r3i6nos's r3i6nos-run-renpy, Pockette's paths).
+# The first start of a game compiles its scripts into the game's folder (25.7 s for one line on r3i6nos's unit). Saves: ~/.renpy.
+RT=${POCKETTE_RENPY_DIR:-/usr/lib/pockette-runtimes/renpy}
+[ -n "${1:-}" ] || { echo "usage: pockette-run-renpy <folder that holds game/> [args]" >&2; exit 2; }
+game=$1; shift
+[ -x "$RT/startRENPY" ] || { echo "pockette-run-renpy: Ren'Py is not in this image ($RT)" >&2; exit 1; }
+[ -d "$game/game" ] || { echo "pockette-run-renpy: $game has no game/ folder" >&2; exit 2; }
+exec "$RT/startRENPY" "$(cd "$game" && pwd)" "$@"

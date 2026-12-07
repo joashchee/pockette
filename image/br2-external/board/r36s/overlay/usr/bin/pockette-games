@@ -1,0 +1,11 @@
+#!/bin/sh
+# pockette-games [--count]: the games on the games card, one a line: TYPE<TAB>TITLE<TAB>PATH, sorted by title (docs/RUNTIMES.md).
+# The folders are r3i6nos's: "Love 11.5", "Love 12.0", Pyxel, Renpy, Solarus, AGS, DOS, Godot.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+case ${1:-} in
+  --count) pk_games_list | wc -l | tr -d ' ' ;;
+  --pad) pk_pad_sdl_mapping ;;    # SDL's mapping for the pad, as pockette-run-game gives it to every runtime
+  "") pk_games_list ;;
+  *) echo "usage: pockette-games [--count | --pad]" >&2; exit 2 ;;
+esac

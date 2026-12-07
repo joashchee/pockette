@@ -41,6 +41,18 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_BASH` | dos | `pockette-run-dos`, r3i6nos's DOS launcher, is a bash script (arrays, `shopt`); decided by the maintainer 2026-12-07 |
 | `BR2_PACKAGE_MALI_KBASE_POCKETTE` | dos | the GPU switch (`GPU-SWITCH.md`): Arm's kernel driver, so the libmali the installer may put on the card can be compared with Panfrost; one module, loaded only when chosen |
 | `BR2_PACKAGE_KMSCUBE` | dos | the GPU switch's compare load (`pockette-gpu compare`): the same GL runs on both drivers, 1.5 MB, MIT |
+| `BR2_PACKAGE_LUAJIT_POCKETTE` | dos | runtime parity with r3i6nos (decided by the maintainer 2026-12-08, `RUNTIMES.md`): the Lua of LÖVE 11.5, LÖVE 12.0 and Solarus; our package because Buildroot's luajit refuses an arm64 build machine; the library only |
+| `BR2_PACKAGE_SOLARUS_POCKETTE` | dos | runtime parity: Solarus 1.6.5 from source, Buildroot's package copied to use our LuaJIT (quests in `Solarus/`) |
+| `BR2_PACKAGE_SDL3_POCKETTE` | dos | runtime parity: LÖVE 12 needs SDL 3 (3.4.20, our package; KMS/DRM and ALSA only) |
+| `BR2_PACKAGE_LOVE11_POCKETTE` | dos | runtime parity: LÖVE 11.5 from source (games in `Love 11.5/`) |
+| `BR2_PACKAGE_LOVE12_POCKETTE` | dos | runtime parity: LÖVE 12.0 at r3i6nos's pinned commit, from source (games in `Love 12.0/`) |
+| `BR2_PACKAGE_AGS_POCKETTE` | dos | runtime parity: the AGS 3.6 engine, PortMaster's pinned build as r3i6nos takes it (games in `AGS/`) |
+| `BR2_PACKAGE_GODOT_FRT_POCKETTE` | dos | runtime parity: the Godot 3.6 player (FRT), PortMaster's pinned build as r3i6nos takes it (games in `Godot/`) |
+| `BR2_PACKAGE_RENPY_POCKETTE` | dos | runtime parity: Ren'Py 8.3.4, PortMaster's pinned build as r3i6nos takes it (games in `Renpy/`) |
+| `BR2_PACKAGE_PYTHON3` | dos | runtime parity: Pyxel's games are Python; the image's own Python runs Pyxel's wheel, as on r3i6nos |
+| `BR2_PACKAGE_PYTHON3_PYC_ONLY` | dos | Python's library as compiled files only (no `.py` sources on the target): smaller |
+| `BR2_PACKAGE_PYXEL_POCKETTE` | dos | runtime parity: Pyxel 2.2.8's wheel from PortMaster's pinned runtime, as r3i6nos takes it (games in `Pyxel/`) |
+| `BR2_PACKAGE_POCKETTE_THEME` | dos | r3i6nos's LÖVE theme and ANSIapps Mono's tables (0.7 MB), so LÖVE games made for r3i6nos find `/opt/loveos/theme` (the r3i6nos theme rule) |
 
 ## Budgets
 
@@ -50,7 +62,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 |---|---|---|---|
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
 | `stage2` | **40 MB** | 9.2 to 11.0 MB target tree (2026-12-07 builds) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
-| `dos` | **340 MB** | 320 MB ext4 used (2026-12-07 build) | about half is LLVM and clang; the budget drops to **180 MB** when Mesa is built without target LLVM. Since 2026-12-07 it also carries our kernel's modules (cut to `modules.allow`) and `mali_kbase` |
+| `dos` | **480 MB** | 320 MB ext4 used (2026-12-07 build); 453.1 MB target tree with every runtime (2026-12-08 build) | the graphics image. About 157 MB is LLVM and clang (the budget drops by that when Mesa is built without target LLVM). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 6 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase` |
 | kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41 MB (2026-12-07) | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)

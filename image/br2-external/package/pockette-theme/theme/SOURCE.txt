@@ -1,0 +1,14 @@
+r3i6nos theme/ (MIT) and theme/font/ansiapps-mono/ (ANSIapps Mono, MIT), Lua files only, at r3i6nos commit 4f6547aa45472d832646a0af74a06dd001e4c21a 2026-11-30
+copied by tools/sync-r3i6nos-theme.sh; never edited here
+139969b39e0b0f086efb0879b1a1f4cf972124144b3a63aa334c0615bffee4e7  ./font/ansiapps-mono/LICENSE-MIT
+8676461ba034f1475607fd1fde517fc3c2934524c0e6fd7d74b74fd2da4e5cb0  ./font/ansiapps-mono/NOTICE
+89246ec36cd1d08810d8032470c76e555b55efd4f0ff6d8a3343eb6cc85ceeaa  ./font/ansiapps-mono/ansiapps_cp437.lua
+c501f28969a75b109f65c2bcb285e055d6c38f3b89d19cfe090b0d7b69e46006  ./font/ansiapps-mono/ansiapps_mono10x20.lua
+a3bad01dcf893939a2ba9550f42d424f9f9e63ca74d0e5ff18f2cc8b37d3ce1a  ./font/ansiapps-mono/ansiapps_mono_names.lua
+2e6891d6125afc37a7181b2b486019d433298b4415477c8952e3451feb9b1964  ./font/ansiapps-mono/ansiapps_portrait.lua
+95b35d875e7f9bd4570d241319eded3bd97599dcf729d678004f9bbec9022873  ./r3i6nos_ansiapps.lua
+17bc552d270fc3ae4cd3a898c64a73022c0a127ba995adba0d38058963b03f14  ./r3i6nos_appdata.lua
+c4bba7a491484c1ef567bd4cc24011201ba5dd8d5ece8cdbeec9572f4e080b14  ./r3i6nos_input.lua
+12ebfec74ab2efdcb3d1ec5b58f9eb556882e2c4ad1ffc81de4eb881fb24f72c  ./r3i6nos_keymap.lua
+cf756334dd39f375ac78e569832113bfa99d345b4c989385f5dd2b727949aa87  ./r3i6nos_mirror.lua
+2fe1575c1cd7bab210267b74fa7c9db61b2bbb6a66f2eeccd681c5250bbcd812  ./r3i6nos_toast.lua

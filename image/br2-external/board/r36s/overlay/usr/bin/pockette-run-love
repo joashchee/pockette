@@ -1,0 +1,14 @@
+#!/bin/sh
+# pockette-run-love 115|120 <game.love | folder with main.lua> [args]
+# Runs a LÖVE game with LÖVE 11.5 or 12.0 (both in the image, built from source: docs/RUNTIMES.md). The game's saves go where LÖVE puts them
+# (XDG_DATA_HOME/love/<identity>), which pockette-run-game points at the games card.
+V=${1:-}; G=${2:-}
+case $V in 115) BIN=${POCKETTE_LOVE115:-/usr/lib/love-11.5/bin/love};; 120) BIN=${POCKETTE_LOVE120:-/usr/lib/love-12.0/bin/love};;
+  *) echo "usage: pockette-run-love 115|120 <game.love | folder with main.lua> [args]" >&2; exit 2;; esac
+[ -n "$G" ] || { echo "usage: pockette-run-love 115|120 <game.love | folder with main.lua> [args]" >&2; exit 2; }
+[ -x "$BIN" ] || { echo "pockette-run-love: LÖVE ${V%?}.${V#??} is not in this image ($BIN)" >&2; exit 1; }
+[ -e "$G" ] || { echo "pockette-run-love: $G does not exist" >&2; exit 2; }
+shift 2
+export LOVE_GRAPHICS_USE_OPENGLES=1
+export R3I6NOS_THEME=${R3I6NOS_THEME:-/usr/share/pockette/theme}
+exec "$BIN" "$G" "$@"

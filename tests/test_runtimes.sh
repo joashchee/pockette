@@ -1,0 +1,131 @@
+#!/bin/sh
+# Tests the runtimes' shell side (docs/RUNTIMES.md) against fakes: the games list and r3i6nos's folder rules, the pad's SDL mapping from a fake
+# mainline pad, the Select+Start watcher, pockette-run-game (environment, log, bench file and its system section, DOS's BENCH.TXT, a read-only
+# DOS folder), pockette-runtime-check, the theme copy against its SOURCE.txt, and the committed Godot pack and DOS program against their sources.
+# usage: sh tests/test_runtimes.sh   (run it with dash and with bash: SH=bash sh tests/test_runtimes.sh)
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
+SH=${SH:-sh}
+OV=$REPO/image/br2-external/board/r36s/overlay
+W=$(mktemp -d "${TMPDIR:-/tmp}/pk-rt.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXIT
+fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
+chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+
+# a fake root: /run, /proc/uptime, the unit's folder on BOOT, a pad
+R=$W/root; mkdir -p "$R/run/pockette" "$R/proc/bus/input" "$R/boot" "$R/roms" "$R/etc" "$R/sys/class/input/event3/device/id" "$R/sys/class/input/event3/device/capabilities"
+echo "123.45 100.00" > "$R/proc/uptime"; echo "0.0.8 (dos)" > "$R/etc/pockette-version"; echo u-test > "$R/run/pockette/unit-id"
+printf 'I: Bus=0019 Vendor=484b Product=1100 Version=0100\nN: Name="r36s_Gamepad"\nH: Handlers=event3 js0\n\n' > "$R/proc/bus/input/devices"
+D=$R/sys/class/input/event3/device
+echo 0019 > "$D/id/bustype"; echo 484b > "$D/id/vendor"; echo 1100 > "$D/id/product"; echo 0100 > "$D/id/version"; echo r36s_Gamepad > "$D/name"
+# the mainline driver's keys: BTN_SOUTH..BTN_THUMBR (304, 305, 307, 308, 310-318) and BTN_DPAD_UP..RIGHT (544-547); axes X, Y, RX, RY
+python3 - "$D/capabilities" <<'EOF'
+import sys
+def bitmap(codes):
+    v = 0
+    for c in codes: v |= 1 << c
+    words = []
+    while v: words.append(v & (2**64 - 1)); v >>= 64
+    return " ".join("%x" % w for w in reversed(words))
+open(sys.argv[1] + "/key", "w").write(bitmap([304, 305, 307, 308] + list(range(310, 319)) + [544, 545, 546, 547]) + "\n")
+open(sys.argv[1] + "/abs", "w").write(bitmap([0, 1, 3, 4]) + "\n")
+EOF
+export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_ROMS=$R/roms PK_BUILTIN_GAMES=$W/builtin
+B=$W/bin; mkdir -p "$B"; for f in "$OV"/usr/bin/pockette-games "$OV"/usr/bin/pockette-quit "$OV"/usr/bin/pockette-run-game "$OV"/usr/bin/pockette-runtime-check; do cp "$f" "$B/"; done
+export PATH="$B:$PATH"
+# macOS has no setsid (busybox has, on the image): the same thing in perl, for these tests only
+command -v setsid >/dev/null 2>&1 || { printf '#!/bin/sh\nexec perl -MPOSIX -e "POSIX::setsid(); exec @ARGV or die" -- "$@"\n' > "$B/setsid"; chmod +x "$B/setsid"; }
+
+echo "# games list"
+G=$R/roms
+mkdir -p "$G/Love 11.5/My_Game" "$G/Love 12.0" "$G/Pyxel/Py_Game" "$G/Pyxel/no_main" "$G/Renpy/VN/game" "$G/Renpy/Empty/game" "$G/Solarus/Quest/data" \
+  "$G/AGS/Adv" "$G/AGS/Nothing" "$G/DOS/Prog" "$G/Godot/Folder" "$G/Godot/Folder2"
+echo x > "$G/Love 11.5/My_Game/main.lua"; echo x > "$G/Love 12.0/Twelve.love"; echo x > "$G/Love 12.0/notes.txt"
+echo x > "$G/Pyxel/Py_Game/main.py"; echo x > "$G/Pyxel/app.pyxapp"; echo x > "$G/Renpy/VN/game/script.rpy"; echo x > "$G/Solarus/Quest/data/quest.dat"
+echo x > "$G/AGS/Adv/GAME.EXE"; echo x > "$G/DOS/Prog/RUN.BAT"; echo x > "$G/DOS/TOOL.COM"; echo x > "$G/Godot/One.PCK"; echo x > "$G/Godot/Folder/g.pck"
+mkdir -p "$W/builtin/Love 11.5/My_Game" "$W/builtin/Pyxel/Builtin_Only"; echo x > "$W/builtin/Love 11.5/My_Game/main.lua"; echo x > "$W/builtin/Pyxel/Builtin_Only/main.py"
+L=$($SH "$B/pockette-games")
+chk "every runtime's folder is read, by r3i6nos's rules (12 games)" "[ $(printf '%s\n' "$L" | wc -l) -eq 12 ]"
+chk "LÖVE: a folder with main.lua and a .love file" "printf '%s\n' \"\$L\" | grep -q '^love115	My Game	' && printf '%s\n' \"\$L\" | grep -q '^love120	Twelve	'"
+chk "not games: no main.py, an empty game/, no program, no .pck, a .txt" "! printf '%s\n' \"\$L\" | grep -q -e no_main -e Empty -e Nothing -e Folder2 -e notes"
+chk "AGS .EXE, DOS .BAT folder and .COM file, Godot .PCK in any case" "printf '%s\n' \"\$L\" | grep -q '^ags	Adv	' && printf '%s\n' \"\$L\" | grep -q '^dos	Prog	' && printf '%s\n' \"\$L\" | grep -q '^dos	TOOL	' && printf '%s\n' \"\$L\" | grep -q '^godot	One	'"
+chk "a card game replaces the built-in one of the same name; a built-in one alone is listed" "[ \$(printf '%s\n' \"\$L\" | grep -c 'My Game') -eq 1 ] && printf '%s\n' \"\$L\" | grep -q '	$G/Love 11.5/My_Game\$' && printf '%s\n' \"\$L\" | grep -q 'Builtin Only'"
+chk "sorted by title, case ignored" "[ \"\$(printf '%s\n' \"\$L\" | cut -f2 | head -n 2 | tr '\n' ,)\" = 'Adv,app,' ]"
+
+echo "# the pad for SDL"
+M=$($SH "$B/pockette-games" --pad)
+chk "GUID from the pad's ids, CRC zeroed" "case \"\$M\" in 190000004b4800000011000000010000,r36s_Gamepad,*) true;; *) false;; esac"
+chk "A accepts, B goes back (r3i6nos's roles) on the mainline numbers" "case \"\$M\" in *a:b1,b:b0,x:b2,y:b3,*) true;; *) false;; esac"
+chk "Select, Start, Fn, L3, R3 and the D-pad buttons come after R2" "case \"\$M\" in *back:b8,start:b9,guide:b10,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,*) true;; *) false;; esac"
+chk "sticks: left a0/a1, right a2/a3" "case \"\$M\" in *leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,) true;; *) false;; esac"
+
+echo "# Select+Start"
+setsid sleep 30 & SP=$!   # its own group, as pockette-run-game starts a game
+sleep 0.2
+printf 'Event: time 1, type 1 (EV_KEY), code 314 (BTN_SELECT), value 1\nEvent: time 1, type 1 (EV_KEY), code 315 (BTN_START), value 1\nt+150\nt+60\n' > "$W/q1"
+POCKETTE_QUIT_INPUT=$W/q1 POCKETTE_QUIT_GRACE=50 $SH "$B/pockette-quit" "$SP" 2> "$W/q1.err"
+sleep 0.3
+chk "held 2.1 s: the game's group is ended" "! kill -0 $SP 2>/dev/null && grep -q 'ending the game' $W/q1.err" || cat $W/q1.err
+setsid sleep 30 & SP=$!; sleep 0.2
+printf 'Event: time 1, type 1 (EV_KEY), code 314 (BTN_SELECT), value 1\nEvent: time 1, type 1 (EV_KEY), code 315 (BTN_START), value 1\nt+150\nEvent: time 1, type 1 (EV_KEY), code 315 (BTN_START), value 0\nt+100\n' > "$W/q2"
+POCKETTE_QUIT_INPUT=$W/q2 $SH "$B/pockette-quit" "$SP" 2>/dev/null
+chk "let go after 1.5 s: the game keeps running" "kill -0 $SP 2>/dev/null"
+kill "$SP" 2>/dev/null
+
+echo "# pockette-run-game"
+cat > "$B/pockette-run-love" <<'EOF'
+#!/bin/sh
+# a fake LÖVE: says what it was given and writes a bench file as the benchmark game does
+echo "fake love $1 $2 SDL=$SDL_VIDEODRIVER theme=$R3I6NOS_THEME layout=$R3I6NOS_PAD_LAYOUT home=$HOME"
+printf '# pockette runtime bench 1\nruntime: LOVE fake\nended: done\nphase objects=0 frames=60 seconds=1.00 fps=60.0\nend\n' > "$POCKETTE_BENCH_OUT"
+EOF
+cat > "$B/pockette-run-dos" <<'EOF'
+#!/bin/sh
+# a fake DOS runtime: the program writes BENCH.TXT in its folder, with DOS line ends
+printf '# pockette runtime bench 1\r\nended: done\r\nphase objects=0 frames=10 ticks=91 fps10=20\r\nend\r\n' > "$1/BENCH.TXT"
+EOF
+cat > "$B/pockette-run-godot" <<'EOF'
+#!/bin/sh
+exit 3
+EOF
+chmod +x "$B"/pockette-run-*
+U=$R/boot/pockette-units/u-test
+$SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > "$W/rg.out" 2>&1; rc=$?
+chk "a LÖVE game runs through pockette-run-love 115, exit 0" "[ $rc -eq 0 ] && grep -q 'fake love 115 $G/Love 11.5/My_Game' $U/runtime-love115.log"
+chk "SDL on KMS, r3i6nos's theme, the mainline layout, saves on the card" "grep -q 'SDL=kmsdrm theme=/usr/share/pockette/theme layout=mainline home=$G/pockette/saves/love115' $U/runtime-love115.log"
+chk "the log has the command, the pad mapping and the exit" "grep -q '^cmd: pockette-run-love 115' $U/runtime-love115.log && grep -q '^pad: 1900' $U/runtime-love115.log && grep -q '^== exit 0' $U/runtime-love115.log"
+chk "the bench file gets the system section" "grep -q '^== system (pockette-run-game)' $U/bench-love115-1.txt && grep -q '^image: 0.0.8 (dos)' $U/bench-love115-1.txt && grep -q '^samples: ' $U/bench-love115-1.txt && [ \"\$(tail -n 1 $U/bench-love115-1.txt)\" = end ]"
+$SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+chk "a second run writes bench-love115-2.txt" "[ -s $U/bench-love115-2.txt ]"
+$SH "$B/pockette-run-game" godot "$G/Godot/One.PCK" > /dev/null 2>&1; rc=$?
+chk "a runtime's failure is the exit status, and no bench file is made" "[ $rc -eq 3 ] && [ ! -e $U/bench-godot-1.txt ]"
+$SH "$B/pockette-run-game" dos "$G/DOS/Prog" > /dev/null 2>&1
+chk "DOS: the program's BENCH.TXT becomes the bench file, line ends fixed" "grep -q '^phase objects=0 frames=10 ticks=91 fps10=20\$' $U/bench-dos-1.txt && grep -q '^== system' $U/bench-dos-1.txt"
+mkdir -p "$W/ro/RoProg"; echo x > "$W/ro/RoProg/RUN.BAT"; chmod 555 "$W/ro/RoProg"
+$SH "$B/pockette-run-game" dos "$W/ro/RoProg" > /dev/null 2>&1
+TD=${TMPDIR:-/tmp}/pockette-dos
+chk "DOS: a read-only folder runs from a copy in /tmp" "grep -q '^== .* dos $TD/RoProg' $U/runtime-dos.log && [ -s $U/bench-dos-2.txt ]"
+chmod 755 "$W/ro/RoProg"; rm -rf "$TD/RoProg"
+$SH "$B/pockette-run-game" pyxel "$G/Pyxel/Py_Game" > "$W/rg2.out" 2>&1; rc=$?
+chk "a runtime not in the image says so" "[ $rc -ne 0 ] && grep -q 'Pyxel is not in this image' $W/rg2.out"
+$SH "$B/pockette-run-game" bogus x > /dev/null 2>&1; chk "an unknown type is a usage error" "[ $? -eq 2 ]"
+
+echo "# pockette-runtime-check"
+mkdir -p "$W/builtin/Love 11.5/Pockette_Bench" "$W/builtin/DOS/Pockette_Bench" "$W/builtin/Godot"; echo x > "$W/builtin/Love 11.5/Pockette_Bench/main.lua"
+echo x > "$W/builtin/DOS/Pockette_Bench/PBENCH.COM"; echo x > "$W/builtin/Godot/Pockette_Bench.pck"
+f=$($SH "$B/pockette-runtime-check" --seconds 1 love115 dos godot ags 2>/dev/null)
+chk "a summary file with a line for each runtime asked" "[ -s \"$f\" ] && grep -q '^LÖVE 11.5 PASS  fps 60' \"$f\" && grep -q '^DOS *PASS  fps 2' \"$f\" && grep -q '^Godot *FAIL  exit 3' \"$f\" && grep -q '^AGS *SKIP' \"$f\""
+chk "each runtime's phases are in the summary file" "grep -q '  phase objects=0 frames=60' \"$f\""
+
+echo "# committed copies"
+T=$REPO/image/br2-external/package/pockette-theme/theme
+r=$(cd "$T" && sed -n 's/^\([0-9a-f]\{64\}\)  \(.*\)$/\1  \2/p' SOURCE.txt | (if command -v sha256sum >/dev/null 2>&1; then sha256sum -c -; else shasum -a 256 -c -; fi) 2>&1 | grep -vc ': OK$')
+chk "the theme copy matches its SOURCE.txt (never edited here)" "[ \"$r\" = 0 ]"
+python3 "$REPO/tools/runtimes/godot-bench/build-pck.py" "$W/gb.pck" > /dev/null
+chk "Pockette_Bench.pck is what build-pck.py makes from its sources" "cmp -s $W/gb.pck '$REPO/tools/runtimes/games/Godot/Pockette_Bench.pck'"
+if command -v nasm >/dev/null 2>&1; then
+  sh "$REPO/tools/runtimes/dos-bench/build.sh" "$W/pb.com"
+  chk "PBENCH.COM is what nasm makes from pbench.asm" "cmp -s $W/pb.com '$REPO/tools/runtimes/games/DOS/Pockette_Bench/PBENCH.COM'"
+else echo "skip PBENCH.COM (no nasm)"; fi
+for f in "$REPO"/tools/runtimes/games/*/Pockette_Bench* ; do :; done
+chk "every runtime but AGS has a benchmark game" "for d in 'Love 11.5' 'Love 12.0' Pyxel Renpy Solarus DOS; do [ -d \"$REPO/tools/runtimes/games/\$d/Pockette_Bench\" ] || exit 1; done; [ -f '$REPO/tools/runtimes/games/Godot/Pockette_Bench.pck' ]"
+
+[ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"; exit $fail

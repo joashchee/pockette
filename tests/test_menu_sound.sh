@@ -213,14 +213,38 @@ case $r in *"[30;102m"*"Headphones connected"*) ok "toast: a change is drawn bla
 
 # ---------------------------------------------------------------- the menu and the sound check
 echo "# menu"
-printf 'down\ndown\ndown\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\ndown\nb\neof\n' > "$W/keys1"
+printf 'down
+a
+down
+down
+down
+down
+down
+down
+down
+down
+a
+down
+b
+b
+eof
+' > "$W/keys1"
 echo off > "$D/jack"; echo 0 > "$D/jack_in"
 PK_KEYFILE="$W/keys1" $SH "$B/pockette-menu" > "$W/menu.out" 2>&1 < /dev/null; rc=$?
 chk "menu: runs and leaves at the end of the keys" "[ $rc -eq 0 ]"
-chk "menu: lists its items" "grep -q 'Sound check' $W/menu.out && grep -q 'Device report' $W/menu.out && grep -q 'Power off' $W/menu.out"
+chk "menu: lists its groups and items" "grep -q 'Games' $W/menu.out && grep -q 'Sound check' $W/menu.out && grep -q 'Power off' $W/menu.out"
 chk "menu: Sound status shows the route and the pump" "grep -q 'pump AHP_CP' $W/menu.out"
 chk "menu: the bar says the output" "grep -q 'out: ' $W/menu.out"
-printf 'down\ndown\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\nb\neof\n' > "$W/keys2"
+printf 'down
+down
+a
+down
+down
+a
+b
+b
+eof
+' > "$W/keys2"
 PK_KEYFILE="$W/keys2" $SH "$B/pockette-menu" > "$W/menu2.out" 2>&1 < /dev/null
 chk "menu: Device report is shown (first page)" "grep -q '== system ==' $W/menu2.out && grep -q 'pockette device report' $W/menu2.out"
 # the pad test (docs/PONG.md): a stand-in pockette-pong writes a result to --out and prints its path, as the real one does
@@ -229,10 +253,27 @@ cat > "$B/pockette-pong" <<'EOT'
 [ "$1" = --out ] && d=$2 && printf '# pockette pong 1\nINFO fb: fake\n\n== summary ==\nINFO controls pressed: 3 of 19: A x1\nend\n' > "$d/pong-1.txt" && echo "$d/pong-1.txt"
 EOT
 chmod +x "$B/pockette-pong"
-printf 'down\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\na\nb\neof\n' > "$W/keys3"
+printf 'down
+down
+a
+down
+a
+a
+b
+b
+eof
+' > "$W/keys3"
 PK_KEYFILE="$W/keys3" $SH "$B/pockette-menu" > "$W/menu3.out" 2>&1 < /dev/null
 chk "menu: Pad test runs pockette-pong and shows its summary" "grep -q 'Pad test (Pong)' $W/menu3.out && grep -q 'controls pressed: 3 of 19' $W/menu3.out && grep -q 'Saved: .*pockette-units/' $W/menu3.out"
-printf 'down\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\nb\nb\neof\n' > "$W/keys4"
+printf 'down
+down
+a
+down
+a
+b
+b
+eof
+' > "$W/keys4"
 rm -f "$R"/boot/pockette-units/*/pong-1.txt
 PK_KEYFILE="$W/keys4" $SH "$B/pockette-menu" > "$W/menu4.out" 2>&1 < /dev/null
 chk "menu: Pad test, B goes back without starting the game" "grep -q 'A = start' $W/menu4.out && ! ls $R/boot/pockette-units/*/pong-1.txt >/dev/null 2>&1"

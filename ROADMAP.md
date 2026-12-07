@@ -36,6 +36,8 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   installer trusts the release key, not the host. Old commits keep the folder names of the maintainer's machine; accepted.
 - [x] **Panels: Panel 4 only for now** (decided by the maintainer, 2026-12-07): the image ships Panel 4 from TreeOS's GPL driver; the
   import-from-stock-card and shipped-table routes (`docs/PANELS.md`) wait until a later decision.
+- [x] **Runtime parity with r3i6nos** (decided by the maintainer, 2026-12-08): Pockette ships every runtime r3i6nos ships; parity is
+  non-negotiable and the space it needs is allowed past bare bones (section 5c, `docs/RUNTIMES.md`). The menu may nest (same day).
 - [x] **Kernel line: stay on 6.12 LTS** (decided by the maintainer, 2026-12-07): the first slice stays on 6.12 (TreeOS's patches apply to
   6.12.121, and its 6.12 kernel booted the R36S); 6.18 is reconsidered only if ROCKNIX's patches are wanted.
 
@@ -156,8 +158,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   (our `Image` and dtb), and see whether `odroid-go2`'s U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device
   tree. Then a whole-card image (`genimage`) that needs no TreeOS card underneath. Waits on stage 2a booting (so a dark screen is the
   loader's fault, not the kernel's).
-- [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime (LuaJIT and LÖVE 11.5 as our own
-  package if Buildroot has none), fonts; the DOS config already builds Mesa and SDL2 (`docs/DOS-RUNTIME.md`).
+- [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime, fonts. The graphics (`dos`) config now
+  builds Mesa, SDL2, LuaJIT and LÖVE 11.5 and 12.0 as our own packages (section 5c); left: the menu image itself.
 - [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB,
   `libLLVMSPIRVLib` 4.5 MB; Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`; the dos budget drops to 180 MB.
   Read 2026-12-07: Buildroot's `mesa3d` (26.0.1) makes Panfrost depend on `BR2_PACKAGE_MESA3D_LLVM` and its precompiled-shader compiler
@@ -230,11 +232,44 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); the spike report is its start.
 - [ ] [XL] Panels beyond Panel 4: a panel table for the carousel, a board-name question, a boot-time picker, one owner per revision; each panel untested until an owner confirms it.
-- [ ] [XL] Ports and runtimes re-tested on the new image; anything linking `librga.so.2` fixed or replaced.
+- [ ] [XL] Ports re-tested on the new image; anything linking `librga.so.2` fixed or replaced (the runtimes: section 5c).
 - [ ] [XL] The tuning programme from the benchmarks (display load in the DOS runtime, CPU, GPU, memory, storage, power); ongoing.
 - [x] README Performance section written with every row as used, not used or to try (2026-12-06; all untested).
 - [ ] [M] README Performance section: replace each *to try* with the figures that decided it (needs the benchmark harness and the unit); required before any release.
 
+
+## 5c. Runtimes: parity with r3i6nos (decided 2026-12-08, `docs/RUNTIMES.md`)
+
+- [x] **Every runtime r3i6nos ships is in the graphics image** (2026-12-08): LÖVE 11.5 and 12.0, Solarus 1.6.5, SDL 3.4.20 and LuaJIT built from
+  source (our packages; Buildroot's LuaJIT refuses an arm64 build machine); the AGS 3.6 engine, the Godot 3.6 player (FRT), Ren'Py 8.3.4 and
+  Pyxel 2.2.8's wheel (on Buildroot's Python 3.14) from the PortMaster files and hashes r3i6nos pins; DOS as before. r3i6nos's LÖVE theme at
+  `/opt/loveos/theme` (`tools/sync-r3i6nos-theme.sh`). The `dos` budget raised from 340 to 480 MB (`docs/PACKAGES.md`); built at 453.1 MB. In the built root every runtime's libraries resolve and
+  each engine starts and says its version; Ren'Py compiles the benchmark game (`tests/test_runtimes_image.sh`). **Never run on a unit.**
+- [x] **Games, the launcher and the way out** (2026-12-08): `pockette-games` (r3i6nos's folders and rules), `pockette-run-game` (SDL on KMS,
+  the GPU switch, saves on the card, `runtime-<type>.log`), a command per runtime, `pockette-quit` (Select+Start held 2 s, the third-party
+  exit of r3i6nos's mapping), the pad's SDL mapping worked out from the mainline pad's own key list (r3i6nos's roles). The menu's **Games**
+  follows r3i6nos's list rule. `tests/test_runtimes.sh` (28 checks, dash and bash) and the menu test.
+- [x] **The menu nested and chosen by name** (2026-12-08, `docs/MENU.md`): Games, Sound, Checks and reports, Graphics, Restart, Power off.
+- [x] **Benchmark games and the Runtime check** (2026-12-08): `Pockette_Bench` for every runtime but AGS (CC0; LÖVE, Pyxel, Ren'Py, Solarus
+  and Godot scripts, a NASM DOS program), with r3i6nos's `Hello_*` samples and DOS `Pad_Test`, built into the image. Each writes a
+  "pockette runtime bench 1" log (frames a second and frame-time percentiles per load, first frame, memory, CPU, renderer, OS, model);
+  the launcher appends battery draw, clocks and heat; *Runtime check* runs them all. **Ran on real engines in Docker** (LÖVE 11.4, Pyxel,
+  Ren'Py, Godot, DOSBox 0.74; `tests/test_runtime_games.sh`); Solarus skipped there (PortMaster's old LuaJIT), LÖVE 12 not run (no SDL3).
+- [ ] [S] On the unit: **Runtime check** (charger out, cool unit): which runtimes start and draw on Panfrost, the figures per runtime into the
+  README's Performance section; then again on Arm's driver.
+- [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad, sound, Select+Start back to the menu, the saves.
+- [ ] [S] r3i6nos's theme reads `R3I6NOS_PAD_LAYOUT=mainline` for its raw button numbers (D-pad, Select, Start, Fn, L3, R3 are wrong on
+  mainline). **Blocked on r3i6nos** (asked of it, 2026-12-08); the theme is never edited here. Then sync it again.
+- [ ] [S] The maintainer's shared test corpus gets one working game a runtime (the benchmark games and r3i6nos's samples, from
+  `tools/runtimes/games/`). **Blocked on the project that writes the corpus** (asked, 2026-12-08); Pockette only reads it.
+- [ ] [M] An AGS test game: a freeware game whose licence allows it, or one made with the AGS Editor (Windows) and released CC0, or
+  PocketIDE's one-room game once it runs. **Blocked on the game** (the maintainer, or PocketIDE).
+- [ ] [S] Ren'Py's source archive (8.3.4 and renpy-build) added to a release that carries the graphics image (`docs/SOURCE-OFFER.md`).
+- [ ] [S] Real-time priority for the runtimes' sound threads, as the DOS launcher does; underruns measured first.
+- [ ] [M] AGS 3.6 built from source for the Cortex-A35 and the image's SDL2 (its bundled libraries sorted out).
+- [ ] [M] Pyxel built from source (Rust through maturin in Buildroot).
+- [ ] [L] The Godot 3.6 player (FRT) built from source (SCons cross build).
+- [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive.
 
 ## 5b. Going public (early, decided 2026-12-07) and the beta
 

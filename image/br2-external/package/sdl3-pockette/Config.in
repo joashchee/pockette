@@ -1,0 +1,8 @@
+config BR2_PACKAGE_SDL3_POCKETTE
+	bool "sdl3 (for LOVE 12)"
+	depends on BR2_PACKAGE_HAS_LIBGLES && BR2_PACKAGE_HAS_LIBEGL && BR2_PACKAGE_HAS_LIBGBM
+	select BR2_PACKAGE_LIBDRM
+	select BR2_PACKAGE_ALSA_LIB
+	help
+	  SDL 3.4.20 (Zlib), KMS/DRM video, ALSA sound, OpenGL ES; no X11,
+	  Wayland, PulseAudio or udev. Only LOVE 12 uses it (docs/RUNTIMES.md).

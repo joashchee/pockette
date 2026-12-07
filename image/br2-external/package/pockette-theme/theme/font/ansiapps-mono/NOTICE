@@ -1,0 +1,9 @@
+ANSIapps Mono
+Copyright (c) 2026 Joash Chee.
+
+Everything here (the font files in fonts/, and the source data and tooling in
+src/, tools/, test/, data/) is under the MIT License, see LICENSE-MIT.
+
+Clean-room: every glyph is drawn from docs/DESIGN-BRIEF.md and Unicode
+character names, never from another font; provenance/LOG.md records each batch.
+data/unicode-names.json lists Unicode character names (Unicode License).

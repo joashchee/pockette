@@ -1,0 +1,52 @@
+#!/bin/sh
+# pockette-quit PGID: the way out of a game that does not depend on the game (r3i6nos's r3i6nos-portquit, in shell with evtest).
+# A third-party game keeps Select and Start held together for 2 seconds as its exit (docs/r3i6nos-mapping.md: it never sees r3i6nos's map).
+# Watches the pad and then ends the game's process group: SIGTERM, then SIGKILL after 2 s. Exits when the group is gone. Never fails a launch:
+# a problem is one line on stderr.
+# Tests: POCKETTE_QUIT_INPUT is a file of evtest lines ("t+N" moves the clock N hundredths); POCKETTE_QUIT_HOLD and _GRACE in hundredths.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+PG=${1:?usage: pockette-quit PGID}
+HOLD=${POCKETTE_QUIT_HOLD:-200}; GRACE=${POCKETTE_QUIT_GRACE:-200}
+say() { echo "pockette-quit: $*" >&2; }
+alive() { kill -0 "-$PG" 2>/dev/null; }
+NOW=0
+clock() { if [ -n "${POCKETTE_QUIT_INPUT:-}" ]; then echo "$NOW"; else pk_cs; fi; }
+end_group() {
+  say "Select+Start held: ending the game"
+  kill -TERM "-$PG" 2>/dev/null
+  t=0; while alive && [ "$t" -lt "$GRACE" ]; do sleep 0.1; t=$((t+10)); done
+  alive && { say "still running: SIGKILL"; kill -KILL "-$PG" 2>/dev/null; }
+  exit 0
+}
+# the launcher starts this right after the game: give setsid a moment to make the group before "gone" means gone
+w=0; while ! alive && [ "$w" -lt 20 ]; do sleep 0.1; w=$((w+1)); done
+if [ -n "${POCKETTE_QUIT_INPUT:-}" ]; then exec 5< "$POCKETTE_QUIT_INPUT"; rd() { IFS= read -r l <&5; }
+else
+  ev=$(pk_pad_event)
+  [ -n "$ev" ] && have evtest || { say "no pad or no evtest: Select+Start cannot end the game"; exit 0; }
+  fifo=$RUN/quit.$$; rm -f "$fifo"; mkfifo "$fifo" || { say "no fifo"; exit 0; }
+  evtest "$R/dev/input/$ev" > "$fifo" 2>/dev/null & EVP=$!
+  exec 5< "$fifo"; rm -f "$fifo"
+  trap 'kill "$EVP" 2>/dev/null' EXIT
+  trap 'exit 0' TERM INT
+  rd() { IFS= read -r -t 0.25 l <&5; }   # busybox ash takes a fraction of a second
+fi
+sel=0; sta=0; since=
+while :; do
+  if rd; then
+    case $l in
+      t+*) NOW=$((NOW + ${l#t+})) ;;
+      *BTN_SELECT*"value 1"*) sel=1 ;; *BTN_SELECT*"value 0"*) sel=0 ;;
+      *BTN_START*"value 1"*) sta=1 ;; *BTN_START*"value 0"*) sta=0 ;;
+    esac
+  else
+    [ -n "${POCKETTE_QUIT_INPUT:-}" ] && exit 0     # the recorded input is over
+    l=
+  fi
+  if [ "$sel" = 1 ] && [ "$sta" = 1 ]; then
+    [ -n "$since" ] || since=$(clock)
+    [ $(( $(clock) - since )) -ge "$HOLD" ] && end_group
+  else since=; fi
+  alive || exit 0
+done

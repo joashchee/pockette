@@ -5,6 +5,22 @@ headphones trouble showed first in r3i6nos's device report and sound checks, and
 Pockette had none of the three (only a route set once at boot), so this is the part of r3i6nos that matters most for the silent speaker.
 **Nothing here has run on a unit.** Tested on a computer against a fake codec, jack, pad and sysfs (`tests/test_menu_sound.sh`, run with dash and bash; BusyBox ash was not available to test with).
 
+## The layout (nested since 2026-12-08)
+
+At the maintainer's word ("allow nesting if it helps reduce mistakes with positioning, and making things neat") the menu is a short top list
+with groups under it, and **every item is chosen by its name, never its position** (`do_item` in `pockette-menu`), so adding one cannot
+shift what another does. B goes back up a level; the top level has no B.
+
+| Top | Under it |
+|---|---|
+| **Games** | every game on the games card and the built-in ones (`RUNTIMES.md`): r3i6nos's list rule, R1 held to page |
+| **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
+| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check |
+| **Graphics >** | Graphics driver, Graphics compare |
+| **Restart**, **Power off** | |
+
+The selected row is black on cyan, as r3i6nos's theme draws it. `tests/test_menu_sound.sh` walks the groups.
+
 ## What r3i6nos found, and what Pockette does about each (read from r3i6nos `CHANGELOG.md`, `docs/SOUND.md`, `docs/HOTPLUG.md`)
 
 | r3i6nos found | Where | Pockette |

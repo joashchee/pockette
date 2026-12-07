@@ -1,0 +1,16 @@
+config BR2_PACKAGE_LOVE11_POCKETTE
+	bool "love 11.5"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_PACKAGE_SDL2
+	depends on BR2_PACKAGE_LUAJIT_POCKETTE
+	select BR2_PACKAGE_OPENAL
+	select BR2_PACKAGE_FREETYPE
+	select BR2_PACKAGE_ZLIB
+	select BR2_PACKAGE_LIBMODPLUG
+	select BR2_PACKAGE_LIBVORBIS
+	select BR2_PACKAGE_LIBOGG
+	select BR2_PACKAGE_LIBTHEORA
+	select BR2_PACKAGE_MPG123
+	help
+	  LOVE 11.5 (Zlib), the 2D game framework, in /usr/lib/love-11.5;
+	  games go in "Love 11.5/" on the games card (docs/RUNTIMES.md).

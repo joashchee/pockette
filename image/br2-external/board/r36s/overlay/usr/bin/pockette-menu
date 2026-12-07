@@ -6,11 +6,17 @@
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/ui.sh"
 . "${PK_LIB:-/usr/lib/pockette}/soundcheck.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
 
 # a boot report is running (the file report-on-boot is on the boot drive): wait for it, it owns the screen
 while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] && [ -z "${PK_KEYFILE:-}" ]; do sleep 1; done
 
-ITEMS="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Pad test (Pong)|Device report|Sound status|Kernel log|Full report (2 min)|Graphics driver|Graphics compare|DOS IO Check|Restart|Power off"
+# The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
+# chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
+TOP="Games|Sound >|Checks and reports >|Graphics >|Restart|Power off"
+SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check"
+GRAPHICS="Graphics driver|Graphics compare"
 
 run_report() {   # the quick device report on screen and on the boot drive
   pockette-report --save > "$RUN/report.txt" 2>&1
@@ -95,19 +101,133 @@ run_dos_check() {   # the DOS runtime with IO Checker's self-run on each GPU dri
   { echo "Saved: $f"; sed -n '/^drivers:/p; /^== sound loads/,$p' "$f"; } > "$RUN/dos-check.txt"
   pager "$RUN/dos-check.txt"
 }
+# ---- Games (docs/RUNTIMES.md): every game on the games card, for the runtimes r3i6nos ships. The list follows r3i6nos's list rule
+# (R3I6NOS-ANSIAPPS-THEME.md, "List dialogs"; r3i6nos-mapping.md): Up/Down select and wrap, R1 held + Up/Down a page, R1 held +
+# Left/Right the first and last, A starts, B goes back, Y says more about the selection. Title and "Page x/y" on the top line.
+r1_held() {   # R1 is down now (the key reader sends presses only, so ask the pad); tests set FAKE_R1
+  if [ -n "${PK_KEYFILE:-}" ]; then [ "${FAKE_R1:-0}" = 1 ]; return; fi
+  _e=$(pk_pad_event); [ -n "$_e" ] || return 1
+  evtest --query "$R/dev/input/$_e" EV_KEY BTN_TR >/dev/null 2>&1; [ $? -eq 10 ]
+}
+game_field() { sed -n "${1}p" "$RUN/games.tsv" | cut -f"$2"; }
+game_more() {   # Y: what the selection is and where its runtime writes
+  t=$(game_field "$GSEL" 1); p=$(game_field "$GSEL" 3)
+  { echo "$(game_field "$GSEL" 2)"; echo; echo "Runtime:  $(pk_runtime_name "$t")"; echo "Path:     $p"
+    echo "Saves:    $ROMS/pockette/saves/$t"; echo "Log:      pockette-units/$(pk_unit_id)/runtime-$t.log"; echo
+    echo "Leave a game: hold Select and Start together for 2 seconds"; echo "(or the game's own Quit)."
+    l=$(pk_unit_dir)/runtime-$t.log; [ -r "$l" ] && { echo; echo "Last run of a $(pk_runtime_name "$t") game:"; tail -n 6 "$l"; }; } > "$RUN/game-more.txt"
+  pager "$RUN/game-more.txt"
+}
+game_start() {
+  t=$(game_field "$GSEL" 1); n=$(game_field "$GSEL" 2); p=$(game_field "$GSEL" 3)
+  cls; echo "Starting $n"; echo "with $(pk_runtime_name "$t")..."; echo; echo "Hold Select and Start for 2 seconds to leave."   # the splash, at once
+  pockette-run-game "$t" "$p" > "$RUN/game.out" 2>&1; rc=$?
+  [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done   # the game's pad presses queued for the menu: drop them
+  ui_start
+  case $rc in
+    0) ;;
+    137|143) pockette-cue 'done' ;;   # ended by Select+Start
+    *) pockette-cue error; cls; echo "$n stopped with an error ($rc)."; echo; tail -n 8 "$(pk_unit_dir)/runtime-$t.log" 2>/dev/null | cut -c1-"$((COLS-1))"
+       echo; echo "The whole log: pockette-units/$(pk_unit_id)/runtime-$t.log"; echo; echo "Press a button."; wait_key ;;
+  esac
+}
+run_games() {
+  pockette-games > "$RUN/games.tsv" 2> "$RUN/games.err"; total=$(wc -l < "$RUN/games.tsv" | tr -d ' ')
+  if [ "$total" -eq 0 ]; then
+    cls; echo "Games"; echo; echo "No games on the games card yet. Put them in these folders"; echo "(the same as r3i6nos's):"; echo
+    printf '%s\n' "$PK_GAME_ROOTS" | while IFS='|' read -r d tp; do printf '  %-11s %s\n' "$d/" "$(pk_runtime_name "$tp")"; done
+    echo; echo "Press a button."; wait_key; return 0
+  fi
+  GSEL=${GSEL:-1}; [ "$GSEL" -gt "$total" ] && GSEL=1
+  h=$((ROWS-6)); [ "$h" -lt 3 ] && h=3; pages=$(( (total + h - 1) / h ))
+  while [ "$EOF_SEEN" = 0 ]; do
+    pg=$(( (GSEL - 1) / h + 1 )); first=$(( (pg - 1) * h + 1 ))
+    cls; if [ "$pages" -gt 1 ]; then printf '  Games%*s\n\n' "$((COLS-10))" "Page $pg/$pages"; else printf '  Games\n\n'; fi
+    sed -n "${first},$((first+h-1))p" "$RUN/games.tsv" | { i=$first; while IFS="$TAB" read -r tp ti _p; do
+      w=$((COLS-18)); lbl=$(printf '%s' "$ti" | cut -c1-"$w"); rt=$(pk_runtime_name "$tp")
+      if [ "$i" -eq "$GSEL" ]; then printf '  \033[30;46m %-*s %10s \033[0m\n' "$w" "$lbl" "$rt"; else printf '   %-*s %10s\n' "$w" "$lbl" "$rt"; fi
+      i=$((i+1)); done; }
+    footer "$GSEL of $total   A start   B back   Y more   R1+Up/Down page"
+    wait_key
+    case $KEY in
+      up) if r1_held; then GSEL=$((GSEL-h)); [ "$GSEL" -lt 1 ] && GSEL=1; else GSEL=$((GSEL-1)); [ "$GSEL" -lt 1 ] && GSEL=$total; fi ;;
+      down) if r1_held; then GSEL=$((GSEL+h)); [ "$GSEL" -gt "$total" ] && GSEL=$total; else GSEL=$((GSEL+1)); [ "$GSEL" -gt "$total" ] && GSEL=1; fi ;;
+      left) r1_held && GSEL=1 ;;
+      right) r1_held && GSEL=$total ;;
+      a) game_start ;;
+      y) game_more ;;
+      b) return 0 ;;
+    esac
+  done
+}
+run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTIMES.md); figures in runtime-check-N.txt in the unit's folder
+  have pockette-runtime-check || { cls; echo "Runtime check: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Runtime check"; echo
+  echo "Runs a benchmark game on each runtime in turn: LÖVE 11.5 and"; echo "12.0, Pyxel, Ren'Py, Solarus, AGS, Godot and DOS. About four"
+  echo "minutes; the screen shows moving squares. Unplug the charger"; echo "so the power figures mean something."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/runtime-check-N.txt"; echo "(and a bench-<runtime>-check-N.txt for each)."
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "Runtime check: running. Leave the unit alone."
+  pockette-runtime-check > "$RUN/rtcheck.out" 2> "$RUN/rtcheck.log"; rc=$?
+  [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done
+  ui_start; f=$(cat "$RUN/rtcheck.out" 2>/dev/null)
+  if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "Runtime check stopped with an error:"; tail -n 5 "$RUN/rtcheck.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if grep -q '^[^ ]* *FAIL' "$f" 2>/dev/null; then pockette-cue error; else pockette-cue 'done'; fi
+  { echo "Saved: $f"; sed -n '/^== summary/,$p' "$f"; } > "$RUN/rtcheck.txt"
+  pager "$RUN/rtcheck.txt"
+}
 confirm() {  # confirm WHAT: A yes, B no
   cls; echo "$1?"; echo; echo "A = yes     B = no"
   while :; do wait_key; case $KEY in a) return 0;; b) return 1;; esac; [ "$EOF_SEEN" = 1 ] && return 1; done
 }
-draw_menu() {
-  cls; echo "  Pockette"; echo
-  i=0; OLDIFS=$IFS; IFS='|'
-  for it in $ITEMS; do
-    i=$((i+1))
-    if [ "$i" -eq "$SEL" ]; then printf '  \033[7m %-30s \033[0m\n' "$it"; else printf '   %-30s\n' "$it"; fi
+menu_list() {   # menu_list TITLE "a|b|c": Up/Down choose (wrapping), A opens, B backs out; CHOICE is the item's name, or empty
+  _t=$1; _items=$2; _n=$(printf '%s' "$_items" | awk -F'|' '{print NF}'); _sel=1; CHOICE=
+  while [ "$EOF_SEEN" = 0 ]; do
+    cls; echo "  $_t"; echo
+    i=0; OLDIFS=$IFS; IFS='|'
+    for it in $_items; do
+      i=$((i+1))
+      if [ "$i" -eq "$_sel" ]; then printf '  \033[30;46m %-30s \033[0m\n' "$it"; else printf '   %-30s\n' "$it"; fi
+    done
+    IFS=$OLDIFS
+    if [ "$_t" = Pockette ]; then footer "Up/Down choose   A open   volume keys change the volume"; else footer "Up/Down choose   A open   B back"; fi
+    wait_key
+    case $KEY in
+      up) _sel=$((_sel-1)); [ "$_sel" -lt 1 ] && _sel=$_n ;;
+      down) _sel=$((_sel+1)); [ "$_sel" -gt "$_n" ] && _sel=1 ;;
+      a) CHOICE=$(printf '%s' "$_items" | cut -d'|' -f"$_sel"); return 0 ;;
+      b) [ "$_t" = Pockette ] || return 0 ;;
+    esac
   done
-  IFS=$OLDIFS
-  footer "Up/Down choose   A open   volume keys change the volume"
+}
+do_item() {   # do_item NAME: what each item does
+  case $1 in
+    "Games") run_games ;;
+    "Sound check") sound_check; echo; echo "Press a button."; wait_key ;;
+    "Speaker loud test") lab_ok && { sc_output_test SPK; echo; echo "Press a button."; wait_key; } ;;
+    "Headphone test (forced)") lab_ok && { sc_output_test HP; echo; echo "Press a button."; wait_key; } ;;
+    "Jack watch") sc_jackwatch ;;
+    "Jack pin scan") sc_pinscan; echo; echo "Press a button."; wait_key ;;
+    "Speaker lab") lab_ok && { sc_speaker_lab; echo; echo "Press a button."; wait_key; } ;;
+    "Right earphone lab") lab_ok && { sc_channel_lab; echo; echo "Press a button."; wait_key; } ;;
+    "Output: mono/stereo") m=$(pockette-sound mode); if [ "$m" = mono ]; then pockette-sound mode stereo; else pockette-sound mode mono; fi
+       cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one (the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
+    "Runtime check") run_runtime_check ;;
+    "Pad test (Pong)") run_pong ;;
+    "Device report") run_report ;;
+    "Sound status") run_status ;;
+    "Kernel log") dmesg 2>&1 | tail -n 300 > "$RUN/dmesg.txt"; pager "$RUN/dmesg.txt" ;;
+    "Full report (2 min)") run_full ;;
+    "Graphics driver") run_gpu_switch ;;
+    "Graphics compare") run_gpu_compare ;;
+    "DOS IO Check") run_dos_check ;;
+    "Restart") confirm "Restart" && { sync; ui_stop; reboot; } ;;
+    "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
+  esac
+}
+sub_menu() {   # sub_menu TITLE ITEMS: until B
+  while [ "$EOF_SEEN" = 0 ]; do menu_list "$1" "$2"; [ -n "$CHOICE" ] || return 0; do_item "$CHOICE"; done
 }
 
 keys_start
@@ -121,35 +241,14 @@ lab_ok() {
   cls; echo "Not on this unit: it may not be a genuine RK3326 R36S"; echo "($(cat "$RUN/clone-suspect" 2>/dev/null))."
   echo "This test writes the sound chip's settings or plays loud tones,"; echo "which can over-drive the speaker on some clones."; echo; echo "Press a button."; wait_key; return 1
 }
-SEL=1; COUNT=18
 trap 'keys_stop; ui_stop; exit 0' TERM INT
 while [ "$EOF_SEEN" = 0 ]; do
-  draw_menu
-  wait_key
-  case $KEY in
-    up) SEL=$((SEL-1)); [ "$SEL" -lt 1 ] && SEL=$COUNT ;;
-    down) SEL=$((SEL+1)); [ "$SEL" -gt "$COUNT" ] && SEL=1 ;;
-    a) case $SEL in
-         1) sound_check; echo; echo "Press a button."; wait_key ;;
-         2) lab_ok && { sc_output_test SPK; echo; echo "Press a button."; wait_key; } ;;
-         3) lab_ok && { sc_output_test HP; echo; echo "Press a button."; wait_key; } ;;
-         4) sc_jackwatch ;;
-         5) sc_pinscan; echo; echo "Press a button."; wait_key ;;
-         6) lab_ok && { sc_speaker_lab; echo; echo "Press a button."; wait_key; } ;;
-         7) lab_ok && { sc_channel_lab; echo; echo "Press a button."; wait_key; } ;;
-         8) m=$(pockette-sound mode); if [ "$m" = mono ]; then pockette-sound mode stereo; else pockette-sound mode mono; fi
-            cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one (the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
-         9) run_pong ;;
-         10) run_report ;;
-         11) run_status ;;
-         12) dmesg 2>&1 | tail -n 300 > "$RUN/dmesg.txt"; pager "$RUN/dmesg.txt" ;;
-         13) run_full ;;
-         14) run_gpu_switch ;;
-         15) run_gpu_compare ;;
-         16) run_dos_check ;;
-         17) confirm "Restart" && { sync; ui_stop; reboot; } ;;
-         18) confirm "Power off" && { sync; ui_stop; poweroff; } ;;
-       esac ;;
+  menu_list Pockette "$TOP"
+  case $CHOICE in
+    "Sound >") sub_menu Sound "$SOUND" ;;
+    "Checks and reports >") sub_menu "Checks and reports" "$CHECKS" ;;
+    "Graphics >") sub_menu Graphics "$GRAPHICS" ;;
+    ?*) do_item "$CHOICE" ;;
   esac
 done
 keys_stop; ui_stop

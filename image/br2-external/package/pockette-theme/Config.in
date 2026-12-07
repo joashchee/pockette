@@ -1,0 +1,6 @@
+config BR2_PACKAGE_POCKETTE_THEME
+	bool "pockette-theme (r3i6nos's LOVE theme for LOVE games)"
+	help
+	  r3i6nos's text-mode theme (MIT) and ANSIapps Mono's Lua tables (MIT)
+	  in /usr/share/pockette/theme, with /opt/loveos/theme pointing there,
+	  so LOVE games made for r3i6nos find them. docs/RUNTIMES.md.

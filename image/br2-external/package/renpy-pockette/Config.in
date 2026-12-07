@@ -1,0 +1,9 @@
+config BR2_PACKAGE_RENPY_POCKETTE
+	bool "renpy 8.3.4 (PortMaster's aarch64 build)"
+	depends on BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_SDL2_IMAGE
+	select BR2_PACKAGE_BASH
+	help
+	  Ren'Py 8.3.4 (MIT, with LGPL and Zlib parts), the visual novel
+	  engine, as r3i6nos takes it: PortMaster's pinned aarch64 build,
+	  pre-extracted, its own Python inside. docs/RUNTIMES.md.

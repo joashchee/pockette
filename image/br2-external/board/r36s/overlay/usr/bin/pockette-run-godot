@@ -1,0 +1,17 @@
+#!/bin/sh
+# pockette-run-godot <game.pck | folder that holds a .pck> [options]
+# Plays an exported Godot 3 game with the Godot 3.6 player (FRT) and the image's SDL2 (r3i6nos's r3i6nos-run-godot, Pockette's paths). It
+# asks for OpenGL ES 2 unless the options name a --video-driver. Saves go to Godot's user:// folder (under HOME, on the games card).
+BIN=${POCKETTE_GODOT:-/usr/lib/pockette-runtimes/godot/frt_3.6}
+[ -n "${1:-}" ] || { echo "usage: pockette-run-godot <game.pck | folder that holds a .pck> [options]" >&2; exit 2; }
+target=$1; shift
+[ -x "$BIN" ] || { echo "pockette-run-godot: Godot is not in this image ($BIN)" >&2; exit 1; }
+[ -e "$target" ] || { echo "pockette-run-godot: $target does not exist" >&2; exit 2; }
+if [ -d "$target" ]; then
+  dir=$target; pck=
+  for c in "$dir"/*.pck "$dir"/*.PCK; do [ -f "$c" ] && { pck=$c; break; }; done
+  [ -n "$pck" ] || { echo "pockette-run-godot: no .pck in $dir" >&2; exit 2; }
+else dir=$(dirname "$target"); pck=$target; fi
+drv=1; for a in "$@"; do [ "$a" = --video-driver ] && drv=0; done
+cd "$dir" || exit 1
+if [ "$drv" = 1 ]; then exec "$BIN" --video-driver GLES2 "$@" --main-pack "$pck"; else exec "$BIN" "$@" --main-pack "$pck"; fi

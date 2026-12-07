@@ -23,5 +23,10 @@ for f in "$T"/etc/init.d/S*; do
   case $(basename "$f") in S01base|S05modules|S06unit|S07gpu|S10sound|S12hotplug|S20devnet|S30firstrun|S90power) ;; *) rm -f "$f";; esac
 done
 mkdir -p "$T/boot"
+# the graphics image (it has the runtimes): the benchmark games and r3i6nos's samples, built in so the Runtime check needs nothing on the card (docs/RUNTIMES.md)
+if [ -d "$T/usr/lib/pockette-runtimes" ]; then
+  rm -rf "$T/usr/share/pockette/games"; mkdir -p "$T/usr/share/pockette"
+  cp -R "$REPO/tools/runtimes/games" "$T/usr/share/pockette/games"
+else rm -f "$T/usr/bin/pockette-runtime-check"; fi
 # bare bones: no docs, man pages, info, locales
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/locale" "$T/usr/share/bash-completion" 2>/dev/null || true

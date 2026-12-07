@@ -1,0 +1,8 @@
+config BR2_PACKAGE_PYXEL_POCKETTE
+	bool "pyxel 2.2.8 (the wheel from PortMaster's runtime)"
+	depends on BR2_PACKAGE_SDL2
+	depends on BR2_PACKAGE_PYTHON3
+	help
+	  Pyxel 2.2.8 (MIT), the retro game engine for Python, as r3i6nos
+	  takes it: only the wheel from PortMaster's pinned runtime, run by
+	  the image's own Python 3. docs/RUNTIMES.md.
