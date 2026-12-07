@@ -85,6 +85,17 @@ returns nothing. Leading cause: libmali g29p1 allocates its buffers from the ker
 `system-uncached` and `MALI_WSIALLOC_MEMORY_HEAP_NAME`), and our config had `CONFIG_DMABUF_HEAPS` off. ROCKNIX's RK3326 config has the system and
 CMA heaps on, and ROCKNIX links Rockchip's `libmali-hook` into every Mali library (it wraps surface and buffer creation, not device creation).
 
+**Third run, with DMA-BUF heaps** (compare 5, kernel with `DMABUF_HEAPS`, system and CMA): `/dev/dma_heap/` has `system` and `reserved`
+(no `system-uncached`, Rockchip's own heap), libmali was pointed at `system` (`MALI_WSIALLOC_MEMORY_HEAP_NAME`), and **GBM still fails** the
+same way, with nothing in the kernel log at that moment: libmali gives up before it asks kbase for anything kbase would complain about.
+The heaps stay (libmali names them, ROCKNIX has them, no cost). Panfrost's figures repeat (msaa4 153 fps this time). Next: see where libmali
+stops (strace or `LD_DEBUG`), then Rockchip's `libmali-hook` as ROCKNIX links it.
+
+**kbase's power warning, read in full:** `unbalanced disables for vdd_logic` from kbase's `disable_gpu_power_control` at runtime suspend, and
+a `_regulator_put` warning at unload. The GPU's supply on this board is `vdd_logic`, which also feeds the SoC's logic: kbase disables it
+without a matching enable (its unchecked `regulator_enable`), and the regulator core refuses the extra disable, so nothing is switched
+off. A bug in kbase's devicetree power code to fix before Arm's driver is offered to anyone.
+
 **Also seen:** a kernel warning with a trace through kbase's `disable_gpu_power_control` when the GPU suspends and again at unload (its first
 line was not kept; `kernel.txt` now keeps the whole log), likely the unchecked `regulator_enable` the build warned about; kbase finds no
 `power_model` node and uses its defaults; and one Panfrost `JOB_BUS_FAULT` page fault (AS0, VA `0x0A001200`) during a compare that still

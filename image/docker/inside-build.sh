@@ -21,6 +21,8 @@ grep -q '^BR2_PACKAGE_POCKETTE_PONG=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CO
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
 if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then
   echo "kernel config changed since the last build: linux-reconfigure"; make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}" linux-reconfigure
+  # and out-of-tree modules built against the old kernel are built again (Buildroot keeps them: mali_kbase stayed stale, 2026-12-07)
+  grep -q '^BR2_PACKAGE_MALI_KBASE_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD mali-kbase-pockette-dirclean
 fi
 make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget

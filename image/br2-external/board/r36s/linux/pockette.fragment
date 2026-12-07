@@ -14,3 +14,8 @@ CONFIG_SND_SOC_RK817=y
 # Panfrost as a module, so the GPU switch can load it or Arm's mali_kbase instead (both bind the same GPU; docs/GPU-SWITCH.md).
 # Nothing needs it at boot: the menu and the console draw through the display driver, not the GPU.
 CONFIG_DRM_PANFROST=m
+# DMA-BUF heaps: Arm's libmali g29p1 allocates its buffers from /dev/dma_heap (its GBM did not start without them on the unit, 2026-12-07);
+# ROCKNIX's RK3326 config has the same two. Mainline code, no cost when unused.
+CONFIG_DMABUF_HEAPS=y
+CONFIG_DMABUF_HEAPS_SYSTEM=y
+CONFIG_DMABUF_HEAPS_CMA=y

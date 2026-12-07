@@ -201,8 +201,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   trip to Panfrost works. Panfrost's first figures: 78.2 fps flipping to the panel, 1242 to 1293 fps off screen, msaa4 141, the plasma shader 7.3,
   1.3 to 2.8 W. Two compare bugs found and fixed (kmscube's standard input; off screen it needs a size and a device). **Arm's driver drew nothing:**
   libmali's GBM device fails to start.
-- [ ] [S] Arm's driver draws: our kernel gets the DMA-BUF heaps (system, CMA) that libmali g29p1 allocates from, as ROCKNIX's RK3326 config has;
-  then compare again. If GBM still fails, Rockchip's `libmali-hook` as ROCKNIX links it (an [M]). Also read the kbase power warning in `kernel.txt`.
+- [x] **DMA-BUF heaps in our kernel** (2026-12-07): system and CMA, as ROCKNIX's RK3326 config has; on the unit `/dev/dma_heap/` has `system` and
+  `reserved`, and libmali is pointed at `system`. **libmali's GBM still does not start**, with nothing in the kernel log. The build now rebuilds
+  `mali_kbase` whenever the kernel's config changes (it had stayed built against the old kernel).
+- [ ] [M] Arm's driver draws: see where libmali stops (strace, a diagnostic tool the image does not have: the maintainer's decision, or
+  `LD_DEBUG`), then Rockchip's `libmali-hook` linked as ROCKNIX links it. Blocks the Panfrost against libmali verdict.
+- [ ] [M] kbase's power bug: `unbalanced disables for vdd_logic` at every GPU suspend (kbase disables the shared logic rail without enabling it;
+  the regulator core refuses, so nothing turns off). Fix in kbase's devicetree platform (a patch to our package) before Arm's driver is offered
+  to anyone.
 - [x] **`bash` in the graphics image** (decided by the maintainer, 2026-12-07): `pockette-run-dos` is a bash script and the image had none, so the DOS
   runtime could not start there. `BR2_PACKAGE_BASH` (with `BUSYBOX_SHOW_OTHERS`, which Buildroot needs to offer it); `/bin/sh` stays BusyBox; root
   298 MB of 340. Built; the launcher not yet started on a unit.

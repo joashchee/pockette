@@ -103,7 +103,14 @@ save() {   # the boot choice, written through a .tmp that is read back and renam
 env_lines() {
   d=$(current)
   echo "export POCKETTE_GPU=$d"
-  if [ "$d" = mali ] && [ -d "$LIBDIR" ]; then echo "export LD_LIBRARY_PATH=$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
+  if [ "$d" = mali ] && [ -d "$LIBDIR" ]; then
+    echo "export LD_LIBRARY_PATH=$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    # libmali allocates from a DMA-BUF heap, by default Rockchip's system-uncached, which mainline does not have: then the system heap
+    # (the display sits behind an IOMMU, so it can show those buffers). A value already set wins.
+    if [ -z "${MALI_WSIALLOC_MEMORY_HEAP_NAME:-}" ] && [ ! -e "$R/dev/dma_heap/system-uncached" ] && [ -e "$R/dev/dma_heap/system" ]; then
+      echo "export MALI_WSIALLOC_MEMORY_HEAP_NAME=system"
+    fi
+  fi
 }
 
 status() {
@@ -117,6 +124,7 @@ status() {
   esac
   st=$(mali_state); echo "arm driver: $st$( [ "$st" = checked ] && echo " ($LM_NAME, g29p1)")"
   [ -e "$R/usr/lib/libEGL.so.1" ] && echo "mesa: present" || echo "mesa: not in this image (no GL user)"
+  echo "dma heaps: $(ls "$R/dev/dma_heap" 2>/dev/null | tr '\n' ' ')$([ -d "$R/dev/dma_heap" ] || echo none)"
   for f in "$R"/sys/class/devfreq/*gpu*/cur_freq; do [ -r "$f" ] && echo "gpu clock: $(($(cat "$f") / 1000000)) MHz"; done
   [ -r "$RUN/gpu-note" ] && echo "note: $(cat "$RUN/gpu-note")"
   return 0
@@ -201,6 +209,7 @@ compare() {
     echo "arm driver: $st$([ "$st" = checked ] || echo " ($(mali_problem "$st"))")"
     echo "temperature at the end: $(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
     echo "battery: $(battery | sed 's#.*/##') ($(rd "$(battery)/status"))"
+    echo "dma heaps: $(ls "$R/dev/dma_heap" 2>/dev/null | tr '\n' ' ')$([ -d "$R/dev/dma_heap" ] || echo 'none (the kernel has no DMA-BUF heaps)')"
     for d in panfrost mali; do r=$(cat "$LOGS/$d"-*.txt 2>/dev/null | sed -n 's/^  renderer: "\(.*\)"$/\1/p' | head -n 1); [ -n "$r" ] && echo "renderer under $d: $r"; done
     echo "logs: ${LOGS##*/}/ (each run's output, kernel-gpu.txt)"
     echo "quick: $quick"; echo
