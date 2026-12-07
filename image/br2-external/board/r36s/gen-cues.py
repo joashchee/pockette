@@ -2,7 +2,11 @@
 """Writes the three audible cues as small WAV files (docs/FIRST-RUN.md): soft sine notes with a ramp in and out so there is no click.
 usage: gen-cues.py DIR. Standard library only. Run on the build host, never on the unit."""
 import math, os, struct, sys, wave
-CUES = {"working": [(660, 150)], "done": [(523, 160), (784, 220)], "error": [(392, 180), (294, 260)] * 3}
+# At 1 kHz and above: the small speaker gave nothing at 440 Hz (r3i6nos 2026-11-09). Levels: soft tones at 0.10 to 0.12 of full scale were
+# inaudible at Master 120 to 170, and 0.35 to 0.5 was heard at 145 to 190 (R36S notes, 2026-12-07), so the cues are 0.35 (error 0.40); the
+# Master default (150) and cap (190) keep them moderate on earphones. To be confirmed by ear on the unit.
+CUES = {"working": [(1320, 150)], "done": [(1047, 160), (1568, 220)], "error": [(1175, 180), (880, 260)] * 3}
+LEVELS = {"working": 0.35, "done": 0.35, "error": 0.40}
 def write(path, notes, vol, rate=22050):
     w = wave.open(path, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
     for hz, ms in notes:
@@ -13,7 +17,7 @@ def write(path, notes, vol, rate=22050):
     w.close()
 os.makedirs(sys.argv[1], exist_ok=True)
 for name, notes in CUES.items():
-    write(os.path.join(sys.argv[1], name + ".wav"), notes, 0.16 if name == "error" else 0.12)
+    write(os.path.join(sys.argv[1], name + ".wav"), notes, LEVELS[name])
 
 # sound-check tones: 1 kHz (the small speaker gave nothing heard at 440 Hz, r3i6nos 2026-11-09), 0.9 s, soft, stereo: one channel or both
 def tone(path, left, right, hz=1000, ms=900, vol=0.35, rate=22050):   # 0.10 was inaudible at the saved volume of 120 (first unit runs)

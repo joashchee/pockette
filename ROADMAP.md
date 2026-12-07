@@ -79,14 +79,15 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 - [x] TreeOS 0.1.3 booted with a working panel; report collected (`docs/SPIKE-RESULTS.md`).
 - [x] **Stage 1 booted** (2026-12-06, twice): kernel start to the first-run script 2.9 s, idle 0.70 A at backlight 105 (30 percent
   below TreeOS), load 0.20, 67 MB in use, 48 to 50 C (`docs/SPIKE-RESULTS.md`). Was the item "Finish stage 1".
-- [ ] [S] **One sound sitting** (`docs/UNIT-SESSION.md`, about 30 minutes, the stage 1 card): sound check cold and warm, right
-  earphone lab, jack pin scan, jack watch while plugging, cue levels by ear, idle current on the HP route with the USB Ethernet
-  adapter out. Replaces the seven separate sound items of 2026-12-07; each answer's decision is in the doc.
+- [x] **The sound sitting is retired** (2026-12-07, `docs/UNIT-SESSION.md`): the R36S audio notes already answer the right channel
+  (earphones play both), the route (HP always; the jack cuts the speaker in hardware) and the levels; the cues were raised to 0.35 and moved
+  to 880 Hz and above (`tests/test_cues.py`). Four short checks moved into the stage 2a boot below.
 - [ ] [S] **Boot stage 2a on the unit** (`image/reflash.sh /dev/diskN --stage2 --ssh-on`): our 6.12.121 kernel and dts on TreeOS's
-  loader. Panel, pad, sound on the HP route, power key, battery, USB Ethernet; `--restore-kernel` puts TreeOS's back. Built and ready
+  loader. Panel, pad, sound on the HP route, power key, battery, USB Ethernet, then the four sound and power checks (`image/README.md`:
+  cues heard, mono default heard, gpio 86 optional, idle current with the adapter out); `--restore-kernel` puts TreeOS's back. Built and ready
   (`image/README.md`, stage 2a).
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
-  2.7 W with the adapter in; target 1.3 W). Part of it is in the sound sitting.
+  2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz on TreeOS); decide the
   governor and sustained-clock policy before any speed claim.
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
@@ -136,14 +137,15 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   (host LLVM only), then the target built with `-Dllvm=disabled -Dmesa-clc=system -Dprecomp-compiler=system`. About a day with builds.
 - [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision).
 - [ ] [M] **Audio on our kernel**: the shared output (ALSA dmix and softvol) so the menu, the cue tool and ports can all play, the menu
-  closing its stream when idle; the route follower and cues on the HP route; the decisions from the sound sitting (right channel,
-  detect pin, levels). Was three items (shared output, the codec patch, audio).
+  closing its stream when idle; the HP route set at boot (no switching: the jack cuts the speaker in hardware), mono for the speaker,
+  the volume keys; a jack toast only if gpio 86 moves. Was three items (shared output, the codec patch, audio).
 - [ ] [L] Input: the joypad driver on our kernel (patches 0002, 0003), its device identity for SDL; face buttons work before any panel
   is known (the carousel).
 - [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to BOOT (with the
   setup log), so every beta tester's card brings the same file back.
-- [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `working`, `done`, `attention`, `error`, `carousel-failed`; synthesised, capped and
-  ramped, never the only report; an offline test renders each and checks length, peak and clipping; tuned by ear on the unit.
+- [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `working`, `done`, `error` exist (0.35, 880 Hz and above; `tests/test_cues.py` checks length,
+  peak, clipping and clicks offline); `attention` and `carousel-failed` to add; capped and ramped, never the only report; heard on the unit
+  at the stage 2a boot.
 - [ ] [L] **First-run and the panel carousel** (`docs/FIRST-RUN.md`): reads `pockette/board.txt` (`docs/BOARD-FILE.md`, format 1); with
   none, steps through the panel table; a face-button press writes the board file. First slice has Panel 4 only, so it proves the
   flow, the cues and the board file. Needs input and audio.

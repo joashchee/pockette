@@ -1,7 +1,23 @@
 # R36S audio: what is known, for any custom firmware (written 2026-12-06)
 
-*Copied from the ansiapps R36S notes, 2026-12-07; corrections go there first. The newest findings (HP route plays the speaker, the speaker is left-only,
-the jack cuts the speaker, the SPK route needs `0x3d` and `0x2f`) are in the sections dated 2026-12-07 below.*
+*Copied from the ansiapps R36S notes, 2026-12-07 (refreshed the same day); corrections go there first. The current state is in the next section;
+the dated findings below it are how it was found, and an older line there is superseded by "Current state" where they differ.*
+
+## Current state (one unit, Panel 4, mainline 6.15.6 with TreeOS's tree, 2026-12-07)
+
+- **Use `Playback Mux` = HP for everything.** It plays the speaker, and with earphones in it plays the earphones while the jack's own contacts
+  cut the speaker (in hardware: the detect pin plays no part). The SPK route is silent unless `0x3d` = 0x80 and `0x2f` = 0x00 are written by hand.
+- **The speaker plays the left channel only**; no route or register setting tried makes it play the right. Mix stereo down to mono for it
+  (Pockette's default ALSA device does: **not yet heard on a unit**).
+- **Earphones play both channels on the HP route** with the driver's own registers (`0x2f` = 0x04, `0x3d` = 0x80): the right-earphone lab passed
+  at its first step. An earlier "only the left earphone sounded" was not reproduced (likely a plug not fully in). Use TRS (3-contact) stereo plugs;
+  TRRS earbuds are reported one-sided or quiet elsewhere (untested here).
+- **The software jack detect never changed** with earphones in (ALSA `Headphones Jack` and the input switch): do not rely on it. Whether gpio 86
+  itself moves is still to see (`/sys/kernel/debug/gpio` while plugging).
+- **No amplifier switch** in the stock or TreeOS trees or the mainline driver (below); Pockette's kernel routes the speaker from HPOL in its dts.
+- **Levels:** boot defaults are silent (Mux HP, Master 125). Heard on the speaker at Master 145 to 190 with a 0.35 to 0.5 tone; 215 with a half-scale
+  square was very loud; soft 0.10 to 0.12 tones at 120 to 170 were inaudible. Pockette: default 150, keys capped at 190, cues at 0.35 (error
+  0.40) and at 880 Hz or above (the speaker gave nothing at 440 Hz). The cues at this level are **not yet heard on a unit**.
 
 **Read this first if you are building firmware for the R36S (RK3326, genuine boards) and sound does not come out of the speaker.** Everything below was measured on **one unit** (Panel 4, the maintainer's)
 or read from a named source; each fact says which. **Untested** says what has not been tried. The stock-kernel side is also in r3i6nos's `docs/SOUND.md` and `hardware-findings.md`; this page adds the mainline side
@@ -9,7 +25,7 @@ and the cause of the silent speaker. Raw captures are kept on the maintainer's m
 
 ## The hardware
 - **Codec:** the RK817 PMIC's built-in codec, on **I2C bus 0, address 0x20** (kernel name `0-0020`; its audio registers are **0x12 to 0x4f**), fed by **I2S1** (`ff070000.i2s`, 2 channels, `mclk-fs` 256). One ALSA card (`card0`).
-- **Outputs:** `SPKO` (the class-D speaker driver, which the board's speaker is wired to), `HPOL`/`HPOR` (the 3.5 mm jack). Mic: `MICL`. The headphone-detect pin is **GPIO2_C6** (global GPIO 86).
+- **Outputs:** `SPKO` (the class-D speaker driver; on this board the speaker plays from the HP route instead, see Current state), `HPOL`/`HPOR` (the 3.5 mm jack). Mic: `MICL`. The headphone-detect pin is **GPIO2_C6** (global GPIO 86).
 - **Detect polarity:** the stock device tree sets it **active low** (`hp-det-gpio = <&gpio2 22 GPIO_ACTIVE_LOW>`, measured with the Panel 4 stock dtb) and so does TreeOS's; ROCKNIX's R36S tree writes `GPIO_ACTIVE_HIGH`.
   On the unit with nothing plugged in the pin read **high**, which is "not inserted" under active low. Plugged-in behaviour: **untested** (the jack switched nothing during these tests: the route was forced).
 - **No separate amplifier pin:** the stock tree has no GPIO-driven regulator, hog or `spk-ctl` property for audio (only `vcc3v8_sys` as a fixed regulator). Its codec node carries `hp-volume = 20` and `spk-volume = 3`, which are the vendor driver's gains.
@@ -33,9 +49,9 @@ Controls: `Headphones Jack` (a **CARD**-level boolean, read with `amixer cget if
 - **Result (2026-12-07, the maintainer, on the unit): with `Playback Mux` forced to HP the tone was heard from the SPEAKER**, at Master 145 (130 was not heard; 0x3d reads 0x80 on that route, the stock value). So on this board the **HP route drives the speaker too**, as r3i6nos found on the stock kernel (`HP` always, the speaker played and the jack was said to cut it off). Pockette's default is now **HP always** (`POCKETTE_ROUTE`, or a one-line file `pockette-route` on the boot drive: `HP`, `SPK` or `jack`), with no charge-pump write. Whether the speaker goes quiet when headphones are plugged in is **not yet tested** (the 3.5 mm detect pin never moved in the Jack watch); the sound check's "speaker silent with headphones" step tests it.
 - **Speaker lab (2026-12-07, run twice on the unit, same result):** on the SPK route, with the pump on, the speaker stays silent after writing `0x3d` = 0x80 alone, and **sounds once `0x2f` = 0x00 is also written** (all DACs powered, as on the stock kernel). So the SPK route needs `0x3d` = 0x80 **and** `0x2f` = 0x00 (the pump was already on); the HP route has both set by the driver (`0x2f` = 0x04, `0x3d` = 0x80), which is why HP plays through the speaker. Pockette stays on HP. Heard at Master 130 on HP.
 - **The sound check was inaudible for a different reason:** it ran at the saved Master 120 with a tone of 0.10 full scale, about 20 dB below what was heard. The check now raises Master to 150 for itself and uses a 0.35 tone.
-- **Channels (2026-12-07, the maintainer, on the HP route):** the **speaker plays only the LEFT channel** (mono, as r3i6nos found); with 3.5 mm earphones in, **only the left earphone sounded and the speaker went silent** (so the jack DOES cut the speaker in hardware, even though the detect pin never moves); taken out, the speaker played again (left only). On HP the driver leaves `0x2f` = 0x04 where stock has 0x00; the menu's **Right earphone lab** writes 0x2f = 0x00 (then 0x38, 0x40, 0x41 as stock) while a right-only tone plays, to find the fix. Meanwhile the image's ALSA default device **mixes both channels into one** (`/etc/asound.conf`, `pockette_mono`), so a program's right channel is not lost on the speaker; `pockette-sound mode stereo` (the menu's Output item) turns it off.
+- **Channels (2026-12-07, the maintainer, on the HP route):** the **speaker plays only the LEFT channel** (mono, as r3i6nos found); with 3.5 mm earphones in, **only the left earphone sounded (superseded: both channels play, see Current state) and the speaker went silent** (so the jack DOES cut the speaker in hardware, even though the detect pin never moves); taken out, the speaker played again (left only). On HP the driver leaves `0x2f` = 0x04 where stock has 0x00; the menu's **Right earphone lab** writes 0x2f = 0x00 (then 0x38, 0x40, 0x41 as stock) while a right-only tone plays, to find the fix. Meanwhile the image's ALSA default device **mixes both channels into one** (`/etc/asound.conf`, `pockette_mono`), so a program's right channel is not lost on the speaker; `pockette-sound mode stereo` (the menu's Output item) turns it off.
 - **Persistence:** once the pump is on it stayed on through later streams and route re-selects in the tests (DAPM only writes when a widget changes state). A route change to HP and back may switch it off again: **untested**; the image's `pockette-sound` re-applies it after every route choice.
-- **Levels:** `Master Playback Volume` 215 (about -17 dB) with a half-scale square wave was **very loud** on the speaker; 190 on headphones was clear. For soft cues (sine notes at 0.12 of full scale) **170 (about -32 dB)** is the starting value (not yet listened to on the speaker: pending).
+- **Levels:** `Master Playback Volume` 215 (about -17 dB) with a half-scale square wave was **very loud** on the speaker; 190 on headphones was clear. Soft cues at 0.12 of full scale turned out inaudible; the cues are now 0.35 (Current state).
 - **No amplifier switch anywhere (read 2026-12-07, sources only, no unit):** TreeOS's `rk3326-r36s.dts` (commit `326a977`) and the stock Panel 4 tree have no
   amp-enable GPIO, regulator, hog or `use-ext-amplifier`, and mainline `rk817_codec.c` (v6.12.60) reads no amplifier property; `SPKO` and `HPOL` both hang off
   `Playback Mux`. With the speaker left-only, playing on HP and cut by the jack in hardware, the likeliest wiring is the speaker fed from HPL behind the socket's

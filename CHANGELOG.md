@@ -3,6 +3,13 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **Cues** raised to 0.35 of full scale (error 0.40) and moved to 880 Hz and above, from what the R36S audio notes say is audible on
+  the small speaker; `tests/test_cues.py` checks them offline. Not yet heard on a unit.
+- **The separate sound session is retired:** the audio notes already answer it; four short checks moved into the stage 2a boot.
+- `docs/R36S-AUDIO.md` refreshed: earphones play both channels on the HP route.
+
 ## 0.0.4 (2026-12-07)
 
 - **Stage 2a, our own kernel:** Linux 6.12.121 from kernel.org (pinned by SHA-256) with TreeOS's R36S patches, device tree and

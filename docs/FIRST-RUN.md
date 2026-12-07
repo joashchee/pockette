@@ -8,14 +8,15 @@ long job (setup, updates).
 
 One small cue set, played by one tool (`pockette-cue <name>`) through ALSA straight to the RK817 codec, so it works before
 the menu, before a panel is known and with no desktop sound server. Tones are synthesised, not shipped files, and are the
-same on every unit.
+same on every unit. Levels and pitch (2026-12-07): 0.35 of full scale (error 0.40), every note at 880 Hz or above, because soft tones at
+0.10 to 0.12 were inaudible on the unit's small speaker and 440 Hz gave nothing; `tests/test_cues.py` checks them offline.
 
 | Cue | Sound (a starting point, tuned by ear on the unit) | When |
 |---|---|---|
-| `working` | one soft, short sine ping (about 660 Hz, 150 ms, slow fade), repeating every 4 s | all the while a job runs; stops when it ends. Silent for a job under 4 s |
-| `done` | soft rising two notes (C5, G5) | a routine ended well, and first-run finished |
+| `working` | one short sine ping (1320 Hz, 150 ms, slow fade), repeating every 4 s | all the while a job runs; stops when it ends. Silent for a job under 4 s |
+| `done` | rising two notes (C6, G6) | a routine ended well, and first-run finished |
 | `attention` | two even mid notes | the user is needed (press a button) |
-| `error` | lower, falling two notes, repeated three times, firmer than the rest but not shrill | a step failed |
+| `error` | falling two notes (D6, A5), repeated three times, a little louder than the rest but not shrill | a step failed |
 | `carousel-failed` | the `error` cue, then a longer low tone | the panel carousel ended with no confirmation |
 
 Rules: **volume capped low and ramped in** (an amp can be over-driven, and some clones' speakers have been; never full

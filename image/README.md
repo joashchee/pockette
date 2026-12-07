@@ -41,3 +41,13 @@ What to look at on the first boot: the panel lights (our build of TreeOS's panel
 `6.12.121-pockette`, the sound card appears and the menu's Sound check plays on the speaker (the HP route), the power key, the battery
 reading, the USB Ethernet adapter (for SSH). The kernel log is in the report on BOOT. If the screen stays dark, SSH in (the switch is on) and
 run `dmesg | grep -i -E 'dsi|panel|drm'`; if there is no network either, `--restore-kernel` and send the report folder.
+
+### Sound and power checks at the stage 2a boot (replace the retired sound sitting, `docs/UNIT-SESSION.md`)
+
+About 10 minutes, once the menu shows:
+1. **Cues:** run **Full report (2 min)**: is the `working` ping (every 4 s) and the `done` tone heard at arm's length? Too quiet, right, too loud,
+   any click?
+2. **Mono default:** Sound check's "both" tone on the speaker: heard? (The default ALSA device mixes both channels into the left-only speaker.)
+3. **Optional, gpio 86:** **Jack pin scan** with earphones (TRS) in and out: does the pin move?
+4. **Idle current:** the menu showing, nothing playing, USB Ethernet adapter **out**, backlight as set, 5 minutes; read the current from
+   **Device report** (SSH needs the adapter, so note the figure on screen).
