@@ -151,11 +151,13 @@ Blocked on sections 1 to 3.
   launch apps). No web build, so the PWA rule does not apply.
 - [ ] [S] Open the app (`npm run tauri dev`) and look at both themes: splash, the licence dialog, the download bar and Stop, an error toast
   (pull the network), About.
-- [x] Asked `ansiapps-packages` for a `grants.toml` entry, spelled out (recipe `pockette-installer-card`, writes `installer/app/src-tauri/vendor/card`; hub, 2026-12-07); waits on the shared card crate. Was: ask so the public installer can
-  take the shared card code as committed copies; the installer's own sessions may not edit that repo. Add it as a `needs
-  ansiapps-packages:` line in the hub entry.
-- [ ] [M] Shared card code: card-safety rules, disk listing, raw read and write, write order, read-back, as a package in
-  `ansiapps-packages` taken by path by r3i6nos-installer if private, and as granted committed copies by this public installer (asked in the hub: `needs r3i6nos-installer`).
+- [x] `grants.toml` entry granted (2026-12-07, ansiapps-packages `456c0b9`): app `pockette`, recipe `pockette-installer-card`,
+  packages `rust/card`, MIT, writes `installer/app/src-tauri/vendor/card`.
+- [x] Shared card code delivered (2026-12-07, ansiapps-packages `456c0b9`): `ansiapps-card` (`rust/card`, MIT): card-safety
+  rules, macOS disk listing, raw read and write (authopen fallback), MBR tables, a write that survives a pulled card (empty
+  table first, read-back, real table last); 24 tests there, never written to a real card.
+- [ ] [S] Take the granted copy: run the `pockette-installer-card` recipe of `tools/sync.mjs` into `installer/app/src-tauri/vendor/card`,
+  wire it into the Tauri app, build and test. Needs ansiapps-packages `456c0b9` pushed first (it was not yet, 2026-12-07).
 - [ ] [S] Board-file format: the panel name written to the boot drive.
 - [x] Release fetch and verify, the library (2026-12-07): `installer/fetch` `release`: `SHA256SUMS` and `SHA256SUMS.minisig` (minisign, Ed25519) fetched fresh, checked against the built-in key, unsafe or duplicate names refused, each file checked against the signed list; with no key set it refuses releases. 14 tests (signed, tampered, wrong key, garbage and missing signature) on a Mac.
 - [x] **The release key** (2026-12-07): Ed25519, made by the maintainer with `minisign -G -E`, public key in `RELEASE_PUBLIC_KEY`; the secret key stays on the maintainer's Mac. A first key made with minisign 2's default (SLH-DSA) was replaced: no Rust verifier reads that format yet.
