@@ -82,10 +82,11 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 - [x] **The sound sitting is retired** (2026-12-07, `docs/UNIT-SESSION.md`): the R36S audio notes already answer the right channel
   (earphones play both), the route (HP always; the jack cuts the speaker in hardware) and the levels; the cues were raised to 0.35 and moved
   to 880 Hz and above (`tests/test_cues.py`). Four short checks moved into the stage 2a boot below.
-- [ ] [S] **Boot stage 2a on the unit** (`image/reflash.sh /dev/diskN --stage2 --ssh-on`): our 6.12.121 kernel and dts on TreeOS's
-  loader. Panel, pad, sound on the HP route, power key, battery, USB Ethernet, then the four sound and power checks (`image/README.md`:
-  cues heard, mono default heard, gpio 86 optional, idle current with the adapter out); `--restore-kernel` puts TreeOS's back. Built and ready
-  (`image/README.md`, stage 2a).
+- [x] **Stage 2a booted on the unit** (2026-12-07, `docs/SPIKE-RESULTS.md`): our 6.12.121-pockette kernel on TreeOS's loader; the panel
+  lights, the pad works, the speaker plays the sound check; menu 2.69 s after the kernel starts, about 1.19 W idle (adapter state not
+  recorded), 83 MB in use. The cues failed in `aplay` (mono through the default device); fixed, rebuilt, not yet heard.
+- [ ] [S] On the unit with the rebuilt stage 2a root (`image/reflash.sh /dev/diskN --stage2`): Full report: are the ping and the done tone heard
+  now; idle current with the USB Ethernet adapter out for 5 minutes; optionally the Jack pin scan with earphones in.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
 - [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz on TreeOS); decide the

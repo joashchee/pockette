@@ -257,3 +257,25 @@ to find which makes the speaker sound. This is the cause of the silent speaker t
 **Live experiment on the mainline image (`speaker-experiment.sh`, cumulative register changes to the stock values, a tone after each): the speaker is first heard at trial 4**, which added the headphone stage (`0x3d AHP_CFG0` = 0x80 and `0x3f AHP_CP` = 0x11) after
 the class-D over-current bits (0x41), the mute-ramp bits (0x40) and the DAC power register (0x2f) had made no difference. So **on this board the speaker needs the headphone amplifier stage powered** (the mainline driver says the speaker output and the
 left headphone pin are internally the same); the stock kernel powers it in speaker mode, mainline does not. `speaker-isolate.sh` narrows it to pre-amp, output stage or charge pump.
+
+## Stage 2a booted: our own kernel (2026-12-07, `report-boot15.txt`, `sound-check-14.txt`)
+
+Linux **6.12.121-pockette** (our build: kernel.org 6.12.121, TreeOS's R36S patches, dts and panel driver, our HPOL speaker route) on TreeOS's
+loader, with the stage 1 userland. The maintainer: the **screen lights**, boot messages scroll and the menu comes up very fast; **D-pad and A/B
+work**; the Sound check's **left and both tones are heard on the speaker**; the cues (`working` ping, `done` tone) were **not heard**.
+
+| | Stage 1 (TreeOS's 6.15.6 kernel, adapter in) | Stage 2a (our 6.12.121) |
+|---|---|---|
+| Kernel start to the first-run script | 2.90 s | **2.69 s** |
+| Idle draw on battery | 0.70 to 0.73 A at 3.77 V (about 2.7 W) | **0.29 to 0.32 A at 4.03 V (about 1.19 W)**; whether the USB Ethernet adapter was in is not recorded, and the report was running |
+| Memory in use | 67 MB | 83 MB |
+| Idle temperature | 48 to 50 C | 34.5 to 35.5 C (battery full, a cool unit) |
+| Four busy loops, 15 s | 70 to 81 C at 1296 MHz | 55 to 65 C at 1296 MHz, 0.70 to 0.73 A |
+| Kernel log errors | | 2 (`regulatory.db` not found: no Wi-Fi in the image) |
+
+Sound: card `rockchip,rk817-codec`, route HP, volume 190 (the saved level, at the cap), `0x2f` = 0x0f, `0x3d` = 0xe0. The detect pin read `in hi`
+with nothing plugged in (not scanned with earphones in). **Why the cues were silent:** every `pockette-cue` failed in `aplay` with
+`snd_pcm_hw_param_get_min: Assertion '!snd_interval_empty(i)'`: the cues were mono files played through the default device (a `route` mixer
+with a two-channel table), while the sound check plays stereo files straight to `plughw:0`. Fixed the same day: the cues are stereo and
+played straight to the card like the sound check; the default device now converts to two channels before the mixer (suspected cause; ALSA's
+null device in a container took both the old and the new config, so it is not proven). Not yet heard on the unit.

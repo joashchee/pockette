@@ -5,5 +5,7 @@ f=/usr/share/pockette/cues/$1.wav
 # the speaker is silent without its charge pump, which the driver clears when the route changes: take it back before a cue (a no-op when it is on)
 command -v pockette-sound >/dev/null 2>&1 && pockette-sound pump >/dev/null 2>&1
 L=/run/pockette-cue.log
-if ! aplay -q "$f" 2>>"$L"; then [ "$(wc -c < "$L" 2>/dev/null || echo 0)" -lt 3000 ] && echo "cue $1 failed" >> "$L"; fi
+# straight to the card, as the sound check plays (heard on the unit): the cues are stereo with both channels alike, so the default device's
+# mono mixing is not needed; a mono cue through the default device failed in aplay on the unit (2026-12-07, stage 2a)
+if ! aplay -D "plughw:${PK_CARD:-0}" -q "$f" 2>>"$L"; then [ "$(wc -c < "$L" 2>/dev/null || echo 0)" -lt 3000 ] && echo "cue $1 failed" >> "$L"; fi
 exit 0

@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Our own kernel booted on the unit** (stage 2a): panel, pad and speaker work, menu 2.69 s after the kernel starts, about 1.19 W idle.
+- **Cues fixed:** they failed to play on the unit (mono files through the default device); now stereo and played straight to the card.
 - **Cues** raised to 0.35 of full scale (error 0.40) and moved to 880 Hz and above, from what the R36S audio notes say is audible on
   the small speaker; `tests/test_cues.py` checks them offline. Not yet heard on a unit.
 - **The separate sound session is retired:** the audio notes already answer it; four short checks moved into the stage 2a boot.

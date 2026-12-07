@@ -8,12 +8,14 @@ import math, os, struct, sys, wave
 CUES = {"working": [(1320, 150)], "done": [(1047, 160), (1568, 220)], "error": [(1175, 180), (880, 260)] * 3}
 LEVELS = {"working": 0.35, "done": 0.35, "error": 0.40}
 def write(path, notes, vol, rate=22050):
-    w = wave.open(path, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+    # stereo, both channels alike: the left-only speaker and both earphones get the whole cue (the format the sound check's tones use)
+    w = wave.open(path, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate)
     for hz, ms in notes:
         n = int(rate * ms / 1000)
         for i in range(n):
             env = min(1.0, i / (0.02 * rate), (n - i) / (0.06 * rate))
-            w.writeframes(struct.pack("<h", int(32767 * vol * env * math.sin(2 * math.pi * hz * i / rate))))
+            v = int(32767 * vol * env * math.sin(2 * math.pi * hz * i / rate))
+            w.writeframes(struct.pack("<hh", v, v))
     w.close()
 os.makedirs(sys.argv[1], exist_ok=True)
 for name, notes in CUES.items():

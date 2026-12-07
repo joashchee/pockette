@@ -48,5 +48,6 @@ kernel start to the first-run script, idle 0.70 to 0.73 A at 3.77 V (about 2.7 W
 ## Status of what has run
 
 On one R36S (Panel 4), the maintainer's: the stage 1 image boots to the menu; the menu's sound tools found the speaker on the HP route
-(`docs/R36S-AUDIO.md`). Not run on a unit: our own kernel (stage 2a, built from `image/`), the DOS runtime image, the installer (never
+(`docs/R36S-AUDIO.md`). Our own kernel (stage 2a) booted on the unit on 2026-12-07: panel, pad and speaker work, menu 2.69 s after the kernel, about 1.19 W idle
+(`docs/SPIKE-RESULTS.md`). Not run on a unit: our own loader (stage 2b), the DOS runtime image, the installer (never
 opened, never written a real card). Not run on Windows or Linux at all.

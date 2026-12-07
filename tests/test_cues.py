@@ -15,8 +15,10 @@ with tempfile.TemporaryDirectory() as d:
     want = {"working": (0.10, 0.30, 0.33, 0.37), "done": (0.30, 0.50, 0.33, 0.37), "error": (1.20, 1.60, 0.38, 0.42)}
     for name, (lo_s, hi_s, lo_p, hi_p) in want.items():
         w = wave.open(os.path.join(d, name + ".wav"))
-        n, rate = w.getnframes(), w.getframerate()
-        x = struct.unpack("<%dh" % n, w.readframes(n))
+        n, rate, ch = w.getnframes(), w.getframerate(), w.getnchannels()
+        x = struct.unpack("<%dh" % (n * ch), w.readframes(n))
+        check(f"{name}: stereo with both channels alike", ch == 2 and x[0::2] == x[1::2])
+        x = x[0::2]
         secs, peak = n / rate, max(abs(v) for v in x) / 32767
         check(f"{name}: {secs:.2f} s long", lo_s <= secs <= hi_s, f"want {lo_s} to {hi_s}")
         check(f"{name}: peak {peak:.2f} of full scale", lo_p <= peak <= hi_p, f"want {lo_p} to {hi_p}")
