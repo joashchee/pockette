@@ -1,5 +1,6 @@
 # BusyBox init. No getty: nothing logs in at the console.
 ::sysinit:/etc/init.d/rcS
+tty1::respawn:/usr/bin/pockette-menu
 ::ctrlaltdel:/sbin/reboot
 ::shutdown:/etc/init.d/rcK
 ::shutdown:/bin/umount -a -r

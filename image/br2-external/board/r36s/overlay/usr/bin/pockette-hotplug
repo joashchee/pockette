@@ -1,0 +1,111 @@
+#!/bin/sh
+# pockette-hotplug: follows the headphone jack, the volume keys, the power ports and the battery, and writes what changed to
+# /run/pockette/events ("<hundredths of a second since boot>\t<info|error>\t<text>", the last 40 kept) for the toast (docs/MENU.md).
+# It also DOES the one thing a jack change must do: pockette-sound apply (the route, the volume, the speaker's charge pump).
+# Feature parity with r3i6nos-hotplug (docs/HOTPLUG.md there), on events instead of a one-second poll where the kernel gives them:
+#   jack       an input event (SW_HEADPHONE_INSERT), then both readings (the sound card's and the input device's) are taken; announced after two looks 0.25 s apart agree, so a bouncing contact is one event
+#   volume     the volume keys (KEY_VOLUMEUP/DOWN): steps the volume and says "Volume NN%" once the keys rest for a second
+#   power      /sys/class/power_supply, every PK_POLL seconds (default 4): "DC power connected", "USB power disconnected", ...
+#   battery    low (15 percent, not charging), critical (5, an error), full
+# An error (an event the person must see) stays on screen until a key; the route that did not stick and a jack whose two readings
+# disagree are errors, because that is the clue the audio bug leaves.   usage: pockette-hotplug [run|status]
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+POLL=${PK_POLL:-4}
+FIFO=$RUN/q
+SOUND=${PK_SOUND:-pockette-sound}
+
+q() { printf '%s|%s\n' "$1" "$2" >&3; }          # a watcher says something: level|text
+
+jack_watch() {
+  dev=$(pk_jack_device); last=$(pk_jack)
+  # a jack that changed between the boot's apply and now: set the route again without a toast
+  [ -r "$RUN/sound-state" ] && while IFS='=' read -r k v; do [ "$k" = jack ] && [ "$v" != "$last" ] && "$SOUND" apply >/dev/null 2>&1; done < "$RUN/sound-state"
+  if [ -z "$dev" ] || ! have evtest; then
+    q error "No headphone jack found: sound stays on the speaker. Press a key"
+    while :; do sleep "$POLL"; now=$(pk_jack); [ "$now" != "$last" ] && [ "$now" != unknown ] && { last=$now; jack_changed "$now" ""; }; done
+  fi
+  evtest "$R/dev/input/$dev" 2>/dev/null | while read -r l; do
+    case $l in *SW_HEADPHONE_INSERT*value*) ;; *) continue ;; esac
+    sleep "${PK_BOUNCE:-0.25}"; a=$(pk_jack); sleep "${PK_BOUNCE:-0.25}"; b=$(pk_jack)
+    [ "$a" = "$b" ] || continue
+    [ "$b" = "$last" ] && continue
+    [ "$b" = unknown ] && continue
+    last=$b; jack_changed "$b" "$(pk_jack_input)"
+  done
+}
+jack_changed() {       # $1 the card's reading (in|out), $2 what the input event said (in|out|"")
+  out=$("$SOUND" apply 2>&1); rc=$?
+  if [ "$1" = in ]; then q info "Headphones connected: sound plays there now"; else q info "Headphones removed: sound is back on the speaker"; fi
+  [ $rc -eq 0 ] || q error "Sound route did not stick (${out##*DID NOT STICK: }). Press a key"
+  [ -z "$2" ] || [ "$2" = unknown ] || [ "$2" = "$1" ] || q error "Headphone detect disagrees: the input says $2, the sound card says $1. Press a key"
+}
+
+vol_watch() {
+  dev=$(pk_input_by_name 'gpio-keys-vol|[Vv]olume'); have evtest && [ -n "$dev" ] || return 0
+  : > "$RUN/volgen"; g=0
+  evtest "$R/dev/input/$dev" 2>/dev/null | while read -r l; do
+    case $l in
+      *KEY_VOLUMEUP*"value "[12]) d=up ;;
+      *KEY_VOLUMEDOWN*"value "[12]) d=down ;;
+      *) continue ;;
+    esac
+    p=$("$SOUND" volume "$d"); g=$((g+1)); echo "$g" > "$RUN/volgen"
+    ( sleep "${PK_VOLREST:-1}"; read -r now < "$RUN/volgen"; [ "$now" = "$g" ] && { q info "Volume $p%"; "$SOUND" volume save; } ) &
+  done
+}
+
+# power ports and battery: a change must be seen on two looks in a row
+poll_watch() {
+  mkdir -p "$RUN/ps"; first=1; low=1; crit=1; bstat=
+  while :; do
+    for p in "$R"/sys/class/power_supply/*; do
+      [ -d "$p" ] || continue
+      n=${p##*/}; t=; read -r t < "$p/type" 2>/dev/null
+      if [ "$t" = Battery ]; then
+        cap=; st=; read -r cap < "$p/capacity" 2>/dev/null; read -r st < "$p/status" 2>/dev/null
+        [ -n "$cap" ] || continue
+        [ "$cap" -gt 20 ] && low=1; [ "$cap" -gt 8 ] && crit=1
+        if [ "$first" = 1 ]; then [ "$cap" -le 15 ] && low=0; [ "$cap" -le 5 ] && crit=0
+        elif [ "$cap" -le 5 ] && [ "$crit" = 1 ] && [ "$st" != Charging ]; then crit=0; low=0; q error "Battery critically low: $cap%. Plug in power or save now. Press a key"
+        elif [ "$cap" -le 15 ] && [ "$low" = 1 ] && [ "$st" != Charging ]; then low=0; q info "Battery low: $cap%"; fi
+        [ "$st" = Full ] && [ -n "$bstat" ] && [ "$bstat" != Full ] && q info "Battery full"
+        bstat=$st; continue
+      fi
+      on=; read -r on < "$p/online" 2>/dev/null; [ -n "$on" ] || continue
+      case $t in Mains) label="DC power";; USB*) label="USB power";; *) continue;; esac
+      old=; [ -r "$RUN/ps/$n" ] && read -r old < "$RUN/ps/$n"
+      if [ "$first" = 1 ] || [ -z "$old" ]; then echo "$on" > "$RUN/ps/$n"; echo "$on" > "$RUN/ps/$n.seen"; continue; fi
+      if [ "$on" != "$old" ]; then
+        pend=; [ -r "$RUN/ps/$n.seen" ] && read -r pend < "$RUN/ps/$n.seen"
+        if [ "$pend" = "$on" ]; then echo "$on" > "$RUN/ps/$n"; if [ "$on" = 1 ]; then q info "$label connected"; else q info "$label disconnected"; fi
+        else echo "$on" > "$RUN/ps/$n.seen"; fi
+      else echo "$on" > "$RUN/ps/$n.seen"; fi
+    done
+    first=0; sleep "$POLL"
+  done
+}
+
+cmd_status() {
+  echo "jack: card $(pk_jack), input $(pk_jack_input)"
+  echo "watching: $(pgrep -f 'pockette-hotplug' >/dev/null 2>&1 && echo yes || echo no)"
+  [ -r "$RUN/events" ] && tail -n 10 "$RUN/events" | while IFS="$TAB" read -r ns lv tx; do echo "event $ns $lv: $tx"; done
+  for p in "$R"/sys/class/power_supply/*; do [ -d "$p" ] || continue; t=; o=; c=; read -r t < "$p/type" 2>/dev/null; read -r o < "$p/online" 2>/dev/null; read -r c < "$p/capacity" 2>/dev/null; echo "power ${p##*/}: type $t online ${o:--} capacity ${c:--}"; done
+}
+
+cmd_run() {
+  rm -f "$FIFO"; mkfifo "$FIFO" || exit 1
+  exec 3<>"$FIFO"
+  : > "$RUN/events.tmp"; [ -e "$RUN/events" ] || : > "$RUN/events"
+  jack_watch & PIDS="$!"
+  vol_watch & PIDS="$PIDS $!"
+  poll_watch & PIDS="$PIDS $!"
+  trap 'kill $PIDS 2>/dev/null; exit 0' TERM INT
+  echo "pockette-hotplug: watching jack, volume keys and power"
+  while read -r line <&3; do pk_append_event "${line%%|*}" "${line#*|}"; done
+}
+
+case ${1:-run} in
+  run) cmd_run ;;
+  status) cmd_status ;;
+  *) echo "usage: pockette-hotplug [run|status]" >&2; exit 2 ;;
+esac

@@ -164,6 +164,11 @@ if have aplay; then emit INFO "playback devices" "$(aplay -l 2>/dev/null | grep 
 if have amixer; then emit INFO "mixer controls" "$(amixer scontrols 2>/dev/null | head -12 | tr '\n' '|')"; else emit SKIP "amixer" "not installed"; fi
 if have amixer; then for k in "Playback Mux" "Master Playback Volume"; do emit INFO "mixer $k" "$(amixer cget name="$k" 2>/dev/null | tail -1 | tr -d ' ')"; done; fi
 for f in pockette-sound pockette-cue; do [ -r "$ROOT/run/$f.log" ] && emit INFO "$f log" "$(head -c 300 "$ROOT/run/$f.log" | tr '\n' '|')"; done
+if have pockette-sound; then
+  while IFS= read -r l; do emit INFO "sound ${l%%:*}" "${l#*: }"; done <<EOF_PKS
+$(pockette-sound status 2>/dev/null)
+EOF_PKS
+fi
 emit INFO "audible cues" "$([ "$CUEOK" = 1 ] && echo 'played through aplay at low volume: say in notes.txt whether you heard working, done and error' || echo 'not played (needs python3 and aplay, or --no-cue)')"
 
 # ---------------------------------------------------------------- 6 input

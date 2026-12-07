@@ -1,0 +1,3 @@
+#!/bin/sh
+# the follower: the headphone jack (sets the route on every change), the volume keys, the power ports and the battery; writes the toast events (docs/MENU.md)
+/usr/bin/pockette-hotplug run > /run/pockette-hotplug.log 2>&1 &

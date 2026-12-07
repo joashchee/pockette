@@ -1,0 +1,70 @@
+# The menu launcher, the toast and the sound check (written 2026-12-07)
+
+Pockette's first launcher is `pockette-menu`, a shell script on the console. It exists to carry what r3i6nos learned about sound on the R36S: **the speaker and
+headphones trouble showed first in r3i6nos's device report and sound checks, and the fix was a follower that re-sets the route on every jack event, told to the person by a toast.**
+Pockette had none of the three (only a route set once at boot), so this is the part of r3i6nos that matters most for the silent speaker.
+**Nothing here has run on a unit.** Tested on a computer against a fake codec, jack, pad and sysfs (`tests/test_menu_sound.sh`, run with dash and bash; BusyBox ash was not available to test with).
+
+## What r3i6nos found, and what Pockette does about each (read from `../r3i6nos` `CHANGELOG.md`, `docs/SOUND.md`, `docs/HOTPLUG.md`)
+
+| r3i6nos found | Where | Pockette |
+|---|---|---|
+| Sound was silent until a program set the output (`Playback Path`); nothing in the image did | 2026-11-09 | `pockette-sound` sets `Playback Mux` and the volume at boot (`S10sound`) |
+| **Headphones in at a cold boot gave no sound until the mixer played one** (2026-11-10): the route was right for the jack at boot and wrong after, or the other way | 2026-11-10 | **the route is set again on every jack change** (`pockette-hotplug` calls `pockette-sound apply`). Before this, Pockette set it once |
+| The jack's switch is what moves the output; r3i6nos's helper reads `SW_HEADPHONE_INSERT` and re-applies on **every** event, which also undoes a path chosen by hand | `r3i6nos-sound` `handle` | the same event, through `evtest`; two looks 0.25 s apart must agree (r3i6nos's debounce) |
+| Speaker silent after toggling | mainline | on mainline the driver switches the **charge pump** (`AHP_CP 0x3f`) off when the route goes to the speaker; `apply` waits 0.2 s for the driver to settle, then sets bit 4 and clears bit 3, **reads it back and says so if it did not stick** (an error toast) |
+| A volume with no control: the codec has no mixer volume on stock; r3i6nos's keys step it | `docs/SOUND.md` | the volume keys (`gpio-keys-vol`, `KEY_VOLUMEUP` 115 and `DOWN` 114) step `Master Playback Volume` by 10 (3.75 dB, 5 percent), **capped at 200 of 255** (215 was "very loud" on this unit's speaker); the level is saved on the boot drive once the keys rest |
+| A held key must not be a queue of toasts | `HOTPLUG.md` | one `Volume NN%` toast once the keys rest for 1 s |
+| **The device report names the sound route** (jack, path, headphones) after the headphones-at-boot trouble | 2026-11-10 | `pockette-report`'s sound section: **PASS/FAIL "route follows the jack"**, **"speaker charge pump"**, **"jack readings agree"** (the sound card's control and the input device), "volume", "hotplug daemon", the last toasts |
+| The toast: info for 3 s black on light green, an error white on red that stays until a key, and the key is used up; history is not news; a failure goes first; a queue of 8 | `r3i6nos_toast` | `ui.sh` `toast_*`, same rules, tested (`tests/test_menu_sound.sh`) |
+| Event file: one line per change, rising numbers, last 40, written whole | `HOTPLUG.md` | `/run/pockette/events`, the single writer is `pockette-hotplug` |
+| Idle cost: r3i6nos's first power report showed its hot-plug daemon at 1.6 percent of a core | 2026-11-12 | events from the kernel where there are some (jack, volume keys: `evtest` blocks), a 4 s sleep loop only for the power ports and the battery; the menu sleeps in `read` |
+
+What Pockette adds, because the mainline audio bug is not understood yet: **every step of the sound check records the codec's registers** (`0x2f 0x31 0x32 0x38 0x39 0x3a 0x3d 0x3f 0x40 0x41`), while a tone plays and just after, so a
+failed run tells which register the driver changed on which jack change; it **reads the jack two ways** (ALSA control and `evtest --query`) and fails when they differ (the stock device tree has the detect pin active low, ROCKNIX's
+writes active high); and it **tries a hand-run `apply` when the daemon did not follow**, so the report says whether the follower or the route itself is at fault.
+
+## The parts (all in `image/br2-external/board/r36s/overlay/`)
+
+| Part | What |
+|---|---|
+| `usr/bin/pockette-sound` | route from the jack, volume, the charge pump; `apply`, `pump`, `volume up/down/get/save`, `status` |
+| `usr/bin/pockette-hotplug` + `etc/init.d/S12hotplug` | the follower: jack, volume keys, power ports, battery; writes the events file; **calls `apply` on a jack change** |
+| `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, Device report, Sound status, Full report, Restart, Power off |
+| `usr/lib/pockette/ui.sh` | keys from the pad, the scroll region under the bar, the toast |
+| `usr/lib/pockette/soundcheck.sh`, `usr/bin/pockette-sound-check` | the guided check, in the menu or alone |
+| `usr/bin/pockette-report` | the quick device report (`--save`: also on the boot drive as `pockette-spike/device-report-N.txt`) |
+| `usr/bin/pockette-cue` | now takes the charge pump back before it plays |
+| `gen-cues.py` | also makes `tone-left`, `tone-right`, `tone-both` (1 kHz, 0.9 s, soft) |
+
+## Using it
+
+Pad: D-pad and A/B (A = `BTN_EAST` 305, B = `BTN_SOUTH` 304 as recorded in `docs/SPIKE-RESULTS.md`). The bar on row 1 always says `out: speaker|headphones   vol: NN%   bat: NN%`; a toast covers it.
+
+**Sound check**, about 3 minutes: it reads the state, then asks you to (1) hear the speaker left, right, both; (2) press the volume keys during a tone; (3) plug headphones in and hear left and right, say if the speaker went silent and
+if there was a pop; (4) unplug and hear the speaker again. After each plug it waits 2 s, checks that the route followed **by itself**, that the pump is on, that the toast was written, and logs the registers. B or Start gives a step up.
+The result is `/boot/pockette-spike/sound-check-N.txt` (device-report grammar, ends with `end`); bring it back to the Mac.
+
+**The boot report no longer runs every boot** (it took two minutes and held the menu back; the target is a menu within 5 s): put a file `report-on-boot` on the boot drive to get it, and the menu waits for it.
+
+## First unit run (2026-12-07) and what it added
+
+Two sound checks on the unit: nothing heard, the 3.5 mm jack never reported a change, the route, charge pump (`AHP_CP 0x11`), volume keys, toasts, and the daemon all worked (`sound-check-1/2.txt`, `device-report-1.txt`). Findings:
+- The Master register `0x31` is the **inverse** of the mixer value (`0x55` at 170, `0x7d` at 130), so the volume path works.
+- The check tone (0.10 of full scale at Master 170) is about 29 dB below the one speaker sound ever heard on this board (a half-scale square at Master 215): **it may simply be inaudible**. The pump, route and level checks cannot say.
+- The headphone-detect pin read `gpio-86 in hi, active low` with nothing plugged in; no reading with headphones in exists yet.
+- TreeOS's kernel has no `snd-usb-audio`: **USB headphones cannot play** on this image whatever the menu does (the console's USB lines are enumeration only).
+
+New menu items for the next run: **Speaker loud test** and **Headphone test (forced)** (a rising 1 kHz tone at a forced route, jack ignored: Master 170 to 215 for the speaker, 130 to 190 for headphones, A when heard; the volume is put back), **Jack watch** (a line for every change of the pin, the card's jack control, the input switch, the route and the pump; X forces headphones, Y speaker, A back to the jack; saved as `jack-watch-N.txt`), **Kernel log**. The sound check now also saves the last 25 audio, jack and USB kernel lines.
+
+## Second unit run (2026-12-07)
+
+`output-test-SPK-1`: silent from Master 170 to 215 with the pump on (`AHP_CP 0x11`), route SPK, a half-scale tone. `output-test-HP-1`: **heard at Master 145 with the route forced to HP while the jack read "out"** (so the headphone output works and the detect does not). `jack-watch-1`: one line, the pin `in hi` throughout. New menu items: **Jack pin scan** (diffs every GPIO line before, with headphones in, and after) and **Speaker lab** (writes the stock kernel's `0x3d`, `0x2f`, `0x38`, `0x40` values in steps while a 6 s tone plays; RAM only, put back at the end). Note: Jack watch needs the headphones plugged in during it, and in the first run it is not known they were.
+
+## Not done, and untested
+
+- Nothing has run on a unit: the pad's evtest lines, `read -t` in BusyBox ash (the fragment now asks for it), the `evtest --query` exit code, whether `Headphones Jack` is the control's name on the unit's tree, whether the menu fits the panel's console, the I2C writes. Tested here only against fakes.
+- The route is chosen from the jack alone; there is no manual override or "force speaker" setting.
+- The toast has no status glyph (r3i6nos draws ANSIapps Mono glyphs); no USB, Wi-Fi or card toasts (the image has no USB audio, Wi-Fi or card handling yet).
+- Ports and runtimes do not show the toast: only the menu and the sound check do. A port would need to read `/run/pockette/events` the same way.
+- The proper fix is still the codec driver patch (`docs/R36S-AUDIO.md`); this is the userland workaround plus the instruments to prove or disprove it.

@@ -14,10 +14,10 @@ if [ -n "${PK_MODULES_TAR:-}" ] && [ -f "$PK_MODULES_TAR" ]; then
   tar xzf "$PK_MODULES_TAR" -C "$T"
   for d in "$T"/lib/modules/*/; do python3 "$HERE/select-modules.py" "${d%/}" "$HERE/modules.allow"; done
 else echo "post-build: no PK_MODULES_TAR, so no kernel modules (no USB Ethernet, no video decoder)"; fi
-# Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S05modules, S10sound, S20devnet, S30firstrun, S90power).
+# Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S05modules, S10sound, S12hotplug, S20devnet, S30firstrun, S90power).
 # Dropbear in particular must NOT start by itself: SSH is the development switch (S20devnet), off unless /boot/ssh-on exists.
 for f in "$T"/etc/init.d/S*; do
-  case $(basename "$f") in S01base|S05modules|S10sound|S20devnet|S30firstrun|S90power) ;; *) rm -f "$f";; esac
+  case $(basename "$f") in S01base|S05modules|S10sound|S12hotplug|S20devnet|S30firstrun|S90power) ;; *) rm -f "$f";; esac
 done
 mkdir -p "$T/boot"
 # bare bones: no docs, man pages, info, locales

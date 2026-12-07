@@ -1,17 +1,109 @@
 #!/bin/sh
-# Sets the output route from the headphone jack and a moderate volume. Run at boot and again when the jack changes.
-# Mainline's codec driver leaves the headphone CHARGE PUMP off on the speaker route, and on this board the speaker is silent without it
-# (found 2026-12-06 by comparing the working stock kernel's registers: AHP_CP 0x3f is 0x11 on stock, 0x09 on mainline). Until the kernel patch
-# (roadmap), set bit 4 and clear bit 3 here, after the route is chosen, through the I2C bus (codec at bus 0 address 0x20).
-VOL=${POCKETTE_VOLUME:-170}
-if amixer cget iface=CARD,name='Headphones Jack' 2>/dev/null | grep -q 'values=on'; then ROUTE=HP; else ROUTE=SPK; fi
-amixer -q cset name='Playback Mux' "$ROUTE" 2>/dev/null
-amixer -q cset name='Master Playback Volume' "$VOL,$VOL" 2>/dev/null
-if [ "$ROUTE" = SPK ] && command -v i2cget >/dev/null 2>&1; then
-  v=$(i2cget -f -y 0 0x20 0x3f 2>/dev/null)
-  if [ -n "$v" ]; then
-    n=$(( (v | 0x10) & ~0x08 & 0xff ))
-    i2cset -f -y 0 0x20 0x3f "$n" 2>/dev/null && echo "speaker charge pump: AHP_CP $v -> $(printf '0x%02x' "$n")"
-  fi
-fi
-echo "pockette-sound: $ROUTE at $VOL"
+# pockette-sound: the R36S's output route and volume on the mainline kernel (docs/R36S-AUDIO.md, docs/MENU.md).
+#   pockette-sound [set|apply]   choose the route from the jack, set the volume, power the speaker's charge pump, check it stuck (exit 1 if not)
+#   pockette-sound pump          only the charge pump (a cue calls this before it plays)
+#   pockette-sound volume up|down|get|save    step the volume by 5 percent, print the percent
+#   pockette-sound status        "key: value" lines for the device report and the sound check
+# WHY it follows the jack (learned from r3i6nos, whose stock kernel needed the same): a route set once at boot is wrong the moment
+# headphones go in or out. r3i6nos's own first image gave no sound with headphones in at boot until something set the path again, so
+# its sound helper re-sets it on EVERY jack event; and mainline's Playback Mux is ONE switch (HP or SPK), with the speaker's charge
+# pump (AHP_CP 0x3f) switched off by the driver whenever the route goes through HP. pockette-hotplug calls `apply` on every jack change.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+VOL_MAX=190                       # 0 dB is 255; 215 was "very loud" on the speaker and 190 "clear" on headphones (docs/R36S-AUDIO.md): the keys stop at 190 (-24 dB)
+VOL_STEP=10                       # 3.75 dB
+VOL_DEFAULT=${POCKETTE_VOLUME:-150}   # the first heard level on the unit was 145 on the HP route; headphones may be plugged in, so start low
+SAVE=$R/boot/pockette-volume      # the FAT boot drive: the root file system is read-only
+STATE=$RUN/sound-state
+
+wait_card() { i=0; while [ ! -e "$R/proc/asound/card$CARD" ] && [ "$i" -lt "${PK_WAIT:-8}" ]; do sleep 1; i=$((i+1)); done; [ -e "$R/proc/asound/card$CARD" ]; }
+vol_raw() { v=$(pk_val 'name=Master Playback Volume'); echo "${v%%,*}"; }
+vol_set() { amixer -q -c "$CARD" cset name='Master Playback Volume' "$1,$1" 2>/dev/null; }
+vol_saved() { v=; [ -r "$SAVE" ] && read -r v < "$SAVE"; case $v in ''|*[!0-9]*) echo "$VOL_DEFAULT";; *) [ "$v" -gt "$VOL_MAX" ] && v=$VOL_MAX; echo "$v";; esac; }
+pct() { echo $(( $1 * 100 / VOL_MAX )); }
+
+pump_on() { pk_pump_on "$1"; }   # found 2026-12-06, docs/R36S-AUDIO.md
+pump() {   # sets it if needed; prints "<before> <after>" ("n/a n/a" with no I2C tool or no answer); returns 0 when on, 2 when it cannot be told
+  have i2cget || { echo "n/a n/a"; return 2; }
+  b=$(pk_reg 0x3f); [ -n "$b" ] || { echo "n/a n/a"; return 2; }
+  if pump_on "$b"; then echo "$b $b"; return 0; fi
+  n=$(printf '0x%02x' $(( (b | 0x10) & ~0x08 & 0xff )))
+  i2cset -f -y "$I2C_BUS" "$I2C_ADDR" 0x3f "$n" 2>/dev/null
+  a=$(pk_reg 0x3f); echo "$b ${a:-n/a}"; pump_on "$a"
+}
+
+cmd_apply() {
+  write_out_conf "$(cmd_mode)"
+  wait_card || { echo "pockette-sound: no sound card"; return 0; }
+  jack=$(pk_jack)
+  want=$(pk_want_route "$jack")
+  [ -n "${FORCE:-}" ] && want=$FORCE          # `force`: the route a person chose, whatever the jack says (to tell a bad detect from a bad output)
+  vol=$(vol_saved)
+  amixer -q -c "$CARD" cset name='Playback Mux' "$want" 2>/dev/null
+  vol_set "$vol"
+  ok=1; why=
+  mux=$(pk_mux)
+  [ "$mux" = "$want" ] || { ok=0; why="Playback Mux reads '$mux', wanted $want"; }
+  p="n/a"
+  if [ "$want" = SPK ]; then
+    sleep "${PK_SETTLE:-0.2}"                     # let the driver finish powering the headphone stages down, then take the pump back
+    set -- $(pump); p="$1 -> $2"
+    [ "$2" = "n/a" ] || pump_on "$2" || { ok=0; why="$why; charge pump still off ($2)"; }
+  else p=$(pk_reg 0x3f); p=${p:-n/a}; fi
+  printf 'route=%s\njack=%s\nmux=%s\nvol=%s\npump=%s\nok=%s\nforced=%s\n' "$want" "$jack" "$mux" "$vol" "$p" "$ok" "${FORCE:-no}" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+  echo "pockette-sound: $want at $vol, jack $jack, pump $p$([ "$ok" = 1 ] || echo "; DID NOT STICK: $why")"
+  [ "$ok" = 1 ]
+}
+
+cmd_volume() {
+  raw=$(vol_raw); [ -n "$raw" ] || { echo "n/a"; return 1; }
+  case $1 in
+    up)   new=$(( raw + VOL_STEP )); [ "$new" -gt "$VOL_MAX" ] && new=$VOL_MAX; vol_set "$new"; raw=$new ;;
+    down) new=$(( raw - VOL_STEP )); [ "$new" -lt 0 ] && new=0; vol_set "$new"; raw=$new ;;
+    save) printf '%s\n' "$raw" > "$SAVE" 2>/dev/null; return 0 ;;
+    get|'') ;;
+    *) echo "usage: pockette-sound volume up|down|get|save" >&2; return 2 ;;
+  esac
+  pct "$raw"
+}
+
+cmd_status() {
+  [ -d "$R/sys/kernel/debug/regmap" ] || mount -t debugfs none "$R/sys/kernel/debug" 2>/dev/null
+  echo "card: $( [ -e "$R/proc/asound/card$CARD" ] && echo present || echo MISSING)"
+  echo "cards: $(tr '\n' '|' < "$R/proc/asound/cards" 2>/dev/null)"
+  jc=$(pk_jack); ji=$(pk_jack_input); jd=$(pk_jack_device)
+  echo "jack control: $jc"
+  echo "jack input: $ji (device ${jd:-none})"
+  [ "$jc" != unknown ] && [ "$ji" != unknown ] && [ "$jc" != "$ji" ] && echo "jack DISAGREE: control $jc, input $ji (polarity or wiring)"
+  gp=$(grep -E 'gpio-86 ' "$R/sys/kernel/debug/gpio" 2>/dev/null | head -n 1 | tr -s ' '); echo "hp-det pin (gpio-86): ${gp:-not readable}"
+  mux=$(pk_mux); want=$(pk_want_route "$jc")
+  echo "route: ${mux:-unknown} (wanted $want, policy ${POCKETTE_ROUTE:-HP})"
+  raw=$(vol_raw); echo "volume: ${raw:-n/a} of $VOL_MAX ($( [ -n "$raw" ] && pct "$raw" || echo n/a) percent)"
+  echo "volume keys: $(pk_input_by_name 'gpio-keys-vol|[Vv]olume' || true)"
+  echo "pump AHP_CP 0x3f: $(pk_reg 0x3f || true) ($( [ "$mux" = SPK ] && echo 'needed on, bit 4 set and bit 3 clear' || echo 'the driver owns it on HP'))"
+  for r in 0x2f 0x31 0x32 0x38 0x39 0x3a 0x3d 0x40 0x41; do printf 'reg %s: %s\n' "$r" "$(pk_reg $r)"; done
+  [ -r "$STATE" ] && while IFS= read -r l; do echo "last apply: $l"; done < "$STATE"
+  echo "mixer: $(amixer -c "$CARD" scontrols 2>/dev/null | tr '\n' '|')"
+}
+
+# the output mode: mono mixes both channels into one before the codec, because the speaker plays only the LEFT channel (r3i6nos found the same) and the jack
+# detect does not work to switch it per output. Kept on the boot drive (pockette-output); the ALSA default device reads /run/pockette/asound-out.conf.
+cmd_mode() {
+  case ${1:-} in
+    mono|stereo) printf '%s\n' "$1" > "$R/boot/pockette-output" 2>/dev/null; write_out_conf "$1" ;;
+    '') m=mono; [ -r "$R/boot/pockette-output" ] && read -r m < "$R/boot/pockette-output"; case $m in stereo) echo stereo;; *) echo mono;; esac ;;
+    *) echo "usage: pockette-sound mode [mono|stereo]" >&2; return 2 ;;
+  esac
+}
+write_out_conf() {   # whole file by a rename, so alsa-lib never reads half of it
+  printf 'pcm.!pockette_out "pockette_%s"\n' "$1" > "$RUN/asound-out.conf.tmp" && mv "$RUN/asound-out.conf.tmp" "$RUN/asound-out.conf"
+}
+case ${1:-set} in
+  set|apply|start) cmd_apply ;;
+  mode) shift; cmd_mode "$@" ;;
+  pump) pump ;;
+  force) case ${2:-} in HP|SPK) FORCE=$2 cmd_apply ;; auto) cmd_apply ;; *) echo "usage: pockette-sound force HP|SPK|auto" >&2; exit 2 ;; esac ;;
+  raw) n=${2:-}; case $n in ''|*[!0-9]*) echo "usage: pockette-sound raw 0..215" >&2; exit 2;; esac; [ "$n" -gt 215 ] && n=215; vol_set "$n"; echo "$n" ;;   # exact Master value, for the output test only; never saved
+  volume) shift; cmd_volume "$@" ;;
+  status) cmd_status ;;
+  *) echo "usage: pockette-sound [set|apply|pump|force HP|SPK|auto|raw N|volume up|down|get|save|status]" >&2; exit 2 ;;
+esac

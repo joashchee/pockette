@@ -2,6 +2,8 @@
 # pockette-cue working|done|error : one soft tone; silent if there is no sound device. Failures are logged (small) to /run/pockette-cue.log.
 f=/usr/share/pockette/cues/$1.wav
 [ -f "$f" ] || exit 0
+# the speaker is silent without its charge pump, which the driver clears when the route changes: take it back before a cue (a no-op when it is on)
+command -v pockette-sound >/dev/null 2>&1 && pockette-sound pump >/dev/null 2>&1
 L=/run/pockette-cue.log
 if ! aplay -q "$f" 2>>"$L"; then [ "$(wc -c < "$L" 2>/dev/null || echo 0)" -lt 3000 ] && echo "cue $1 failed" >> "$L"; fi
 exit 0

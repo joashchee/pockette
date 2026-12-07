@@ -1,0 +1,123 @@
+# The console UI of the menu and the sound check: keys from the pad, a scroll region under a top bar, and the TOAST over that bar.
+# Sourced after common.sh. Tests set PK_KEYFILE (one key a line; "t+N" moves the clock N hundredths; the file's end is "eof") and FAKE_NOW.
+ROWS=30; COLS=80
+case $(stty size 2>/dev/null) in [0-9]*" "[0-9]*) set -- $(stty size); ROWS=$1; COLS=$2;; esac
+EV=$RUN/events
+FAKE_NOW=${FAKE_NOW:-1000}
+EOF_SEEN=0
+KEY=
+VOLP=
+now_cs() { if [ -n "${PK_KEYFILE:-}" ]; then echo "$FAKE_NOW"; else pk_cs; fi; }
+nap() { sleep "${PK_NAP:-$1}"; }
+
+# ---- keys ------------------------------------------------------------------------------------------------------------------------
+keys_start() {
+  if [ -n "${PK_KEYFILE:-}" ]; then exec 4< "$PK_KEYFILE"; return; fi
+  mkfifo "$RUN/keys.$$" && exec 4<>"$RUN/keys.$$" && rm -f "$RUN/keys.$$"
+  dev=$(pk_input_by_name 'Gamepad|joypad')
+  [ -n "$dev" ] && have evtest || return 0
+  ( evtest "$R/dev/input/$dev" 2>/dev/null | while read -r l; do
+      case $l in *"value 1") ;; *) continue ;; esac
+      case $l in
+        *BTN_DPAD_UP*) k=up ;; *BTN_DPAD_DOWN*) k=down ;; *BTN_DPAD_LEFT*) k=left ;; *BTN_DPAD_RIGHT*) k=right ;;
+        *BTN_EAST*) k=a ;; *BTN_SOUTH*) k=b ;; *BTN_NORTH*) k=x ;; *BTN_WEST*) k=y ;;
+        *BTN_START*) k=start ;; *BTN_SELECT*) k=select ;; *BTN_TL\)*) k=l1 ;; *BTN_TR\)*) k=r1 ;;
+        *) continue ;;
+      esac
+      printf '%s\n' "$k" >&4
+    done ) &
+  KEYPID=$!
+}
+keys_stop() { [ -n "${KEYPID:-}" ] && kill "$KEYPID" 2>/dev/null; return 0; }
+getkey() {   # waits up to $1 seconds: KEY is the key name, or empty when the time was up
+  KEY=
+  if [ -n "${PK_KEYFILE:-}" ]; then
+    read -r KEY <&4 || KEY=eof
+    case $KEY in t+*) FAKE_NOW=$(( FAKE_NOW + ${KEY#t+} )); KEY= ;; "!"*) eval "${KEY#!}"; KEY= ;; esac   # tests only: "!cmd" changes the fake world between presses
+  else read -t "${1:-1}" -r KEY <&4 || KEY=; fi
+  [ "$KEY" = eof ] && EOF_SEEN=1
+  return 0
+}
+
+# ---- the toast (feature parity with r3i6nos's r3i6nos_toast: 3 s for a change, an error stays until a key and that key is used up) ----
+T_SHOW=0; T_ERR=0; T_TEXT=; T_UNTIL=0; T_DIRTY=1; QI=; QE=; QIN=0; SEEN=0
+toast_init() {
+  SEEN=0
+  [ -r "$EV" ] && while IFS="$TAB" read -r ns _ _; do SEEN=$ns; done < "$EV"     # the file's history is not news
+  T_SHOW=0; QI=; QE=; QIN=0; T_DIRTY=1
+}
+toast_poll() {
+  [ -r "$EV" ] && while IFS="$TAB" read -r ns lv tx; do
+    [ "$ns" -gt "$SEEN" ] 2>/dev/null || continue
+    SEEN=$ns
+    case $tx in "Volume "*"%"*) VOLP=${tx#Volume }; VOLP=${VOLP%%%*}; T_DIRTY=1 ;; esac
+    if [ "$lv" = error ]; then QE="$QE$tx$NL"
+    else
+      QI="$QI$tx$NL"; QIN=$((QIN+1))
+      if [ "$QIN" -gt 8 ]; then QI=${QI#*"$NL"}; QIN=$((QIN-1)); fi      # a full queue drops the oldest change, never an error
+    fi
+  done < "$EV"
+  n=$(now_cs)
+  if [ "$T_SHOW" = 1 ] && [ "$T_ERR" = 0 ] && [ "$n" -ge "$T_UNTIL" ]; then T_SHOW=0; T_DIRTY=1; fi
+  if [ "$T_SHOW" = 0 ] || { [ "$T_ERR" = 0 ] && [ -n "$QE" ]; }; then toast_next "$n"; fi
+}
+toast_next() {
+  if [ -n "$QE" ]; then T_TEXT=${QE%%"$NL"*}; QE=${QE#*"$NL"}; T_ERR=1; T_SHOW=1; T_DIRTY=1
+  elif [ -n "$QI" ]; then T_TEXT=${QI%%"$NL"*}; QI=${QI#*"$NL"}; QIN=$((QIN-1)); T_ERR=0; T_SHOW=1; T_UNTIL=$(( $1 + 300 )); T_DIRTY=1
+  fi
+}
+toast_key() { [ "$T_SHOW" = 1 ] && [ "$T_ERR" = 1 ] && { T_SHOW=0; T_DIRTY=1; return 0; }; return 1; }   # true: the key cleared an error and is used up
+
+top_text() {   # what the bar says when there is no toast: the unit's output and levels, always in view because they are the audio clues
+  rt='?'; jk='?'
+  [ -r "$RUN/sound-state" ] && while IFS='=' read -r k v; do case $k in route) rt=$v;; jack) jk=$v;; esac; done < "$RUN/sound-state"
+  case $rt in HP) rt=headphones;; SPK) rt=speaker;; esac
+  bt=
+  for p in "$R"/sys/class/power_supply/*; do t=; read -r t < "$p/type" 2>/dev/null; [ "$t" = Battery ] && { read -r bt < "$p/capacity" 2>/dev/null; break; }; done
+  printf 'POCKETTE   out: %s   vol: %s%%   bat: %s%%' "$rt" "${VOLP:-?}" "${bt:-?}"
+}
+toast_draw() {
+  [ "$T_DIRTY" = 1 ] || return 0
+  T_DIRTY=0
+  w=$((COLS-1))
+  printf '\0337\033[1;1H'
+  if [ "$T_SHOW" = 1 ] && [ "$T_ERR" = 1 ]; then printf "\\033[97;41m %-$((w-14)).$((w-14))s%12s \\033[0m" "$T_TEXT" "Press a key"
+  elif [ "$T_SHOW" = 1 ]; then printf "\\033[30;102m %-$((w-2)).$((w-2))s \\033[0m" "$T_TEXT"
+  else printf "\\033[97;44m %-$((w-2)).$((w-2))s \\033[0m" "$(top_text)"; fi
+  printf '\0338'
+}
+
+# wait_key [seconds]: until a key (in KEY) or the time is up (KEY empty), serving the toast meanwhile; a key that clears an error toast is used up
+wait_key() {
+  _end=$(( $(now_cs) + ${1:-0} * 100 ))
+  while :; do
+    toast_poll; toast_draw
+    getkey 1
+    [ "$EOF_SEEN" = 1 ] && { KEY=; return 0; }
+    if [ -n "$KEY" ]; then toast_key && continue; return 0; fi
+    [ "${1:-0}" -gt 0 ] && [ "$(now_cs)" -ge "$_end" ] && return 0
+  done
+}
+
+# ---- the screen ------------------------------------------------------------------------------------------------------------------
+ui_start() { printf '\033[2J\033[?25l\033[3;%sr\033[3;1H' "$ROWS"; T_DIRTY=1; }
+ui_stop()  { printf '\033[r\033[?25h\033[2J\033[H'; }
+cls()      { printf '\033[3;1H\033[J'; }
+at()       { printf '\033[%s;%sH' "$1" "$2"; }
+footer()   { at "$ROWS" 1; printf "\\033[7m %-$((COLS-3)).$((COLS-3))s\\033[0m" "$1"; }
+pager() {   # pager FILE: Up/Down scroll, L1/R1 page, B leaves
+  total=$(wc -l < "$1"); h=$((ROWS-4)); top=1
+  while :; do
+    cls; sed -n "${top},$((top+h-1))p" "$1" | cut -c1-"$((COLS-1))"
+    footer "Up/Down scroll   L1/R1 page   B back   line $top of $total"
+    wait_key
+    [ "$EOF_SEEN" = 1 ] && return 0
+    case $KEY in
+      up) [ "$top" -gt 1 ] && top=$((top-1)) ;;
+      down) [ $((top+h)) -le "$total" ] && top=$((top+1)) ;;
+      l1) top=$((top-h)); [ "$top" -lt 1 ] && top=1 ;;
+      r1) [ $((top+2*h)) -le "$total" ] && top=$((top+h)) || { top=$((total-h+1)); [ "$top" -lt 1 ] && top=1; } ;;
+      b|start) return 0 ;;
+    esac
+  done
+}

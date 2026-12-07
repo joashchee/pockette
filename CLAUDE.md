@@ -3,6 +3,9 @@
 ansiapps' own R36S CFW (RK3326 only) and its installer. Private. Plan, blockers and order: `docs/PLAN.md`; first-run cues and panel carousel: `docs/FIRST-RUN.md`;
 research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Nothing is built and nothing has run on a unit.**
 
+- **R36S knowledge** lives in the hub, `~/Coding/ansiapps-apps/r36s/` (rules in its README): the single source of truth. Read it before R36S work;
+  write every new R36S fact there (any app may), not here. Pockette's public docs (`docs/R36S-AUDIO.md` and the like) are short public copies,
+  refreshed from it, that never name the hub.
 - **Hub:** this app's entry is `~/Coding/ansiapps-apps/apps/pockette.md`; run `./check.py pockette` there. It depends on
   r3i6nos, r3i6nos-installer and ansiapps-packages; read their state from their hub entries, never copy it here.
 - **Separate from r3i6nos.** `../r3i6nos` (menu, ports, runtimes, docs) is read only from here until the maintainer decides

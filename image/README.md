@@ -6,8 +6,8 @@ The loader, the kernel, the device tree and `boot.ini` stay as they are: they ar
 
 ## What stage 1 contains
 Buildroot 2026.02.3 (LTS), glibc, BusyBox init, `alsa-utils` (`aplay`, `amixer`), `evtest`, `kmod`, Dropbear, and ours: `pockette-sound` (sets the speaker or headphone route and a moderate volume),
-`pockette-cue` (the three soft cues), `pockette-spike-report` (the report, written to the boot drive on every boot), a power-key watcher, and a boot screen on the console.
-On boot the screen shows `POCKETTE`, a soft ping plays every 4 s while the report runs, then the done tone (or the error tone). No menu yet, no getty, root mounted read-only.
+`pockette-cue` (the three soft cues), `pockette-spike-report` (the report, written to the boot drive on every boot), a power-key watcher, and, since 2026-12-07, the menu launcher on tty1 with its toast, device report and sound check, and the jack and volume-key follower (`docs/MENU.md`; the boot-time measuring report now runs only when the boot drive has a file `report-on-boot`).
+On boot the menu appears (Sound check, Device report, Sound status, Full report, Restart, Power off). With `report-on-boot` on the boot drive the screen first shows `POCKETTE`, a soft ping plays every 4 s while the report runs, then the done tone (or the error tone). No getty, root mounted read-only.
 **Development switch (off by default):** an empty file `ssh-on` on the boot drive starts the USB Ethernet adapter and SSH (root, password `pockette`; trusted network only).
 
 ## Steps (in a Terminal; `!` cannot answer questions)

@@ -1,0 +1,12 @@
+#!/bin/sh
+# pockette-sound-check: the guided sound check on its own (the menu's first item), for a person at the unit: press the pad, plug and unplug headphones.
+# Writes /boot/pockette-spike/sound-check-N.txt. Exit status is the number of FAIL lines. docs/MENU.md
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/ui.sh"
+. "${PK_LIB:-/usr/lib/pockette}/soundcheck.sh"
+keys_start; toast_init; VOLP=$(pockette-sound volume get 2>/dev/null); ui_start
+trap 'keys_stop; ui_stop; exit 0' TERM INT
+sound_check; rc=$?
+echo; echo "Press a button."; wait_key
+keys_stop; ui_stop
+exit $rc

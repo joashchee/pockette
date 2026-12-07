@@ -1,0 +1,69 @@
+#!/bin/sh
+# pockette-report: the quick device report (a few seconds, no load), in the ansiapps device-report grammar, on stdout (--save: also a copy
+# on the boot drive as pockette-spike/device-report-N.txt). The long measuring report is pockette-spike-report. docs/MENU.md
+# The sound section is the one built to carry the audio clues: route against jack, the charge pump, both jack readings, the daemon, the last toasts.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+SAVE=0; [ "${1:-}" = --save ] && SAVE=1
+OUT=$R/boot/pockette-spike
+if [ $SAVE = 1 ]; then
+  mkdir -p "$OUT" 2>/dev/null; n=1; while [ -e "$OUT/device-report-$n.txt" ]; do n=$((n+1)); done
+  F=$OUT/device-report-$n.txt; exec 3>&1 1>"$F" 2>&1
+fi
+E() { printf '%s %s: %s\n' "$1" "$2" "$3"; }
+S() { printf '\n== %s ==\n' "$1"; }
+rd() { v=; [ -r "$1" ] && read -r v < "$1"; printf '%s' "$v"; }
+echo "# pockette device report, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+
+S system
+E INFO kernel "$(uname -sr 2>/dev/null)"
+E INFO model "$(tr -d '\0' < "$R/proc/device-tree/model" 2>/dev/null)"
+read -r up _ < "$R/proc/uptime" 2>/dev/null; E INFO uptime "${up:-?} s"
+E INFO image "$(rd "$R/etc/pockette-version")"
+[ -r "$R/run/pockette-boot.log" ] && E INFO "boot scripts" "$(awk '{printf "%s %.1fs; ", $3, $2-$1}' "$R/run/pockette-boot.log")"
+mf=; read -r _ mf _ < "$R/proc/meminfo" 2>/dev/null; E INFO "memory total (kB)" "${mf:-?}"
+E INFO governor "$(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor") $(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq") kHz"
+E INFO temperature "$(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
+
+S power
+for p in "$R"/sys/class/power_supply/*; do
+  [ -d "$p" ] || continue
+  E INFO "${p##*/}" "type $(rd "$p/type"), status $(rd "$p/status"), capacity $(rd "$p/capacity"), online $(rd "$p/online"), voltage_uV $(rd "$p/voltage_now")"
+done
+
+S sound
+if ! have pockette-sound; then E SKIP sound "pockette-sound is not installed"; else
+  st=$(pockette-sound status 2>&1)
+  echo "$st" | while IFS= read -r l; do E INFO "${l%%:*}" "${l#*: }"; done
+  jc=$(pk_jack); mux=$(pk_mux); want=$(pk_want_route "$jc")
+  [ -e "$R/proc/asound/card$CARD" ] && E PASS "sound card" "present" || E FAIL "sound card" "none"
+  if [ -z "$mux" ]; then E FAIL "route" "no Playback Mux control"
+  elif [ "$mux" = "$want" ]; then E PASS "route follows the jack" "$mux, jack $jc, policy ${POCKETTE_ROUTE:-HP}"
+  else E FAIL "route follows the jack" "Playback Mux $mux but the ${POCKETTE_ROUTE:-HP} policy wants $want (jack $jc): nothing set the route"; fi
+  if [ "$want" = SPK ]; then
+    pv=$(pk_reg 0x3f)
+    if [ -z "$pv" ]; then E SKIP "speaker charge pump" "no I2C answer"; elif pk_pump_on "$pv"; then E PASS "speaker charge pump" "AHP_CP $pv"; else E FAIL "speaker charge pump" "AHP_CP $pv: the speaker is silent"; fi
+  fi
+  ji=$(pk_jack_input)
+  if [ "$jc" != unknown ] && [ "$ji" != unknown ]; then [ "$jc" = "$ji" ] && E PASS "jack readings agree" "$jc" || E FAIL "jack readings agree" "card $jc, input $ji"; else E SKIP "jack readings agree" "card $jc, input $ji"; fi
+  raw=$(pk_val 'name=Master Playback Volume'); raw=${raw%%,*}
+  if [ -z "$raw" ]; then E FAIL volume "unreadable"; elif [ "$raw" -le 190 ]; then E PASS volume "Master $raw of 255"; else E FAIL volume "Master $raw is above the cap of 190"; fi
+  pgrep -f pockette-hotplug >/dev/null 2>&1 && E PASS "hotplug daemon" "running" || E FAIL "hotplug daemon" "not running"
+  [ -r "$RUN/sound-state" ] && E INFO "last apply" "$(tr '\n' ' ' < "$RUN/sound-state")"
+  [ -r "$R/run/pockette-sound.log" ] && E INFO "boot apply" "$(head -c 300 "$R/run/pockette-sound.log" | tr '\n' '|')"
+fi
+
+S plugged
+if [ -r "$RUN/events" ]; then
+  tail -n 12 "$RUN/events" | while IFS="$TAB" read -r ns lv tx; do E INFO "event $ns" "$lv: $tx"; done
+else E SKIP events "no events file"; fi
+
+S input
+[ -r "$R/proc/bus/input/devices" ] && E INFO "input devices" "$(grep '^N: Name' "$R/proc/bus/input/devices" | sed 's/N: Name=//' | tr '\n' '|')" || E SKIP input "no /proc/bus/input/devices"
+E INFO "pad device" "$(pk_input_by_name 'Gamepad|joypad')"
+E INFO "jack device" "$(pk_jack_device)"
+E INFO "volume key device" "$(pk_input_by_name 'gpio-keys-vol|[Vv]olume')"
+
+S storage
+for m in /boot /roms; do grep -q " $m " "$R/proc/mounts" 2>/dev/null && E PASS "mounted $m" "yes" || E INFO "mounted $m" "no"; done
+echo end
+if [ $SAVE = 1 ]; then exec 1>&3 3>&-; cat "$F"; fi
