@@ -106,7 +106,7 @@ more). "Waits on" is what stops it now. Items that clear together are grouped.
 
 | # | Blocker | Assessment | Recommendation |
 |---|---|---|---|
-| 1 | **Kernel route for Pockette** | mainline is the only route with no proprietary userland; 4.4 built from source still needs the Mali blob | **mainline 6.12 LTS + Panfrost**; keep the stock 4.4 for plans 1 and 2 |
+| 1 | **Kernel route for Pockette** | mainline is the only route with no proprietary userland; 4.4 built from source still needs the Mali blob | **mainline 6.12 LTS + Panfrost**; keep the stock 4.4 for plans 1 and 2. Libmali optional, fetched by the installer onto the user's card (decided 2026-12-07; `ROADMAP.md`) |
 | 2 | **Pockette's shipping rules** | a Pockette image must hold a kernel and a bootloader; r3i6nos's rule 2 forbids both for r3i6nos and does not bind Pockette | Pockette gets its own rule: a kernel built from GPL source (licence and source recorded, GPL offer) and the Rockchip boot binaries; plans 1 and 2 keep taking the vendor files from the user's card, under rule 2 |
 | 3 | **Accept the `rkbin` terms and pick the DDR version** | licence read: distribution allowed on its face; DDR v2.12 (rkbin) vs v2.08 (ArkOS4Clone) is a stability choice | accept, record it, start from v2.12 and test on the unit |
 | 3a | ~~Where Pockette lives~~ | **decided 2026-12-06 (maintainer): this repository** (`pockette`), with its own installer | done; what it reuses from r3i6nos is decided per piece |

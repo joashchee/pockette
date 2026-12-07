@@ -13,7 +13,7 @@ research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Nothing is b
   ships its own installer.
 - **Shipping rules (decided 2026-12-06; r3i6nos's rule 2 binds r3i6nos, not Pockette):** the image's kernel is built from GPL
   source, with licence, source and pinned hash recorded in `NOTICE` and the GPL source offer with every release; patches pinned
-  by hash; no ROMs, BIOS files, proprietary emulator assets or Mali blob; Rockchip `rkbin` boot binaries are fetched at build
+  by hash; no ROMs, BIOS files, proprietary emulator assets or Mali blob (the installer may fetch Arm's G31 libmali to the user's card, opt-in, pinned, EULA shown and written with it; decided 2026-12-07); Rockchip `rkbin` boot binaries are fetched at build
   time pinned by commit and SHA-256, never committed, shipped with their LICENSE (DDR v2.12 first).
 - **Licences:** own code MIT (`LICENSE`); kernel patches, dts and drivers GPL-2.0; third-party code keeps its own; the name
   and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries from r3i6nos, never in this repo.
