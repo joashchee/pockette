@@ -1,0 +1,224 @@
+#!/bin/sh
+# pockette-gpu: which GPU driver runs, and the switch between Panfrost (open, Mesa) and Arm's Mali driver (mali_kbase in the kernel and
+# libmali from the card's boot drive), for comparison tests. docs/GPU-SWITCH.md.
+#
+#   pockette-gpu status                   what runs now, what the card asks for, whether Arm's driver is on the card and checked
+#   pockette-gpu use panfrost|mali [--save]   switch now (no reboot; nothing may be using the GPU); --save: also at every boot
+#   pockette-gpu boot                     S07gpu: load what pockette/gpu.txt asks for; Panfrost if that fails (the menu says why)
+#   pockette-gpu env                      the shell lines a GL program needs for the driver that runs (eval it)
+#   pockette-gpu run PROGRAM [ARGS]       runs a GL program on the driver that runs
+#   pockette-gpu compare [--out DIR] [--quick]   the same kmscube runs on both drivers, figures in gpu-compare-N.txt in the unit's folder
+#
+# The image never contains Arm's driver: the installer's "Faster graphics" step writes it to pockette/libmali/ on BOOT, with Arm's licence.
+# Its pin below is the installer's (installer/fetch/src/libmali.rs); tests/test_gpu.sh checks that the two agree.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+
+LM_DIR=$R/boot/pockette/libmali
+LM_NAME=libmali-bifrost-g31-g29p1.so
+LM_SIZE=59818232
+LM_SHA256=9a931238bf5dd65d58e30bc92d6ab4e8417f858b5778dc2fb7fb6430dc7d3b83
+[ -n "${PK_GPU_PIN:-}" ] && { LM_SIZE=${PK_GPU_PIN%% *}; LM_SHA256=${PK_GPU_PIN#* }; }   # tests only: a small fake driver
+CHOICE=$R/boot/pockette/gpu.txt
+G=$RUN/gpu
+LIBDIR=$G/lib
+NAP=${PK_GPU_NAP:-0.1}
+mkdir -p "$G" 2>/dev/null
+
+say() { printf 'pockette-gpu: %s\n' "$*" >&2; }
+module_of() { case $1 in mali) echo mali_kbase;; *) echo panfrost;; esac; }
+loaded() { grep -q "^$1 " "$R/proc/modules" 2>/dev/null; }
+current() { if loaded mali_kbase; then echo mali; elif loaded panfrost; then echo panfrost; else echo none; fi; }
+# the device a driver gives when it has bound the GPU: Panfrost a render node, kbase /dev/mali0
+ready() {
+  case $1 in
+    mali) [ -e "$R/dev/mali0" ] ;;
+    *) for _r in "$R"/sys/bus/platform/drivers/panfrost/*gpu*; do [ -e "$_r" ] && return 0; done; return 1 ;;
+  esac
+}
+wait_ready() { _i=0; while [ "$_i" -lt 30 ]; do ready "$1" && return 0; sleep "$NAP"; _i=$((_i+1)); done; return 1; }
+saved() {   # the driver the card asks for at boot: panfrost unless gpu.txt says mali
+  _d=$(sed -n 's/^driver: *//p' "$CHOICE" 2>/dev/null | tr -d '\r' | head -n 1)
+  case $_d in mali) echo mali;; *) echo panfrost;; esac
+}
+fsize() { ls -ln "$1" 2>/dev/null | awk '{print $5}'; }
+
+# Arm's driver on the card: absent | incomplete | wrong-size | wrong-hash | checked. The hash is read once a boot (60 MB, about a second).
+mali_state() {
+  _f=$LM_DIR/$LM_NAME
+  [ -e "$_f" ] || { echo absent; return; }
+  [ -e "$LM_DIR/SOURCE.txt" ] || { echo incomplete; return; }   # the installer writes SOURCE.txt last
+  _s=$(fsize "$_f"); [ "$_s" = "$LM_SIZE" ] || { echo wrong-size; return; }
+  if [ -r "$G/mali-checked" ] && [ "$(cat "$G/mali-checked")" = "$_s $LM_SHA256" ]; then echo checked; return; fi
+  _h=$(sha256sum "$_f" 2>/dev/null | cut -d' ' -f1)
+  [ "$_h" = "$LM_SHA256" ] || { echo wrong-hash; return; }
+  echo "$_s $LM_SHA256" > "$G/mali-checked"; echo checked
+}
+mali_problem() {   # a sentence for the user, from mali_state
+  case $1 in
+    absent) echo "Arm's driver is not on this card. The Pockette installer's Faster graphics step puts it in pockette/libmali on the boot drive." ;;
+    incomplete) echo "Arm's driver on this card is incomplete (no SOURCE.txt beside it): write it again with the installer." ;;
+    wrong-size|wrong-hash) echo "Arm's driver on this card is not the one Pockette expects ($1): write it again with the installer." ;;
+  esac
+}
+# the library folder a GL program is pointed at under Arm's driver: libmali under every name SDL, kmscube and Mesa's users load
+link_mali() {
+  rm -rf "$LIBDIR"; mkdir -p "$LIBDIR" || return 1
+  for n in libmali.so.1 libEGL.so.1 libEGL.so libGLESv2.so.2 libGLESv2.so libGLESv1_CM.so.1 libGLESv1_CM.so libgbm.so.1 libgbm.so; do
+    ln -s "$LM_DIR/$LM_NAME" "$LIBDIR/$n" || return 1
+  done
+}
+
+unlock() { rmdir "$G/lock" 2>/dev/null; }
+use() {   # use panfrost|mali: switch now; non-zero and a reason on stderr if it cannot (the previous driver is put back)
+  want=$1; mod=$(module_of "$want")
+  case $want in panfrost|mali) ;; *) say "no such driver: $want (panfrost or mali)"; return 2;; esac
+  mkdir "$G/lock" 2>/dev/null || { say "another switch is running"; return 1; }
+  was=$(current)
+  if [ "$want" = mali ]; then
+    st=$(mali_state); [ "$st" = checked ] || { say "$(mali_problem "$st")"; unlock; return 1; }
+  fi
+  if [ "$was" = "$want" ] && ready "$want"; then
+    [ "$want" = mali ] && link_mali
+    echo "$want" > "$G/driver"; unlock; return 0
+  fi
+  for m in panfrost mali_kbase; do
+    [ "$m" = "$mod" ] && continue
+    loaded "$m" || continue
+    rmmod "$m" 2>/dev/null || { say "the GPU is in use, so $m cannot be unloaded: close the program that uses it first"; unlock; return 1; }
+  done
+  if ! modprobe "$mod" 2>"$G/modprobe.err" || ! wait_ready "$want"; then
+    say "$mod did not start the GPU: $(head -c 200 "$G/modprobe.err" 2>/dev/null) (see the kernel log)"
+    rmmod "$mod" 2>/dev/null
+    if [ "$was" != none ] && [ "$was" != "$want" ]; then modprobe "$(module_of "$was")" 2>/dev/null && wait_ready "$was" && echo "$was" > "$G/driver"; fi
+    unlock; return 1
+  fi
+  if [ "$want" = mali ]; then link_mali || { say "could not link Arm's driver into $LIBDIR"; unlock; return 1; }; else rm -rf "$LIBDIR"; fi
+  echo "$want" > "$G/driver"; unlock; return 0
+}
+save() {   # the boot choice, written through a .tmp that is read back and renamed (as the board file is)
+  mkdir -p "$R/boot/pockette" || return 1
+  printf 'format: 1\ndriver: %s\nwritten: %s\nby: pockette-gpu\n' "$1" "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" > "$CHOICE.tmp" &&
+    grep -q "^driver: $1\$" "$CHOICE.tmp" && mv "$CHOICE.tmp" "$CHOICE" && sync
+}
+env_lines() {
+  d=$(current)
+  echo "export POCKETTE_GPU=$d"
+  if [ "$d" = mali ] && [ -d "$LIBDIR" ]; then echo "export LD_LIBRARY_PATH=$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
+}
+
+status() {
+  d=$(current)
+  echo "driver: $d"
+  echo "at boot: $(saved)$([ -e "$CHOICE" ] || echo ' (no pockette/gpu.txt: the default)')"
+  case $d in
+    mali) ready mali && echo "device: /dev/mali0" || echo "device: none (kbase loaded but not bound)" ;;
+    panfrost) ready panfrost && echo "device: bound ($(ls "$R"/dev/dri 2>/dev/null | tr '\n' ' '))" || echo "device: none (Panfrost loaded but not bound)" ;;
+    *) echo "device: no GPU driver loaded" ;;
+  esac
+  st=$(mali_state); echo "arm driver: $st$( [ "$st" = checked ] && echo " ($LM_NAME, g29p1)")"
+  [ -e "$R/usr/lib/libEGL.so.1" ] && echo "mesa: present" || echo "mesa: not in this image (no GL user)"
+  for f in "$R"/sys/class/devfreq/*gpu*/cur_freq; do [ -r "$f" ] && echo "gpu clock: $(($(cat "$f") / 1000000)) MHz"; done
+  [ -r "$RUN/gpu-note" ] && echo "note: $(cat "$RUN/gpu-note")"
+  return 0
+}
+
+# --- compare: the same kmscube runs on both drivers --------------------------------------------------------------------------------------
+# name|kmscube arguments|frames (--quick: a tenth). "screen" flips to the panel, so it is held to the panel's rate and shows the picture works;
+# the others render off screen, as fast as the GPU goes.
+TESTS="screen||300
+smooth|-O|3000
+textured|-O -M rgba|2000
+msaa4|-O -s 4|1000
+shader|-O -S /usr/share/pockette/gpu/plasma.glsl|200"
+rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
+cpu_busy() { awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' "$R/proc/stat" 2>/dev/null; }
+sampler() {   # sampler FILE: once a second, battery microwatts and the GPU clock, until killed
+  while :; do
+    i=$(rd "$R/sys/class/power_supply/battery/current_now"); v=$(rd "$R/sys/class/power_supply/battery/voltage_now")
+    f=; for x in "$R"/sys/class/devfreq/*gpu*/cur_freq; do [ -r "$x" ] && f=$(rd "$x"); done
+    echo "${i:-} ${v:-} ${f:-}" >> "$1"; sleep "${PK_GPU_SAMPLE:-1}"
+  done
+}
+one_run() {   # one_run DRIVER NAME ARGS FRAMES: a result line (driver, test, fps, frames, seconds, watts, MHz, cpu %)
+  : > "$G/samples"; sampler "$G/samples" & sp=$!
+  c0=$(cpu_busy)
+  # shellcheck disable=SC2086
+  ( eval "$(env_lines)"; exec timeout "${PK_GPU_TIMEOUT:-120}" kmscube $3 -c "$4" ) > "$G/run.out" 2>&1; rc=$?
+  c1=$(cpu_busy); kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
+  cp "$G/run.out" "$G/run-$1-$2.out" 2>/dev/null
+  last=$(grep '^Rendered ' "$G/run.out" | tail -n 1)
+  fr=$(echo "$last" | awk '{print $2}'); se=$(echo "$last" | awk '{print $5}'); fps=$(echo "$last" | sed -n 's/.*(\([0-9.]*\) fps).*/\1/p')
+  w=$(awk '$1!="" && $2!="" {i=$1; if (i<0) i=-i; s+=i*$2/1e12; n++} END{if (n) printf "%.2f", s/n}' "$G/samples")
+  mhz=$(awk '$3!="" {s+=$3; n++} END{if (n) printf "%.0f", s/n/1e6}' "$G/samples")
+  cpu=$(echo "$c0 $c1" | awk 'NF==4 && $4>$2 {printf "%.0f", 100*($3-$1)/($4-$2)}')
+  if [ -z "$fps" ]; then
+    printf '%s\t%s\tFAIL\t\t\t%s\t%s\t%s\t%s\n' "$1" "$2" "${w:-}" "${mhz:-}" "${cpu:-}" "exit $rc: $(grep -v '^Rendered' "$G/run.out" | tail -n 2 | tr '\t\n' '  ' | head -c 160)"
+  else
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t\n' "$1" "$2" "$fps" "$fr" "$se" "${w:-}" "${mhz:-}" "${cpu:-}"
+  fi
+}
+compare() {
+  out=; quick=0
+  while [ $# -gt 0 ]; do case $1 in --out) shift; out=$1;; --quick) quick=1;; *) say "compare: unknown option $1"; return 2;; esac; shift; done
+  [ -n "$out" ] || out=$(pk_unit_dir)
+  command -v kmscube >/dev/null 2>&1 || { say "kmscube is not in this image (the graphics image has it)"; return 1; }
+  mkdir -p "$out" || { say "cannot write to $out"; return 1; }
+  n=1; while [ -e "$out/gpu-compare-$n.txt" ]; do n=$((n+1)); done; F=$out/gpu-compare-$n.txt
+  orig=$(current); drivers=panfrost; st=$(mali_state)
+  [ "$st" = checked ] && drivers="panfrost mali"
+  : > "$G/results"
+  for d in $drivers; do
+    echo "== $d ==" >&2
+    if ! use "$d" 2>"$G/use.err"; then printf '%s\tswitch\tFAIL\t\t\t\t\t\t%s\n' "$d" "$(tr '\n' ' ' < "$G/use.err")" >> "$G/results"; continue; fi
+    echo "$TESTS" | while IFS='|' read -r name args frames; do
+      [ "$quick" = 1 ] && frames=$((frames / 10))
+      echo "  $name ($frames frames)" >&2
+      one_run "$d" "$name" "$args" "$frames" >> "$G/results"
+      printf '%s' "$name" > "$G/progress"
+    done
+  done
+  [ "$orig" != none ] && [ "$orig" != "$(current)" ] && use "$orig" 2>/dev/null
+  {
+    echo "# pockette GPU compare, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+    echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
+    echo "arm driver: $st$([ "$st" = checked ] || echo " ($(mali_problem "$st"))")"
+    echo "temperature at the end: $(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
+    echo "quick: $quick"; echo
+    echo "== runs (tab separated) =="
+    printf 'driver\ttest\tfps\tframes\tseconds\twatts\tgpu MHz\tcpu %%\tnote\n'
+    cat "$G/results"; echo
+    echo "== summary: fps, Arm's driver against Panfrost =="
+    awk -F'\t' '$3!="FAIL" && $3!="" {f[$1 SUBSEP $2]=$3; w[$1 SUBSEP $2]=$6; t[$2]=1}
+      END{for (k in t) { p=f["panfrost" SUBSEP k]; m=f["mali" SUBSEP k];
+        r=(p>0 && m>0) ? sprintf("%+.0f %%", 100*(m-p)/p) : "-";
+        printf "%-9s panfrost %8s fps %5s W   mali %8s fps %5s W   %s\n", k, (p?p:"-"), w["panfrost" SUBSEP k], (m?m:"-"), w["mali" SUBSEP k], r } }' "$G/results" | sort
+    echo; echo "Watts are the battery's draw (unplug the charger for them to mean anything); the screen test is held to the panel's rate."
+  } > "$F"
+  echo "$F"
+}
+
+cmd=${1:-status}; [ $# -gt 0 ] && shift
+case $cmd in
+  status) status ;;
+  use)
+    [ -n "${1:-}" ] || { say "usage: pockette-gpu use panfrost|mali [--save]"; exit 2; }
+    d=$1; use "$d" || exit 1
+    [ "${2:-}" = --save ] && { save "$d" || { say "could not write $CHOICE"; exit 1; }; }
+    rm -f "$RUN/gpu-note"; echo "$d" ;;
+  boot)
+    rm -f "$RUN/gpu-note"; w=$(saved)
+    if ! use "$w" 2>"$G/boot.err"; then
+      [ "$w" = mali ] && { echo "The card asks for Arm's Mali driver, so Panfrost runs instead: $(head -n 1 "$G/boot.err" | sed 's/^pockette-gpu: //')" > "$RUN/gpu-note"; use panfrost 2>>"$G/boot.err"; }
+      cat "$G/boot.err" >&2
+      # an error toast in the menu, which stays until a key is pressed: through the hot-plug daemon's queue (it starts after S07gpu)
+      if [ -r "$RUN/gpu-note" ]; then
+        i=0; while [ ! -p "$RUN/q" ] && [ "$i" -lt "${PK_GPU_QWAIT:-50}" ]; do sleep "$NAP"; i=$((i+1)); done
+        [ -p "$RUN/q" ] && printf 'error|%s\n' "$(head -c 150 "$RUN/gpu-note")" > "$RUN/q"
+      fi
+    fi
+    echo "gpu: $(current)" ;;
+  env) env_lines ;;
+  run) [ $# -gt 0 ] || { say "usage: pockette-gpu run PROGRAM [ARGS]"; exit 2; }; eval "$(env_lines)"; exec "$@" ;;
+  compare) compare "$@" ;;
+  *) say "usage: pockette-gpu status | use panfrost|mali [--save] | boot | env | run PROGRAM [ARGS] | compare [--out DIR] [--quick]"; exit 2 ;;
+esac

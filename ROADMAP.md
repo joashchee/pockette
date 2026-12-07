@@ -187,13 +187,26 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 
 - [ ] [S] On the unit: the DOS runtime (`rootfs-dos.ext4`), IO Checker for DOS with all its voices on headphones, compared with r3i6nos's
   figures; the pad translation (`docs/DOS-RUNTIME.md`). Was [M]; the build is done.
-- [ ] [L] `mali_kbase` for our kernel: `rocknix/mali_kbase` at `39da994b` as an out-of-tree module (`CONFIG_MALI_MIDGARD=m`,
-  `CONFIG_MALI_PLATFORM_NAME=devicetree`, `CONFIG_MALI_REAL_HW=y`); our kernel needs `GPU_TRACEPOINTS`, `DMA_SHARED_BUFFER`,
-  `PM_DEVFREQ`, `DEVFREQ_THERMAL`, `DEVFREQ_GOV_SIMPLE_ONDEMAND`, `FW_LOADER`. 6.12 is untested with it. Panfrost and kbase bind the
-  same GPU: one is chosen at boot.
-- [ ] [M] Image side of libmali: when the card holds `pockette/libmali/` (hashes checked), boot loads kbase and points EGL, GLES and GBM
-  at libmali (Rockchip's `hook/`, GPL-2.0+, built in); otherwise Panfrost. A menu setting switches; the device report says which runs.
-- [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default.
+- [x] **`mali_kbase` for our kernel, built** (2026-12-07, `docs/GPU-SWITCH.md`): ROCKNIX's `mali_kbase` at `39da994b` (r54p2-02eac0) as our package
+  `mali-kbase-pockette`, the devicetree platform as ROCKNIX builds it; it builds against 6.12.121 (`vermagic 6.12.121-pockette`, one warning in Arm's
+  code: an unchecked `regulator_enable`), 1 MB in `updates/`. Our config already had what its Kbuild needs (`GPU_TRACEPOINTS` is not needed). Panfrost
+  is now a module so one or the other is loaded. **Never loaded on a unit.**
+- [x] **The GPU switch, image side** (2026-12-07, `docs/GPU-SWITCH.md`): `pockette-gpu` (status, use, boot, env, run, compare) and `S07gpu`; Arm's
+  driver used from `pockette/libmali/` on BOOT only after the installer's pin (size, SHA-256, `SOURCE.txt`) checks; a switch without a reboot that
+  puts the old driver back on failure; `pockette/gpu.txt` for the boot choice, Panfrost and an error toast when it cannot be honoured; menu items
+  *Graphics driver* and *Graphics compare*; the device report's `gpu` section; the DOS launcher takes the chosen driver. The graphics image now
+  builds our kernel too (`reflash.sh --dos`). `tests/test_gpu.sh` (32 checks, dash and bash, fake root). Built in the graphics image (300 MB, within
+  340). **Never run on a unit.**
+- [ ] [S] On the unit: the GPU switch's first run (`docs/GPU-SWITCH.md`, "On the unit"): `reflash.sh --dos`, Arm's driver on BOOT, does Panfrost
+  bind as a module, does kbase bind (`/dev/mali0`, its probe lines in the kernel log), do all ten compare runs finish and both screen runs show a cube,
+  and does a round trip back to Panfrost work. If kmscube cannot use libmali's GBM, try Rockchip's `hook/` (an [M] then).
+- [ ] [S] The graphics image has no `bash`, and `pockette-run-dos` is a bash script (found 2026-12-07 in the built root): the DOS runtime cannot
+  start there. Either `BR2_PACKAGE_BASH` with a line in `docs/PACKAGES.md` (a bare-bones decision for the maintainer) or the launcher rewritten
+  for BusyBox ash (it uses arrays).
+- [ ] [S] Stage 2 rebuilt with Panfrost as a module: `build-out`'s stage 2 kernel still has it built in (the change was built only in the graphics
+  image). With no GL library in stage 2, no GPU driver loads there at all.
+- [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default: `pockette-gpu compare` gives the
+  synthetic side; the DOS runtime (IO Checker) under each driver, then LÖVE and the ports as they come. Waits on the two items above.
 - [ ] [S] USB headphones: route to the USB card as r3i6nos does, now that our kernel has `snd-usb-audio` (stage 2a); was [L] for the
   kernel part.
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).

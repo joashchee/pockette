@@ -47,7 +47,9 @@ the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.i
 - **Hook library** (image side): the same repo and commit, `hook/` (Rockchip, GPL-2.0-or-later): may be built into the image.
 - **Kernel driver** (image side): `github.com/rocknix/mali_kbase` commit `39da994bb6fc8819e5e8c1873907dd21d17e53c1`, Arm's r54p2-02eac0 with ROCKNIX's
   fixes (kernels to 7.x), user-kernel interface 11.46, `GPL-2.0 WITH Linux-syscall-note`; ROCKNIX builds it for RK3326 with the `devicetree` platform
-  (`projects/ROCKNIX/packages/linux-drivers/mali-bifrost/package.mk`, read 2026-12-07). Its source hash is pinned when the package is written.
+  (`projects/ROCKNIX/packages/linux-drivers/mali-bifrost/package.mk`, read 2026-12-07). **Pinned 2026-12-07** in `image/br2-external/package/mali-kbase-pockette/`: GitHub archive
+  SHA-256 `f947b99a1bcb5b86ea270c1ce4cd189f4df26b3c0c8ba92c1ef256bb757afa66` (computed here, and the same as ROCKNIX's pin), `product/kernel/license.txt` SHA-256
+  `2de3fcbca68f6cd452561959c6385db59c8c7b60bce4b5c6c0d0b455956a2ae2`. Built the way ROCKNIX builds it; used by the GPU switch (`GPU-SWITCH.md`).
 
 ## Stage 2a, pinned (2026-12-07)
 

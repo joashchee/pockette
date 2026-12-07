@@ -3,15 +3,16 @@
 # THIS ERASES partition 2 of the card you name (TreeOS's own root). To go back, flash the TreeOS image again.
 # Stage 2 (--stage2): also puts OUR kernel and device tree on BOOT under the names TreeOS's boot.ini loads (Image, rk3326-r36s-treeos.dtb), after keeping
 # TreeOS's own once as Image.treeos and rk3326-r36s-treeos.dtb.treeos; --restore-kernel puts TreeOS's back (and writes nothing else).
-# usage: image/reflash.sh /dev/diskN [--stage2] [--ssh-on] [--check] [--no-write] [--restore-kernel]   (--check reports and writes nothing; --no-write skips the erase and does only the read-back, BOOT files and eject)      (look up N with `diskutil list`; it must be the SPARE card)
+# Graphics (--dos): the graphics image (rootfs-dos.ext4: Mesa, SDL2, the DOS runtime, the GPU switch) with its own build of our kernel, as --stage2 does.
+# usage: image/reflash.sh /dev/diskN [--stage2|--dos] [--ssh-on] [--check] [--no-write] [--restore-kernel]   (--check reports and writes nothing; --no-write skips the erase and does only the read-back, BOOT files and eject)      (look up N with `diskutil list`; it must be the SPARE card)
 set -euo pipefail
-DISK=${1:?usage: reflash.sh /dev/diskN [--stage2] [--ssh-on] [--check] [--no-write] [--restore-kernel]}; SSH=0; CHECK=0; NOWRITE=0; STAGE2=0; RESTORE=0
-for a in "${@:2}"; do case $a in --ssh-on) SSH=1;; --check) CHECK=1;; --no-write) NOWRITE=1;; --stage2) STAGE2=1;; --restore-kernel) RESTORE=1;; *) echo "unknown option $a"; exit 1;; esac; done
+DISK=${1:?usage: reflash.sh /dev/diskN [--stage2|--dos] [--ssh-on] [--check] [--no-write] [--restore-kernel]}; SSH=0; CHECK=0; NOWRITE=0; STAGE2=0; RESTORE=0; KSUF=-stage2
+for a in "${@:2}"; do case $a in --ssh-on) SSH=1;; --check) CHECK=1;; --no-write) NOWRITE=1;; --stage2) STAGE2=1;; --dos) STAGE2=1; KSUF=-dos;; --restore-kernel) RESTORE=1;; *) echo "unknown option $a"; exit 1;; esac; done
 OUTD="$(cd "$(dirname "$0")/.." && pwd)/build-out"
-IMG="$OUTD/rootfs.ext4"; [ "$STAGE2" = 1 ] && IMG="$OUTD/rootfs-stage2.ext4"
-KIMG="$OUTD/Image-stage2"; KDTB="$OUTD/rk3326-r36s-stage2.dtb"
+IMG="$OUTD/rootfs.ext4"; [ "$STAGE2" = 1 ] && IMG="$OUTD/rootfs$KSUF.ext4"
+KIMG="$OUTD/Image$KSUF"; KDTB="$OUTD/rk3326-r36s$KSUF.dtb"
 [ "$RESTORE" = 1 ] || [ -f "$IMG" ] || { echo "no $IMG: run image/build.sh first"; exit 1; }
-[ "$STAGE2" = 0 ] || { [ -f "$KIMG" ] && [ -f "$KDTB" ]; } || { echo "no $KIMG or $KDTB: run image/build.sh --config stage2 first"; exit 1; }
+[ "$STAGE2" = 0 ] || { [ -f "$KIMG" ] && [ -f "$KDTB" ]; } || { echo "no $KIMG or $KDTB: run image/build.sh --config ${KSUF#-} first"; exit 1; }
 case $DISK in /dev/disk[0-9]*) ;; *) echo "give the whole disk, like /dev/disk4"; exit 1;; esac
 N=${DISK#/dev/disk}; [[ $N =~ ^[0-9]+$ ]] || { echo "give the whole disk, like /dev/disk4"; exit 1; }
 info() { diskutil info -plist "$1" | python3 -c "import plistlib,sys; d=plistlib.loads(sys.stdin.buffer.read()); print(d.get('$2',''))"; }

@@ -1,3 +1,7 @@
 #!/bin/sh
-# load exactly the modules this image ships (the list is /etc/pockette-modules; dependencies come from modprobe's own index)
-grep -v '^#' /etc/pockette-modules | while read -r m; do [ -n "$m" ] && modprobe -b "$m" 2>/dev/null; done
+# load exactly the modules this image ships (the list is /etc/pockette-modules; dependencies come from modprobe's own index).
+# Lines tagged [gpu] are skipped: the GPU driver is pockette-gpu's to load (S07gpu, docs/GPU-SWITCH.md).
+grep -v '^#' /etc/pockette-modules | while read -r m rest; do
+  case $rest in *'[gpu]'*) continue;; esac
+  [ -n "$m" ] && modprobe -b "$m" 2>/dev/null
+done

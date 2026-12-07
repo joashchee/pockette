@@ -3,6 +3,16 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **GPU switch, Panfrost or Arm's Mali driver, for comparison tests** (`docs/GPU-SWITCH.md`): Panfrost is now a module, and the graphics
+  image carries Arm's open-source kernel driver (`mali_kbase`, ROCKNIX's fork, pinned) and our own kernel. `pockette-gpu` switches without
+  a reboot, checks Arm's driver on the card against the installer's pin first, and puts the old driver back when the new one does not
+  start; the choice can be kept for every boot (`pockette/gpu.txt`), with Panfrost and an error toast when it cannot be honoured. The menu has
+  *Graphics driver* and *Graphics compare* (the same five `kmscube` runs on both drivers: frames a second, watts, GPU clock, in the unit's
+  folder); the DOS runtime runs on whichever is chosen; `reflash.sh --dos` puts the graphics image on a card. Tested against a fake root
+  (`tests/test_gpu.sh`, dash and bash); **never run on a unit**.
+
 ## 0.0.5 (2026-12-07)
 
 - **Pad test (Pong)** in the menu: a small Pong on the framebuffer whose pad diagram lights every control while held and keeps

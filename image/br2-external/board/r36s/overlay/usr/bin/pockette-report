@@ -65,6 +65,11 @@ E INFO "pad device" "$(pk_input_by_name 'Gamepad|joypad')"
 E INFO "jack device" "$(pk_jack_device)"
 E INFO "volume key device" "$(pk_input_by_name 'gpio-keys-vol|[Vv]olume')"
 
+S gpu
+if ! have pockette-gpu; then E SKIP gpu "pockette-gpu is not installed"; else
+  pockette-gpu status 2>&1 | while IFS= read -r l; do E INFO "gpu ${l%%:*}" "${l#*: }"; done
+fi
+
 S storage
 for m in /boot /roms; do grep -q " $m " "$R/proc/mounts" 2>/dev/null && E PASS "mounted $m" "yes" || E INFO "mounted $m" "no"; done
 echo end

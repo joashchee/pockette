@@ -8,3 +8,6 @@ rk805_pwrkey
 snd_soc_rockchip_i2s
 # USB headphones and USB audio (our 6.12 kernel only; TreeOS's has none), 2026-12-07
 snd_usb_audio
+# the GPU switch (docs/GPU-SWITCH.md), 2026-12-07: kept in the image, loaded by pockette-gpu (S07gpu), never by S05modules. Arm's mali_kbase
+# is not listed: it is installed in updates/, which this cut leaves alone.
+panfrost   # [gpu]

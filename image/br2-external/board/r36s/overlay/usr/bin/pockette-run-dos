@@ -104,6 +104,8 @@ printf '[autoexec]\n@echo off\nmount c "%s"\nc:\n%s\nexit\n' "$dir" "$program" >
 conf=(-conf "$work/runtime.conf")
 if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); fi
 conf+=(-conf "$work/start.conf")
+# the GPU driver that runs (docs/GPU-SWITCH.md): under Arm's Mali driver, SDL loads libmali from the card instead of Mesa
+if command -v pockette-gpu >/dev/null 2>&1; then eval "$(pockette-gpu env)"; echo "pockette-run-dos: GPU driver ${POCKETTE_GPU:-?}"; fi
 export R3I6NOS_PAD=1 R3I6NOS_PAD_LAYOUT=mainline   # the mainline r36s_Gamepad numbers its buttons differently from the stock kernel (r3_pad.cpp, translate)
 if [ -f "$dir/r3i6nos-pad.txt" ]; then export R3I6NOS_PAD_MAP="$dir/r3i6nos-pad.txt"; fi
 export XDG_CONFIG_HOME="${POCKETTE_DOS_CONFIG:-/tmp/dos-config}"   # the root is read-only

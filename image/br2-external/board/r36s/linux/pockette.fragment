@@ -11,4 +11,6 @@ CONFIG_SND_USB_AUDIO=m
 CONFIG_DRM_PANEL_R36S=y
 CONFIG_JOYSTICK_ODROIDGO3=y
 CONFIG_SND_SOC_RK817=y
-CONFIG_DRM_PANFROST=y
+# Panfrost as a module, so the GPU switch can load it or Arm's mali_kbase instead (both bind the same GPU; docs/GPU-SWITCH.md).
+# Nothing needs it at boot: the menu and the console draw through the display driver, not the GPU.
+CONFIG_DRM_PANFROST=m
