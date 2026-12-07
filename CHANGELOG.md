@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.8 (2026-12-08)
 
 - **Every runtime r3i6nos ships** (`docs/RUNTIMES.md`), in the graphics image: LÖVE 11.5 and 12.0, Solarus, the AGS engine, the Godot 3
   player, Ren'Py, Pyxel and DOS, reading the same card folders as r3i6nos (`Love 11.5/`, `Love 12.0/`, `Pyxel/`, `Renpy/`, `Solarus/`, `AGS/`,
