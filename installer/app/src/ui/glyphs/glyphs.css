@@ -1,7 +1,6 @@
-/* ANSIapps Mono 8 x 16, SIL OFL 1.1 (Reserved Font Name "ANSIapps Mono"). The
-   kit does not carry it: each app ships the files unmodified from
-   ansiapps-mono-font's fonts/, with its OFL.txt and NOTICE, in
-   public/fonts/ansiapps/ and credits it. */
+/* ANSIapps Mono 8 x 16, MIT License. The kit does not carry it: each app
+   ships the files unmodified from ansiapps-mono-font's fonts/, with its
+   LICENSE-MIT and NOTICE, in public/fonts/ansiapps/ and credits it. */
 @font-face {
   font-family: "ANSIapps Mono";
   font-style: normal;

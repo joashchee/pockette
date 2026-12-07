@@ -192,8 +192,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`dbde78d`), the copy synced again, the copy check passes.
 - [x] **ANSIapps Mono is public and MIT** (the maintainer, 2026-12-07): fresh copy of the font files (v0.2.1, commit `18e6f8d`),
   `LICENSE-MIT` and `NOTICE` in the installer, `OFL.txt` removed, About and `NOTICE` updated.
-- [ ] [S] The UI kit's copy of `glyphs.css` still names the OFL in a comment: fixed in the kit's working tree with its two docs
-  (2026-12-07), waiting on its commit there; then sync the kit again. Copies are never edited here.
+- [x] **The UI kit says MIT too** (2026-12-07): kit fix committed (`d954189`) and synced; the copy check passes.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
   every port) and where reports go. Waits on the first slice booting on the unit.
 

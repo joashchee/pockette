@@ -22,7 +22,6 @@ file against the shipping rules (`CLAUDE.md`) before the first release is publis
 
 1. ~~The vendored card code names a private repository~~: fixed in the shared package (`dbde78d`) and synced, 2026-12-07.
 2. ~~ANSIapps Mono's licence linked a private repository~~: the font's repository is public and the font is MIT (2026-12-07); a
-   fresh copy (fonts, `LICENSE-MIT`, `NOTICE`) is here. The UI kit's `glyphs.css` still says OFL in its comment until the kit's fix
-   is committed and synced.
+   fresh copy (fonts, `LICENSE-MIT`, `NOTICE`) is here. The UI kit's copy says MIT too (kit `d954189`, synced).
 3. **The lock files' names** (`ansiapps-packages.lock.json`) are the sync tool's own; they name the shared-package collection, not a
    path. Kept.

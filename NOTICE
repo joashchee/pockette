@@ -29,7 +29,7 @@ Vendored in the repository (copies, with their licences):
   - installer/app/src-tauri/vendor/card/ : ansiapps-card 0.1.0 (MIT, same maintainer; its LICENSE is with it), a committed copy of the
     maintainer's shared card code at commit dbde78d (see the lock file); every file's SHA-256 in ansiapps-packages.lock.json. Never edited here.
   - installer/app/src/ui/ : the ansiapps UI kit (errors, progress, startup, theme, glyphs), MIT, same maintainer; committed copies at
-    commit c4b1354e374c278d5e67cb21c77c3c012072349b, every file's hash in installer/app/ansiapps-ui.lock.json. Never edited here.
+    commit d954189 (see the lock file), every file's hash in installer/app/ansiapps-ui.lock.json. Never edited here.
   - installer/app/public/fonts/ansiapps/ : ANSIapps Mono, by ANSI Apps, same maintainer; MIT (LICENSE-MIT and NOTICE with them),
     from github.com/joashchee/ansiapps-mono-font fonts/ at commit 18e6f8d5f77432e87d4c6c7c11485e014724c2f7, unmodified.
   - installer/app/src-tauri/icons/ : original art drawn by installer/app/scripts/build-icons.mjs, MIT with the app.
