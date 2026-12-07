@@ -34,7 +34,7 @@ roadmap item (section 5). Weighed against battery use in every row.
 | Runtime | to try | LÖVE 12.0 (LuaJIT, JIT on) against 11.5 (JIT off, about 10 times slower on pure Lua); DOS runtime cycles and frame skip per game |
 | Memory | to try | 1 GB RAM: zram, `vm.*`, tmpfs sizes; idle RAM; memory-speed scaling (DMC devfreq, in ROCKNIX's patches) |
 | Storage | to try | ext4 mount options and read-ahead on SD; boot time (`systemd-analyze`) |
-| Display | to try | the panel's refresh is stated as 77.378 FPS: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes |
+| Display | to try | the panel's refresh is stated as 77.378 FPS: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes. The menu's Pad test (`docs/PONG.md`) logs the framebuffer's vblank period, frame time, the copy's cost and press latency: its first unit run gives the first figures |
 | Power | to try | the other side of every row: idle draw, Wi-Fi off, deep idle; battery log from the benchmark harness |
 
 **Baseline figures so far** (TreeOS 0.1.3 on the maintainer's unit, one run, 2026-12-06; Pockette itself has no figures): CPU 600 to 1296 MHz, GPU up to 480 MHz under Panfrost, a Hantro VPU decoder and encoder present, no RGA, 978 MB RAM with 501 MB zram, 14.2 s boot (1.9 s kernel), about 21 MB/s fsync writes on the boot partition, at idle with the launcher open it drew about 1.04 A (3.8 W) at 3.63 V and sat at 76 to 80 C, and under four busy cores the SoC reached 85 to 87 C and the clock fell as low as 600 MHz. Details: `docs/SPIKE-RESULTS.md`.

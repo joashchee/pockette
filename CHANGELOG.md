@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Pad test (Pong)** in the menu: a small Pong on the framebuffer whose pad diagram lights every control while held and keeps
+  it lit once seen, and a performance log a second (frame time, late frames, press-to-framebuffer latency, CPU, clock, temperature,
+  battery draw) in the unit's folder (`docs/PONG.md`). Tested in the build container with recorded input; not yet run on a unit.
 - **Fingerprint and tester sheet:** the report records what tells R36S models apart (panel ID, PMIC, GPIO, pad, battery, a model
   hash) after checking the board is a genuine RK3326; the menu refuses the loud sound labs on a suspected clone; `docs/TESTERS.md`
   for anyone given a test card. Not yet run on a unit.

@@ -30,7 +30,8 @@ writes active high); and it **tries a hand-run `apply` when the daemon did not f
 |---|---|
 | `usr/bin/pockette-sound` | route from the jack, volume, the charge pump; `apply`, `pump`, `volume up/down/get/save`, `status` |
 | `usr/bin/pockette-hotplug` + `etc/init.d/S12hotplug` | the follower: jack, volume keys, power ports, battery; writes the events file; **calls `apply` on a jack change** |
-| `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, Device report, Sound status, Full report, Restart, Power off |
+| `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, the sound labs, Pad test (Pong), Device report, Sound status, Kernel log, Full report, Restart, Power off |
+| `usr/bin/pockette-pong` (its own package, C) | the pad test and performance log (`docs/PONG.md`) |
 | `usr/lib/pockette/ui.sh` | keys from the pad, the scroll region under the bar, the toast |
 | `usr/lib/pockette/soundcheck.sh`, `usr/bin/pockette-sound-check` | the guided check, in the menu or alone |
 | `usr/bin/pockette-report` | the quick device report (`--save`: also on the boot drive as `pockette-spike/device-report-N.txt`) |

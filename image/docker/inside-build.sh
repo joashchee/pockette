@@ -15,6 +15,8 @@ python3 /repo/tools/check-image-budget.py --config "$CONFIG"   # the allow-list 
 make -C /build/src O=$OUTD pockette_r36s_${CONFIG}_defconfig
 # U-Boot takes rkbin's files from the images folder, and Buildroot cannot be told our rkbin comes first: build it first
 grep -q '^BR2_PACKAGE_POCKETTE_RKBIN=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD BR2_DL_DIR=/dl pockette-rkbin
+# our own programs live in this tree (SITE_METHOD local): Buildroot copies them once, so clean them to build what is checked out now
+grep -q '^BR2_PACKAGE_POCKETTE_PONG=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD pockette-pong-dirclean
 make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4

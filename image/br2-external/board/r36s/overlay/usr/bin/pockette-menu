@@ -10,7 +10,7 @@
 # a boot report is running (the file report-on-boot is on the boot drive): wait for it, it owns the screen
 while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] && [ -z "${PK_KEYFILE:-}" ]; do sleep 1; done
 
-ITEMS="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Device report|Sound status|Kernel log|Full report (2 min)|Restart|Power off"
+ITEMS="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Pad test (Pong)|Device report|Sound status|Kernel log|Full report (2 min)|Restart|Power off"
 
 run_report() {   # the quick device report on screen and on the boot drive
   pockette-report --save > "$RUN/report.txt" 2>&1
@@ -27,6 +27,22 @@ run_full() {   # the spike's full report: about two minutes of measuring, a soft
   done
   wait "$fp"; if [ $? -eq 0 ]; then pockette-cue 'done'; echo "Done."; else pockette-cue error; echo "The report failed: see $RUN/full.log"; fi
   echo "Press a button."; wait_key
+}
+run_pong() {   # the pad test and performance log (docs/PONG.md): the game holds the screen and the pad until Start + Select
+  have pockette-pong || { cls; echo "Pad test: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Pad test (Pong)"; echo
+  echo "Left paddle: D-pad or left stick."; echo "Right paddle: X and B or the right stick (the unit plays it after 5 s)."
+  echo "Press every control once: it lights under the court while held"; echo "and stays green once it has been seen."
+  echo; echo "Quit: hold Start and Select together."; echo "Figures: pockette-units/$(pk_unit_id)/pong-N.txt on the boot drive."
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  f=$(pockette-pong --out "$(pk_unit_dir)" 2> "$RUN/pong.err"); rc=$?
+  ui_start
+  if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then
+    pockette-cue error; cls; echo "The pad test stopped with an error:"; cat "$RUN/pong.err"; echo; echo "Press a button."; wait_key; return 0
+  fi
+  { echo "Saved: $f"; sed -n '/^== summary ==/,$p' "$f"; } > "$RUN/pong.txt"
+  pager "$RUN/pong.txt"
 }
 confirm() {  # confirm WHAT: A yes, B no
   cls; echo "$1?"; echo; echo "A = yes     B = no"
@@ -54,7 +70,7 @@ lab_ok() {
   cls; echo "Not on this unit: it may not be a genuine RK3326 R36S"; echo "($(cat "$RUN/clone-suspect" 2>/dev/null))."
   echo "This test writes the sound chip's settings or plays loud tones,"; echo "which can over-drive the speaker on some clones."; echo; echo "Press a button."; wait_key; return 1
 }
-SEL=1; COUNT=14
+SEL=1; COUNT=15
 trap 'keys_stop; ui_stop; exit 0' TERM INT
 while [ "$EOF_SEEN" = 0 ]; do
   draw_menu
@@ -72,12 +88,13 @@ while [ "$EOF_SEEN" = 0 ]; do
          7) lab_ok && { sc_channel_lab; echo; echo "Press a button."; wait_key; } ;;
          8) m=$(pockette-sound mode); if [ "$m" = mono ]; then pockette-sound mode stereo; else pockette-sound mode mono; fi
             cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one (the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
-         9) run_report ;;
-         10) run_status ;;
-         11) dmesg 2>&1 | tail -n 300 > "$RUN/dmesg.txt"; pager "$RUN/dmesg.txt" ;;
-         12) run_full ;;
-         13) confirm "Restart" && { sync; ui_stop; reboot; } ;;
-         14) confirm "Power off" && { sync; ui_stop; poweroff; } ;;
+         9) run_pong ;;
+         10) run_report ;;
+         11) run_status ;;
+         12) dmesg 2>&1 | tail -n 300 > "$RUN/dmesg.txt"; pager "$RUN/dmesg.txt" ;;
+         13) run_full ;;
+         14) confirm "Restart" && { sync; ui_stop; reboot; } ;;
+         15) confirm "Power off" && { sync; ui_stop; poweroff; } ;;
        esac ;;
   esac
 done

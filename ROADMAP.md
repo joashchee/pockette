@@ -101,6 +101,13 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   (report 44 checks, units in dash and bash); the menu's refusal itself has no test; **not run on a unit** (whether the panel answers
   DCS reads is the first thing to see).
 - [x] **Units step 4, the tester sheet** (2026-12-07, `docs/TESTERS.md`) and the matching `notes.txt` questions the report writes.
+- [x] **Pad test (Pong) with a performance log** (2026-12-07, `docs/PONG.md`): `pockette-pong` (C, framebuffer and evdev, no library; its own
+  package in stage 1 and 2), a pad diagram that lights every control, a row of figures a second and a summary in `pong-N.txt` in the unit's
+  folder; a menu item. `tests/test_pong.sh` (17 checks, built and run in the build container with recorded input) and two menu checks;
+  **not run on a unit**.
+- [ ] [S] On the unit: Pad test (Pong), every control pressed once and both sticks round their range, then two minutes of play: does the
+  game show (framebuffer format, writes seen at once), which pacing it chose and the vblank period (77.378 Hz stated), late frames, press
+  latency, the copy's cost, battery draw; any `WARN unknown key code` (the X button). Figures to the README Performance section.
 - [ ] [S] On the unit: rebuilt stage 2a with patch 0006: Full report: is there a `fp panel id` line, are the RK817 ID, GPIO and pad axes read,
   what is the model hash.
 - [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.

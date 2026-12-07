@@ -1,0 +1,7 @@
+config BR2_PACKAGE_POCKETTE_PONG
+	bool "pockette-pong"
+	help
+	  A small Pong on the framebuffer that tests the pad (every
+	  control lights while held) and logs frame time, input latency,
+	  CPU, clock, temperature and battery draw to the unit's folder
+	  on BOOT. Pockette's own code, MIT. docs/PONG.md.
