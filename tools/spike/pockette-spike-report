@@ -210,14 +210,41 @@ sec "idle 30 s"
 BATD=""
 for _p in "$ROOT"/sys/class/power_supply/*; do [ "$(rd "$_p/type")" = Battery ] && { BATD=$_p; break; }; done
 sample() { printf '%s uV=%s uA=%s cap=%s temp=%s f0=%s' "$(upt)" "$(rd "$BATD/voltage_now" | grep . || rd "$BATD/voltage_avg")" "$(rd "$BATD/current_now" | grep . || rd "$BATD/current_avg")" "$(rd "$BATD/capacity")" "$(rd "$ROOT"/sys/class/thermal/thermal_zone0/temp)" "$(rd "$C0/scaling_cur_freq")"; }
+IDLE_W=""   # idle draw in watts, the mean of the samples (for the budget below)
 if [ "$LOAD" = 1 ]; then
-  i=0; while [ $i -lt 6 ]; do emit INFO "idle sample $i" "$(sample)"; i=$((i+1)); nap 5; done
+  WSUM=0; WN=0
+  i=0; while [ $i -lt 6 ]; do
+    emit INFO "idle sample $i" "$(sample)"
+    v=$(rd "$BATD/voltage_now" | grep . || rd "$BATD/voltage_avg"); a=$(rd "$BATD/current_now" | grep . || rd "$BATD/current_avg")
+    case "$v$a" in *[!0-9-]*|'') ;; *) WSUM=$(awk -v s="$WSUM" -v v="$v" -v a="$a" 'BEGIN{if(a<0)a=-a; printf "%.4f", s + v*a/1e12}'); WN=$((WN+1));; esac
+    i=$((i+1)); nap 5
+  done
   emit INFO "idle load average" "$(rd "$ROOT/proc/loadavg")"
+  [ $WN -gt 0 ] && IDLE_W=$(awk -v s="$WSUM" -v n="$WN" 'BEGIN{printf "%.2f", s/n}')
 else emit SKIP "idle window" "--no-load"; fi
 
 # who is using the CPU while idle (process names and percentages only)
 sec "idle processes"
 if have top; then emit INFO "top (one snapshot, process names only)" "$(top -b -n 1 2>/dev/null | sed -n '1,14p' | tr -s ' ' | tr '\n' '|')"; else emit SKIP "top" "not installed"; fi
+
+# ---------------------------------------------------------------- the on-unit budget (docs/PACKAGES.md; a release is blocked on a FAIL)
+sec budget
+FR=""; [ -r "$ROOT/run/pockette-boot.log" ] && FR=$(awk '$3=="S30firstrun"{print $1; exit}' "$ROOT/run/pockette-boot.log")
+if [ -n "$FR" ]; then
+  if awk -v t="$FR" 'BEGIN{exit !(t < 5)}'; then emit PASS "budget: kernel start to the menu under 5 s" "$FR s"; else emit FAIL "budget: kernel start to the menu under 5 s" "$FR s"; fi
+else emit SKIP "budget: kernel start to the menu under 5 s" "no S30firstrun in /run/pockette-boot.log"; fi
+LA=$(rd "$ROOT/proc/loadavg" | cut -d' ' -f1)
+if [ -n "$LA" ]; then
+  if awk -v l="$LA" 'BEGIN{exit !(l < 0.1)}'; then emit PASS "budget: idle load average under 0.1" "$LA"; else emit FAIL "budget: idle load average under 0.1" "$LA (taken while this report runs)"; fi
+else emit SKIP "budget: idle load average under 0.1" "no /proc/loadavg"; fi
+if [ -r "$ROOT/proc/meminfo" ]; then
+  MU=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t&&a)printf "%d", (t-a)/1024}' "$ROOT/proc/meminfo")
+  if [ -n "$MU" ] && [ "$MU" -lt 100 ]; then emit PASS "budget: memory in use under 100 MB" "$MU MB"; elif [ -n "$MU" ]; then emit FAIL "budget: memory in use under 100 MB" "$MU MB"; else emit SKIP "budget: memory in use under 100 MB" "no MemAvailable"; fi
+else emit SKIP "budget: memory in use under 100 MB" "no /proc/meminfo"; fi
+if [ -n "$IDLE_W" ]; then
+  if awk -v w="$IDLE_W" 'BEGIN{exit !(w <= 1.3)}'; then emit PASS "budget: idle draw at or below 1.3 W" "$IDLE_W W (USB devices and backlight count: see the samples)"; else emit FAIL "budget: idle draw at or below 1.3 W" "$IDLE_W W (USB devices and backlight count: see the samples)"; fi
+else emit SKIP "budget: idle draw at or below 1.3 W" "no battery voltage and current, or --no-load"; fi
+emit INFO "budget: processes above 1 percent of a core when idle" "read the idle processes section (none is the target)"
 
 # ---------------------------------------------------------------- 10 busy window (4 busy loops, 15 s)
 step "busy window"

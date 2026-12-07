@@ -302,4 +302,11 @@ $SH "$B/pockette-report" > "$W/rep.out" 2>&1
 chk "report: sections and the end line" "grep -q '^== sound ==' $W/rep.out && grep -q '^== plugged ==' $W/rep.out && [ \"\$(tail -n 1 $W/rep.out)\" = end ]"
 chk "report: the route against the jack is a check" "grep -q 'route follows the jack' $W/rep.out"
 echo mux > /dev/null; echo HP > "$D/mux"; $SH "$B/pockette-report" 2>&1 | grep -q 'FAIL route follows the jack' && ok "report: a route that does not follow the jack is a FAIL" || bad "report: wrong route not caught"
+# the development switch shows in the bar
+r=$(PK_KEYFILE=/dev/null $SH -c '. "$PK_LIB/common.sh"; . "$PK_LIB/ui.sh"; top_text')
+case $r in *"SSH on"*) bad "bar: SSH on shown with no ssh-on file";; POCKETTE*) ok "bar: no SSH mark without ssh-on";; *) bad "bar: top_text ran";; esac
+: > "$R/boot/ssh-on"
+r=$(PK_KEYFILE=/dev/null $SH -c '. "$PK_LIB/common.sh"; . "$PK_LIB/ui.sh"; top_text')
+case $r in *"SSH on") ok "bar: SSH on shown when the development switch is on";; *) bad "bar: SSH on not shown ($r)";; esac
+rm -f "$R/boot/ssh-on"
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"; exit $fail

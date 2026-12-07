@@ -104,11 +104,11 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   stage2 40 MB, dos 340 MB, then 180 MB without LLVM), and the on-unit budget with stage 1's figures.
 - [x] **Build checks** (2026-12-07): `tools/check-image-budget.py` runs in every build (before compiling: the allow-list; after: the size
   budget); `tests/test_image_budget.sh` (7 checks) on a Mac. Not yet run inside a full Docker build.
-- [ ] [S] The first-run report prints the on-unit budget (boot seconds, idle load, process list, memory, idle draw) and says pass or
-  fail per line; a release is blocked on it.
+- [x] **The report prints the on-unit budget** (2026-12-07): a `budget` section with PASS, FAIL or SKIP for kernel start to the menu
+  (under 5 s), idle load (under 0.1), memory in use (under 100 MB) and idle draw (1.3 W, the mean of the idle samples); the process
+  list is pointed to. `tests/test_spike_report.sh` checks it against fakes; **not run on a unit**. A release is blocked on a FAIL.
 - [x] Development switch: a file `ssh-on` on BOOT starts SSH and DHCP for the USB Ethernet adapter (stage 1, used on the unit
-  2026-12-06). The menu does not yet say when it is on: [S] below.
-- [ ] [S] The menu's bar shows "SSH on" when the development switch is on.
+  2026-12-06); since 2026-12-07 the menu's bar says `SSH on` while it is (tested in dash and bash against fakes).
 - [x] Stage 1 image written (`image/`, 2026-12-06): Buildroot 2026.02.3 external tree, defconfig checked against its option names, Docker build, reflash script, boot screen, cues, report and dev SSH switch. **Never built or run.**
 - [x] Stage 1 rootfs **built** in Colima (2026-12-06, about 25 min first time, 2 min after): 160 MB ext4, 22 MB used, `e2fsck` clean, only our six init scripts, the cues, the report tool and the dev SSH switch checked by listing the image. Bugs found by reading it and fixed before any flash: Buildroot's own dropbear, syslogd and crond scripts would have started; no /boot directory.
 - [x] TreeOS modules saved (75 MB, 1,281 modules), cut to the 6 the image uses (`modules.allow`, 284 MB to 3.6 MB), image rebuilt with them: `e2fsck` clean, 27 MB used.
