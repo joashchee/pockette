@@ -1,0 +1,32 @@
+# GPL source offer (written 2026-12-07; shipped with every release as `SOURCE-OFFER.txt`)
+
+Every Pockette release carries the complete corresponding source of the GPL and LGPL software in it, **in the release
+itself**, so no written offer is needed: `legal-info.tgz` (Buildroot's `make legal-info`: every package's licence, its source
+archive and our patches) and, for parts built outside Buildroot, the archives listed below. `image/release.sh` refuses to
+make a release without them.
+
+The text that goes in each release:
+
+```
+Pockette <version>: source for the free software in this release
+
+This release contains software under the GNU GPL and LGPL and other free licences. The complete corresponding source
+code of every such part, with the build scripts and our patches, is published with this release:
+
+  legal-info.tgz       every package in the root file system: licence texts, source archives, patches, and the
+                       manifest (legal-info/manifest.csv) naming each package, its version and licence
+  <extra archives>     parts built outside Buildroot (listed in this file by the release script)
+
+The scripts that build the image are in the Pockette repository at the tag of this release (MIT, see LICENSE).
+If any of these is missing from the release page, open an issue on the repository and the source will be provided,
+for at least three years after this release, at no charge beyond the cost of shipping it.
+```
+
+## What each kind of release must carry
+
+| Release holds | Source it needs | How |
+|---|---|---|
+| A root file system from Buildroot (stage 1, the DOS runtime) | every package's source and patches | `legal-info.tgz` from the same build (`image/build.sh` makes it) |
+| Kernel modules taken from TreeOS's 6.15.6 kernel (stage 1 only) | that kernel's source and config | **TreeOS's kernel source archive and `config-6.12-r36s`/6.15.6 config, fetched and added as an extra archive**; until it is, stage 1 rootfs is not released |
+| Our own kernel and U-Boot (stage 2) | their source at the pinned commits, our patches, the config | Buildroot builds both, so `legal-info.tgz` holds them |
+| Rockchip `rkbin` files | none (binary, Rockchip's licence) | their `LICENSE` with them, in the image and the release |
