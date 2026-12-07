@@ -18,7 +18,7 @@ grep -q '^BR2_PACKAGE_POCKETTE_RKBIN=y' "$BR2_EXTERNAL/configs/pockette_r36s_${C
 # our own programs live in this tree (SITE_METHOD local): Buildroot copies them once, so clean them to build what is checked out now
 grep -q '^BR2_PACKAGE_POCKETTE_PONG=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD pockette-pong-dirclean
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
-KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1)
+KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
 if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then
   echo "kernel config changed since the last build: linux-reconfigure"; make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}" linux-reconfigure
 fi
