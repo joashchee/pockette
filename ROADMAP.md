@@ -1,7 +1,9 @@
 # Roadmap
 
-Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Nothing is built; nothing has run on
-a unit. Order is the order to do them in. Ratings: S an hour or less, M a few hours to a day, L several days, XL a week or more.
+Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
+less, M a few hours to a day, L several days, XL a week or more. **Where it stands (2026-12-07):** the stage 1 image (our Buildroot userland on
+TreeOS's kernel and loader) boots on the maintainer's unit to the menu in 2.9 s; our own kernel (stage 2a) is written and building; nothing of
+our own kernel or loader has run on a unit. The beta needs the first slice (section 4) to boot our own kernel to the menu with sound, input and Panel 4.
 
 ## 0. Setup
 
@@ -32,6 +34,12 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
   (was: at the beta), so the installer can fetch releases with no token. Releases are GitHub Releases on this repository, every
   one marked **pre-release** until the first beta, each with `SHA256SUMS`, its minisign signature and the GPL source offer. The
   installer trusts the release key, not the host. Old commits keep the folder names of the maintainer's machine; accepted.
+- [ ] [S] **Panels beyond Panel 4: which route may ship** (`docs/PANELS.md`, assessed 2026-12-07): ship Panel 4 from TreeOS's GPL driver;
+  for other panels, import from the user's own stock card at install time, and/or a shipped table entry once an owner confirms it.
+  Waits on the maintainer's choice; until then Panel 4 only.
+- [ ] [S] **Kernel line: stay on 6.12 or move to 6.18 LTS** (recommendation 2026-12-07: stay on 6.12 for the first slice, it is the only
+  line with an R36S boot behind it here, and TreeOS's 6.12 patches apply cleanly to 6.12.121; take 6.18 when ROCKNIX's patches are
+  wanted, since they target 6.18 and 7.x and do not exist for 6.12). Waits on the maintainer; nothing blocks on it now.
 
 ## 2. Research (Claude, no unit)
 
@@ -47,94 +55,120 @@ a unit. Order is the order to do them in. Ratings: S an hour or less, M a few ho
 - [x] **Userland base: Buildroot** (decided 2026-12-06): Buildroot builds the whole image from source (kernel, U-Boot, root file system, menu,
   cue tool), `make legal-info` supplies the licence and source list; Debian 13 stays an optional layer for ports that need it (section 5).
   Its first items are in section 4.
+- [x] **No amplifier switch in any tree** (read 2026-12-07): neither the stock Panel 4 tree nor TreeOS's has an amp GPIO, regulator
+  or `use-ext-amplifier`, and mainline `rk817_codec.c` reads none; so the speaker is described on HPOL in our dts (stage 2a patch
+  0005) instead of a codec driver patch (`docs/R36S-AUDIO.md`). The plug's effect on gpio 86 is still to see (section 3).
+- [x] **Panel licence assessed** (2026-12-07, `docs/PANELS.md`): init sequences restated in a GPL driver with provenance, as mainline
+  does, or imported from the user's own stock card; the vendor DTB files themselves never shipped. Decision in section 1.
+- [x] **TreeOS's kernel path read** (2026-12-07): its 6.12 kernel (TreeOS dts, its own panel driver, patches 0001, 0004, 0005) booted
+  with panel, pad and sound before 6.15.6 replaced it; all three patches and the dts and panel driver apply to 6.12.121.
+
+## 3. On the unit (the maintainer; Claude reads the results)
+
 - [x] `tools/spike/pockette-spike-report` written (2026-12-06): one report per boot on the FAT partition, tested on a Mac and in dash against a fake /proc and /sys; **not run on a unit**.
 - [x] TreeOS 0.1.3 booted, measured by the report tool over SSH (results in `docs/SPIKE-RESULTS.md`).
 - [x] Guided checks run once on TreeOS (buttons all work, pad codes recorded; the speaker cues were **not heard**, `docs/SPIKE-RESULTS.md`).
 - [x] Why the cue tones were silent: the mixer sent them to HP at -48 dB (`Playback Mux` = HP, Master 125 of 255), see `docs/SPIKE-RESULTS.md`.
-- [ ] [M] Shared sound output in the image (ALSA dmix and softvol, or a tiny server) so the menu, the cue tool and ports can all play; the menu closes its stream when idle. TreeOS's ES holds the card exclusively and idles with the stream running (`docs/SPIKE-RESULTS.md`).
 - [x] **Menu launcher with the toast, the device report and the sound check** (2026-12-07, `docs/MENU.md`): `pockette-menu`, `pockette-hotplug` (follows the jack and **re-applies the route and the speaker's charge pump on every change**, the volume keys, power and battery), `pockette-report`, `pockette-sound-check`; feature parity with r3i6nos's hot-plug toast. Tested against fakes with dash and bash only; **never run on a unit**, not tested with BusyBox ash.
 - [x] First unit run of the menu (2026-12-07): route, pump, volume keys and toasts work; nothing heard (the check tone may be inaudible), no jack change seen, USB audio impossible (no `snd-usb-audio` in TreeOS's kernel). Added the loud and forced output tests, Jack watch and Kernel log (`docs/MENU.md`).
 - [x] **The speaker plays on the HP route** (2026-12-07, the maintainer): default route is now HP always, volume default 150, cap 190 (`pockette-sound`, `docs/R36S-AUDIO.md`). The `AHP_CP` pump write stays only for the SPK and `jack` policies.
 - [x] Speaker lab on the unit (2026-12-07, twice): SPK route needs `0x3d` = 0x80 and `0x2f` = 0x00 besides the pump; HP route plays through the speaker at Master 130. Sound check made audible and independent of the jack detect (A = "I plugged it in").
 - [x] Channels found on the unit (2026-12-07): speaker is left-only; earphones only left; the jack cuts the speaker in hardware. Default ALSA device mixes to mono (`/etc/asound.conf`, checked to parse with the image's alsa-lib; not heard on a unit); Right earphone lab added.
-- [ ] [S] On the unit: Right earphone lab with earphones in; if a step makes the right sound, `pockette-sound` writes it on the HP route (until a codec driver patch), and decide whether the default stays mono.
-- [ ] [S] On the unit with the new image: Sound check (does the speaker go silent with headphones plugged in? is the 3.5 mm output loud and clean?), then Jack pin scan; if the speaker keeps playing with headphones in, the jack does not cut it and the route needs the detect fixed (device tree) or a manual setting in the menu.
-- [ ] [S] Is the speaker on an external amp fed from HPL (hypothesis in the R36S notes, 2026-12-07 research digest)? Read the stock and TreeOS dts for an amp enable GPIO or `use-ext-amplifier`, and watch `/sys/kernel/debug/gpio` (gpio 86) while plugging; if so, the codec patch powers the HP stage for the speaker instead of using SPK.
-- [ ] [S] Cue and tone levels: the cues (0.12 of full scale) at Master 150 may be too quiet to hear; tune by ear.
-- [ ] [S] On the unit: run Speaker loud test, Headphone test (forced) with headphones plugged and Jack watch while plugging and unplugging; bring back `output-test-*`, `jack-watch-*`. Decide from them: too quiet (raise the default and the cues), detect pin wrong (device tree or driver), or a real output fault.
-- [ ] [L] USB headphones: our own 6.12 kernel needs `snd-usb-audio` (the TreeOS kernel on the card has none); with it, route to the USB card as r3i6nos does (`docs/SOUND.md` there).
-- [ ] [S] Boot the image with the menu on the unit (`image/reflash.sh`), run the menu's Sound check twice (once cold, once after a warm reboot), bring back `sound-check-N.txt`: does the route follow the jack by itself, is the pump on after each change, do the two jack readings agree, does the toast come, do the volume keys work. Fix what the file shows (BusyBox `read -t`, the evtest lines, the control names, the panel's console size).
-- [ ] [M] If the sound check shows the follower fixes the toggle, write the **codec driver patch** (power the charge pump on the speaker route) and drop the userland workaround; if it does not, the register log says where to look.
-- [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
-- [ ] [S] The toast's status glyph and the other hot-plug events (USB, Wi-Fi, card in and out) once the image has them.
-- [ ] [S] Re-run the sound check, with ES stopped for it (`PK_STOP_SERVICE=treeos-emulationstation.service`), with `Playback Mux` on SPK and a moderate volume (`guided-checks.py <ip> tree sound`): are the cues audible, how loud, any pop. Then headphones.
-- [ ] [S] Spike by hand on TreeOS: stopwatch to the launcher, every button and stick, speaker and jack with pops, warm and cold reboot, power off, 30 minutes of idle battery fall (the report's `notes.txt`), then re-run the report on a cool unit for a clean thermal figure.
-- [ ] [M] Idle power (rule 14): TreeOS idles at about 1.04 A and 76 to 80 C (launcher 50 percent of a core, `sugov:0` 21 percent); Pockette's menu and governor must beat it. Measure with the USB Ethernet adapter out and the backlight at a fixed level, to split the adapter and screen from the launcher.
-- [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz); decide the governor and sustained-clock policy before any speed claim.
 - [x] (done) Spike: flash TreeOS 0.1.3 on the spike card, boot with the USB Ethernet adapter, run `tools/spike/collect-over-ssh.sh <ip> tree` (docs/SPIKE.md). ROCKNIX `-a` and `-b` booted to user space with a dark panel and no way in; first-slice item: Pockette's image must never be silent when the screen fails (cues, a network or serial route on by default, the report on the boot drive).
-- [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose: cause unknown (overlay not applied, driver or device tree); TreeOS shows the panel works, so Pockette follows TreeOS's panel path. Retry only if serial or a way to enable ROCKNIX's SSH appears.
-- [ ] [M] **Where the panel table comes from, and may it ship:** the six stock variants import with ROCKNIX's tool; decide whether init sequences read from a vendor firmware may be shipped in a public image, or must be taken from ROCKNIX's/mainline panel drivers (GPL) or re-measured; record the licence in `NOTICE`.
 - [x] Report tool installed and run on TreeOS (3 runs over SSH); ROCKNIX could not be reached (no open ports with a dark panel).
 - [x] Benchmark baselines taken from TreeOS (boot, CPU, GPU, memory, idle power, heat, storage): `docs/SPIKE-RESULTS.md`, README Performance. Still to repeat on a cool unit with the adapter out.
 - [x] ROCKNIX RK3326 `-a` and `-b` booted to user space on the unit; panel dark with the generated overlay (`docs/SPIKE-RESULTS.md`).
 - [x] TreeOS 0.1.3 booted with a working panel; report collected (`docs/SPIKE-RESULTS.md`).
+- [x] **Stage 1 booted** (2026-12-06, twice): kernel start to the first-run script 2.9 s, idle 0.70 A at backlight 105 (30 percent
+  below TreeOS), load 0.20, 67 MB in use, 48 to 50 C (`docs/SPIKE-RESULTS.md`). Was the item "Finish stage 1".
+- [ ] [S] **One sound sitting** (`docs/UNIT-SESSION.md`, about 30 minutes, the stage 1 card): sound check cold and warm, right
+  earphone lab, jack pin scan, jack watch while plugging, cue levels by ear, idle current on the HP route with the USB Ethernet
+  adapter out. Replaces the seven separate sound items of 2026-12-07; each answer's decision is in the doc.
+- [ ] [S] **Boot stage 2a on the unit** (`image/reflash.sh /dev/diskN --stage2 --ssh-on`): our 6.12.121 kernel and dts on TreeOS's
+  loader. Panel, pad, sound on the HP route, power key, battery, USB Ethernet; `--restore-kernel` puts TreeOS's back. Waits on the
+  stage 2a build.
+- [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
+  2.7 W with the adapter in; target 1.3 W). Part of it is in the sound sitting.
+- [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz on TreeOS); decide the
+  governor and sustained-clock policy before any speed claim.
+- [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
+  way into ROCKNIX appears.
+- [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
+  idle battery fall, a report on a cool unit. Stage 1 and 2a measure our own image; these only matter as the comparison.
 
 ## 4. First slice: our image to the menu on one unit (about 20-30 working days by r3i6nos's estimate)
 
-Blocked on sections 1 to 3.
+Section 1's decisions are made; stage 1 runs. What is left is our own kernel and loader, then the parts the beta needs.
 
-- [ ] [S] **Bare-bones budget** (`docs/BARE-BONES.md`): write `docs/PACKAGES.md` (the allow-list, one reason a line), the size budget for the root file system and kernel, and the boot, idle load, memory and idle draw budget.
-- [ ] [M] Build checks: the build fails on a package not in the allow-list and on going over the size budget; the first-run report prints the on-unit budget (boot seconds, idle load, process list, memory, idle draw) and a release is blocked on it.
-- [ ] [S] Development switch: a file `ssh-on` on the boot drive starts SSH and DHCP for the USB Ethernet adapter; off by default, the menu shows when it is on (so a dark panel can be inspected).
+- [x] **Bare-bones budget** (2026-12-07, `docs/PACKAGES.md`): the package allow-list (one reason a line), the size budgets (stage1 40 MB,
+  stage2 40 MB, dos 340 MB, then 180 MB without LLVM), and the on-unit budget with stage 1's figures.
+- [x] **Build checks** (2026-12-07): `tools/check-image-budget.py` runs in every build (before compiling: the allow-list; after: the size
+  budget); `tests/test_image_budget.sh` (7 checks) on a Mac. Not yet run inside a full Docker build.
+- [ ] [S] The first-run report prints the on-unit budget (boot seconds, idle load, process list, memory, idle draw) and says pass or
+  fail per line; a release is blocked on it.
+- [x] Development switch: a file `ssh-on` on BOOT starts SSH and DHCP for the USB Ethernet adapter (stage 1, used on the unit
+  2026-12-06). The menu does not yet say when it is on: [S] below.
+- [ ] [S] The menu's bar shows "SSH on" when the development switch is on.
 - [x] Stage 1 image written (`image/`, 2026-12-06): Buildroot 2026.02.3 external tree, defconfig checked against its option names, Docker build, reflash script, boot screen, cues, report and dev SSH switch. **Never built or run.**
 - [x] Stage 1 rootfs **built** in Colima (2026-12-06, about 25 min first time, 2 min after): 160 MB ext4, 22 MB used, `e2fsck` clean, only our six init scripts, the cues, the report tool and the dev SSH switch checked by listing the image. Bugs found by reading it and fixed before any flash: Buildroot's own dropbear, syslogd and crond scripts would have started; no /boot directory.
 - [x] TreeOS modules saved (75 MB, 1,281 modules), cut to the 6 the image uses (`modules.allow`, 284 MB to 3.6 MB), image rebuilt with them: `e2fsck` clean, 27 MB used.
-- [ ] [S] Finish stage 1: `image/reflash.sh`, boot, collect (`image/README.md`); then fix what it shows.
-- [ ] [M] **Buildroot external tree** (`br2-external`, in this repository): an RK3326 defconfig (aarch64, Cortex-A35 flags, kernel 6.12 with TreeOS's dts, panel
-  and joypad drivers, U-Boot, Mesa with Panfrost, SDL2 on KMSDRM, systemd or a lighter init, decided in the item), an SD image target, `legal-info` checked.
-  Stage 2 of the tree: our own kernel (6.12) with TreeOS's dts, panel and joypad drivers, and our own U-Boot, replacing the TreeOS kernel and loader that stage 1 borrows. Check first that Panfrost does not drag LLVM onto the target (a Buildroot report). Built in the shared build image once delivered.
-- [ ] [M] What the menu needs in Buildroot: SDL2, LuaJIT and LÖVE (LÖVE is not known to be a Buildroot package: a package of our own if so), fonts, the cue tool.
-- [ ] [L] Kernel recipe: kernel.org 6.12 LTS plus pinned patches, CI cross-build in the shared build image once delivered,
-  licence notices, GPL source offer. Config for speed (rule 19, kernel side): cpufreq governor and OPP table, `PREEMPT`
-  level, zram, only the drivers the board has; a `-mcpu=cortex-a35` kernel build is to try, never `-march=native`.
-- [ ] [L] Bootloader recipe (sectors 64, 16384, 24576) and the boot chain with a mainline `Image` and DTB.
-- [ ] [L] Graphics: Panfrost under SDL KMSDRM; compare with the blob on the same ports. Started 2026-12-06 with the DOS runtime's needs (`docs/DOS-RUNTIME.md`): a second Buildroot config (`pockette_r36s_dos_defconfig`) with Mesa Panfrost, SDL2 KMS and OpenGL ES; building (host LLVM), not yet run. The first build was killed for memory in host clang (exit 137, 5 jobs in an 8 GB Colima VM); `image/build.sh --jobs 2` resumed it (2026-12-07).
-- [x] DOS runtime built (2026-12-07): `rootfs-dos.ext4`, `e2fsck` clean, DOSBox aarch64 with the ARM64 recompiler; four build fixes on the way (5 jobs ran out of memory, so `--jobs 2`; iir1's CMake minimum; `0001-r3i6nos.patch` was in a subfolder Buildroot does not apply; the cross build's page size and speexdsp test, `docs/DOS-RUNTIME.md`).
-- [ ] [M] DOS runtime on the unit: flash `rootfs-dos.ext4`, run IO Checker for DOS with all its voices (UltraSound 14, 24, 32, FM 9, 18, combined, PCM) on headphones, and compare with r3i6nos's figures; check the pad translation (`docs/DOS-RUNTIME.md`).
-- [x] **libmali: the installer fetches it** (decided by the maintainer, 2026-12-07). The image stays blob-free and defaults to Panfrost; the installer downloads the G31 libmali (Rockchip's mirror, Arm EULA, pinned by commit and SHA-256) on the user's computer and writes it to their card. The stock card is not used (its `r13p0` matches only the stock kernel). Background: the R36S notes, 2026-12-07.
-- [x] Pairing found (2026-12-07, `docs/PINS.md`): ROCKNIX runs RK3326 (kernel 7.1.2) with `rocknix/mali_kbase` r54p2 (interface 11.46, GPL-2.0, `devicetree` platform) and the `g29p1` G31 blob (reports `g29p1-12eac0`); the installer pins that blob.
-- [ ] [L] `mali_kbase` for 6.12: build `rocknix/mali_kbase` at commit `39da994b` as an out-of-tree module in Buildroot (`CONFIG_MALI_MIDGARD=m`, `CONFIG_MALI_PLATFORM_NAME=devicetree`, `CONFIG_MALI_REAL_HW=y`); our kernel needs `GPU_TRACEPOINTS`, `DMA_SHARED_BUFFER`, `PM_DEVFREQ`, `DEVFREQ_THERMAL`, `DEVFREQ_GOV_SIMPLE_ONDEMAND`, `FW_LOADER`. Its Kbuild handles kernels below 6.13, but 6.12 is untested with it. Panfrost and kbase bind the same GPU: one is chosen at boot. Waits on our own kernel (stage 2).
-- [ ] [M] Image side: if the card holds the blob (`pockette/libmali/` on the boot drive with the EULA and `SOURCE.txt`, written last; check the hashes there), boot loads kbase and points EGL, GLES and GBM at libmali; otherwise Panfrost. The image builds Rockchip's hook library (`hook/`, GPL-2.0+, same repo and commit) and the EGL, GLES and GBM names that point at libmali, as ROCKNIX does. The boot drive needs about 60 MB free for it. A menu setting switches (takes a reboot); the device report says which runs.
-- [x] Installer side, the fetch (2026-12-07): `installer/fetch` (Rust, MIT; was `libmali-fetch`): pinned URL, size and SHA-256 for the blob and the EULA, download to a `.part` file, verify, cache, write to the card's `pockette/libmali/` with read-back and `SOURCE.txt` last; errors in the user's words. 9 tests on a Mac against a local server, plus the real 60 MB download once; not run on Windows or Linux.
-- [ ] [S] Installer side, writing to the card (the card write is in, section 6; waits on writing a file to BOOT after the image, the same step as the board file; the download and licence screen are in the app): an opt-in step "Faster graphics (Arm's Mali driver)" that shows Arm's licence, downloads the pinned file, checks its SHA-256, and writes it with the EULA to the card; a failed download or a bad hash is an error the user acknowledges, and the card still works on Panfrost. Untested on Windows and Linux until run there.
-- [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default; the Zenith figures are unverified.
-- [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB, `libLLVMSPIRVLib` 4.5 MB on the target, about half the DOS image; Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`, to keep the image bare.
-- [x] Speaker found (2026-12-06): silent on mainline because the headphone charge pump is off; `AHP_CP` 0x3f must be 0x11 (`docs/R36S-AUDIO.md`); the image sets it from `pockette-sound` as a stopgap.
-- [ ] [M] Codec patch: the mainline `rk817_codec.c` powers the headphone charge pump on the speaker route (as the stock kernel does), tested on the unit, then offered upstream; replaces the `i2cset` stopgap.
-- [ ] [S] Verify on the unit: the speaker plays the cues at volume 170 (level, pops), the jack switches HP and SPK by itself with headphones in, the pump stays on after a route change, and the idle current with the speaker route (pump on).
-- [ ] [S] Ask r3i6nos to merge `docs/R36S-AUDIO.md` into its `docs/hardware-findings.md` and `docs/SOUND.md` (asked of r3i6nos by the maintainer).
-- [ ] [L] Audio: the RK817 codec's controls differ from the vendor kernel's; the shared output (dmix or a server), jack hot-plug and the cue tool on the new route.
-- [ ] [L] Input: joypad driver, new device identity. Face buttons must work before any panel is known (the carousel).
-- [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to the boot drive (with the setup log), so every beta tester's card brings the same file back.
-- [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `pockette-cue` with `working` (soft ping every 4 s while a job runs), `done`,
-  `attention`, `error`, `carousel-failed`; synthesised, volume capped and ramped, never the only report. Offline test renders
-  each cue and checks length, peak and clipping (Mac, no unit); tuned by ear and checked for amp safety on the unit. Needs the audio item.
-- [ ] [L] **First-run and the panel carousel** (`docs/FIRST-RUN.md`): no board file starts it; each panel in the table is shown
-  with "press any face button if you can see this"; a press writes the board file; no press by the end of the table plays
-  `carousel-failed`, retried at most twice, logged on BOOT. Panel 4 first. Reboot-per-candidate first, reprobe only if too slow.
-  First slice has Panel 4 only, so it proves the flow, the cues and the board file, not the other panels. Needs input, audio, board-file format.
-- [ ] [L] Power: battery, charger, jack, hot-plug.
-- [ ] [M] Self-contained image, `SHA256SUMS`, signature, first-boot setup log on the boot drive.
+- [x] **Stage 2a written** (2026-12-07): `pockette_r36s_stage2_defconfig`, kernel 6.12.121 from kernel.org pinned by SHA-256, TreeOS's
+  patches 0001, 0004, 0005 and its dts, dtsi and panel driver as kernel patches (all apply to 6.12.121), our patch putting the speaker
+  on HPOL, TreeOS's 6.12 config plus `pockette.fragment` (no debug info, `snd-usb-audio`), modules cut to `modules.allow`;
+  `reflash.sh --stage2` puts `Image` and the dtb on BOOT under the names TreeOS's `boot.ini` loads and keeps TreeOS's for
+  `--restore-kernel`. Recorded in `NOTICE`. **Build started 2026-12-07; never run on a unit.**
+- [ ] [M] Kernel config trimmed to this board (the TreeOS base is Debian's, about 1,100 modules and a 48 MB `Image`): only the board's
+  drivers, `PREEMPT` level, cpufreq governor, zram; `Image` budget 16 MB enforced after. A `-mcpu=cortex-a35` kernel build is to try,
+  never `-march=native`.
+- [ ] [L] **Bootloader (stage 2b)**: our U-Boot v2025.10 and `rkbin` (DDR v2.12, fetched and pinned at build time), at sectors 64,
+  16384 and 24576, booting our `Image` and dtb; replaces TreeOS's loader and `boot.ini`. Then a whole-card image (`genimage`) that
+  needs no TreeOS card underneath.
+- [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime (LuaJIT and LÖVE 11.5 as our own
+  package if Buildroot has none), fonts; the DOS config already builds Mesa and SDL2 (`docs/DOS-RUNTIME.md`).
+- [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB,
+  `libLLVMSPIRVLib` 4.5 MB; Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`; the dos budget drops to 180 MB.
+- [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision).
+- [ ] [M] **Audio on our kernel**: the shared output (ALSA dmix and softvol) so the menu, the cue tool and ports can all play, the menu
+  closing its stream when idle; the route follower and cues on the HP route; the decisions from the sound sitting (right channel,
+  detect pin, levels). Was three items (shared output, the codec patch, audio).
+- [ ] [L] Input: the joypad driver on our kernel (patches 0002, 0003), its device identity for SDL; face buttons work before any panel
+  is known (the carousel).
+- [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to BOOT (with the
+  setup log), so every beta tester's card brings the same file back.
+- [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `working`, `done`, `attention`, `error`, `carousel-failed`; synthesised, capped and
+  ramped, never the only report; an offline test renders each and checks length, peak and clipping; tuned by ear on the unit.
+- [ ] [L] **First-run and the panel carousel** (`docs/FIRST-RUN.md`): reads `pockette/board.txt` (`docs/BOARD-FILE.md`, format 1); with
+  none, steps through the panel table; a face-button press writes the board file. First slice has Panel 4 only, so it proves the
+  flow, the cues and the board file. Needs input and audio.
+- [ ] [L] Power: battery and charger readings (TreeOS's 6.12 `rk817_charger`), the power key, suspend or power-off, low-battery
+  warning; measured on the unit.
+- [ ] [M] Self-contained image, `SHA256SUMS`, signature, first-boot setup log on BOOT (the release script exists: section 5b).
 
 ## 5. Beyond the first slice
 
-- [ ] [M] Userland layer: Debian 13 on the mainline kernel (the base itself if Debian wins the decision above; an optional layer if Buildroot does).
-- [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); start at the spike.
+Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not need them:
+
+- [ ] [S] On the unit: the DOS runtime (`rootfs-dos.ext4`), IO Checker for DOS with all its voices on headphones, compared with r3i6nos's
+  figures; the pad translation (`docs/DOS-RUNTIME.md`). Was [M]; the build is done.
+- [ ] [L] `mali_kbase` for our kernel: `rocknix/mali_kbase` at `39da994b` as an out-of-tree module (`CONFIG_MALI_MIDGARD=m`,
+  `CONFIG_MALI_PLATFORM_NAME=devicetree`, `CONFIG_MALI_REAL_HW=y`); our kernel needs `GPU_TRACEPOINTS`, `DMA_SHARED_BUFFER`,
+  `PM_DEVFREQ`, `DEVFREQ_THERMAL`, `DEVFREQ_GOV_SIMPLE_ONDEMAND`, `FW_LOADER`. 6.12 is untested with it. Panfrost and kbase bind the
+  same GPU: one is chosen at boot.
+- [ ] [M] Image side of libmali: when the card holds `pockette/libmali/` (hashes checked), boot loads kbase and points EGL, GLES and GBM
+  at libmali (Rockchip's `hook/`, GPL-2.0+, built in); otherwise Panfrost. A menu setting switches; the device report says which runs.
+- [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default.
+- [ ] [S] USB headphones: route to the USB card as r3i6nos does, now that our kernel has `snd-usb-audio` (stage 2a); was [L] for the
+  kernel part.
+- [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
+- [ ] [S] The toast's status glyph and the other hot-plug events (USB, Wi-Fi, card in and out) once the image has them.
+- [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
+- [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); the spike report is its start.
 - [ ] [XL] Panels beyond Panel 4: a panel table for the carousel, a board-name question, a boot-time picker, one owner per revision; each panel untested until an owner confirms it.
 - [ ] [XL] Ports and runtimes re-tested on the new image; anything linking `librga.so.2` fixed or replaced.
 - [ ] [XL] The tuning programme from the benchmarks (display load in the DOS runtime, CPU, GPU, memory, storage, power); ongoing.
 - [x] README Performance section written with every row as used, not used or to try (2026-12-06; all untested).
 - [ ] [M] README Performance section: replace each *to try* with the figures that decided it (needs the benchmark harness and the unit); required before any release.
+
 
 ## 5b. Going public (early, decided 2026-12-07) and the beta
 
@@ -144,10 +178,16 @@ Blocked on sections 1 to 3.
   still show folder names of the maintainer's machine; the maintainer accepted that rather than rewrite history.
 - [x] Repository made public on GitHub by the maintainer (2026-12-07, `gh repo edit --visibility public`); the page loads signed out.
 - [ ] [M] Rest of the public-readiness audit: licence and source recorded for every vendored piece, GPL source offer in place,
-  no Rockchip or other vendor binary beyond what its licence allows (`rkbin` terms accepted, notices kept), no ROMs, BIOS or
-  proprietary emulator assets. Needed before the first release is published.
+- [x] **Rest of the public-readiness audit** (2026-12-07, `docs/PUBLIC-AUDIT.md`): every tracked file checked; `NOTICE` completed (UI kit,
+  font, icons, kernel patches and config); the GPL source offer (`docs/SOURCE-OFFER.md`) enforced by the release script. Two upstream
+  fixes left, below. Stage 1's root file system holds TreeOS kernel modules, so it is not released without TreeOS's kernel source.
+- [ ] [S] The vendored card code names a private repository: fixed in the shared package's working tree (2026-12-07), **waiting on its
+  commit there** (this session's sandbox cannot write that repository's git); then sync the copy again (`tools/sync.mjs`).
+- [ ] [S] ANSIapps Mono's `OFL.txt` links the font's repository, which is not public: make it public or change the line there, then
+  take a fresh copy. Waits on the maintainer.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
   every port) and where reports go. Waits on the first slice booting on the unit.
+
 
 ## 6. The Pockette installer (macOS first; no original card)
 
@@ -167,16 +207,18 @@ Blocked on sections 1 to 3.
   (macOS: only cards the safety rules allow, each with why it cannot be written, if so; other systems say it is macOS only).
   `cargo build`, clippy and the crate's 24 tests pass through the app's lock on a Mac. **Not yet called from the frontend; never
   run against a real card from the app.**
-- [ ] [S] The vendored card code's README and `lib.rs` name a private repository and the grant file; ask for public wording in the
-  shared package (copies are never edited here), then sync again.
-- [ ] [S] Board-file format: the panel name written to the boot drive.
+- [x] **Board-file format** (2026-12-07, `docs/BOARD-FILE.md`, format 1, proposed): `pockette/board.txt` on BOOT, `key: value` lines
+  (`format`, `panel`, `confirmed-by`, `board-name`, `written`, `by`), written through a `.tmp` that is read back and renamed.
 - [x] Release fetch and verify, the library (2026-12-07): `installer/fetch` `release`: `SHA256SUMS` and `SHA256SUMS.minisig` (minisign, Ed25519) fetched fresh, checked against the built-in key, unsafe or duplicate names refused, each file checked against the signed list; with no key set it refuses releases. 14 tests (signed, tampered, wrong key, garbage and missing signature) on a Mac.
 - [x] **The release key** (2026-12-07): Ed25519, made by the maintainer with `minisign -G -E`, public key in `RELEASE_PUBLIC_KEY`; the secret key stays on the maintainer's Mac. A first key made with minisign 2's default (SLH-DSA) was replaced: no Rust verifier reads that format yet.
 - [x] A real signature from the key checked (2026-12-07): minisign 2 with the Ed25519 key writes `SHA256SUMS.minisig` (prehashed, `RU`), the crate verifies it and reads the signed comment; a tampered list is refused. Reusable: `POCKETTE_RELEASE_DIR=<folder> cargo test real_release_signature -- --ignored` in `installer/fetch`.
 - [x] Where releases are hosted (decided 2026-12-07): GitHub Releases on this repository, marked pre-release until the first beta (section 1).
-- [ ] [M] Image release script: build, `SHA256SUMS`, sign it on the maintainer's Mac (`minisign -S`, the Ed25519 key, the version as
-  the trusted comment), the GPL source offer (kernel and U-Boot source archives, or the written offer), check it with
-  `real_release_signature`, then `gh release create --prerelease` with every file. Waits on an image worth releasing.
+- [x] **Image release script** (2026-12-07, `image/release.sh`): a release folder with the files, `NOTICE`, `LICENSE` and `SOURCE-OFFER.txt`
+  (refused without `legal-info.tgz`), `SHA256SUMS` signed with `minisign -S` on the maintainer's Mac (the version as the trusted
+  comment), checked with the installer's key and its own verifier, then `gh release create --prerelease` only with `--publish` (a
+  tag and a clean tree required). `tests/test_release.sh` (8 checks, a throwaway key). Never run with the real key.
+- [ ] [S] First real pre-release: run `image/release.sh` with the release key on a stage 2 image and `legal-info.tgz`. Waits on an image
+  worth releasing (stage 2a booting) and, for stage 1 files, TreeOS's kernel source as an extra archive.
 - [ ] [M] Release fetch in the app: from this repository's GitHub Releases (pre-releases included until the beta, said plainly
   on screen as "pre-release: not yet tested on a unit" or what is true then); the image step downloads only when the user
   starts it, with progress, shows the signed comment (version).
@@ -189,16 +231,25 @@ Blocked on sections 1 to 3.
   a too-small card refused before a byte, Stop leaves an empty table, not-an-image, unsigned, signed, mismatched and wrong-key
   lists). `cargo test`, clippy, `npm run check` and `vite build` pass. **Never run on a real card; the window not opened.**
 - [ ] [S] Try the card flow on a spare card on the maintainer's Mac (`npm run tauri dev`): the password prompt, the bar through
-  the three phases, Stop (then write again), eject, and the card's contents compared with the image (`cmp` on the raw disk).
-- [ ] [S] Ask before quitting while a card is being written (closing the window mid-write leaves an empty table: safe, but say so).
-- [ ] [S] After the write: mount BOOT and write files to it (the board file, Arm's driver when downloaded, the setup log with
-  what ran and the hashes `write` returns), read each back, eject. Needs the board-file format.
-- [ ] [S] Board name step: ask the board name (the back of the console), show what was chosen; written by the step above.
+  the three phases, Stop (then write again), the BOOT step (`pockette/board.txt` and `setup-log.txt` on the card; if BOOT does not
+  mount after the raw write, the Finish path), eject, the card compared with the image (`cmp` on the raw disk), and closing the
+  window mid-write (the question).
+- [x] **Ask before quitting while a card is being written** (2026-12-07): closing the window or Cmd-Q mid-write asks ("Keep writing"
+  or "Stop and quit"; the card is left with an empty table, said plainly). Never tried in the window.
+- [x] **BOOT files after the write** (2026-12-07, `installer/app/src-tauri/src/boot.rs`): after the image is written and read back, BOOT
+  is mounted and the board file, Arm's driver with its licence (when chosen) and the setup log (image, release, every region's and
+  the table's SHA-256) are written, each read back, then the card is ejected; a failure keeps the card's state and offers Finish
+  to try again. 7 tests on temporary folders; **never run on a real card** (whether macOS mounts BOOT right after a raw write is the
+  first thing the card test shows).
+- [x] **Board name step** (2026-12-07): the screen (Panel 4, the only one offered) and the board name from the back of the console,
+  checked to plain ASCII, 64 characters at most.
+- [x] **Installer side of Arm's driver** (2026-12-07): a checkbox once it is downloaded and checked; written with its licence by the BOOT step.
 - [ ] [M] A card that holds a stock R36S layout: recognise it from its partition table and offer a backup to a file first
-  (read, verify), never erase it unasked.
+  (read, verify), never erase it unasked. With the panel import route (`docs/PANELS.md`), the same step reads the stock panel DTB.
 - [ ] [S] Compressed images: read the release's image format (raw `.img` or `.img.xz`) once the image release script decides it.
 - [x] macOS release script written (2026-12-07): `installer/app/scripts/build-release.sh`, from Coupler's; `sh -n` passes, **never run**.
-- [ ] [S] Run it on the maintainer's Mac (`--bundles app`; needs `rustup target add x86_64-apple-darwin` if missing) and fix what it shows. Was: macOS release script from Coupler's `scripts/build-release.sh`: universal, Developer ID, hardened runtime, notarized
-  with the shared `scorelessmusic` profile on the maintainer's Mac, `spctl` check, stapled zip; never on CI, no Apple
-  credentials in the repo; `<APP>_UNSIGNED=1` for local trying. Build the `.app` only unless a DMG is asked for.
-- [ ] [L] Windows (raw disk with administrator and volume locking) and [L] Linux (`pkexec`); each tested on a real machine.
+- [ ] [S] Run it on the maintainer's Mac (`--bundles app`; needs `rustup target add x86_64-apple-darwin` if missing) and fix what it
+  shows: universal, Developer ID, hardened runtime, notarized with the shared `scorelessmusic` profile, `spctl` check, stapled zip;
+  never on CI; `<APP>_UNSIGNED=1` for local trying. The `.app` only unless a DMG is asked for.
+- [ ] [L] Windows: raw disk with administrator rights and volume locking; tested on a real machine.
+- [ ] [L] Linux: raw disk through `pkexec`; tested on a real machine.

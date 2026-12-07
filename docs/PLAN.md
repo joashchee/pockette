@@ -153,7 +153,18 @@ more). "Waits on" is what stops it now. Items that clear together are grouped.
 | 19 | Release fetch and verify (user-started download only, `SHA256SUMS` and signature) | M |
 | 20 | The installer's first screen (target card, board name) with time estimates | S, after the Tauri scaffold |
 
-## What to do first
+## Where it stands, and what to do next (2026-12-07)
+
+Section 1's decisions are made, the spike is done, and the stage 1 image (our Buildroot userland on TreeOS's kernel and loader)
+boots to the menu on the unit in 2.9 s. So the plan's groups 1 to 3 are done, and group 6's items 17 to 20 are written (the card
+flow, the board-file format, the signed-release fetch, the board step); none has written a real card.
+**The critical path is now group 4, our own kernel and loader**, in two steps: **2a** our 6.12.121 kernel and dts on TreeOS's loader
+(written and building 2026-12-07; `ROADMAP.md` section 4), then **2b** our U-Boot and `rkbin` and a whole-card image. Everything the
+beta needs (graphics, the menu port, audio, input, carousel, power) sits on 2a. Items the beta does not need moved to section 5.
+What the maintainer can clear quickly: the panel route and kernel line (section 1), the sound sitting and the 2a boot (section 3), the
+installer's three Mac tries (section 6), and the two upstream fixes (section 5b).
+
+## What to do first (2026-12-06; done)
 
 1. Decisions 1-3 and 3a (one sitting). 2. The spike (8) in parallel with group 2 and 17-19. 3. Only then commit Pockette to the
 first slice (10-13). Groups 4 and 5 need the maintainer's unit: **the Pockette installer cannot be finished alone, and

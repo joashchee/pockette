@@ -1,7 +1,7 @@
 # pockette
 
 ansiapps' own R36S CFW (RK3326 only) and its installer. Public, pre-release. Plan, blockers and order: `docs/PLAN.md`; first-run cues and
-panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Nothing has booted to the menu on a unit yet.**
+panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Stage 1 (our userland on TreeOS's kernel) boots to the menu on the unit; our own kernel has not run on a unit yet.**
 
 - **This repository is public** (decided 2026-12-07, ahead of the first beta). Every tracked file and commit is public: no private
   paths, private repo names or maintainer-only state in it. The maintainer's local notes go in `CLAUDE.local.md` (ignored by git);

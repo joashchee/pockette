@@ -1,0 +1,34 @@
+# Changelog
+
+Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
+What ran on a real R36S is said in each entry; everything else is untested on a unit.
+
+## Unreleased
+
+- **Stage 2a, our own kernel:** Linux 6.12.121 from kernel.org (pinned by SHA-256) with TreeOS's R36S patches, device tree and
+  panel driver, and our patch describing the speaker on the headphone output; booted by TreeOS's loader for now
+  (`image/reflash.sh --stage2`, `--restore-kernel` to go back). Not yet run on a unit.
+- **Installer:** the screen and board name step; after the write, the board file (`docs/BOARD-FILE.md`), Arm's driver when chosen
+  and a setup log are written to the card's BOOT drive and read back; Finish retries that step; quitting mid-write asks first.
+  Never run on a real card.
+- **Releases:** `image/release.sh` makes a signed release folder with the GPL source and `SOURCE-OFFER.txt`, and publishes a
+  pre-release only when asked.
+- **Bare bones, enforced:** a package allow-list and size budgets (`docs/PACKAGES.md`), checked by every build.
+- **Docs:** the panel licence assessment (`docs/PANELS.md`), the public-readiness audit, the next unit session
+  (`docs/UNIT-SESSION.md`), and the finding that no R36S tree has an amplifier switch.
+
+## 0.0.3 (2026-12-07)
+
+- The DOS runtime image (DOSBox Staging with r3i6nos's patches, Mesa Panfrost, SDL2 on KMS) builds; not run on a unit.
+- The Pockette Installer scaffold (Tauri), the pinned download of Arm's Mali driver, the signed-release fetch and the macOS release
+  script; the card flow (choose, check, confirm, write with read-back, eject). Never run on a real card.
+
+## 0.0.2 (2026-12-07)
+
+- The text menu with the hot-plug toast, the device report and the sound tools. **On the unit:** the speaker plays on the headphone
+  route; it plays the left channel only; the jack cuts it in hardware.
+
+## 0.0.1 (2026-12-06)
+
+- The repository, the plan and the spike tools. **On the unit:** TreeOS and ROCKNIX measured; the stage 1 image boots to its
+  first-run script in 2.9 s and idles about 30 percent below TreeOS.

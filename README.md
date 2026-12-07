@@ -2,8 +2,8 @@
 
 ansiapps' own optimised CFW for the **R36S** handheld (RK3326): pocket computing on a handheld console. Built from the
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
-installer. Public and **pre-release**: nothing has booted to the menu on a unit yet; the plan and the blockers are in `docs/PLAN.md`, the order of
-work in `ROADMAP.md`.
+installer. Public and **pre-release**: the stage 1 image (our userland on another firmware's kernel) boots to a text menu on one unit; our own
+kernel has not run on a unit yet. The plan and the blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`.
 
 It is separate from **r3i6nos**, which is installed from an original card by its own installer.
 
@@ -21,7 +21,7 @@ Own code MIT (`LICENSE`); kernel patches and drivers GPL-2.0; every vendored pie
 ## Performance
 
 R36S rule 19 (r3i6nos's `docs/PERFORMANCE.md`): each row says *used*, *not used* (why) or *to try*, with the figures that
-decided it. **Everything below is untested: nothing has run on a unit, so no row is *used* yet.** Each *to try* is a
+decided it. **No row is *used* yet:** only the stage 1 image has run on a unit (figures below). Each *to try* is a
 roadmap item (section 5). Weighed against battery use in every row.
 
 | Consider | Answer | Why, and what decides it |
@@ -41,6 +41,12 @@ roadmap item (section 5). Weighed against battery use in every row.
 
 Required before any release: the *to try* rows replaced with figures. The programme is in `docs/PLAN.md`.
 
+**Stage 1 figures** (Pockette's Buildroot userland on TreeOS's 6.15.6 kernel, one unit, 2026-12-06, backlight 105 as for TreeOS): 2.9 s from
+kernel start to the first-run script, idle 0.70 to 0.73 A at 3.77 V (about 2.7 W, with the USB Ethernet adapter in), load 0.20, 67 MB in use, 48 to
+50 C, clock held at 1296 MHz under four busy loops (70 to 81 C). Details: `docs/SPIKE-RESULTS.md`; budgets: `docs/PACKAGES.md`.
+
 ## Status of what has run
 
-Nothing has run on a real R36S.
+On one R36S (Panel 4), the maintainer's: the stage 1 image boots to the menu; the menu's sound tools found the speaker on the HP route
+(`docs/R36S-AUDIO.md`). Not run on a unit: our own kernel (stage 2a, built from `image/`), the DOS runtime image, the installer (never
+opened, never written a real card). Not run on Windows or Linux at all.
