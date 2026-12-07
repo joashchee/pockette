@@ -1,6 +1,6 @@
 ################################################################################
 # DOSBox Staging v0.81.2 at a pinned commit, with r3i6nos's patches (package/dosbox-staging-pockette/r3, GPL-2.0-or-later like the files they change).
-# Order, as in r3i6nos's scripts/build-dos-runtime.sh: patches/0001-r3i6nos.patch, then import-dbopl.py (DBOPL from DOSBox 0.74-3's pinned source, never kept
+# Order, as in r3i6nos's scripts/build-dos-runtime.sh: 0001-r3i6nos.patch (applied by Buildroot from this folder; a subfolder is not applied), then import-dbopl.py (DBOPL from DOSBox 0.74-3's pinned source, never kept
 # here), then lfn.patch and pad.patch, then the r3_* files.
 ################################################################################
 
@@ -11,10 +11,13 @@ DOSBOX_STAGING_POCKETTE_LICENSE_FILES = LICENSE
 DOSBOX_STAGING_POCKETTE_EXTRA_DOWNLOADS = https://deb.debian.org/debian/pool/main/d/dosbox/dosbox_0.74-3.orig.tar.gz
 DOSBOX_STAGING_POCKETTE_DEPENDENCIES = sdl2 libpng zlib opusfile speexdsp iir1 host-pkgconf
 
+# cross build: Meson cannot run test programs, so the page size is given (4 KB, the arm64 kernels' page size) and
+# 0002-pockette-cross-speexdsp.patch trusts Buildroot's speexdsp instead of testing it
 # never -march=native or -mcpu=native (SIGILL on the unit, 2026-12-05): the compiler flags come from Buildroot's toolchain (cortex-a35)
 DOSBOX_STAGING_POCKETTE_CONF_OPTS = \
 	-Duse_opengl=false -Duse_fluidsynth=false -Duse_mt32emu=false -Duse_slirp=false \
-	-Duse_sdl2_net=false -Duse_alsa=false -Duse_zlib_ng=false -Dunit_tests=disabled
+	-Duse_sdl2_net=false -Duse_alsa=false -Duse_zlib_ng=false -Dunit_tests=disabled \
+	-Dpagesize=4096
 
 define DOSBOX_STAGING_POCKETTE_R3_CHANGES
 	rm -rf $(@D)/.old && mkdir -p $(@D)/.old

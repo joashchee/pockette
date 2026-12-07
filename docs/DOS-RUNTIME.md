@@ -1,6 +1,6 @@
 # The DOS runtime on Pockette (started 2026-12-06)
 
-**Status: written and its Buildroot configuration checked; not built (the graphics libraries it needs take hours), never run on a unit.** It reuses r3i6nos's DOS runtime
+**Status: built 2026-12-07 (`image/build.sh --config dos --jobs 2`: `rootfs-dos.ext4`, `e2fsck` clean, about 305 MB used, of which about 157 MB is Mesa's LLVM and clang; DOSBox configured with the ARM64 recompiler); never run on a unit.** It reuses r3i6nos's DOS runtime
 (`../r3i6nos/docs/DOS-APPS.md`, checkpoint 0.3.0, which ran on an R36S through temporary menu entries). Pockette's rule: the DOS runtime is reused with its GPL notice and source (`ROADMAP.md`, section 1).
 
 ## What it is
@@ -9,13 +9,19 @@ DOSBox Staging **0.81.2** (commit `10de14255b48900d631985d7ffaf33ad7a9f707b`, GP
 - UltraSound, Sound Blaster 16, OPL3 (classic DOSBox's lighter DBOPL via `r3_fast_opl`), and an 8-bit DAC on the printer port (`lpt_dac = covox`);
 - only the rows of the picture that changed are uploaded (`r3_partial_upload`), through SDL2's OpenGL ES renderer on KMS;
 - long file names (INT 21h AH=71h) and the pad as keys and a mouse.
-Nothing from r3i6nos's repository is edited: the patch files are **copies** (`r3/`, `patches/0001-r3i6nos.patch`), recorded in `NOTICE`. Pockette's one change: `r3_pad.cpp` translates the mainline gamepad's button numbers (below).
+Nothing from r3i6nos's repository is edited: the patch files are **copies** (`r3/`, `0001-r3i6nos.patch`), recorded in `NOTICE`. Pockette's one change: `r3_pad.cpp` translates the mainline gamepad's button numbers (below).
 
 ## The pad on Pockette's kernel
 r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 4.4 kernel. The mainline `r36s_Gamepad` driver numbers buttons by ascending evdev code instead. From the codes measured on this unit
 (`SPIKE-RESULTS.md`), SDL's indexes are: 0 B (`BTN_SOUTH`), 1 A (`BTN_EAST`), 2 X (`BTN_NORTH`), 3 Y (`BTN_WEST`), 4 L1, 5 R1, 6 L2, 7 R2, 8 Select, 9 Start, 10 Fn (`BTN_MODE`), 11 L3, 12 R3, 13 to 16 D-pad up, down, left, right
 (the D-pad is four buttons there too). `R3I6NOS_PAD_LAYOUT=mainline` (set by `pockette-run-dos`) selects this; without it the stock numbers are used. **Both the codes and this arithmetic are untested on a running DOSBox**
 (SDL's numbering rule is read from its source, not observed); the sticks are assumed to be axes 0 to 3 as on the stock kernel.
+
+## Cross-build changes (r3i6nos built DOSBox natively on arm64; Pockette cross-compiles)
+- `-Dpagesize=4096`: DOSBox's Meson file runs a program to read the page size, which a cross build cannot; 4 KB is the arm64 kernels' page size.
+- `0002-pockette-cross-speexdsp.patch`: DOSBox trusts the system speexdsp only after running a test; in a cross build it trusts Buildroot's
+  (1.2.1, a floating-point build, which is what the test checks) instead of falling back to its own copy, which would need a download.
+- iir1 1.9.3 builds with `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (its CMake minimum is older than CMake 4 accepts).
 
 ## Running it
 `pockette-run-dos <folder or program>` is r3i6nos's launcher with Pockette's paths. The folder is the program's `C:`; `r3i6nos-run.txt`, `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in it work as in r3i6nos. DOS programs live on the games card, which the image mounts at `/roms`
