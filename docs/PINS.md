@@ -46,3 +46,15 @@ the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.i
 - **Kernel driver** (image side): `github.com/rocknix/mali_kbase` commit `39da994bb6fc8819e5e8c1873907dd21d17e53c1`, Arm's r54p2-02eac0 with ROCKNIX's
   fixes (kernels to 7.x), user-kernel interface 11.46, `GPL-2.0 WITH Linux-syscall-note`; ROCKNIX builds it for RK3326 with the `devicetree` platform
   (`projects/ROCKNIX/packages/linux-drivers/mali-bifrost/package.mk`, read 2026-12-07). Its source hash is pinned when the package is written.
+
+## Stage 2a, pinned (2026-12-07)
+
+- **Kernel:** 6.12.121 (kernel.org, SHA-256 `7b2d2012e6ec4014dd5c4762100e110bc48ee03852ca687afde8a21e85d62608`, from kernel.org's
+  `sha256sums.asc`; its signature not checked) in `image/br2-external/board/r36s/patches/linux/linux.hash`.
+- **Patches** (`image/br2-external/board/r36s/linux/patches/`, hashes in `NOTICE`): TreeOS's 0001, 0004 and 0005 unchanged, its dts,
+  dtsi and panel driver as one patch, and ours for the speaker on HPOL. **All five apply to 6.12.121** (checked 2026-12-07 on the
+  files they touch). TreeOS's own 6.12 kernel built from the same pieces booted the R36S with panel, pad and sound before TreeOS moved to
+  6.15.6 (its `docs/kernel-patch-mapping.md`, 2026-11-18); its 6.15 path needed ROCKNIX's input patches plus a backport.
+- **Config:** TreeOS's `kernel/config-6.12-r36s` plus `pockette.fragment`. ROCKNIX patches: none yet; they target 6.18 and 7.x, which
+  is the argument for 6.18 LTS when they are wanted (`ROADMAP.md`, section 1).
+- **Loader:** TreeOS's, with its `boot.ini` (it loads `Image` and `rk3326-r36s-treeos.dtb` from BOOT); ours is stage 2b.

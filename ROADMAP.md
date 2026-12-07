@@ -127,6 +127,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   package if Buildroot has none), fonts; the DOS config already builds Mesa and SDL2 (`docs/DOS-RUNTIME.md`).
 - [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB,
   `libLLVMSPIRVLib` 4.5 MB; Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`; the dos budget drops to 180 MB.
+  Read 2026-12-07: Buildroot's `mesa3d` (26.0.1) makes Panfrost depend on `BR2_PACKAGE_MESA3D_LLVM` and its precompiled-shader compiler
+  (OpenCL, clang, libclc on the target). The way out is our own Mesa package: a host build of Mesa's `mesa_clc` and precomp compiler
+  (host LLVM only), then the target built with `-Dllvm=disabled -Dmesa-clc=system -Dprecomp-compiler=system`. About a day with builds.
 - [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision).
 - [ ] [M] **Audio on our kernel**: the shared output (ALSA dmix and softvol) so the menu, the cue tool and ports can all play, the menu
   closing its stream when idle; the route follower and cues on the HP route; the decisions from the sound sitting (right channel,
