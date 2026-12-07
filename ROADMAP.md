@@ -162,8 +162,13 @@ Blocked on sections 1 to 3.
   installer: card-safety rules, macOS disk listing, raw read and write (authopen fallback), MBR tables, a write that survives a
   pulled card (empty table first, read-back, real table last); 24 tests where it lives, never written to a real card. It comes
   in as committed copies in `installer/app/src-tauri/vendor/card`.
-- [ ] [S] Take the granted copy into `installer/app/src-tauri/vendor/card`, wire it into the Tauri app, build and test. Waits on the
-  maintainer pushing the delivery.
+- [x] Granted copy taken (2026-12-07): `installer/app/src-tauri/vendor/card` at commit `456c0b9`, its files and hashes in
+  `ansiapps-packages.lock.json` (the copy check passes), recorded in `NOTICE`. The app depends on it and has a `list_cards` command
+  (macOS: only cards the safety rules allow, each with why it cannot be written, if so; other systems say it is macOS only).
+  `cargo build`, clippy and the crate's 24 tests pass through the app's lock on a Mac. **Not yet called from the frontend; never
+  run against a real card from the app.**
+- [ ] [S] The vendored card code's README and `lib.rs` name a private repository and the grant file; ask for public wording in the
+  shared package (copies are never edited here), then sync again.
 - [ ] [S] Board-file format: the panel name written to the boot drive.
 - [x] Release fetch and verify, the library (2026-12-07): `installer/fetch` `release`: `SHA256SUMS` and `SHA256SUMS.minisig` (minisign, Ed25519) fetched fresh, checked against the built-in key, unsafe or duplicate names refused, each file checked against the signed list; with no key set it refuses releases. 14 tests (signed, tampered, wrong key, garbage and missing signature) on a Mac.
 - [x] **The release key** (2026-12-07): Ed25519, made by the maintainer with `minisign -G -E`, public key in `RELEASE_PUBLIC_KEY`; the secret key stays on the maintainer's Mac. A first key made with minisign 2's default (SLH-DSA) was replaced: no Rust verifier reads that format yet.

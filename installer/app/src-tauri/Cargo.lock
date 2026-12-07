@@ -42,6 +42,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ansiapps-card"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "plist",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "anyhow"
 version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2415,6 +2425,7 @@ dependencies = [
 name = "pockette-installer"
 version = "0.1.0"
 dependencies = [
+ "ansiapps-card",
  "pockette-fetch",
  "serde",
  "tauri",

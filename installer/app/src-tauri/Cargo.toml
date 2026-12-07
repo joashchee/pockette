@@ -18,3 +18,5 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 pockette-fetch = { path = "../../fetch" }
+# card safety, listing and raw writing: a granted, committed copy (vendor/card, never edited here; ansiapps-packages.lock.json at the repo root)
+ansiapps-card = { path = "vendor/card" }

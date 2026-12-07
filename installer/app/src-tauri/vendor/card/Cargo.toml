@@ -1,0 +1,16 @@
+[package]
+name = "ansiapps-card"
+version = "0.1.0"
+edition = "2021"
+authors = ["ansiapps"]
+license = "MIT"
+description = "Card-safety rules, disk listing, raw read and write, a write order that survives a pulled card, and read-back, for the R36S card installers"
+publish = false
+
+[dependencies]
+sha2 = "0.10"
+thiserror = "2"
+plist = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

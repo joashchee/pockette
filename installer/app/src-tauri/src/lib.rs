@@ -77,10 +77,49 @@ fn libmali_cancel() {
     CANCEL.store(true, Ordering::Relaxed);
 }
 
+/// A card the user may choose, as the frontend shows it.
+#[derive(Serialize)]
+struct Card {
+    id: String,
+    name: String,
+    size_bytes: u64,
+    /// Why it cannot be written now (the lock switch), or none.
+    not_writable: Option<String>,
+}
+
+/// The cards that may be offered: external, removable, whole, not the system disk, with a size. Anything else is
+/// never shown. Listing only: nothing is opened or written.
+#[tauri::command]
+async fn list_cards() -> Result<Vec<Card>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use ansiapps_card::card::{listable, writable};
+        tauri::async_runtime::spawn_blocking(|| {
+            let all = ansiapps_card::macos::list_cards().map_err(|e| format!("Could not list the cards: {e}."))?;
+            Ok(all
+                .into_iter()
+                .filter(|c| listable(c).is_ok())
+                .map(|c| Card {
+                    not_writable: writable(&c).err().map(|r| r.to_string()),
+                    id: c.id,
+                    name: c.name,
+                    size_bytes: c.size_bytes,
+                })
+                .collect())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("Listing cards works only on macOS for now.".into())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info, libmali_cached, libmali_licence, libmali_download, libmali_cancel])
+        .invoke_handler(tauri::generate_handler![app_info, libmali_cached, libmali_licence, libmali_download, libmali_cancel, list_cards])
         .setup(|app| {
             // the window is made here, after the page's static splash is ready to paint (fast start)
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())

@@ -1,0 +1,19 @@
+{
+  "recipes": {
+    "pockette-installer-card": {
+      "commit": "456c0b990af00ce708572cd55764506c1637f19a",
+      "license": "MIT",
+      "files": {
+        "installer/app/src-tauri/vendor/card/Cargo.toml": "a3b6d7098cfeb89ef6d87aae96bc055fc3caa65ccecf2cd99caf4fd038821310",
+        "installer/app/src-tauri/vendor/card/LICENSE": "e7ce1cb54997ffbe82687b0497067f07538c4ca4c3a10e48ac64f141b0ed09c9",
+        "installer/app/src-tauri/vendor/card/README.md": "44eac9d5f02e2695e2a1334e91740a6fb28d573d5fc42958f3626795b3d1a0db",
+        "installer/app/src-tauri/vendor/card/src/card.rs": "7bfaf9b5bd06bbe710e5aba966b2fbe42518006c55ee9f32a994d72006bee548",
+        "installer/app/src-tauri/vendor/card/src/lib.rs": "d4185f37015a6224a8e6cec938b2f6a482d3408e314893dda301026d23ef9dda",
+        "installer/app/src-tauri/vendor/card/src/macos.rs": "5605fbf7db2fab15f49ffef1afe0064bd537fd821a32bdfe27a797144430f16d",
+        "installer/app/src-tauri/vendor/card/src/mbr.rs": "c65b9dd18f1cdc8b4a31926d2549ee91c0cf433f9d642ff38f33a66ec7b0d75b",
+        "installer/app/src-tauri/vendor/card/src/rawdev.rs": "c9fadc667d9c19cf32652b01886d571694a36db753d57e3d653db3ebced8883d",
+        "installer/app/src-tauri/vendor/card/src/write.rs": "2b0036cb0a3bd9e5e6c6522a55ca50f02693098c938384fd3d894536a45f89f8"
+      }
+    }
+  }
+}
