@@ -46,22 +46,42 @@ export interface ImageInfo {
 export const inspectImage = (path: string) => invoke<ImageInfo>("inspect_image", { path });
 
 export type WritePhase = "write" | "check" | "finish";
-/** Erases the confirmed card and writes the image, with a full read-back, then ejects it. */
+/** What was written and read back: kept until the BOOT files are written. */
+export interface WrittenInfo {
+  regions: [string, number, number, string][];
+  table_sha256: string;
+}
+/** Erases the confirmed card and writes the image, with a full read-back. The card stays in for `finishCard`. */
 export async function writeCard(
   card: Card,
   image: ImageInfo,
   onProgress: (phase: WritePhase, share: number) => void,
-): Promise<{ ejected: boolean }> {
+): Promise<WrittenInfo> {
   const stop = await listen<{ phase: WritePhase; done: number; total: number }>("card-progress", (e) => {
     if (e.payload.total > 0) onProgress(e.payload.phase, e.payload.done / e.payload.total);
   });
   try {
-    return await invoke<{ ejected: boolean }>("write_card", { id: card.id, sizeBytes: card.size_bytes, image: image.path });
+    return await invoke<WrittenInfo>("write_card", { id: card.id, sizeBytes: card.size_bytes, image: image.path });
   } finally {
     stop();
   }
 }
 export const writeCancel = () => invoke("write_cancel");
+
+/** The panels the board step offers, as [id, label]. */
+export const panels = () => invoke<[string, string][]>("panels");
+export interface Board {
+  panel: string;
+  board_name: string;
+}
+/** Adds the board file, Arm's driver (when chosen) and the setup log to the card's BOOT drive, then ejects it. */
+export const finishCard = (card: Card, board: Board, libmali: boolean, image: ImageInfo, written: WrittenInfo) =>
+  invoke<{ ejected: boolean }>("finish_card", { id: card.id, board, libmali, imageName: image.name, release: image.release, written });
+
+/** Calls `onAsk` when the window is closed or the app quit while a card is being written. */
+export const onQuitRequested = (onAsk: () => void) => listen("quit-requested", () => onAsk());
+/** Stops the write and quits (after the user said so). */
+export const quitNow = () => invoke("quit_now");
 
 /** "62.7 GB", as the Finder counts. */
 export function sizeText(bytes: number): string {

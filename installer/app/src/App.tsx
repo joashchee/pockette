@@ -9,12 +9,16 @@ import { theme } from "./theme";
 import { open as openFile } from "@tauri-apps/plugin-dialog";
 import {
   appInfo,
+  finishCard,
   inspectImage,
   libmaliCached,
   libmaliCancel,
   libmaliDownload,
   libmaliLicence,
   listCards,
+  onQuitRequested,
+  panels as listPanels,
+  quitNow,
   sizeText,
   writeCancel,
   writeCard,
@@ -22,10 +26,11 @@ import {
   type Card,
   type ImageInfo,
   type WritePhase,
+  type WrittenInfo,
 } from "./backend";
 
 /** Launch-time calls; the splash shows their share done and the one still running. */
-const STARTUP_STEPS = ["Reading the version…", "Checking for downloaded files…"] as const;
+const STARTUP_STEPS = ["Reading the version…", "Checking for downloaded files…", "Reading the panel list…"] as const;
 
 type Graphics = "unknown" | "absent" | "ready";
 
@@ -46,6 +51,13 @@ export default function App() {
   const [cardId, setCardId] = useState<string | null>(null);
   const [image, setImage] = useState<ImageInfo | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [panelList, setPanelList] = useState<[string, string][]>([]);
+  const [panel, setPanel] = useState("panel4");
+  const [boardName, setBoardName] = useState("");
+  const [withLibmali, setWithLibmali] = useState(false);
+  /** A card written and checked whose BOOT files are not written yet (finishing failed): Finish tries again. */
+  const [unfinished, setUnfinished] = useState<{ card: Card; image: ImageInfo; written: WrittenInfo } | null>(null);
+  const [askQuit, setAskQuit] = useState(false);
   const [menu, setMenu] = useState(false);
   const [about, setAbout] = useState(false);
   const [ansiapps, setAnsiapps] = useState(theme.loadTheme() === "ansiapps");
@@ -63,7 +75,13 @@ export default function App() {
       setStepsDone(1);
       await libmaliCached().then((ok) => setGraphics(ok ? "ready" : "absent"), fail);
       setStepsDone(2);
+      await listPanels().then(setPanelList, fail);
+      setStepsDone(3);
     })();
+    const stop = onQuitRequested(() => setAskQuit(true));
+    return () => {
+      stop.then((f) => f());
+    };
   }, []);
 
   const say = useCallback((text: string) => {
@@ -87,6 +105,7 @@ export default function App() {
       try {
         await libmaliDownload((value) => update({ value }));
         setGraphics("ready");
+        setWithLibmali(true);
         say("Arm's Mali driver is downloaded and checked.");
       } catch (e) {
         reportError(e);
@@ -132,23 +151,44 @@ export default function App() {
   const card = cards?.find((c) => c.id === cardId) ?? null;
   const tooSmall = !!card && !!image && image.size_bytes > card.size_bytes;
 
+  const boardNameOk = /^[\x20-\x7e]{0,64}$/.test(boardName);
+
+  /** The BOOT files (board file, Arm's driver when chosen, the setup log), then eject. */
+  const finish = async (job: { card: Card; image: ImageInfo; written: WrittenInfo }, update: (u: { label?: string }) => void) => {
+    update({ label: "Adding the board file and setup log…" });
+    try {
+      const { ejected } = await finishCard(job.card, { panel, board_name: boardName.trim() }, withLibmali && graphics === "ready", job.image, job.written);
+      setUnfinished(null);
+      setCards(null);
+      setCardId(null);
+      say(
+        ejected
+          ? `Pockette is on ${job.card.name} and checked. The card is ejected: put it in the R36S.`
+          : `Pockette is on ${job.card.name} and checked, but macOS would not eject it. Eject it in the Finder before you take it out.`,
+      );
+    } catch (e) {
+      setUnfinished(job);
+      reportError(e);
+    }
+  };
+
   const startWrite = () => {
     setConfirming(false);
     if (!card || !image) return;
     runActivity(PHASE_LABEL.write, async (update) => {
+      let written: WrittenInfo;
       try {
-        const { ejected } = await writeCard(card, image, (phase, value) => update({ label: PHASE_LABEL[phase], value }));
-        setCards(null);
-        setCardId(null);
-        say(
-          ejected
-            ? `Pockette is on ${card.name} and checked. The card is ejected: put it in the R36S.`
-            : `Pockette is on ${card.name} and checked, but macOS would not eject it. Eject it in the Finder before you take it out.`,
-        );
+        written = await writeCard(card, image, (phase, value) => update({ label: PHASE_LABEL[phase], value }));
       } catch (e) {
         reportError(e);
+        return;
       }
+      await finish({ card, image, written }, update);
     }, "write");
+  };
+
+  const retryFinish = () => {
+    if (unfinished) runActivity("Adding the board file and setup log…", (update) => finish(unfinished, update), "write");
   };
 
   const toggleTheme = (on: boolean) => {
@@ -257,13 +297,38 @@ export default function App() {
             </button>
           </li>
           <li className="step">
+            <h2>Your R36S's screen</h2>
+            <p>
+              R36S consoles came with different screens. This Pockette knows one so far, Panel 4. The board name is printed under the back cover
+              (for example R36S-V20 2023-12-23); it goes in a small file on the card so reports can say which console they came from.
+            </p>
+            <label className="field">
+              Screen{" "}
+              <select value={panel} onChange={(e) => setPanel(e.target.value)} disabled={writing}>
+                {panelList.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              Board name (optional){" "}
+              <input type="text" value={boardName} maxLength={64} onChange={(e) => setBoardName(e.target.value)} disabled={writing} placeholder="R36S-V20 2023-12-23" />
+            </label>
+            {!boardNameOk && <p className="warn">Use plain letters, digits, spaces and punctuation (no accents).</p>}
+          </li>
+          <li className="step">
             <h2>Faster graphics (optional)</h2>
             <p>
               Pockette draws with the open Panfrost driver. Arm's own Mali driver can be faster in some games; it is Arm's software under
-              Arm's licence, so Pockette does not include it. You can download it here; writing it to the card with Pockette comes in a later build.
+              Arm's licence, so Pockette does not include it. Download it here and it is written to the card with Pockette, with its licence.
             </p>
             {graphics === "ready" ? (
-              <p className="good">Downloaded and checked.</p>
+              <label className="field">
+                <input type="checkbox" checked={withLibmali} onChange={(e) => setWithLibmali(e.target.checked)} disabled={writing} /> Put Arm's Mali
+                driver on the card (downloaded and checked)
+              </label>
             ) : (
               <button onClick={readLicence} disabled={busy || graphics === "unknown"}>
                 Read Arm's licence…
@@ -285,13 +350,22 @@ export default function App() {
               </p>
             ) : (
               <p>
-                Erases {card.name} ({sizeText(card.size_bytes)}), writes Pockette, reads all of it back to check it, then ejects the card. Your
-                computer asks for your password to write the card.
+                Erases {card.name} ({sizeText(card.size_bytes)}), writes Pockette, reads all of it back to check it, adds the board file
+                {withLibmali && graphics === "ready" ? " and Arm's driver" : ""}, then ejects the card. Your computer asks for your password to write
+                the card.
               </p>
             )}
-            <button onClick={() => setConfirming(true)} disabled={!card || !image || tooSmall || writing}>
+            <button onClick={() => setConfirming(true)} disabled={!card || !image || tooSmall || writing || !boardNameOk || !panelList.length}>
               Erase and write…
             </button>
+            {unfinished && !writing && (
+              <>
+                <p className="warn">
+                  {unfinished.card.name} holds Pockette, checked, but not the board file yet. Put the card back in if you took it out, then Finish.
+                </p>
+                <button onClick={retryFinish}>Finish</button>
+              </>
+            )}
             {writing && (
               <button className="secondary" onClick={() => writeCancel().catch(reportError)}>
                 Stop
@@ -338,6 +412,26 @@ export default function App() {
               </button>
               <button className="danger" onClick={startWrite}>
                 Erase and write
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {askQuit && (
+        <div className="dialog-backdrop">
+          <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-body">
+            <h2 id="quit-title">A card is being written</h2>
+            <p id="quit-body">
+              If you quit now the write stops and the card is left with an empty partition table: nothing on your computer is harmed, but the
+              card will not start an R36S until you write it again.
+            </p>
+            <div className="dialog-buttons">
+              <button className="secondary" autoFocus onClick={() => setAskQuit(false)}>
+                Keep writing
+              </button>
+              <button className="danger" onClick={() => quitNow().catch(reportError)}>
+                Stop and quit
               </button>
             </div>
           </div>
