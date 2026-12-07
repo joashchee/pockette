@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.7 (2026-12-07)
 
 - **The GPU switch ran on the unit:** Arm's kernel driver binds the GPU on our kernel and the switch works both ways. **Panfrost's first
   figures:** 78.2 fps flipping to the panel, about 1,250 fps off screen, 1.3 to 2.8 W (`docs/GPU-SWITCH.md`). Arm's userspace driver does not
