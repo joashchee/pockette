@@ -91,6 +91,24 @@ same way, with nothing in the kernel log at that moment: libmali gives up before
 The heaps stay (libmali names them, ROCKNIX has them, no cost). Panfrost's figures repeat (msaa4 153 fps this time). Next: see where libmali
 stops (strace or `LD_DEBUG`), then Rockchip's `libmali-hook` as ROCKNIX links it.
 
+**Fourth run: Arm's driver draws** (compare 7, 2026-12-07). strace of a failing start showed libmali opening `system` in the current folder:
+`MALI_WSIALLOC_MEMORY_HEAP_NAME` is a **path**. With `/dev/dma_heap/system` every run finishes. libmali also tries `/dev/dma_heap/protected`
+(absent on mainline) and goes on without it. Renderer `Mali-G31`, OpenGL ES 3.2 (`g29p1-12eac0`), against Panfrost's 3.1.
+
+| Run | Panfrost fps | Arm's driver fps | Arm against Panfrost | Draw (P / A) | GPU clock (P / A) |
+|---|---|---|---|---|---|
+| `screen` | 78.2 | 78.2 | the same (both held to the panel) | 1.29 / 1.67 W | 200 / 200 MHz |
+| `smooth` | 1245 | 348 | -72 % | 1.45 / 1.42 W | 387 / 200 MHz |
+| `textured` | 537 | 269 | -50 % | 1.45 / 1.56 W | 410 / 445 MHz |
+| `msaa4` | 153 | 341 | +123 % | 2.88 / 2.02 W | 480 / 270 MHz |
+| `shader` | 7.3 | 14.7 | +101 % | 1.96 / 1.91 W | 470 / 460 MHz |
+
+**How to read it (one run each; not a verdict):** where the GPU does the work, Arm's driver is about twice as fast: its shader compiler
+(the plasma) and its multisampling (msaa4, at a lower clock and 0.9 W less). Where each frame is tiny and the CPU waits for it
+(`smooth`, `textured`: thousands of frames with `glFinish` after each), Panfrost is ahead, and kbase left the GPU at 200 MHz for `smooth`
+(its devfreq has no power model, so it ramps differently). On the panel both reach 78.2 fps, with Arm's driver drawing about 0.4 W more.
+Real programs (the DOS runtime, LÖVE, ports) decide which is the default; these say where each one wins.
+
 **kbase's power warning, read in full:** `unbalanced disables for vdd_logic` from kbase's `disable_gpu_power_control` at runtime suspend, and
 a `_regulator_put` warning at unload. The GPU's supply on this board is `vdd_logic`, which also feeds the SoC's logic: kbase disables it
 without a matching enable (its unchecked `regulator_enable`), and the regulator core refuses the extra disable, so nothing is switched

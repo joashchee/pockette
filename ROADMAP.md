@@ -204,8 +204,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **DMA-BUF heaps in our kernel** (2026-12-07): system and CMA, as ROCKNIX's RK3326 config has; on the unit `/dev/dma_heap/` has `system` and
   `reserved`, and libmali is pointed at `system`. **libmali's GBM still does not start**, with nothing in the kernel log. The build now rebuilds
   `mali_kbase` whenever the kernel's config changes (it had stayed built against the old kernel).
-- [ ] [M] Arm's driver draws: see where libmali stops (strace, a diagnostic tool the image does not have: the maintainer's decision, or
-  `LD_DEBUG`), then Rockchip's `libmali-hook` linked as ROCKNIX links it. Blocks the Panfrost against libmali verdict.
+- [x] **Arm's driver draws** (2026-12-07, compare 7): strace (added to the graphics image, the maintainer's decision) showed libmali opening
+  `MALI_WSIALLOC_MEMORY_HEAP_NAME` as a path; with `/dev/dma_heap/system` all five runs finish (`Mali-G31`, GLES 3.2). First comparison: Arm's
+  driver about twice as fast on GPU-heavy work (shader +101 %, msaa4 +123 % at 0.9 W less), Panfrost ahead on tiny frames (smooth -72 %,
+  textured -50 %; kbase stayed at 200 MHz), both 78.2 fps on the panel (Arm +0.4 W). No hook needed. `docs/GPU-SWITCH.md`.
+- [ ] [S] Repeat the compare (three runs, cool unit, charger out) so the figures have a spread; then the DOS runtime under each driver.
+- [ ] [S] Take strace out of the graphics image (it was for this diagnosis; `docs/PACKAGES.md` says so), unless another diagnosis needs it.
 - [ ] [M] kbase's power bug: `unbalanced disables for vdd_logic` at every GPU suspend (kbase disables the shared logic rail without enabling it;
   the regulator core refuses, so nothing turns off). Fix in kbase's devicetree platform (a patch to our package) before Arm's driver is offered
   to anyone.

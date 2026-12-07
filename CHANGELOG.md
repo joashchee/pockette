@@ -11,6 +11,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **Compare fixed:** kmscube stopped at once when started from the menu (its input was empty) and failed off screen (no size, no device); each
   compare now keeps every run's output and the kernel log beside its figures, names the renderer, reads the battery by type, and reports
   the image version (never written before).
+- **Arm's driver draws on the unit, and the first comparison:** libmali reads its buffer heap setting as a path (found with strace, now in
+  the graphics image); with `/dev/dma_heap/system` it runs. Arm's driver is about twice as fast on GPU-heavy work (a heavy shader, 4x
+  multisampling), Panfrost is ahead on tiny frames, and both reach the panel's 78.2 fps (one run each; `docs/GPU-SWITCH.md`).
 - **DMA-BUF heaps** (system, CMA) in our kernel, which Arm's userspace driver allocates from; on the unit they appear, but its buffer manager
   still does not start. kbase's power code was found to disable the shared logic rail without enabling it (refused by the kernel, so harmless
   so far; to fix). The build now rebuilds Arm's kernel driver whenever the kernel's config changes.

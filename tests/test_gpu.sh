@@ -41,11 +41,17 @@ c=0; off=0; v=; d=; while [ \$# -gt 0 ]; do case \$1 in -c) c=\$2;; -O) off=1;; 
 [ \$off = 1 ] && [ "\$d" != /dev/dri/card0 ] && { echo "no drm device found!"; exit 255; }
 if read -t 0 _x 2>/dev/null || [ ! -p /dev/stdin ]; then echo "user interrupted!"; exit 0; fi
 echo '  renderer: "fake-'\${LD_LIBRARY_PATH:+mali}'"'
-case \${LD_LIBRARY_PATH:-} in *run/pockette/gpu/lib*) [ -L "\${LD_LIBRARY_PATH%%:*}/libEGL.so.1" ] || { echo "no libEGL" >&2; exit 1; }; f=200;; *) f=150;; esac
+case \${LD_LIBRARY_PATH:-} in *run/pockette/gpu/lib*) [ -n "\${FAKE_MALI_GBM_FAIL:-}" ] && { echo "failed to initialize GBM"; exit 255; }; [ -L "\${LD_LIBRARY_PATH%%:*}/libEGL.so.1" ] || { echo "no libEGL" >&2; exit 1; }; f=200;; *) f=150;; esac
 echo "Using display 0x1 with EGL version 1.4"
 echo "Rendered \$c frames in 1.000000 sec (\$f.000000 fps)"
 EOF
 printf '#!/bin/sh\nshift; exec "$@"\n' > "$B/timeout"
+# strace: writes its -o file and runs the program
+cat > "$B/strace" <<'EOF2'
+#!/bin/sh
+o=; while [ $# -gt 0 ]; do case $1 in -o) o=$2; shift 2;; -s) shift 2;; -*) shift;; *) break;; esac; done
+echo "openat(AT_FDCWD, \"/dev/mali0\", O_RDWR) = 3" > "$o"; exec "$@"
+EOF2
 command -v sha256sum >/dev/null 2>&1 || printf '#!/bin/sh\nshasum -a 256 "$@"\n' > "$B/sha256sum"
 chmod +x "$B"/*
 export PATH="$B:$PATH" PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" PK_GPU_NAP=0.01 PK_GPU_SAMPLE=0.2 PK_GPU_QWAIT=20
@@ -68,7 +74,7 @@ chk "libmali is linked under the GL names" "[ \"\$(readlink $R/run/pockette/gpu/
 chk "env points GL programs at libmali" "g env | grep -q '^export LD_LIBRARY_PATH=$R/run/pockette/gpu/lib' && g env | grep -q 'POCKETTE_GPU=mali'"
 chk "with no heaps, env names none" "! g env | grep -q MALI_WSIALLOC"
 mkdir -p "$R/dev/dma_heap"; : > "$R/dev/dma_heap/system"; : > "$R/dev/dma_heap/reserved"
-chk "with mainline's heaps only, libmali is pointed at the system heap" "g env | grep -q '^export MALI_WSIALLOC_MEMORY_HEAP_NAME=system$'"
+chk "with mainline's heaps only, libmali is pointed at the system heap, by path (it opens the value as a file)" "g env | grep -q '^export MALI_WSIALLOC_MEMORY_HEAP_NAME=/dev/dma_heap/system$'"
 chk "a heap name already set wins" "! MALI_WSIALLOC_MEMORY_HEAP_NAME=reserved $SH $OV/usr/bin/pockette-gpu env | grep -q MALI_WSIALLOC"
 : > "$R/dev/dma_heap/system-uncached"
 chk "with Rockchip's system-uncached heap, libmali keeps its default" "! g env | grep -q MALI_WSIALLOC"
@@ -93,6 +99,10 @@ chk "compare writes gpu-compare-1.txt" "[ \"$f\" = $W/out/gpu-compare-1.txt ] &&
 chk "compare ran 5 tests on each driver" "[ \$(grep -c '^panfrost	' $f) -eq 5 ] && [ \$(grep -c '^mali	' $f) -eq 5 ]"
 chk "compare's summary has Arm's driver 33 % ahead" "grep -q '^smooth .*+33 %' $f && grep -q '^shader .*+33 %' $f"
 chk "compare keeps each run's output and the kernel's GPU lines" "[ -r $W/out/gpu-compare-1/mali-shader.txt ] && [ -e $W/out/gpu-compare-1/kernel-gpu.txt ] && [ -e $W/out/gpu-compare-1/kernel.txt ] && grep -q -- '-D /dev/dri/card0 -v 640x480' $W/out/gpu-compare-1/panfrost-smooth.txt"
+chk "compare does not strace when Arm's driver works" "[ ! -e $W/out/gpu-compare-1/mali-strace.txt ]"
+FAKE_MALI_GBM_FAIL=1; export FAKE_MALI_GBM_FAIL
+f5=$(g compare --quick --out "$W/out5" 2>/dev/null); unset FAKE_MALI_GBM_FAIL
+chk "a failing Arm's driver is traced once, its env kept" "grep -q '/dev/mali0' $W/out5/gpu-compare-1/mali-strace.txt && grep -q '^LD_LIBRARY_PATH=' $W/out5/gpu-compare-1/mali-strace-run.txt && grep -q 'mali-strace.txt' \$f5"
 chk "compare lists the DMA-BUF heaps" "grep -q '^dma heaps: reserved system' $f"
 chk "compare names the renderer under each driver" "grep -q '^renderer under mali: fake-mali' $f && grep -q '^renderer under panfrost: fake-' $f"
 chk "compare reads the battery whatever its name (rk817-battery, averages only)" "grep -q '^battery: rk817-battery' $f && grep -q '^panfrost	smooth	150.000000	300	1.000000	3.70	' $f"

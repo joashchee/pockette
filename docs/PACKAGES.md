@@ -37,6 +37,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_IIR1` | dos | DOSBox Staging's audio filters (our package, MIT) |
 | `BR2_PACKAGE_DOSBOX_STAGING_POCKETTE` | dos | the DOS runtime itself, with r3i6nos's patches (`DOS-RUNTIME.md`) |
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
+| `BR2_PACKAGE_STRACE` | dos | diagnostic (decided by the maintainer, 2026-12-07): libmali's GBM fails on the unit without a message; `pockette-gpu compare` traces one failing Mali start so the log says where it stops. Remove once Arm's driver works |
 | `BR2_PACKAGE_BASH` | dos | `pockette-run-dos`, r3i6nos's DOS launcher, is a bash script (arrays, `shopt`); decided by the maintainer 2026-12-07 |
 | `BR2_PACKAGE_MALI_KBASE_POCKETTE` | dos | the GPU switch (`GPU-SWITCH.md`): Arm's kernel driver, so the libmali the installer may put on the card can be compared with Panfrost; one module, loaded only when chosen |
 | `BR2_PACKAGE_KMSCUBE` | dos | the GPU switch's compare load (`pockette-gpu compare`): the same GL runs on both drivers, 1.5 MB, MIT |

@@ -105,10 +105,11 @@ env_lines() {
   echo "export POCKETTE_GPU=$d"
   if [ "$d" = mali ] && [ -d "$LIBDIR" ]; then
     echo "export LD_LIBRARY_PATH=$LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    # libmali allocates from a DMA-BUF heap, by default Rockchip's system-uncached, which mainline does not have: then the system heap
-    # (the display sits behind an IOMMU, so it can show those buffers). A value already set wins.
+    # libmali allocates its window buffers from a DMA-BUF heap, by default Rockchip's /dev/dma_heap/system-uncached, which mainline does not
+    # have: then the system heap (the display sits behind an IOMMU, so it can show those buffers). The variable is a PATH, not a heap name
+    # (strace on the unit, 2026-12-07: "system" was opened in the current folder). A value already set wins.
     if [ -z "${MALI_WSIALLOC_MEMORY_HEAP_NAME:-}" ] && [ ! -e "$R/dev/dma_heap/system-uncached" ] && [ -e "$R/dev/dma_heap/system" ]; then
-      echo "export MALI_WSIALLOC_MEMORY_HEAP_NAME=system"
+      echo "export MALI_WSIALLOC_MEMORY_HEAP_NAME=/dev/dma_heap/system"
     fi
   fi
 }
@@ -199,6 +200,12 @@ compare() {
       one_run "$d" "$name" "$args" "$frames" >> "$G/results"
       printf '%s' "$name" > "$G/progress"
     done
+    # Arm's driver failed without a word (2026-12-07): one start under strace, so the log says which file or ioctl it gave up on
+    if [ "$d" = mali ] && grep -q '^mali	[a-z0-9]*	FAIL' "$G/results" && command -v strace >/dev/null 2>&1; then
+      echo "  strace of one failing start" >&2
+      rm -f "$G/stdin"; mkfifo "$G/stdin" 2>/dev/null
+      ( eval "$(env_lines)"; exec 8<>"$G/stdin"; env | grep -E '^(LD_LIBRARY_PATH|MALI_|POCKETTE_GPU)'; exec timeout 30 strace -f -tt -s 160 -o "$LOGS/mali-strace.txt" kmscube -c 2 <&8 8<&- ) > "$LOGS/mali-strace-run.txt" 2>&1
+    fi
   done
   dmesg 2>/dev/null | grep -i -E 'mali|panfrost|kbase|gpu' | tail -n 200 > "$LOGS/kernel-gpu.txt"
   dmesg > "$LOGS/kernel.txt" 2>/dev/null   # whole: a warning's first line names no GPU word (2026-12-07)
@@ -211,7 +218,7 @@ compare() {
     echo "battery: $(battery | sed 's#.*/##') ($(rd "$(battery)/status"))"
     echo "dma heaps: $(ls "$R/dev/dma_heap" 2>/dev/null | tr '\n' ' ')$([ -d "$R/dev/dma_heap" ] || echo 'none (the kernel has no DMA-BUF heaps)')"
     for d in panfrost mali; do r=$(cat "$LOGS/$d"-*.txt 2>/dev/null | sed -n 's/^  renderer: "\(.*\)"$/\1/p' | head -n 1); [ -n "$r" ] && echo "renderer under $d: $r"; done
-    echo "logs: ${LOGS##*/}/ (each run's output, kernel-gpu.txt)"
+    echo "logs: ${LOGS##*/}/ (each run's output, kernel.txt, kernel-gpu.txt$([ -e "$LOGS/mali-strace.txt" ] && echo ', mali-strace.txt'))"
     echo "quick: $quick"; echo
     echo "== runs (tab separated) =="
     printf 'driver\ttest\tfps\tframes\tseconds\twatts\tgpu MHz\tcpu %%\tnote\n'
