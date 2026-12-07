@@ -203,8 +203,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **`bash` in the graphics image** (decided by the maintainer, 2026-12-07): `pockette-run-dos` is a bash script and the image had none, so the DOS
   runtime could not start there. `BR2_PACKAGE_BASH` (with `BUSYBOX_SHOW_OTHERS`, which Buildroot needs to offer it); `/bin/sh` stays BusyBox; root
   298 MB of 340. Built; the launcher not yet started on a unit.
-- [ ] [S] Stage 2 rebuilt with Panfrost as a module: `build-out`'s stage 2 kernel still has it built in (the change was built only in the graphics
-  image). With no GL library in stage 2, no GPU driver loads there at all.
+- [x] **Stage 2 rebuilt with Panfrost as a module** (v0.0.6, 2026-12-07): the build now reconfigures the kernel when its config or fragment
+  changes (Buildroot does not). With no GL library in stage 2, no GPU driver loads there at all; not yet booted that way on a unit.
 - [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default: `pockette-gpu compare` gives the
   synthetic side; the DOS runtime (IO Checker) under each driver, then LÖVE and the ports as they come. Waits on the switch's first run above.
 - [ ] [S] USB headphones: route to the USB card as r3i6nos does, now that our kernel has `snd-usb-audio` (stage 2a); was [L] for the
