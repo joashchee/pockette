@@ -15,5 +15,6 @@ Vendored in the repository (copies, with their licences):
     DOSBox Staging itself (commit 10de14255b48900d631985d7ffaf33ad7a9f707b, GPL-2.0-or-later) and DOSBox 0.74-3's DBOPL (Debian's pinned source, GPL-2.0-or-later) are downloaded at build time, never kept here.
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-run-dos : adapted from r3i6nos's tools/dos-runtime/run (MIT, same maintainer).
   - iir1 1.9.3 (MIT), downloaded at build time.
+  - installer/libmali-fetch fetches Arm's Mali-G31 userspace driver and its EULA (LES-PRE-20769) to the user's card at their request; neither is in this repository or the image.
 Pins and their hashes: docs/PINS.md.
 (none vendored yet)

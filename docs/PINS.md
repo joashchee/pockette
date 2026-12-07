@@ -20,7 +20,7 @@ build file, not verified by us yet (verify when fetched). A pin moves only with 
 - **To try for speed** (own roadmap items, not the first slice): `036-px30-dmc-devfreq`, `037-px30-dmc-pass-dram-settings-to-bl31` (memory scaling),
   `039-drm-rockchip-vop-add-afbc-support-for-px30` (framebuffer compression).
 - **Drop**: all `*px30s*` patches (023 to 034: RK3326S clone silicon; Pockette is genuine RK3326 only), the `mali-bifrost` kernel-module
-  patches (they are for the Mali blob; Panfrost is in the mainline kernel), `008-esp-8089-wifi` until a Wi-Fi item exists.
+  patches from the first slice (Panfrost is in the mainline kernel; the optional libmali route below takes ROCKNIX's kbase fork), `008-esp-8089-wifi` until a Wi-Fi item exists.
 - Patches written for 7.x must be checked against 6.12 one by one; any that does not apply is a work item, not a surprise.
 
 ## Open decision (maintainer): stay on 6.12 LTS or move to 6.18 LTS
@@ -35,3 +35,14 @@ TreeOS booted with a working panel on the maintainer's unit and ROCKNIX (`-a`, `
 driver start from TreeOS's** (`dts/rk3326-r36s.dts`, `dts/panel-r36s.c`, the `odroidgo3-joypad` patches, all GPL-2.0/2.0+; TreeOS commit above), on 6.12 where TreeOS has a
 6.12 build, with ROCKNIX's patches taken one by one where they help (memory scaling, VOP compression, USB fixes). The mainline U-Boot v2025.10 route is still
 the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.ini`**, so the first slice may start on that and move to mainline U-Boot after.
+
+## Optional libmali (decided 2026-12-07: the installer fetches it; the image never contains it)
+
+- **Userspace driver** (Arm EULA LES-PRE-20769, redistributable with its notices and licence): `github.com/JeffyCN/mirrors` commit
+  `4233031d818e97a19e8a9cdbbd5c15795ededd93` (ROCKNIX's RK3326 pin). `lib/aarch64-linux-gnu/libmali-bifrost-g31-g29p1.so`, 59,818,232 bytes,
+  SHA-256 `9a931238bf5dd65d58e30bc92d6ab4e8417f858b5778dc2fb7fb6430dc7d3b83`, reports `g29p1-12eac0`; `END_USER_LICENCE_AGREEMENT.txt`, 10,040 bytes,
+  SHA-256 `a78acc73de9909efb879800d4daa4640c4aaa55cd751238a133954aba15e4285`. Pinned in `installer/libmali-fetch/src/lib.rs`.
+- **Hook library** (image side): the same repo and commit, `hook/` (Rockchip, GPL-2.0-or-later): may be built into the image.
+- **Kernel driver** (image side): `github.com/rocknix/mali_kbase` commit `39da994bb6fc8819e5e8c1873907dd21d17e53c1`, Arm's r54p2-02eac0 with ROCKNIX's
+  fixes (kernels to 7.x), user-kernel interface 11.46, `GPL-2.0 WITH Linux-syscall-note`; ROCKNIX builds it for RK3326 with the `devicetree` platform
+  (`projects/ROCKNIX/packages/linux-drivers/mali-bifrost/package.mk`, read 2026-12-07). Its source hash is pinned when the package is written.

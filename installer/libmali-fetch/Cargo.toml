@@ -1,0 +1,12 @@
+[package]
+name = "pockette-libmali"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Fetches Arm's Mali-G31 userspace driver, pinned and verified, and writes it to a Pockette card (the installer's opt-in step)"
+
+[dependencies]
+sha2 = "0.10"
+thiserror = "2"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
