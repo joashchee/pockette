@@ -119,12 +119,16 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `--restore-kernel`. Recorded in `NOTICE`. **Built 2026-12-07** (`Image` 41 MB, dtb 50 KB, root file system 11 MB used, `e2fsck` clean,
   11 modules kept; the config has the panel, pad, codec and Panfrost built in; the dtb routes the speaker from HPOL). The first build
   stopped on patch 0001 (GNU `patch` needed fuzz; regenerated). **Never run on a unit.**
-- [ ] [M] Kernel config trimmed to this board (the TreeOS base is Debian's, about 1,100 modules and a 48 MB `Image`): only the board's
+- [ ] [M] Kernel config trimmed to this board (the TreeOS base is Debian's: 1,133 modules, our `Image` 41 MB). After stage 2a boots, so a
+  known-good config exists to compare with. Only the board's
   drivers, `PREEMPT` level, cpufreq governor, zram; `Image` budget 16 MB enforced after. A `-mcpu=cortex-a35` kernel build is to try,
   never `-march=native`.
-- [ ] [L] **Bootloader (stage 2b)**: our U-Boot v2025.10 and `rkbin` (DDR v2.12, fetched and pinned at build time), at sectors 64,
-  16384 and 24576, booting our `Image` and dtb; replaces TreeOS's loader and `boot.ini`. Then a whole-card image (`genimage`) that
-  needs no TreeOS card underneath.
+- [x] **Stage 2b's loader built** (2026-12-07, `docs/PINS.md`): U-Boot 2026.01 `odroid-go2_defconfig` with rkbin's DDR v2.12 and BL31
+  v1.37 from our pinned `pockette-rkbin` package, as `u-boot-rockchip.bin` (9.5 MB, for sector 64). Built only; never written to a card.
+- [ ] [L] **Bootloader on a card (stage 2b)**: write `u-boot-rockchip.bin` at sector 64 of a spare card, BOOT with `extlinux/extlinux.conf`
+  (our `Image` and dtb), and see whether `odroid-go2`'s U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device
+  tree. Then a whole-card image (`genimage`) that needs no TreeOS card underneath. Waits on stage 2a booting (so a dark screen is the
+  loader's fault, not the kernel's).
 - [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime (LuaJIT and LÖVE 11.5 as our own
   package if Buildroot has none), fonts; the DOS config already builds Mesa and SDL2 (`docs/DOS-RUNTIME.md`).
 - [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB,

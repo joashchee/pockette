@@ -58,3 +58,15 @@ the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.i
 - **Config:** TreeOS's `kernel/config-6.12-r36s` plus `pockette.fragment`. ROCKNIX patches: none yet; they target 6.18 and 7.x, which
   is the argument for 6.18 LTS when they are wanted (`ROADMAP.md`, section 1).
 - **Loader:** TreeOS's, with its `boot.ini` (it loads `Image` and `rk3326-r36s-treeos.dtb` from BOOT); ours is stage 2b.
+
+## Stage 2b's loader, built (2026-12-07; never written to a card)
+
+- **U-Boot 2026.01** (Buildroot 2026.02.3's own version and hash), **not v2025.10**: the pin moved because v2025.10 was ROCKNIX's choice for its
+  own patched `rk3326-handheld` config, which upstream does not have; upstream has `odroid-go2_defconfig` (RK3326, the board the R36S copies),
+  and Buildroot carries 2026.01's hash. ftp.denx.de answered 502 from here for 2025.10, so its hash could not be taken anyway.
+- **rkbin** at `3e288fe814e059dd06833495f845cab04ac20a5c` through our own package `pockette-rkbin` (Buildroot's `rockchip-rkbin` pins
+  `f43a462`, which has DDR v2.11 and BL31 v1.34): GitHub archive SHA-256 `db37f808d90033293e401b5db890aff37e2418a6af14bdfcd8e93ab98397edd8`,
+  `rk3326_ddr_333MHz_v2.12.bin` `285a87e760a3586953f637b6de0fe80745b0ecf455dfb052bc3ecfc8b756cb7e`, `rk3326_bl31_v1.37.elf`
+  `1174a89ad30b7e4fb21d3f3794f23946f659c45de8e0414c9dbf717199f43b7b`, `LICENSE` `1b3cfbd212ef0e645b34aa6beee07343ce954a4f512338f12317ab297a9c9829`.
+- Result: `u-boot-rockchip.bin` 9.5 MB (SHA-256 `8b0b638e27bf926e8209406080814a5e7e83c6fa0ee17cc0a2ef0e5b834a5dd5`), for sector 64; no OP-TEE (optional).
+  Whether `odroid-go2`'s U-Boot and device tree bring up the R36S (power hold, SD, DRAM at 333 MHz) is unknown until a card is tried.

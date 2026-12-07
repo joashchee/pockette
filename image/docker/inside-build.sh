@@ -13,6 +13,8 @@ OUTD=/build/out; [ "$CONFIG" = stage1 ] || OUTD=/build/out-$CONFIG
 SUF=""; [ "$CONFIG" = stage1 ] || SUF=-$CONFIG
 python3 /repo/tools/check-image-budget.py --config "$CONFIG"   # the allow-list (docs/PACKAGES.md), before any compile
 make -C /build/src O=$OUTD pockette_r36s_${CONFIG}_defconfig
+# U-Boot takes rkbin's files from the images folder, and Buildroot cannot be told our rkbin comes first: build it first
+grep -q '^BR2_PACKAGE_POCKETTE_RKBIN=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD BR2_DL_DIR=/dl pockette-rkbin
 make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
@@ -21,6 +23,11 @@ cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
 if [ -f $OUTD/images/Image ]; then
   cp $OUTD/images/Image /artifacts/Image$SUF; cp $OUTD/images/rk3326-r36s.dtb /artifacts/rk3326-r36s$SUF.dtb
   ( cd /artifacts && sha256sum Image$SUF rk3326-r36s$SUF.dtb > kernel$SUF.sha256 )
+fi
+# our loader (stage 2b): u-boot-rockchip.bin goes at sector 64; built here, never written to a card by these scripts yet
+if [ -f $OUTD/images/u-boot-rockchip.bin ]; then
+  cp $OUTD/images/u-boot-rockchip.bin /artifacts/u-boot-rockchip$SUF.bin; cp $OUTD/images/rkbin-LICENSE /artifacts/rkbin-LICENSE
+  ( cd /artifacts && sha256sum u-boot-rockchip$SUF.bin > u-boot$SUF.sha256 )
 fi
 if [ "${LEGAL:-1}" = 1 ] && [ "$CONFIG" != dos ]; then make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl >/dev/null 2>&1 && tar czf /artifacts/legal-info$SUF.tgz -C $OUTD legal-info || echo "legal-info not made"; fi
 ls -l /artifacts

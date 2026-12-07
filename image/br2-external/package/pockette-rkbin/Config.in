@@ -1,0 +1,5 @@
+config BR2_PACKAGE_POCKETTE_RKBIN
+	bool "pockette-rkbin"
+	help
+	  Rockchip's RK3326 DDR init (v2.12, 333 MHz) and BL31 (v1.37) from rkbin at a pinned commit, for U-Boot's
+	  u-boot-rockchip.bin. Binaries under Rockchip's own LICENSE, installed with it; never committed (docs/PINS.md).

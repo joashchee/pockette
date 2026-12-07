@@ -18,6 +18,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_EVTEST` | all | the jack switch and the volume keys, as events (`pockette-hotplug`); the pad in the menu |
 | `BR2_PACKAGE_DROPBEAR` | all | SSH, started only by the development switch (`ssh-on` on BOOT); off by default |
 | `BR2_PACKAGE_KMOD` | all | loads the listed modules by name at boot (`modules.allow`; stage 1 borrows TreeOS's kernel and modules) |
+| `BR2_PACKAGE_POCKETTE_RKBIN` | stage2 | Rockchip's RK3326 DDR init v2.12 and BL31 v1.37 for our U-Boot (stage 2b); boot binaries only, on BOOT's loader sectors, never in the root |
 | `BR2_PACKAGE_LIBDRM` | dos | KMS for SDL2 and Mesa |
 | `BR2_PACKAGE_MESA3D` | dos | Panfrost, the open GPU driver (GLES only) |
 | `BR2_PACKAGE_MESA3D_LLVM` | dos | **temporary**: Buildroot 2026.02.3 requires it for Panfrost; 157 MB on the target; removing it is a roadmap item |
@@ -42,7 +43,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | Config | Budget | Measured | Note |
 |---|---|---|---|
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
-| `stage2` | **40 MB** | 11.0 MB target tree (2026-12-07 build) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
+| `stage2` | **40 MB** | 9.2 to 11.0 MB target tree (2026-12-07 builds) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
 | `dos` | **340 MB** | 320 MB ext4 used (2026-12-07 build) | about half is LLVM and clang; the budget drops to **180 MB** when Mesa is built without target LLVM |
 | kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41 MB (2026-12-07) | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
 

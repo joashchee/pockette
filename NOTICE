@@ -8,7 +8,8 @@ Origins read (nothing vendored yet; record each pinned patch here when taken):
   - ROCKNIX distribution: software GPL-2.0; its branding and images are CC BY-NC-SA 4.0 and are NOT used.
   - Arch R: kernel patches GPL-2.0; its branding, themes and boot images are CC BY-NC-SA 4.0 and are NOT used.
   - TreeOS: dts and panel driver GPL-2.0+ (its own licence file for the rest still to read).
-  - U-Boot v2025.10: GPL-2.0+. Rockchip rkbin: its own LICENSE, fetched at build time, never committed.
+  - U-Boot 2026.01 (Buildroot's pinned tarball): GPL-2.0+, its source in legal-info. Rockchip rkbin at 3e288fe814e059dd06833495f845cab04ac20a5c:
+    Rockchip's own LICENSE, fetched at build time (image/br2-external/package/pockette-rkbin), never committed; the LICENSE ships with the loader.
 Vendored in the repository (copies, with their licences):
   - image/br2-external/board/r36s/linux/patches/ (kernel 6.12.121 from kernel.org, downloaded at build time, SHA-256
     7b2d2012e6ec4014dd5c4762100e110bc48ee03852ca687afde8a21e85d62608): GPL-2.0 like the kernel.
