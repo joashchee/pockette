@@ -1,7 +1,7 @@
 //! The installer's backend. Slow work runs on blocking threads, never on the UI thread; every error is a message for
 //! the user (the frontend floats it until acknowledged).
 
-use pockette_libmali::{fetch, is_verified, BLOB, EULA};
+use pockette_fetch::libmali::{fetch, is_verified, BLOB, EULA};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};

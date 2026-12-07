@@ -1,0 +1,17 @@
+[package]
+name = "pockette-fetch"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "The Pockette installer's downloads: every file checked before use (pinned hashes, or a signed SHA256SUMS)"
+
+[dependencies]
+sha2 = "0.10"
+thiserror = "2"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+minisign-verify = "0.2"
+
+[dev-dependencies]
+# makes a throwaway key pair and signatures in the tests; never used outside them
+minisign = "0.7"

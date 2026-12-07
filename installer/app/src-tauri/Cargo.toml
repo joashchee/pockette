@@ -17,4 +17,4 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
-pockette-libmali = { path = "../../libmali-fetch" }
+pockette-fetch = { path = "../../fetch" }

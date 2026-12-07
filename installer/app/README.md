@@ -8,7 +8,7 @@ Publisher ANSI Apps, `com.ansiapps.pockette-installer`. It lives in the Pockette
   wait, the modern and ANSIapps themes with the colour themes, About with credits: the shared UI kit's `errors`, `progress`, `startup`, `theme`
   (synced copies in `src/ui/`, never edited; `node src/ui/check.mjs` checks them).
 - **Faster graphics (optional):** shows Arm's licence, then downloads Arm's Mali-G31 driver with a determinate bar and a Stop button, pinned and
-  checked (`../libmali-fetch`). Kept in the app's cache folder; writing it to the card comes with the card steps.
+  checked (`../fetch`). Kept in the app's cache folder; writing it to the card comes with the card steps.
 - Not yet: choosing the card, the image, writing (they show "Coming in a later build").
 
 ## Build
