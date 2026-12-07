@@ -288,6 +288,6 @@ null device in a container took both the old and the new config, so it is not pr
   no software-visible jack detect on this tree; the jack only cuts the speaker in hardware.
 - **Idle draw: 1.26 W** (0.31 to 0.34 A at 4.04 V on battery, backlight 105 of 160, no USB device attached, measured while the report ran):
   within the 1.3 W target. Menu at 2.65 s after the kernel starts; 79 MB in use.
-- **No USB device enumerated on either stage 2a boot** (the dwc2 controller registers bus 1, but no `new high-speed USB device` line), where
-  every stage 1 boot on TreeOS's 6.15.6 enumerated the USB Ethernet adapter at about 1.2 s. Whether the adapter was plugged in for these two
-  boots is to confirm; the tree sets `dr_mode = "otg"`.
+- **USB host not yet tried on our kernel:** no USB device was connected on this boot (the maintainer), so no device line is expected; the
+  dwc2 controller registers bus 1. Whether the first stage 2a boot had the USB Ethernet adapter in is not recorded. Still to try with the
+  adapter in (stage 1 on TreeOS's 6.15.6 enumerated it at about 1.2 s); the tree sets `dr_mode = "otg"`.
