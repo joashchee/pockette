@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.5 (2026-12-07)
 
 - **Pad test (Pong)** in the menu: a small Pong on the framebuffer whose pad diagram lights every control while held and keeps
   it lit once seen, and a performance log a second (frame time, late frames, press-to-framebuffer latency, CPU, clock, temperature,
