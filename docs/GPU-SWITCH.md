@@ -63,6 +63,34 @@ after two minutes. kmscube is the load because glmark2 needs udev, which the ima
 What it does not measure: real programs. Run the same DOS program under each driver (`pockette-run-dos`) and compare the IO Checker's figures
 and the battery draw (`docs/DOS-RUNTIME.md`); LÖVE and the ports follow when they come over.
 
+## First unit runs (2026-12-07, unit `u-a1a10604`, graphics image 0.0.6, on battery, backlight 105)
+
+**Works:** Arm's driver on BOOT passes its checks; `mali_kbase` binds the GPU on our 6.12.121 kernel (`GPU identified as 0x3 arch 7.0.9 r0p0`,
+`Probed as mali0`), at boot from `gpu.txt` and live from the menu, and Panfrost comes back after it (the round trip works).
+
+**Panfrost, `pockette-gpu compare`** (two runs; renderer `Mali-G31 MC1 (Panfrost)`, OpenGL ES 3.1 Mesa 26.0.1):
+
+| Run | fps | Battery draw | GPU clock (mean) | CPU busy |
+|---|---|---|---|---|
+| `screen` (page flips) | 78.2 (the panel's rate) | 1.29 to 1.42 W | 200 MHz | 14 % |
+| `smooth` | 1242 to 1293 | 1.45 to 1.63 W | 387 MHz | 33 % |
+| `textured` | 564 to 582 | 1.45 to 1.94 W | 410 to 435 MHz | 32 % |
+| `msaa4` | 141 to 142 | 2.50 to 2.81 W | 470 MHz | 35 % |
+| `shader` (24-round plasma) | 7.3 | 1.88 W | 470 MHz | 4 % |
+
+The panel flips at 78.2 Hz (77.378 Hz is the stated figure). The idle draw on this unit is about 1.26 W.
+
+**Arm's driver: no figures yet.** Every run stops with kmscube's `failed to initialize GBM` and no other output: libmali's `gbm_create_device`
+returns nothing. Leading cause: libmali g29p1 allocates its buffers from the kernel's DMA-BUF heaps (`/dev/dma_heap/...`; its strings name
+`system-uncached` and `MALI_WSIALLOC_MEMORY_HEAP_NAME`), and our config had `CONFIG_DMABUF_HEAPS` off. ROCKNIX's RK3326 config has the system and
+CMA heaps on, and ROCKNIX links Rockchip's `libmali-hook` into every Mali library (it wraps surface and buffer creation, not device creation).
+
+**Also seen:** a kernel warning with a trace through kbase's `disable_gpu_power_control` when the GPU suspends and again at unload (its first
+line was not kept; `kernel.txt` now keeps the whole log), likely the unchecked `regulator_enable` the build warned about; kbase finds no
+`power_model` node and uses its defaults; and one Panfrost `JOB_BUS_FAULT` page fault (AS0, VA `0x0A001200`) during a compare that still
+finished all its runs. Earlier compares (1 and 2) failed for causes now fixed: kmscube quit on a readable standard input, and off screen it
+needs `-v` and a device.
+
 ## On the unit: what to look at first
 
 1. `reflash.sh /dev/diskN --dos` (the graphics image with its own kernel), the installer's Faster graphics step (or the driver and its licence

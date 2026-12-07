@@ -197,9 +197,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   *Graphics driver* and *Graphics compare*; the device report's `gpu` section; the DOS launcher takes the chosen driver. The graphics image now
   builds our kernel too (`reflash.sh --dos`). `tests/test_gpu.sh` (32 checks, dash and bash, fake root). Built in the graphics image (300 MB, within
   340). **Never run on a unit.**
-- [ ] [S] On the unit: the GPU switch's first run (`docs/GPU-SWITCH.md`, "On the unit"): `reflash.sh --dos`, Arm's driver on BOOT, does Panfrost
-  bind as a module, does kbase bind (`/dev/mali0`, its probe lines in the kernel log), do all ten compare runs finish and both screen runs show a cube,
-  and does a round trip back to Panfrost work. If kmscube cannot use libmali's GBM, try Rockchip's `hook/` (an [M] then).
+- [x] **The GPU switch's first unit runs** (2026-12-07, `docs/GPU-SWITCH.md`): kbase binds the GPU on our kernel, at boot and live, and the round
+  trip to Panfrost works. Panfrost's first figures: 78.2 fps flipping to the panel, 1242 to 1293 fps off screen, msaa4 141, the plasma shader 7.3,
+  1.3 to 2.8 W. Two compare bugs found and fixed (kmscube's standard input; off screen it needs a size and a device). **Arm's driver drew nothing:**
+  libmali's GBM device fails to start.
+- [ ] [S] Arm's driver draws: our kernel gets the DMA-BUF heaps (system, CMA) that libmali g29p1 allocates from, as ROCKNIX's RK3326 config has;
+  then compare again. If GBM still fails, Rockchip's `libmali-hook` as ROCKNIX links it (an [M]). Also read the kbase power warning in `kernel.txt`.
 - [x] **`bash` in the graphics image** (decided by the maintainer, 2026-12-07): `pockette-run-dos` is a bash script and the image had none, so the DOS
   runtime could not start there. `BR2_PACKAGE_BASH` (with `BUSYBOX_SHOW_OTHERS`, which Buildroot needs to offer it); `/bin/sh` stays BusyBox; root
   298 MB of 340. Built; the launcher not yet started on a unit.

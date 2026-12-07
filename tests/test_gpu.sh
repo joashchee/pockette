@@ -12,6 +12,8 @@ chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 R=$W/root; B=$W/bin; mkdir -p "$R/boot" "$R/run" "$R/proc" "$R/dev" "$R/etc" "$R/usr/lib" "$B" "$W/out"
 : > "$R/proc/modules"; : > "$R/usr/lib/libEGL.so.1"; echo 0.0.0-test > "$R/etc/pockette-version"
 printf 'cpu  100 0 100 800 0 0 0 0 0 0\n' > "$R/proc/stat"
+mkdir -p "$R/sys/class/power_supply/rk817-battery"; echo Battery > "$R/sys/class/power_supply/rk817-battery/type"; echo Discharging > "$R/sys/class/power_supply/rk817-battery/status"
+echo -1000000 > "$R/sys/class/power_supply/rk817-battery/current_avg"; echo 3700000 > "$R/sys/class/power_supply/rk817-battery/voltage_avg"
 
 # fakes: modprobe and rmmod keep $R/proc/modules and make the device each driver gives; FAKE_BUSY makes rmmod refuse, FAKE_NODEV a driver that binds nothing
 cat > "$B/modprobe" <<EOF
@@ -33,7 +35,12 @@ EOF
 # kmscube: 150 fps on Mesa, 200 fps when LD_LIBRARY_PATH points at the switch's libmali folder (and that folder's libEGL is a link to the driver)
 cat > "$B/kmscube" <<EOF
 #!/bin/sh
-c=0; while [ \$# -gt 0 ]; do [ "\$1" = -c ] && c=\$2; shift; done
+c=0; off=0; v=; d=; while [ \$# -gt 0 ]; do case \$1 in -c) c=\$2;; -O) off=1;; -v) v=\$2;; -D) d=\$2;; esac; shift; done
+# as the real one: off screen needs a size; standard input that is readable (like /dev/null) stops it at once
+[ \$off = 1 ] && [ -z "\$v" ] && { echo "failed to initialize offscreen DRM"; exit 255; }
+[ \$off = 1 ] && [ "\$d" != /dev/dri/card0 ] && { echo "no drm device found!"; exit 255; }
+if read -t 0 _x 2>/dev/null || [ ! -p /dev/stdin ]; then echo "user interrupted!"; exit 0; fi
+echo '  renderer: "fake-'\${LD_LIBRARY_PATH:+mali}'"'
 case \${LD_LIBRARY_PATH:-} in *run/pockette/gpu/lib*) [ -L "\${LD_LIBRARY_PATH%%:*}/libEGL.so.1" ] || { echo "no libEGL" >&2; exit 1; }; f=200;; *) f=150;; esac
 echo "Using display 0x1 with EGL version 1.4"
 echo "Rendered \$c frames in 1.000000 sec (\$f.000000 fps)"
@@ -59,7 +66,7 @@ chk "use mali refuses an incomplete driver and keeps Panfrost" "! g use mali 2>$
 chk "use mali switches: kbase in, Panfrost out" "g use mali >/dev/null && [ \"\$(drv)\" = mali ] && ! grep -q '^panfrost ' $R/proc/modules && [ -e $R/dev/mali0 ]"
 chk "libmali is linked under the GL names" "[ \"\$(readlink $R/run/pockette/gpu/lib/libEGL.so.1)\" = $LM/libmali-bifrost-g31-g29p1.so ] && [ -L $R/run/pockette/gpu/lib/libgbm.so.1 ] && [ -L $R/run/pockette/gpu/lib/libGLESv2.so.2 ]"
 chk "env points GL programs at libmali" "g env | grep -q '^export LD_LIBRARY_PATH=$R/run/pockette/gpu/lib' && g env | grep -q 'POCKETTE_GPU=mali'"
-chk "run starts a program on libmali" "g run kmscube -c 10 | grep -q '(200.000000 fps)'"
+chk "run starts a program on libmali" "sleep 1 | g run kmscube -c 10 | grep -q '(200.000000 fps)'"
 chk "use mali without --save writes no boot choice" "[ ! -e $R/boot/pockette/gpu.txt ]"
 chk "use panfrost --save switches back and saves it" "g use panfrost --save >/dev/null && [ \"\$(drv)\" = panfrost ] && grep -q '^driver: panfrost$' $R/boot/pockette/gpu.txt && [ ! -e $R/boot/pockette/gpu.txt.tmp ]"
 chk "under Panfrost, env sets no library path and the libmali folder is gone" "! g env | grep -q LD_LIBRARY_PATH && [ ! -d $R/run/pockette/gpu/lib ]"
@@ -77,6 +84,9 @@ f=$(g compare --quick --out "$W/out" 2>"$W/cmp.log")
 chk "compare writes gpu-compare-1.txt" "[ \"$f\" = $W/out/gpu-compare-1.txt ] && [ -r \"$f\" ]"
 chk "compare ran 5 tests on each driver" "[ \$(grep -c '^panfrost	' $f) -eq 5 ] && [ \$(grep -c '^mali	' $f) -eq 5 ]"
 chk "compare's summary has Arm's driver 33 % ahead" "grep -q '^smooth .*+33 %' $f && grep -q '^shader .*+33 %' $f"
+chk "compare keeps each run's output and the kernel's GPU lines" "[ -r $W/out/gpu-compare-1/mali-shader.txt ] && [ -e $W/out/gpu-compare-1/kernel-gpu.txt ] && [ -e $W/out/gpu-compare-1/kernel.txt ] && grep -q -- '-D /dev/dri/card0 -v 640x480' $W/out/gpu-compare-1/panfrost-smooth.txt"
+chk "compare names the renderer under each driver" "grep -q '^renderer under mali: fake-mali' $f && grep -q '^renderer under panfrost: fake-' $f"
+chk "compare reads the battery whatever its name (rk817-battery, averages only)" "grep -q '^battery: rk817-battery' $f && grep -q '^panfrost	smooth	150.000000	300	1.000000	3.70	' $f"
 chk "compare used a tenth of the frames with --quick" "grep -q '^panfrost	smooth	150.000000	300	' $f"
 chk "compare puts back the driver that ran before (mali)" "[ \"\$(drv)\" = mali ]"
 f2=$(g compare --quick --out "$W/out" 2>/dev/null)

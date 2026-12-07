@@ -125,34 +125,48 @@ status() {
 # --- compare: the same kmscube runs on both drivers --------------------------------------------------------------------------------------
 # name|kmscube arguments|frames (--quick: a tenth). "screen" flips to the panel, so it is held to the panel's rate and shows the picture works;
 # the others render off screen, as fast as the GPU goes.
+# Off screen, kmscube needs a size (-v) and, without -D, looks for a render node, which Arm's driver does not have: both drivers get the display's
+# device, so Mesa reaches Panfrost through it and libmali uses its own GBM on it (found on the unit, 2026-12-07).
 TESTS="screen||300
-smooth|-O|3000
-textured|-O -M rgba|2000
-msaa4|-O -s 4|1000
-shader|-O -S /usr/share/pockette/gpu/plasma.glsl|200"
+smooth|-O OFF|3000
+textured|-O OFF -M rgba|2000
+msaa4|-O OFF -s 4|1000
+shader|-O OFF -S /usr/share/pockette/gpu/plasma.glsl|200"
+display_card() {   # the DRM device of the display (rockchip-drm), not Panfrost's
+  for _c in "$R"/sys/class/drm/card[0-9]*; do
+    [ -e "$_c/device/driver" ] || continue
+    case $(readlink "$_c/device/driver") in */rockchip-drm) echo "/dev/dri/${_c##*/}"; return;; esac
+  done
+  echo /dev/dri/card0
+}
+battery() { for _b in "$R"/sys/class/power_supply/*; do [ "$(rd "$_b/type")" = Battery ] && { echo "$_b"; return; }; done; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
 cpu_busy() { awk '/^cpu /{print $2+$3+$4+$7+$8, $2+$3+$4+$5+$6+$7+$8}' "$R/proc/stat" 2>/dev/null; }
-sampler() {   # sampler FILE: once a second, battery microwatts and the GPU clock, until killed
+sampler() {   # sampler FILE: once a second, the battery's current and voltage (rk817-battery may give only the averages) and the GPU clock, until killed
+  _bat=$(battery)
   while :; do
-    i=$(rd "$R/sys/class/power_supply/battery/current_now"); v=$(rd "$R/sys/class/power_supply/battery/voltage_now")
+    i=; v=; if [ -n "$_bat" ]; then i=$(rd "$_bat/current_now"); [ -n "$i" ] || i=$(rd "$_bat/current_avg"); v=$(rd "$_bat/voltage_now"); [ -n "$v" ] || v=$(rd "$_bat/voltage_avg"); fi
     f=; for x in "$R"/sys/class/devfreq/*gpu*/cur_freq; do [ -r "$x" ] && f=$(rd "$x"); done
     echo "${i:-} ${v:-} ${f:-}" >> "$1"; sleep "${PK_GPU_SAMPLE:-1}"
   done
 }
-one_run() {   # one_run DRIVER NAME ARGS FRAMES: a result line (driver, test, fps, frames, seconds, watts, MHz, cpu %)
+one_run() {   # one_run DRIVER NAME ARGS FRAMES: a result line (driver, test, fps, frames, seconds, watts, MHz, cpu %); kmscube's output in $LOGS
   : > "$G/samples"; sampler "$G/samples" & sp=$!
   c0=$(cpu_busy)
+  a=$(echo "$3" | sed "s#OFF#-D $(display_card) -v 640x480#")
+  # kmscube stops when its standard input is readable, and a background job's is /dev/null: give it a FIFO that never has data
+  rm -f "$G/stdin"; mkfifo "$G/stdin" 2>/dev/null
   # shellcheck disable=SC2086
-  ( eval "$(env_lines)"; exec timeout "${PK_GPU_TIMEOUT:-120}" kmscube $3 -c "$4" ) > "$G/run.out" 2>&1; rc=$?
+  ( eval "$(env_lines)"; exec 8<>"$G/stdin"; echo "\$ kmscube $a -c $4  (POCKETTE_GPU=$POCKETTE_GPU${LD_LIBRARY_PATH:+, LD_LIBRARY_PATH=$LD_LIBRARY_PATH})"; exec timeout "${PK_GPU_TIMEOUT:-120}" kmscube $a -c "$4" <&8 8<&- ) > "$G/run.out" 2>&1; rc=$?
   c1=$(cpu_busy); kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
-  cp "$G/run.out" "$G/run-$1-$2.out" 2>/dev/null
+  [ -n "${LOGS:-}" ] && cp "$G/run.out" "$LOGS/$1-$2.txt" 2>/dev/null
   last=$(grep '^Rendered ' "$G/run.out" | tail -n 1)
   fr=$(echo "$last" | awk '{print $2}'); se=$(echo "$last" | awk '{print $5}'); fps=$(echo "$last" | sed -n 's/.*(\([0-9.]*\) fps).*/\1/p')
   w=$(awk '$1!="" && $2!="" {i=$1; if (i<0) i=-i; s+=i*$2/1e12; n++} END{if (n) printf "%.2f", s/n}' "$G/samples")
   mhz=$(awk '$3!="" {s+=$3; n++} END{if (n) printf "%.0f", s/n/1e6}' "$G/samples")
   cpu=$(echo "$c0 $c1" | awk 'NF==4 && $4>$2 {printf "%.0f", 100*($3-$1)/($4-$2)}')
   if [ -z "$fps" ]; then
-    printf '%s\t%s\tFAIL\t\t\t%s\t%s\t%s\t%s\n' "$1" "$2" "${w:-}" "${mhz:-}" "${cpu:-}" "exit $rc: $(grep -v '^Rendered' "$G/run.out" | tail -n 2 | tr '\t\n' '  ' | head -c 160)"
+    printf '%s\t%s\tFAIL\t\t\t%s\t%s\t%s\t%s\n' "$1" "$2" "${w:-}" "${mhz:-}" "${cpu:-}" "exit $rc: $(grep -v '^Rendered' "$G/run.out" | tail -n 3 | tr '\t\n' '  ' | head -c 240)"
   else
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t\n' "$1" "$2" "$fps" "$fr" "$se" "${w:-}" "${mhz:-}" "${cpu:-}"
   fi
@@ -164,6 +178,7 @@ compare() {
   command -v kmscube >/dev/null 2>&1 || { say "kmscube is not in this image (the graphics image has it)"; return 1; }
   mkdir -p "$out" || { say "cannot write to $out"; return 1; }
   n=1; while [ -e "$out/gpu-compare-$n.txt" ]; do n=$((n+1)); done; F=$out/gpu-compare-$n.txt
+  LOGS=$out/gpu-compare-$n; mkdir -p "$LOGS"   # every run's full output, and the kernel's GPU lines
   orig=$(current); drivers=panfrost; st=$(mali_state)
   [ "$st" = checked ] && drivers="panfrost mali"
   : > "$G/results"
@@ -177,12 +192,17 @@ compare() {
       printf '%s' "$name" > "$G/progress"
     done
   done
+  dmesg 2>/dev/null | grep -i -E 'mali|panfrost|kbase|gpu' | tail -n 200 > "$LOGS/kernel-gpu.txt"
+  dmesg > "$LOGS/kernel.txt" 2>/dev/null   # whole: a warning's first line names no GPU word (2026-12-07)
   [ "$orig" != none ] && [ "$orig" != "$(current)" ] && use "$orig" 2>/dev/null
   {
     echo "# pockette GPU compare, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
     echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
     echo "arm driver: $st$([ "$st" = checked ] || echo " ($(mali_problem "$st"))")"
     echo "temperature at the end: $(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
+    echo "battery: $(battery | sed 's#.*/##') ($(rd "$(battery)/status"))"
+    for d in panfrost mali; do r=$(cat "$LOGS/$d"-*.txt 2>/dev/null | sed -n 's/^  renderer: "\(.*\)"$/\1/p' | head -n 1); [ -n "$r" ] && echo "renderer under $d: $r"; done
+    echo "logs: ${LOGS##*/}/ (each run's output, kernel-gpu.txt)"
     echo "quick: $quick"; echo
     echo "== runs (tab separated) =="
     printf 'driver\ttest\tfps\tframes\tseconds\twatts\tgpu MHz\tcpu %%\tnote\n'
