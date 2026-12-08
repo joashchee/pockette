@@ -1,0 +1,36 @@
+From: Pockette
+Subject: [PATCH] arm64: dts: rockchip: r36s: 1416 and 1512 MHz as boost entries
+
+Mainline's table for the PX30/RK3326 stops at 1296 MHz. Rockchip's 4.4 kernel, the one every R36S shipped with, has 1416 and
+1512 MHz at 1.35 V for the slowest-graded chips: the voltage mainline already uses for 1296 MHz and vdd_arm's maximum. Add
+both as turbo-mode entries, so they are used only when boost is switched on. Not yet run on a unit.
+
+--- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+@@ -354,3 +354,26 @@
+ 		};
+ 	};
+ };
++
++/*
++ * Pockette: the CPU's top clocks, as boost entries. Mainline's px30.dtsi stops at 1296 MHz; Rockchip's own 4.4 kernel (develop-4.4,
++ * px30.dtsi), which every R36S shipped with, runs 1416 and 1512 MHz, both at 1.35 V for its slowest-graded chips (L0, L1), the voltage
++ * mainline already gives 1296 MHz and the most vdd_arm allows. ROCKNIX adds 1416 MHz the same way. The PLL and CPU clock tables
++ * (clk-px30.c) have both rates. turbo-mode keeps them out of use until boost is switched on
++ * (/sys/devices/system/cpu/cpufreq/boost), so nothing runs above 1296 MHz unless asked; the thermal trips (70 and 85 C) still apply.
++ */
++&cpu0_opp_table {
++	opp-1416000000 {
++		opp-hz = /bits/ 64 <1416000000>;
++		opp-microvolt = <1350000 1350000 1350000>;
++		clock-latency-ns = <40000>;
++		turbo-mode;
++	};
++
++	opp-1512000000 {
++		opp-hz = /bits/ 64 <1512000000>;
++		opp-microvolt = <1350000 1350000 1350000>;
++		clock-latency-ns = <40000>;
++		turbo-mode;
++	};
++};

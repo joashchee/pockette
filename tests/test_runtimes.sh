@@ -99,6 +99,14 @@ $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
 chk "the game runs under the performance governor, and the one before is put back" "grep -q '^governor: performance (during the game; schedutil before and after)' $U/bench-love115-2.txt && grep -q '^governor: performance for the game (schedutil before)' $U/runtime-love115.log && [ \"\$(cat $R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)\" = schedutil ]"
 POCKETTE_GAME_GOVERNOR=keep $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
 chk "POCKETTE_GAME_GOVERNOR=keep leaves the governor alone" "grep -q '^governor: schedutil for the game (schedutil before)' $U/runtime-love115.log"
+# the game clock (docs/CLOCK.md): pockette/game-mhz.txt names a boost clock; boost on and the cap at it for the game, all put back after
+CF=$R/sys/devices/system/cpu/cpu0/cpufreq; mkdir -p "$R/sys/devices/system/cpu/cpufreq" "$R/boot/pockette"
+echo 600000 1296000 > "$CF/scaling_available_frequencies"; echo 1416000 1512000 > "$CF/scaling_boost_frequencies"; echo 1296000 > "$CF/scaling_max_freq"
+echo 0 > "$R/sys/devices/system/cpu/cpufreq/boost"; echo 1416 > "$R/boot/pockette/game-mhz.txt"
+$SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+chk "game-mhz.txt 1416: the game runs with boost on, capped at 1416" "grep -q '^clock: performance, 1416 MHz at most, boost on (1416 MHz asked)' $U/runtime-love115.log"
+chk "and boost, the cap and the governor are put back after" "[ \"\$(cat $R/sys/devices/system/cpu/cpufreq/boost)\" = 0 ] && [ \"\$(cat $CF/scaling_max_freq)\" = 1296000 ] && [ \"\$(cat $CF/scaling_governor)\" = schedutil ]"
+rm -f "$R/boot/pockette/game-mhz.txt" "$CF/scaling_boost_frequencies" "$R/sys/devices/system/cpu/cpufreq/boost" "$CF/scaling_available_frequencies" "$CF/scaling_max_freq"
 chk "a second run writes bench-love115-2.txt" "[ -s $U/bench-love115-2.txt ]"
 $SH "$B/pockette-run-game" godot "$G/Godot/One.PCK" > /dev/null 2>&1; rc=$?
 chk "a runtime's failure is the exit status, and no bench file is made" "[ $rc -eq 3 ] && [ ! -e $U/bench-godot-1.txt ]"

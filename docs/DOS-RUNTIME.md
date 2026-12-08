@@ -38,14 +38,20 @@ sound loads, no input needed) through `pockette-run-dos`, once on Panfrost and o
 `IOCHECK.TXT` and DOSBox log in `dos-check-N/`:
 
 - for each driver: finished or not and how long (each run stopped at 600 s), the busiest threads' share of a core, peak memory, the battery's
-  mean draw, the GPU and CPU clocks, sound underruns in DOSBox's log, the renderer line;
+  mean draw, the GPU clock, the CPU clock (mean and lowest: lower than asked means it throttled), the heat at the start and its peak, sound
+  underruns in DOSBox's log, the renderer line;
 - for each sound load: IO Checker's clock against real time and its frames a second, **kept** at 97 % or more (r3i6nos's reading), and how
   many loads kept up on each driver.
 
 IO Checker is not in the image: copy the `IOCHECK` folder of `IOCHECK-0.4.1-dosbox.zip` to `DOS/` on the games card (or to `pockette/dos/` on
 BOOT). It plays its sound loads aloud. The DOSBox thread does the emulation on one core whichever driver runs; what the driver changes is the
 picture's upload and present, and with it the time left for the emulation. `tests/test_dos_check.sh` (18 checks, dash and bash) runs the real
-launcher and switch with a fake DOSBox; **not run on a unit**.
+launcher and switch with a fake DOSBox (28 checks since the Clock check); the check itself has run on the unit three times (`dos-check-1` to `-3`,
+figures below).
+
+**At each CPU top clock** (2026-12-08, `CLOCK.md`): `--mhz "1296 1416 1512"` (or `--mhz tops`, every clock from 1296 up that the kernel offers)
+runs it once a clock, lowest first, cooling down between them, each run labelled `panfrost@1416` and so on, with a narrow table for the menu's
+*Clock check*. Without `--mhz` it runs at the game clock (`pockette/game-mhz.txt`), as games do. Not yet run on a unit.
 
 ## Baseline (r3i6nos, one unit, 2026-12-06; Pockette has none yet)
 Up to 50 voices kept up (97 percent), 91 percent with PCM added, 84 and 80 percent with the speaker and the printer-port DAC; one thread at 82 to 99 percent of a core; peak memory about 190 MB; power 1.7 to 1.8 W while a program runs (stock kernel, the Mali blob).

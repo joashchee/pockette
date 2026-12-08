@@ -3,6 +3,17 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **The CPU's top clock, 1416 and 1512 MHz, can be asked for** (`docs/CLOCK.md`): our kernel adds them as boost entries at 1.35 V, the
+  voltage the R36S's own stock kernel gave them on its slowest chips and the most the CPU's supply allows. They stay off unless a game or a
+  check asks: the menu, the boot and idle stay at 1296 MHz at most. A one-line `pockette/game-mhz.txt` on the boot drive (`1416` or `1512`)
+  sets the clock every game and the DOS IO Check run at; everything is put back when they end. The device report lists the clocks.
+- **Clock check** in Checks and reports: the DOS check at 1296, 1416 and 1512 MHz in turn, cooling down between them, with how many
+  sound loads kept up, the lowest clock seen (throttling), the peak heat and the battery draw side by side. Each DOS check now also
+  records heat and the lowest clock. Tested against a fake system only; **not yet run on a unit**, and no default above 1296 MHz until it has.
+- **Build fix:** a kernel patch added or changed since the last build is now applied (the build cleans the kernel); it used to be skipped.
+
 ## 0.0.10 (2026-12-08)
 
 - **Long checks show they are alive:** the Runtime check, DOS IO Check, Graphics compare and Full report ping softly every 4 seconds and

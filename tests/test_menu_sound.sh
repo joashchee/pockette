@@ -356,6 +356,7 @@ echo "# report"
 $SH "$B/pockette-report" > "$W/rep.out" 2>&1
 chk "report: sections and the end line" "grep -q '^== sound ==' $W/rep.out && grep -q '^== plugged ==' $W/rep.out && [ \"\$(tail -n 1 $W/rep.out)\" = end ]"
 chk "report: the route against the jack is a check" "grep -q 'route follows the jack' $W/rep.out"
+chk "report: the CPU's clocks line, without a cpufreq to read" "grep -q '^INFO cpu clocks: MHz; boost entries none; now ?, ? MHz at most, boost not offered; game clock the plain table' $W/rep.out"
 echo mux > /dev/null; echo HP > "$D/mux"; $SH "$B/pockette-report" 2>&1 | grep -q 'FAIL route follows the jack' && ok "report: a route that does not follow the jack is a FAIL" || bad "report: wrong route not caught"
 # the development switch shows in the bar
 r=$(PK_KEYFILE=/dev/null $SH -c '. "$PK_LIB/common.sh"; . "$PK_LIB/ui.sh"; top_text')

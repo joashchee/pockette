@@ -15,7 +15,7 @@ shift what another does. B goes back up a level; the top level has no B.
 |---|---|
 | **Games** | every game on the games card and the built-in ones (`RUNTIMES.md`): r3i6nos's list rule, R1 held to page |
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
-| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check |
+| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check, Clock check (`CLOCK.md`) |
 | **Graphics >** | Graphics driver, Graphics compare |
 | **Restart**, **Power off** | |
 
@@ -46,7 +46,7 @@ writes active high); and it **tries a hand-run `apply` when the daemon did not f
 |---|---|
 | `usr/bin/pockette-sound` | route from the jack, volume, the charge pump; `apply`, `pump`, `volume up/down/get/save`, `status` |
 | `usr/bin/pockette-hotplug` + `etc/init.d/S12hotplug` | the follower: jack, volume keys, power ports, battery; writes the events file; **calls `apply` on a jack change** |
-| `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, the sound labs, Pad test (Pong), Device report, Sound status, Kernel log, Full report, Graphics driver, Graphics compare (`GPU-SWITCH.md`), DOS IO Check (`DOS-RUNTIME.md`), Restart, Power off |
+| `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, the sound labs, Pad test (Pong), Device report, Sound status, Kernel log, Full report, Graphics driver, Graphics compare (`GPU-SWITCH.md`), DOS IO Check (`DOS-RUNTIME.md`), Clock check (the DOS check at each CPU top clock, `CLOCK.md`), Restart, Power off |
 | `usr/bin/pockette-pong` (its own package, C) | the pad test and performance log (`docs/PONG.md`) |
 | `usr/bin/pockette-gpu` + `etc/init.d/S07gpu` | the GPU switch, Panfrost or Arm's Mali driver, and its compare (`docs/GPU-SWITCH.md`); a failed boot choice is an error toast through the hot-plug queue |
 | `usr/lib/pockette/ui.sh` | keys from the pad, the scroll region under the bar, the toast |
@@ -67,7 +67,7 @@ The result is `/boot/pockette-spike/sound-check-N.txt` (device-report grammar, e
 
 ## Long checks: the heartbeat and the bar (2026-12-08)
 
-The Runtime check, the DOS IO Check, the Graphics compare and the Full report run in the background while the menu **pings softly every
+The Runtime check, the DOS IO Check and Clock check, the Graphics compare and the Full report run in the background while the menu **pings softly every
 4 seconds** (`pockette-cue working`) and redraws **a progress bar**: the step, its name, the time it has taken and about how long it takes
 (each check writes `STEP OF START_CS EXPECTED_S TEXT` to its progress file; the full report its `step S of N`). A Runtime check was stopped
 on the unit because nothing showed it was still alive (the AGS test game, 6 minutes, 2026-12-08).

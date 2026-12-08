@@ -11,6 +11,7 @@
 # game really drew with (gpu_used: the GPU device its processes held open and the GL driver they mapped). Exit status: the game's.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/clock.sh"
 TYPE=${1:-}; TARGET=${2:-}
 usage() { echo "usage: pockette-run-game love115|love120|pyxel|renpy|solarus|ags|godot|dos <game>" >&2; exit 2; }
 [ -n "$TYPE" ] && [ -n "$TARGET" ] || usage
@@ -68,15 +69,14 @@ if [ "$TYPE" = ags ]; then
     echo "model=$(tr -d '\000' < "$R/proc/device-tree/model" 2>/dev/null)"; } > "$AGSCFG" 2>/dev/null
 fi
 { echo "== $(date '+%Y-%m-%d %H:%M:%S') $TYPE $TARGET"; echo "cmd: $CMD $*"; echo "gpu: ${POCKETTE_GPU:-?}${POCKETTE_AGS_GFXDRIVER:+ (AGS renderer: $POCKETTE_AGS_GFXDRIVER)}"; echo "pad: ${SDL_GAMECONTROLLERCONFIG:-none}"; echo "saves: $SAVES"; } > "$LOG" 2>/dev/null || LOG=/dev/null
-# the CPU governor for the game's run: performance, as r3i6nos's figures were taken (the stock kernel's default there, 1512 MHz; here the
-# mainline table tops at 1296), schedutil put back after. POCKETTE_GAME_GOVERNOR=keep leaves it, or names another. One cluster, one policy.
-GOVF=$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
-GOV0=$(cat "$GOVF" 2>/dev/null); GOVW=${POCKETTE_GAME_GOVERNOR:-performance}
-if [ -n "$GOV0" ] && [ "$GOVW" != keep ] && [ "$GOVW" != "$GOV0" ]; then
-  echo "$GOVW" > "$GOVF" 2>/dev/null || GOVW=$GOV0
-else GOVW=$GOV0; fi
-GOVNOW=$(cat "$GOVF" 2>/dev/null)
+# the CPU for the game's run (docs/CLOCK.md): the performance governor, as r3i6nos's figures were taken (the stock kernel's default there,
+# 1512 MHz), and the top clock pk_game_mhz names (POCKETTE_GAME_MHZ or pockette/game-mhz.txt; none: the plain table, 1296 MHz at most);
+# all put back after. POCKETTE_GAME_GOVERNOR=keep leaves the governor, or names another. One cluster, one policy.
+GOV0=$(_ck_rd "$PK_CPUF/scaling_governor"); MHZW=$(pk_game_mhz)
+pk_clock_set "${POCKETTE_GAME_GOVERNOR:-performance}" "$MHZW" 2>> "$LOG"
+GOVNOW=$(_ck_rd "$PK_CPUF/scaling_governor"); CLOCKNOW=$(pk_clock_now)
 echo "governor: ${GOVNOW:-?} for the game (${GOV0:-?} before)" >> "$LOG" 2>/dev/null
+echo "clock: $CLOCKNOW${MHZW:+ ($MHZW MHz asked)}" >> "$LOG" 2>/dev/null
 began=$(pk_cs)
 [ "$TYPE" = ags ] && echo "started=$(date +%s.%N)" >> "$AGSCFG" 2>/dev/null
 
@@ -114,7 +114,7 @@ trap 'kill -TERM "-$GP" 2>/dev/null' TERM INT
 wait "$GP"; rc=$?
 [ -n "$HELD" ] && rm -f "$HELD"
 echo "== exit $rc after $(( ($(pk_cs) - began) / 100 )) s" >> "$LOG"
-[ -n "$GOV0" ] && [ "$GOVNOW" != "$GOV0" ] && echo "$GOV0" > "$GOVF" 2>/dev/null
+pk_clock_restore
 kill "$QP" "$WP" 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null
 # a DOS program's BENCH.TXT (it cannot see the environment) becomes the bench file
 if [ "$TYPE" = dos ] && [ ! -s "$POCKETTE_BENCH_OUT" ] && [ -d "$TARGET" ]; then
@@ -144,6 +144,7 @@ if [ -s "$POCKETTE_BENCH_OUT" ]; then
     er=$(grep -i -E 'OpenGL renderer|GL_RENDERER|^[[:space:]]+Renderer:' "$LOG" 2>/dev/null | head -n 1 | sed 's/^.*[Rr][Ee][Nn][Dd][Ee][Rr][Ee][Rr][:=]* *//' | cut -c 1-120)
     [ -n "$er" ] && echo "engine_renderer: $er"
     echo "governor: ${GOVNOW:-?} (during the game; ${GOV0:-?} before and after)"
+    echo "clock: $CLOCKNOW${MHZW:+ ($MHZW MHz asked)}"
     echo "exit: $rc after $(( ($(pk_cs) - began) / 100 )) s"
     awk -v every="${POCKETTE_SAMPLE_EVERY:-1}" '
       { n++; if ($1 != "-" && $2 != "-") { w += ($1 < 0 ? -$1 : $1) * $2 / 1e12; nw++ }

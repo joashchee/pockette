@@ -83,5 +83,43 @@ rm -rf "$R/boot/pockette/dos/IOCHECK"
 chk "no IO Checker: refused with where to put it" "! dc --out $W/out 2>$W/e1 && grep -q 'copy its IOCHECK folder to DOS/ on the games card' $W/e1"
 chk "a DOSBox that never writes IOCHECK.TXT is a FAIL, not a table" "mkdir -p $R/roms/DOS/IOCHECK && cp $W/dosbox $W/dosbox.real && printf '#!/bin/sh\nexit 3\n' > $W/dosbox && printf x > $R/roms/DOS/IOCHECK/IOCHECK.EXE && f5=\$(dc --out $W/out --driver panfrost 2>/dev/null) && grep -q '^panfrost	run	FAIL	exit 3, .*IOCHECK.TXT missing' \$f5; cp $W/dosbox.real $W/dosbox"
 
+# the Clock check (docs/CLOCK.md): --mhz runs one a clock on a fake cpufreq with boost entries; the fake DOSBox keeps up better the higher
+# the cap (93, 97, 99 % on the heavy loads) and leaves the SoC hotter, so the cool-down between runs has something to wait for
+C=$R/sys/devices/system/cpu/cpu0/cpufreq; BST=$R/sys/devices/system/cpu/cpufreq/boost; TZ=$R/sys/class/thermal/thermal_zone0/temp
+mkdir -p "$R/sys/devices/system/cpu/cpufreq" "${TZ%/temp}"
+echo 600000 816000 1008000 1200000 1296000 > "$C/scaling_available_frequencies"; echo 1416000 1512000 > "$C/scaling_boost_frequencies"
+echo 0 > "$BST"; echo 1296000 > "$C/scaling_max_freq"; echo 1296000 > "$C/scaling_cur_freq"; echo 50000 > "$TZ"
+cat > "$W/dosbox.clock" <<EOF
+#!/bin/sh
+[ "\$1" = --version ] && { echo "dosbox-staging 0.81.2 (fake)"; exit 0; }
+last=; while [ \$# -gt 0 ]; do [ "\$1" = -conf ] && last=\$2; shift; done
+c=\$(sed -n 's/^mount c "\\(.*\\)"\$/\\1/p' "\$last")
+mx=\$(cat "$C/scaling_max_freq"); echo "\$mx \$(cat "$BST") \$(cat "$C/scaling_governor")" >> "$W/clock.calls"
+cp "$C/scaling_max_freq" "$C/scaling_cur_freq"; sleep 0.5; echo 60000 > "$TZ"
+case \$mx in 1296000) h=93;; 1416000) h=97;; *) h=99;; esac
+cat > "\$c/IOCHECK.TXT" <<T
+level                    voices timbres card_Hz moving clock frames  verdict
+UltraSound 14                14      14   44100  14/14  100%     70  kept up
+US 32 + FM 18 + PCM          51      51   19293  32/32   \$h%     55  kept up
+T
+EOF
+chmod +x "$W/dosbox.clock"; mkdir -p "$R/roms/DOS/IOCHECK"; printf x > "$R/roms/DOS/IOCHECK/IOCHECK.EXE"; : > "$W/clock.calls"
+fc=$(POCKETTE_DOSBOX="$W/dosbox.clock" PK_DOS_COOL=2 PK_DOS_COOL_STEP=1 dc --out "$W/outc" --driver panfrost --mhz tops 2>"$W/dcc.log")
+chk "--mhz tops: a run at 1296, 1416 and 1512, lowest first, under performance" "[ \"\$(cut -d' ' -f1 $W/clock.calls | tr '\n' ' ')\" = '1296000 1416000 1512000 ' ] && ! grep -qv ' performance\$' $W/clock.calls"
+chk "boost on only for the boost clocks" "[ \"\$(cut -d' ' -f2 $W/clock.calls | tr '\n' ' ')\" = '0 1 1 ' ]"
+chk "each run labelled with its clock, and passed" "grep -q '^panfrost@1296	run	PASS' $fc && grep -q '^panfrost@1416	run	PASS' $fc && grep -q '^panfrost@1512	run	PASS' $fc"
+chk "the wide table has a column a run" "grep -q '^load  *panfrost@1296  *panfrost@1416  *panfrost@1512' $fc && grep -q '^US 32 + FM 18 + PCM .*93% .*LATE .*97% .*kept .*99% .*kept' $fc"
+chk "the narrow table: clocks, % with late marked, kept counts, lowest clock, peak heat" "grep -q '^MHz  *1296  *1416  *1512\$' $fc && grep -q '^US 32 + FM 18 + P  *93\\*  *97  *99 \$' $fc && grep -q '^kept up  *1/2  *2/2  *2/2\$' $fc && grep -E -q '^lowest MHz( +[0-9]+){3}\$' $fc && grep -E -q '^peak C( +[0-9]+){3}\$' $fc && grep -E -q '^watts( +1.90){3}\$' $fc"
+chk "it waited to cool between clocks, and said so" "grep -q '^panfrost@1416	cooled	INFO	waited 2 s, 60 C to 60 C (first run started at 50 C)' $fc && [ \$(grep -c '	cooled	' $fc) -eq 2 ]"
+chk "the governor, boost and cap put back" "[ \"\$(cat $C/scaling_governor)\" = schedutil ] && [ \"\$(cat $BST)\" = 0 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ] && grep -q '^cpu: governor performance for the runs (schedutil before and after), at 1296, 1416, 1512 MHz' $fc"
+: > "$W/clock.calls"; echo 50000 > "$TZ"
+chk "--mhz with a clock the kernel does not offer is refused before any run" "! POCKETTE_DOSBOX=$W/dosbox.clock dc --out $W/outc --driver panfrost --mhz '1296 1600' 2>$W/e2 && grep -q '1600 MHz is not in this kernel' $W/e2 && [ ! -s $W/clock.calls ]"
+echo 1416 > "$R/boot/pockette/game-mhz.txt"
+fg=$(POCKETTE_DOSBOX="$W/dosbox.clock" dc --out "$W/outc" --driver panfrost 2>/dev/null)
+chk "no --mhz: the game clock (game-mhz.txt) for its one run, labelled by driver alone" "[ \"\$(cat $W/clock.calls)\" = '1416000 1 performance' ] && grep -q '^panfrost	run	PASS' $fg && [ \"\$(cat $BST)\" = 0 ]"
+rm -f "$R/boot/pockette/game-mhz.txt" "$C/scaling_boost_frequencies" "$BST"; : > "$W/clock.calls"
+fk=$(POCKETTE_DOSBOX="$W/dosbox.clock" dc --out "$W/outc" --driver panfrost --mhz tops 2>/dev/null)
+chk "a kernel without boost clocks: tops is 1296 alone, one run" "[ \"\$(cat $W/clock.calls)\" = '1296000  performance' ] && grep -q '^panfrost	run	PASS' $fk && grep -q 'boost: not offered' $fk"
+
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

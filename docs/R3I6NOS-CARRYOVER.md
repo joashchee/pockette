@@ -18,7 +18,7 @@ piece as the maintainer decides (`CLAUDE.md`).
 | The runtime's settings (svga_s3, 16 MB, dynamic core, 8000 cycles, texturenb with opengles2, partial upload, LFN, SB16 with fast OPL, GUS, `lpt_dac = covox`) | `pockette-run-dos`, identical (`diff`, 2026-12-08), including r3i6nos's last change (covox, `f3c83d3`) | carried |
 | `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in a program's folder; `--noprimaryconf --nolocalconf`; started from a work folder | the same | carried |
 | `SCHED_FIFO` 10 for DOSBox's `SDLAudio` thread | the same (`chrt`; Pockette runs as root, so no `LimitRTPRIO` is needed) | carried |
-| Measured with the stock kernel's performance governor at 1512 MHz: IO Checker kept real time on seven of nine loads | mainline tops at 1296 MHz; the unit's DOS checks 1 and 2 (schedutil) kept none, 62 to 96 %. **Games and the DOS check now run under the performance governor** (`pockette-run-game`, `pockette-dos-check`; schedutil put back after) | adapted, not yet measured on a unit |
+| Measured with the stock kernel's performance governor at 1512 MHz: IO Checker kept real time on seven of nine loads | mainline tops at 1296 MHz; the unit's DOS checks 1 and 2 (schedutil) kept none, 62 to 96 %. **Games and the DOS check now run under the performance governor** (`pockette-run-game`, `pockette-dos-check`; schedutil put back after): measured, no change (69-96 %, check 3). 1512 MHz itself is in our kernel as a boost entry, used when asked (`CLOCK.md`) | adapted; the governor measured on a unit, the clock not yet |
 | The program writes in its own folder | a read-only built-in folder runs from a copy in `/tmp` (`pk_writable`: busybox's `test -w` says yes to root on a read-only mount) | adapted |
 
 ## Sound (r3i6nos `docs/SOUND.md`, `docs/HOTPLUG.md`; Pockette `MENU.md`, `R36S-AUDIO.md`)
@@ -62,5 +62,5 @@ numbers on mainline (blocked on r3i6nos).
 
 ## Open, from this audit (on the roadmap, section 5c)
 
-The performance governor's effect on the unit (DOS check and Runtime check again); the CPU's top clock (ROCKNIX's 1416 MHz entry, against
-heat); USB sound; the date and the RTC; battery history; the second card slot. The last four wait on the maintainer's choice to reuse them.
+The CPU's top clock: 1416 and 1512 MHz are in our kernel as boost entries with the menu's Clock check to measure them (`CLOCK.md`), not yet
+run on a unit (the performance governor was measured: no change at 1296 MHz); USB sound; the date and the RTC; battery history; the second card slot. The last four wait on the maintainer's choice to reuse them.

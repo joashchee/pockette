@@ -17,6 +17,12 @@ make -C /build/src O=$OUTD pockette_r36s_${CONFIG}_defconfig
 grep -q '^BR2_PACKAGE_POCKETTE_RKBIN=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD BR2_DL_DIR=/dl pockette-rkbin
 # our own programs live in this tree (SITE_METHOD local): Buildroot copies them once, so clean them to build what is checked out now
 grep -q '^BR2_PACKAGE_POCKETTE_PONG=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD pockette-pong-dirclean
+# nor does it patch an already patched kernel again: a kernel patch added or changed since then (0007, 2026-12-08) means a clean kernel
+KPT=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_patched 2>/dev/null | head -n 1 || true)
+if [ -n "$KPT" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux/patches" -type f -newer "$KPT" 2>/dev/null)" ]; then
+  echo "kernel patches changed since the kernel was patched: linux-dirclean"; make -C /build/src O=$OUTD linux-dirclean
+  grep -q '^BR2_PACKAGE_MALI_KBASE_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD mali-kbase-pockette-dirclean
+fi
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
 if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then

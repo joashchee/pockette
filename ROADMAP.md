@@ -118,8 +118,9 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   dts, then compare dwc2 and the USB PHY with TreeOS's 6.15.6 and ROCKNIX's dwc2 patches.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
-- [ ] [M] Thermal: read the trip points and the cooling behaviour (4 busy cores reached 85 C and 816 MHz on TreeOS); decide the
-  governor and sustained-clock policy before any speed claim.
+- [ ] [S] Thermal: the trip points are read from the tree (2026-12-08, `docs/CLOCK.md`: passive 70 and 85 C, critical 115 C, the CPU cooled from
+  85 C); left: the cooling behaviour on our kernel, which the Clock check's lowest clock and peak heat show (4 busy cores reached 85 C and 816 MHz on
+  TreeOS). Decide the sustained-clock policy from it before any speed claim.
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
@@ -147,7 +148,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `reflash.sh --stage2` puts `Image` and the dtb on BOOT under the names TreeOS's `boot.ini` loads and keeps TreeOS's for
   `--restore-kernel`. Recorded in `NOTICE`. **Built 2026-12-07** (`Image` 41 MB, dtb 50 KB, root file system 11 MB used, `e2fsck` clean,
   11 modules kept; the config has the panel, pad, codec and Panfrost built in; the dtb routes the speaker from HPOL). The first build
-  stopped on patch 0001 (GNU `patch` needed fuzz; regenerated). **Never run on a unit.**
+  stopped on patch 0001 (GNU `patch` needed fuzz; regenerated). **Booted on the unit 2026-12-07** (section 3, "Stage 2a booted").
 - [ ] [M] Kernel config trimmed to this board (the TreeOS base is Debian's: 1,133 modules, our `Image` 41 MB). After stage 2a boots, so a
   known-good config exists to compare with. Only the board's
   drivers, `PREEMPT` level, cpufreq governor, zram; `Image` budget 16 MB enforced after. A `-mcpu=cortex-a35` kernel build is to try,
@@ -190,8 +191,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The DOS check** (2026-12-07, `docs/DOS-RUNTIME.md`): `pockette-dos-check` and the menu's *DOS IO Check* run IO Checker for DOS's self-run
   (`IOCHECK /A`) through the DOS launcher on Panfrost and on Arm's driver, and log per driver the kept-up sound loads, clock and frames, run time,
   thread CPU, memory, draw and underruns; `pockette-run-dos` takes a program line with arguments. `tests/test_dos_check.sh` (18 checks, fake DOSBox).
-- [ ] [S] On the unit: *DOS IO Check* with IO Checker 0.4.1 in `DOS/IOCHECK` on the games card: does DOSBox start on our kernel at all (never yet),
-  the pad, and the figures on each driver against r3i6nos's baseline in `docs/DOS-RUNTIME.md` (stock kernel, blob: up to 50 voices kept up at 8000 cycles).
+- [x] **On the unit: *DOS IO Check*** (`dos-check-1` to `-3`, 2026-12-08): DOSBox runs on our kernel on both drivers, the pad and Select+Start work;
+  none of nine loads kept up at 1296 MHz (62-96 %) against r3i6nos's seven at 1512 on the stock kernel (`docs/DOS-RUNTIME.md`). Was "never yet".
 - [x] **`mali_kbase` for our kernel, built** (2026-12-07, `docs/GPU-SWITCH.md`): ROCKNIX's `mali_kbase` at `39da994b` (r54p2-02eac0) as our package
   `mali-kbase-pockette`, the devicetree platform as ROCKNIX builds it; it builds against 6.12.121 (`vermagic 6.12.121-pockette`, one warning in Arm's
   code: an unchecked `regulator_enable`), 1 MB in `updates/`. Our config already had what its Kbuild needs (`GPU_TRACEPOINTS` is not needed). Panfrost
@@ -286,8 +287,19 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] The GPU clock stayed at 200 MHz in most games on both drivers (the fourth check: 400-480 MHz only in AGS GL and Solarus on Panfrost, so
   devfreq does raise it; kmscube reached 387-470 MHz): run
   Godot and LÖVE at 3000 squares with the GPU's devfreq governor at performance, to tell GPU-bound from CPU-bound.
-- [ ] [M] The CPU's top clock, now the lever left for DOS (the performance governor changed nothing at 1296): ROCKNIX's 1416 MHz entry in the dts (mainline stops at 1296; the stock kernel had 1512), measured against heat
-  and battery (`docs/R3I6NOS-CARRYOVER.md`).
+- [x] **The CPU's top clock, image side** (2026-12-08, `docs/CLOCK.md`): kernel patch 0007 adds 1416 and 1512 MHz at 1.35 V as boost entries (the
+  stock kernel's own voltage for them on its slowest chips, `vdd_arm`'s maximum; ROCKNIX adds 1416 the same way), off until asked; `clock.sh`
+  (`pk_clock_set`/`pk_clock_restore`: boost only above the plain table, the cap, everything put back); `pockette/game-mhz.txt` on BOOT is the
+  clock games and the DOS check run at; the menu's *Clock check* (`pockette-dos-check --mhz tops`) runs the DOS check at each clock, cooling between,
+  with kept loads, lowest clock, peak heat and draw side by side; the report's `cpu clocks` line. `tests/test_clock.sh` (13), `test_dos_check.sh`
+  (28), `test_runtimes.sh` and `test_menu_sound.sh` (dash and bash; not BusyBox ash). The build now cleans the kernel when a patch changes (it had
+  skipped new patches). **Built 2026-12-08** (graphics image; the dtb has 1416 and 1512 at 1.35 V, `turbo-mode`). **Not run on a unit.**
+- [ ] [S] On the unit: the *Clock check* (graphics image with 0007, IO Checker in `DOS/IOCHECK`, charger out, a cool start): does `cpu clocks` in
+  the device report list 1416 and 1512, does each run hold its clock (lowest MHz), how many loads keep up, peak heat and watts. Then the Runtime check
+  with `game-mhz.txt` at the best clock, to see the games and the heat over 20 minutes.
+- [ ] [S] Decide the default game clock from those figures (1296, 1416 or 1512), weighed against heat and battery; written in `docs/CLOCK.md` and the
+  README's Performance row. Waits on the item above.
+- [ ] [M] A setting in the menu for the game clock (today a file on BOOT), once a default is chosen; and whether the menu itself should ever leave 1296.
 - [ ] [M] USB sound cards follow plug and unplug, as r3i6nos's do (`docs/R3I6NOS-CARRYOVER.md`). Waits on the maintainer's choice to reuse it.
 - [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
 - [ ] [M] Battery history, as r3i6nos's `docs/BATTERY.md`. Waits on the maintainer's choice.

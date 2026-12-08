@@ -3,6 +3,7 @@
 # on the boot drive as pockette-spike/device-report-N.txt). The long measuring report is pockette-spike-report. docs/MENU.md
 # The sound section is the one built to carry the audio clues: route against jack, the charge pump, both jack readings, the daemon, the last toasts.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/clock.sh"
 SAVE=0; [ "${1:-}" = --save ] && SAVE=1
 OUT=$(pk_unit_dir)
 if [ $SAVE = 1 ]; then
@@ -24,6 +25,7 @@ E INFO image "$(rd "$R/etc/pockette-version")"
 [ -r "$R/run/pockette-boot.log" ] && E INFO "boot scripts" "$(awk '{printf "%s %.1fs; ", $3, $2-$1}' "$R/run/pockette-boot.log")"
 mf=; read -r _ mf _ < "$R/proc/meminfo" 2>/dev/null; E INFO "memory total (kB)" "${mf:-?}"
 E INFO governor "$(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor") $(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq") kHz"
+E INFO "cpu clocks" "$(pk_clock_list | tr '\n' ' ')MHz; boost entries $(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_boost_frequencies" | grep . || echo none); now $(pk_clock_now); game clock $(pk_game_mhz | grep . || echo 'the plain table') (docs/CLOCK.md)"
 E INFO temperature "$(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
 
 S power
