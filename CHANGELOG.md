@@ -26,6 +26,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **A DOS check that froze no longer has its folder reused** by the next one.
 - **The Clock check tests only what has not passed yet:** a CPU speed that already finished a check on this unit, at the same memory clock,
   is not run again; the menu says which are proven and which are left, or that nothing is.
+- **A data partition for what the unit keeps** (`docs/DATA-PARTITION.md`): on its first boot the graphics image makes a 2 GB ext4 partition
+  in the boot card's unallocated space, never touching the other partitions and saving the partition table to the boot drive first; a file
+  `pockette/no-data-partition` there stops it. Games keep Mesa's shader cache on it across restarts, and each boot's kernel log is saved
+  there at shutdown. Tested against disk images with the real partitioning tool; not yet run on a unit.
 - **Build fix:** a kernel patch added or changed since the last build is now applied (the build cleans the kernel); it used to be skipped.
 
 ## 0.0.10 (2026-12-08)

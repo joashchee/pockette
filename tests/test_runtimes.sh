@@ -76,6 +76,7 @@ cat > "$B/pockette-run-love" <<'EOF'
 #!/bin/sh
 # a fake LÖVE: says what it was given and writes a bench file as the benchmark game does
 echo "fake love $1 $2 SDL=$SDL_VIDEODRIVER theme=$R3I6NOS_THEME layout=$R3I6NOS_PAD_LAYOUT home=$HOME"
+echo "cache=$XDG_CACHE_HOME"
 printf '# pockette runtime bench 1\nruntime: LOVE fake\nended: done\nphase objects=0 frames=60 seconds=1.00 fps=60.0\nend\n' > "$POCKETTE_BENCH_OUT"
 EOF
 cat > "$B/pockette-run-dos" <<'EOF'
@@ -107,6 +108,11 @@ $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
 chk "game-mhz.txt 1416: the game runs with boost on, capped at 1416" "grep -q '^clock: performance, 1416 MHz at most, boost on (1416 MHz asked)' $U/runtime-love115.log"
 chk "and boost, the cap and the governor are put back after" "[ \"\$(cat $R/sys/devices/system/cpu/cpufreq/boost)\" = 0 ] && [ \"\$(cat $CF/scaling_max_freq)\" = 1296000 ] && [ \"\$(cat $CF/scaling_governor)\" = schedutil ]"
 rm -f "$R/boot/pockette/game-mhz.txt" "$CF/scaling_boost_frequencies" "$R/sys/devices/system/cpu/cpufreq/boost" "$CF/scaling_available_frequencies" "$CF/scaling_max_freq"
+chk "no data partition: Mesa's cache in /tmp" "grep -q '^cache=/tmp/pockette-cache' $U/runtime-love115.log"
+mkdir -p "$R/data"; echo "/dev/mmcblk0p4 $R/data ext4 rw,noatime 0 0" >> "$R/proc/mounts"
+$SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+chk "the data partition mounted: Mesa's cache on it (docs/DATA-PARTITION.md)" "grep -q '^cache=$R/data/cache' $U/runtime-love115.log"
+grep -v " $R/data " "$R/proc/mounts" > "$R/proc/mounts.n"; mv "$R/proc/mounts.n" "$R/proc/mounts"
 chk "a second run writes bench-love115-2.txt" "[ -s $U/bench-love115-2.txt ]"
 $SH "$B/pockette-run-game" godot "$G/Godot/One.PCK" > /dev/null 2>&1; rc=$?
 chk "a runtime's failure is the exit status, and no bench file is made" "[ $rc -eq 3 ] && [ ! -e $U/bench-godot-1.txt ]"

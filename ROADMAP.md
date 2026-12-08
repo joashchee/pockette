@@ -331,12 +331,16 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] If TreeOS's BL31 lacks the DDR interface: the DDR clock waits on our own loader (stage 2b, BL31 v1.37).
 - [ ] [S] A way to turn the DDR clock off without reflashing (a kernel argument or a second dtb), in case a unit shows memory errors.
 - [ ] [S] 666 MHz (Arch R's cap, `px30_dmc.max_mhz=666`): only after 528 passes memtester and the long runs on the unit.
-- [ ] [M] **A data partition for the unit's own state** (decided by the maintainer 2026-12-08): the boot card's unallocated space becomes an ext4
-  partition (about 1-2 GB; the rest, if any, left to EASYROMS later), made at first boot by the unit in the free space only, never touching the
-  other partitions, said on screen and in the boot log; `mkfs.ext4` in the image with its reason. Holds what only the unit uses and should survive
-  a restart: Ren'Py's compiled scripts (30 s at every start today), Mesa's shader cache (in `/tmp` today), the kernel's crash logs and the
-  system log. Saves and results stay on EASYROMS and BOOT (what a Mac reads). The installer makes the same partition on new cards. Tested
-  against a disk image, then one boot on the unit.
+- [x] **A data partition for the unit's own state, image side** (2026-12-08, `docs/DATA-PARTITION.md`): `S04data` makes it at the first boot in the boot
+  card's largest free region only (table saved to BOOT first; `sfdisk --append`, `partx`, `mkfs.ext4`; up to 2 GB, none under 256 MB; nothing if a
+  fourth partition that is not ours exists; finishes a partition made but not formatted), checks and mounts it at `/data` on every boot;
+  `pockette/no-data-partition` on BOOT stops it. Mesa's shader cache on it; `rcK` saves each boot's kernel log there (last ten) and unmounts it.
+  util-linux (basic set, partx) and e2fsprogs in the graphics image. `tests/test_data_partition.sh` (14, real sfdisk on MBR and GPT images, in the
+  build container), `test_runtimes.sh` (the cache). **Not run on a unit.**
+- [ ] [S] On the unit, after the memory clock: the image with the data partition. Its first boot (the screen's line, `pockette/data-partition.log`,
+  the time it adds), `/data` mounted on the next boot, a game twice (Mesa's cache kept), a restart (`/data/log/dmesg-*.txt`).
+- [ ] [M] The installer makes the same data partition on the cards it writes.
+- [ ] [S] Ren'Py's compiled scripts on the data partition (a read-only game runs from a copy there), so it stops recompiling at every start.
 - [ ] [S] Keep a crashed boot's log: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog); `/sys/fs/pstore` copied to the unit's
   folder at the next boot. The 1512 freeze left no kernel log.
 - [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.

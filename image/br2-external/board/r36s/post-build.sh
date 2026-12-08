@@ -17,12 +17,12 @@ if [ -n "${PK_MODULES_TAR:-}" ] && [ -f "$PK_MODULES_TAR" ]; then
 elif [ ! -d "$T/lib/modules" ]; then echo "post-build: no PK_MODULES_TAR and no kernel of our own, so no kernel modules (no USB Ethernet)"; fi
 # keep only the listed modules (and what they need), whichever kernel they came from (TreeOS's for stage 1, ours for stage 2)
 for d in "$T"/lib/modules/*/; do [ -f "${d}modules.dep" ] && python3 "$HERE/select-modules.py" "${d%/}" "$HERE/modules.allow"; done
-# Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S05modules, S06unit, S07gpu, S10sound, S12hotplug, S20devnet, S30firstrun, S90power).
+# Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S04data, S05modules, S06unit, S07gpu, S10sound, S12hotplug, S20devnet, S30firstrun, S90power).
 # Dropbear in particular must NOT start by itself: SSH is the development switch (S20devnet), off unless /boot/ssh-on exists.
 for f in "$T"/etc/init.d/S*; do
-  case $(basename "$f") in S01base|S05modules|S06unit|S07gpu|S10sound|S12hotplug|S20devnet|S30firstrun|S90power) ;; *) rm -f "$f";; esac
+  case $(basename "$f") in S01base|S04data|S05modules|S06unit|S07gpu|S10sound|S12hotplug|S20devnet|S30firstrun|S90power) ;; *) rm -f "$f";; esac
 done
-mkdir -p "$T/boot"
+mkdir -p "$T/boot" "$T/data"   # /data: the data partition's mount point (docs/DATA-PARTITION.md); the root is read-only at run time
 # the graphics image (it has the runtimes): the benchmark games and r3i6nos's samples, built in so the Runtime check needs nothing on the card (docs/RUNTIMES.md)
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   rm -rf "$T/usr/share/pockette/games"; mkdir -p "$T/usr/share/pockette"

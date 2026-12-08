@@ -32,7 +32,9 @@ SAVES=$ROMS/pockette/saves/$TYPE
 mkdir -p "$SAVES" 2>/dev/null && pk_writable "$SAVES" || SAVES=/tmp/pockette-saves/$TYPE
 mkdir -p "$SAVES" 2>/dev/null
 export HOME="$SAVES" XDG_DATA_HOME="$SAVES/.local/share" XDG_CONFIG_HOME="$SAVES/.config"
-export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/tmp/pockette-cache}   # Mesa's shader cache
+# Mesa's shader cache: on the data partition when it is mounted, so it survives a restart (docs/DATA-PARTITION.md); /tmp otherwise
+if grep -q " $R/data " "$R/proc/mounts" 2>/dev/null || grep -q ' /data ' "$R/proc/mounts" 2>/dev/null; then XDG_CACHE_HOME=${XDG_CACHE_HOME:-$R/data/cache}; fi
+export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/tmp/pockette-cache}
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" 2>/dev/null
 
 # a DOS program writes in its own folder (its C:): one in the read-only image (the built-in benchmark games) runs from a copy in /tmp

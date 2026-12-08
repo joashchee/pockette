@@ -1,2 +1,10 @@
 #!/bin/sh
+# Shutdown and restart: the kernel's log of this boot goes to the data partition (/data/log, the last ten kept; docs/DATA-PARTITION.md),
+# which is then unmounted so its file system is clean; then everything is synced.
+if grep -q ' /data ' /proc/mounts 2>/dev/null; then
+  mkdir -p /data/log
+  dmesg > "/data/log/dmesg-$(date '+%Y%m%d-%H%M%S' 2>/dev/null || echo last).txt" 2>/dev/null
+  ls -1t /data/log/dmesg-*.txt 2>/dev/null | tail -n +11 | while read -r f; do rm -f "$f"; done
+  sync; umount /data 2>/dev/null || mount -o remount,ro /data 2>/dev/null
+fi
 sync

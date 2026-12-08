@@ -54,7 +54,7 @@ Each row says *used*, *not used* (why) or *to try*, with the figures that decide
 | Video decoder and 2D engine | to try (decoder); not used (2D) | mainline has a Hantro decoder for the PX30 (not tried); there is **no RGA node** in mainline, so the 2D engine is not used, and anything linking `librga.so.2` black-screens |
 | Runtimes | used | the Runtime check's figures on Panfrost at 0/200/1000/3000 moving squares (2026-12-08): LÖVE 11.5 and 12.0 78/78/78/66 fps, Solarus 77/78/70/30, Godot 73/78/60/25, Pyxel 60 throughout; AGS on its software renderer 60/60/34/14 (twice its OpenGL ES at load). Ren'Py draws in software only in PortMaster's build (5 fps with 200 images): to rebuild (`docs/RUNTIMES.md`) |
 | Display | to try | the panel runs at about 77.4 Hz: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes. The Pad test (`docs/PONG.md`) measures it; not yet run on a unit |
-| Storage | to try | ext4 mount options and read-ahead on the card |
+| Storage | to try | ext4 mount options and read-ahead on the card; a data partition in the card's free space keeps Mesa's shader cache and the kernel's logs across restarts (built, not yet run: `docs/DATA-PARTITION.md`) |
 | Power | measured; to try | **idle 1.26 W** in the menu on our kernel (target 1.3 W, met), games 1.7 to 2.2 W; deep idle, Wi-Fi and the battery log still to do |
 
 **Boot:** the menu 2.69 s after the kernel starts on our kernel (target under 5 s; TreeOS takes 12.4 s). Details: `docs/SPIKE-RESULTS.md`.
@@ -68,5 +68,5 @@ panel, the pad, the speaker and earphones; the unit's ID from its chip; the grap
 Panfrost and Arm's driver; four Runtime checks (every runtime ran its benchmark with sound on both drivers); DOSBox and IO Checker in four
 DOS checks; three Clock checks (1416 MHz holds; 1512 froze at 1.35 and 1.40 V).
 
-**Not yet on a unit:** our own loader (stage 2b), the volume keys on our kernel (they did not reach the menu), the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
+**Not yet on a unit:** our own loader (stage 2b), the data partition, the volume keys on our kernel (they did not reach the menu), the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
 any panel but Panel 4, any second unit. **The installer** has not written a real card. **Nothing has run on Windows or Linux.**

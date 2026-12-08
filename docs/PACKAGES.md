@@ -39,6 +39,10 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
 | `BR2_PACKAGE_STRACE` | dos | diagnostic (decided by the maintainer, 2026-12-07): libmali's GBM fails on the unit without a message; `pockette-gpu compare` traces one failing Mali start so the log says where it stops. Remove once Arm's driver works |
 | `BR2_PACKAGE_MEMTESTER` | dos | proof (2026-12-08): the menu's *Memory check* runs it after the DDR clock moves to 528 MHz (`MEMORY-CLOCK.md`); a faster DDR clock that corrupts memory does so silently. A few tens of kB |
+| `BR2_PACKAGE_UTIL_LINUX` | dos | the data partition (`DATA-PARTITION.md`, decided by the maintainer 2026-12-08): the two below |
+| `BR2_PACKAGE_UTIL_LINUX_BINARIES` | dos | the data partition: `sfdisk` adds it in the boot card's free space, `blkid` finds it by label |
+| `BR2_PACKAGE_UTIL_LINUX_PARTX` | dos | the data partition: `partx` shows it to the kernel without re-reading the busy card |
+| `BR2_PACKAGE_E2FSPROGS` | dos | the data partition: `mkfs.ext4` formats it once, `e2fsck` checks it at every boot |
 | `BR2_PACKAGE_BASH` | dos | `pockette-run-dos`, r3i6nos's DOS launcher, is a bash script (arrays, `shopt`); decided by the maintainer 2026-12-07 |
 | `BR2_PACKAGE_MALI_KBASE_POCKETTE` | dos | the GPU switch (`GPU-SWITCH.md`): Arm's kernel driver, so the libmali the installer may put on the card can be compared with Panfrost; one module, loaded only when chosen |
 | `BR2_PACKAGE_KMSCUBE` | dos | the GPU switch's compare load (`pockette-gpu compare`): the same GL runs on both drivers, 1.5 MB, MIT |
