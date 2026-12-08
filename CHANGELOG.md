@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.10 (2026-12-08)
 
 - **Long checks show they are alive:** the Runtime check, DOS IO Check, Graphics compare and Full report ping softly every 4 seconds and
   show a progress bar with the step, how long it has taken and about how long it takes. While a game has the sound the ping pauses (the
