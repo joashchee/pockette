@@ -336,7 +336,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   fourth partition that is not ours exists; finishes a partition made but not formatted), checks and mounts it at `/data` on every boot;
   `pockette/no-data-partition` on BOOT stops it. Mesa's shader cache on it; `rcK` saves each boot's kernel log there (last ten) and unmounts it.
   util-linux (basic set, partx) and e2fsprogs in the graphics image. `tests/test_data_partition.sh` (14, real sfdisk on MBR and GPT images, in the
-  build container), `test_runtimes.sh` (the cache). **Not run on a unit.**
+  build container), `test_runtimes.sh` (the cache). **Built 2026-12-08** (graphics image 474 MB of its 480 MB budget: the budget is close; kept in
+  `build-out/test-data/`). **Not run on a unit.**
 - [ ] [S] On the unit, after the memory clock: the image with the data partition. Its first boot (the screen's line, `pockette/data-partition.log`,
   the time it adds), `/data` mounted on the next boot, a game twice (Mesa's cache kept), a restart (`/data/log/dmesg-*.txt`).
 - [ ] [M] The installer makes the same data partition on the cards it writes.
