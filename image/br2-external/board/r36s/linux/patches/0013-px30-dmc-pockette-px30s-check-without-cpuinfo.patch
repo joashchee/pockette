@@ -1,0 +1,51 @@
+From: Pockette
+Subject: [PATCH] devfreq: px30-dmc: tell PX30S apart without the vendor cpuinfo driver
+
+Arch R's driver refuses PX30S through soc_is_px30s() from its port of the vendor rockchip-cpuinfo driver (its patch 026), which
+6.12 lacks. Read the same bits (DDR GRF CON1, bits 15:14, 3 on a PX30S) in the driver, and refuse when they cannot be read.
+
+--- a/drivers/devfreq/px30_dmc.c
++++ b/drivers/devfreq/px30_dmc.c
+@@ -34,7 +34,7 @@
+ #include <linux/pm_opp.h>
+ #include <linux/pm_qos.h>
+ #include <linux/regulator/consumer.h>
+-#include <linux/rockchip/cpu.h>
++#include <linux/io.h>
+ #include <linux/sizes.h>
+ #include <linux/slab.h>
+ #include <linux/units.h>
+@@ -47,6 +47,24 @@
+ #include <soc/rockchip/px30_dmc.h>
+ #include <soc/rockchip/rockchip_sip.h>
+ 
++/*
++ * Pockette: PX30S (RK3326S) is told apart as the vendor kernel does (rockchip-cpuinfo, 84d26633c7a4): bits 15:14 of the DDR GRF's
++ * CON1 are 3 on a PX30S, 0 on a PX30/RK3326. Read here rather than porting the vendor cpuinfo driver for one check.
++ */
++#define PX30_DDR_GRF_BASE	0xff630000
++#define PX30_DDR_GRF_CON1	0x04
++static bool px30_dmc_is_px30s(void)
++{
++	void __iomem *base = ioremap(PX30_DDR_GRF_BASE, SZ_4K);
++	bool px30s;
++
++	if (!base)
++		return true;	/* cannot tell: refuse, as for a PX30S */
++	px30s = ((readl_relaxed(base + PX30_DDR_GRF_CON1) >> 14) & 0x3) == 0x3;
++	iounmap(base);
++	return px30s;
++}
++
+ /* Five 60 Hz frames, as long as the vendor driver waits */
+ #define PX30_DMC_WAIT_MS	85
+ /* Oldest DDR interface of BL31 the vendor driver accepts */
+@@ -559,7 +577,7 @@ static int px30_dmc_probe(struct platform_device *pdev)
+ 	int irq, ret;
+ 
+ 	/* PX30S needs a DDR FSP setup that only the vendor kernel does */
+-	if (soc_is_px30s())
++	if (px30_dmc_is_px30s())
+ 		return dev_err_probe(dev, -ENODEV, "PX30S is not supported\n");
+ 
+ 	dmc = devm_kzalloc(dev, sizeof(*dmc), GFP_KERNEL);

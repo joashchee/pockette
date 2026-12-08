@@ -51,6 +51,7 @@ mhzs=$(echo $mhzs | tr ' ' '\n' | grep . | sort -n -u | tr '\n' ' '); mhzs=${mhz
 for m in $mhzs; do
   case $m in *[!0-9]*) say "not a clock in MHz: $m"; exit 2;; esac
   pk_clock_list | grep -qx "$m" || { say "$m MHz is not in this kernel's table ($(pk_clock_list | tr '\n' ' '))"; exit 2; }
+  pk_clock_allowed "$m" || { say "$m MHz is over-volted and needs the opt-in (menu: Settings > CPU speed for games)"; exit 2; }
 done
 clocks=$(echo $mhzs | wc -w)
 # the performance governor for the runs, as r3i6nos's baseline was taken (pockette-run-game does the same for games); governor, boost and

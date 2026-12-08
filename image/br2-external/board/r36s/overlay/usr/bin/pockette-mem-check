@@ -1,0 +1,58 @@
+#!/bin/sh
+# pockette-mem-check: the DDR clock and whether memory holds at it (docs/MEMORY-CLOCK.md). Writes mem-check-N.txt in the unit's folder:
+# the DDR clock the DMC driver set (and what it logged), a rough copy speed, then memtester over part of the free memory. A faster DDR
+# clock that corrupts memory does it silently, so this is the proof a clock is safe on this unit, not the DOS check.
+#
+#   pockette-mem-check [--out DIR] [--mb MB] [--loops N]      (defaults: 128 MB, 1 loop, about 5 minutes on the unit; untested)
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+say() { printf 'pockette-mem-check: %s\n' "$*" >&2; }
+rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
+out=; mb=128; loops=1
+while [ $# -gt 0 ]; do
+  case $1 in --out) shift; out=$1;; --mb) shift; mb=$1;; --loops) shift; loops=$1;; *) say "usage: pockette-mem-check [--out DIR] [--mb MB] [--loops N]"; exit 2;; esac
+  shift
+done
+have memtester || { say "memtester is not in this image (the graphics image has it)"; exit 1; }
+[ -n "$out" ] || out=$(pk_unit_dir)
+mkdir -p "$out" || { say "cannot write to $out"; exit 1; }
+n=1; while [ -e "$out/mem-check-$n.txt" ]; do n=$((n+1)); done
+F=$out/mem-check-$n.txt; W=$RUN/mem-check; rm -rf "$W"; mkdir -p "$W"
+
+# the memory controller's devfreq device (the PX30 DMC driver): none means the kernel has no DDR clock driver, the DDR runs as the loader left it
+DMC=; for d in "$R"/sys/class/devfreq/*; do case $(rd "$d/name" 2>/dev/null)$(basename "$d") in *dmc*) DMC=$d; break;; esac; done
+ddr_line() {
+  [ -n "$DMC" ] || { echo "no DDR clock driver: the DDR runs at the loader's clock (332 MHz by Arch R's reading)"; return; }
+  echo "$(($(rd "$DMC/cur_freq" | grep . || echo 0) / 1000000)) MHz (governor $(rd "$DMC/governor"), offered $(rd "$DMC/available_frequencies"), max $(rd "$DMC/max_freq"))"
+}
+# a rough copy speed: 1 GB from /dev/zero to /dev/null in 1 MB blocks (the kernel's copy to user space; a figure to compare clocks, not a benchmark)
+copy_speed() {
+  t0=$(pk_cs); dd if=/dev/zero of=/dev/null bs=1M count="${PK_MEM_COPY_MB:-1024}" 2>/dev/null; t1=$(pk_cs)
+  awk -v mb="${PK_MEM_COPY_MB:-1024}" -v cs=$((t1 - t0)) 'BEGIN { if (cs > 0) printf "%.0f MB/s (%d MB in %.2f s)", mb / (cs / 100), mb, cs / 100; else print "too fast to time" }'
+}
+free_mb=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' "$R/proc/meminfo" 2>/dev/null)
+[ -n "$free_mb" ] && [ "$mb" -gt $((free_mb - 64)) ] && { mb=$((free_mb - 64)); say "only $free_mb MB free: testing $mb MB"; }
+
+echo "1 2 $(pk_cs) 5 Copy speed" > "$RUN/mem-check.progress"
+SPEED=$(copy_speed)
+echo "2 2 $(pk_cs) $((mb * loops * 2)) memtester $mb MB" > "$RUN/mem-check.progress"
+t0=$(pk_cs); memtester "${mb}M" "$loops" > "$W/memtester.txt" 2>&1; rc=$?; t1=$(pk_cs)
+rm -f "$RUN/mem-check.progress"
+# memtester: 0 all passed; bit 1 (2) a stuck-address failure; bit 2 (4) another test failed; 1 it could not run
+case $rc in 0) VERDICT=PASS;; 1) VERDICT="FAIL could not run (exit 1)";; *) VERDICT="FAIL memory errors (exit $rc)";; esac
+{
+  echo "# pockette memory check, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+  echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
+  echo "ddr clock: $(ddr_line)"
+  echo "copy speed: $SPEED"
+  echo "temperature: $(($(rd "$R/sys/class/thermal/thermal_zone0/temp" | grep . || echo 0) / 1000)) C"
+  echo "memtester: $VERDICT, $mb MB, $loops loop(s), $(( (t1 - t0) / 100 )) s"
+  echo
+  echo "== the DMC driver's kernel lines =="
+  dmesg 2>/dev/null | grep -i -E 'dmc|ddr' | tail -n 20
+  echo
+  echo "== memtester's failures (none listed: none found) =="
+  grep -i -E 'fail|error' "$W/memtester.txt" | head -n 20
+} > "$F"
+cp "$W/memtester.txt" "${F%.txt}-memtester.txt" 2>/dev/null
+echo "$F"
+[ "$VERDICT" = PASS ]

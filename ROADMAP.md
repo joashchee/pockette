@@ -300,15 +300,35 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The DOS check leaves a trace of a freeze** (2026-12-08): each step (clock set, run ended, every 5 s of cooling, done) goes to
   `dos-check-N/steps.txt` on BOOT, flushed, with the time, clock and heat; the kernel log's last 40 lines in `kernel-tail.txt`; each run's samples and the
   results so far beside them. `tests/test_dos_check.sh` (30 checks).
-- [ ] [S] On the unit: the Clock check again on the rebuilt graphics image; after a freeze, `steps.txt` and `kernel-tail.txt` say whether 1512 MHz or the
-  cool-down at 1416 froze it. If 1512 freezes: run `--mhz "1296 1416"` twice for 1416's stability and heat, and leave 1512 out of `tops`
-  (or drop it from patch 0007). Then the Runtime check with `game-mhz.txt` at 1416 for the games and 20 minutes of heat.
-- [ ] [S] Decide the default game clock from those figures (1296, 1416 or 1512), weighed against heat and battery; written in `docs/CLOCK.md` and the
-  README's Performance row. Waits on the item above.
-- [ ] [S] The memory clock (from Gemini's suggestions, 2026-12-08, checked against the image): our kernel has no DDR frequency driver
-  (`ARM_RK3399_DMC_DEVFREQ` off, no PX30 DMC node), so DDR runs at whatever the loader set; IO Checker measures 32 MB/s memory copy. Read it on the
-  unit (the loader's banner, `/sys/kernel/debug/clk/clk_summary` for the DDR clock) against the stock kernel's; ROCKNIX's DMC patches (036, 037) are
-  the route if it is low. [M] once read, if it is.
+- [x] **On the unit: the second Clock check** (`dos-check-4/`, 2026-12-08, `docs/CLOCK.md`): **switching to 1512 MHz froze the unit at once**
+  (`steps.txt` ends at `setting 1512 MHz`, 50 C, near idle; nothing in the kernel log), as in the first; 1416 MHz again **5 of 9** loads (0 of 9 at
+  1296), 2.22 W against 2.13, 67 C peak from a 48 C start, no throttling.
+- [x] **1512 MHz taken out of patch 0007** (2026-12-08), then put back at 1.40 V as an opt-in (next items).
+- [ ] [S] On the unit: the device report's `cpu clocks` lists `1416000` alone; then the Runtime check with `game-mhz.txt` at 1416 (the games and
+  20 minutes of heat), and a DOS game for 30 minutes at 1416.
+- [ ] [S] **Decide** (maintainer) the default game clock: 1296 or 1416 (the figures point to 1416: +4 DOS loads for +4 % draw, no throttling);
+  written in `docs/CLOCK.md` and the README's Performance row. Waits on the long run above.
+- [ ] [S] The DOS check's per-thread CPU says `not seen` in every run on the unit (`pgrep -x dosbox` finds nothing there; the launcher's figures
+  in `pockette-run-game` do see it): find DOSBox's process name on the unit and fix the sampler.
+- [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
+  patch 0007 has 1512 at 1.40 V with `vdd_arm`'s ceiling at 1.40 V (Arch R allows 1.45); `clock.sh` refuses clocks above 1416 without
+  `pockette/cpu-overvolt.txt`; *Settings > CPU speed for games* (1296, 1416, 1512) writes the game clock and, for 1512, the opt-in after a warning
+  screen and a second yes; a lower speed removes it. `tests/test_clock.sh` (18), `test_dos_check.sh` (32). Built (test image without the DDR clock).
+- [ ] [S] On the unit: opt in to 1512 under Settings, then the Clock check (1296, 1416, 1512): does 1512 at 1.40 V hold, its heat and draw. If it
+  freezes, `steps.txt` shows it and 1512 comes out again; if it holds, a long run (the Runtime check at 1512) before it stays as the opt-in.
+- [x] **The memory clock, image side** (2026-12-08, `docs/MEMORY-CLOCK.md`): Arch R's PX30 DMC driver (its 050, 051, 054, 067 as our 0009-0012,
+  unchanged, GPL-2.0, pinned in `NOTICE`) on 6.12.121 with no fuzz; 0008 our R36S tree's memory controller (528 MHz at 1.1 V, the vendor DDR settings,
+  the GPU's low entries at 1.1 V); 0013 the PX30S refusal without the vendor cpuinfo driver. `ARM_PX30_DMC_DEVFREQ=y`; compiles with `W=1`, the dtb
+  builds. memtester in the graphics image; *Memory check* (`pockette-mem-check`: the DDR clock, a copy speed, memtester 128 MB) and the report's
+  `ddr clock` line. `tests/test_mem_check.sh` (9, dash and bash). **Not built into an image yet** (after the 1512 test image), **not run on a unit.**
+- [ ] [S] On the unit, after the 1512 test: the image with the DDR clock. Device report `ddr clock` (528, or why not: TreeOS's loader's BL31 may lack
+  the interface); *Memory check* (memtester PASS, the copy speed); the Clock check against `dos-check-4`; the Runtime check (Panfrost with its new
+  voltage floor); idle power against 1.26 W.
+- [ ] [M] If TreeOS's BL31 lacks the DDR interface: the DDR clock waits on our own loader (stage 2b, BL31 v1.37).
+- [ ] [S] A way to turn the DDR clock off without reflashing (a kernel argument or a second dtb), in case a unit shows memory errors.
+- [ ] [S] 666 MHz (Arch R's cap, `px30_dmc.max_mhz=666`): only after 528 passes memtester and the long runs on the unit.
+- [ ] [S] Keep a crashed boot's log: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog); `/sys/fs/pstore` copied to the unit's
+  folder at the next boot. The 1512 freeze left no kernel log.
 - [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.
 - [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
   plans for its own; measured with the DOS check.

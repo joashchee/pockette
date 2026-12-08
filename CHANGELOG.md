@@ -5,17 +5,24 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
-- **The CPU's top clock, 1416 and 1512 MHz, can be asked for** (`docs/CLOCK.md`): our kernel adds them as boost entries at 1.35 V, the
-  voltage the R36S's own stock kernel gave them on its slowest chips and the most the CPU's supply allows. They stay off unless a game or a
-  check asks: the menu, the boot and idle stay at 1296 MHz at most. A one-line `pockette/game-mhz.txt` on the boot drive (`1416` or `1512`)
-  sets the clock every game and the DOS IO Check run at; everything is put back when they end. The device report lists the clocks.
-- **Clock check** in Checks and reports: the DOS check at 1296, 1416 and 1512 MHz in turn, cooling down between them, with how many
-  sound loads kept up, the lowest clock seen (throttling), the peak heat and the battery draw side by side. Each DOS check now also
-  records heat and the lowest clock.
-- **On the unit (first Clock check):** the kernel offers 1416 and 1512 MHz. At 1416 MHz the DOS check kept up on **5 of 9** sound loads,
-  against 1 of 9 at 1296: every UltraSound and FM load alone now keeps up; the four heaviest still fall behind (76-87 %). **The unit froze
-  after the 1416 run**, before or as it went to 1512 MHz, and the figures in memory were lost. The check now writes each step to the boot
-  drive as it happens (clock, heat, the kernel's last lines), so the next try shows where it stops. No default above 1296 MHz yet.
+- **Games can run at 1416 MHz** (`docs/CLOCK.md`): our kernel adds 1416 MHz at 1.35 V, the voltage the R36S's own stock kernel gave it on its
+  slowest chips and the most the CPU's supply allows. It stays off unless asked: the menu, the boot and idle stay at 1296 MHz at most. A
+  one-line `pockette/game-mhz.txt` on the boot drive (`1416`) sets the clock every game and the DOS IO Check run at; everything is put back
+  when they end. The device report lists the clocks.
+- **Clock check** in Checks and reports: the DOS check at 1296 MHz and each higher clock in turn, cooling down between them, with how many
+  sound loads kept up, the lowest clock seen (throttling), the peak heat and the battery draw side by side. Each step is written to the boot
+  drive as it happens, so a unit that freezes leaves where it stopped.
+- **On the unit:** at 1416 MHz DOS kept up on **5 of 9** sound loads against 0 to 1 at 1296 (every UltraSound and FM load alone now keeps up),
+  for 4 % more draw (2.22 W against 2.13), peaking at 67 C with no throttling, in two runs. **1512 MHz froze the unit at once, twice**, so
+  it is not offered. No default above 1296 MHz yet: that waits on a longer run.
+- **The memory clock, from Arch R** (`docs/MEMORY-CLOCK.md`): the DDR runs at the loader's 332 MHz for good, because mainline has no driver
+  to change it. Arch R's PX30 memory controller driver now asks the firmware to move it to 528 MHz at boot, between two frames, with the
+  stock DDR settings; Arch R measured copies about a third faster. The GPU's lowest voltage rises to 1.1 V with it (they share a supply).
+  *Memory check* in Checks and reports says the memory clock, times a copy and tests 128 MB for errors (memtester). If the loader's firmware
+  cannot switch, nothing changes. Not yet run on a unit.
+- **1512 MHz at 1.40 V, opt-in:** 1512 MHz is back as Arch R runs it, at 1.40 V, above any voltage the stock firmware uses. It is refused
+  until the user opts in under *Settings > CPU speed for games*, after a warning (more heat and drain, possible freezes, unknown wear) and a
+  second yes; choosing a lower speed takes it back. Not yet run on a unit at 1.40 V.
 - **Build fix:** a kernel patch added or changed since the last build is now applied (the build cleans the kernel); it used to be skipped.
 
 ## 0.0.10 (2026-12-08)

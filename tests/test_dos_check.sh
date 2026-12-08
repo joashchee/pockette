@@ -103,6 +103,7 @@ UltraSound 14                14      14   44100  14/14  100%     70  kept up
 US 32 + FM 18 + PCM          51      51   19293  32/32   \$h%     55  kept up
 T
 EOF
+echo "opted in (test)" > "$R/boot/pockette/cpu-overvolt.txt"   # 1512 is over-volted: in the tops only with the opt-in
 chmod +x "$W/dosbox.clock"; mkdir -p "$R/roms/DOS/IOCHECK"; printf x > "$R/roms/DOS/IOCHECK/IOCHECK.EXE"; : > "$W/clock.calls"
 fc=$(POCKETTE_DOSBOX="$W/dosbox.clock" PK_DOS_COOL=2 PK_DOS_COOL_STEP=1 dc --out "$W/outc" --driver panfrost --mhz tops 2>"$W/dcc.log")
 chk "--mhz tops: a run at 1296, 1416 and 1512, lowest first, under performance" "[ \"\$(cut -d' ' -f1 $W/clock.calls | tr '\n' ' ')\" = '1296000 1416000 1512000 ' ] && ! grep -qv ' performance\$' $W/clock.calls"
@@ -115,6 +116,11 @@ chk "steps on the card as they happen: each clock set, each run's end, the cooli
 chk "each run's samples and the results so far kept beside them" "[ -s $W/outc/dos-check-1/panfrost@1416-samples.txt ] && grep -q '^panfrost@1512	run	PASS' $W/outc/dos-check-1/results.txt"
 chk "the governor, boost and cap put back" "[ \"\$(cat $C/scaling_governor)\" = schedutil ] && [ \"\$(cat $BST)\" = 0 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ] && grep -q '^cpu: governor performance for the runs (schedutil before and after), at 1296, 1416, 1512 MHz' $fc"
 : > "$W/clock.calls"; echo 50000 > "$TZ"
+rm -f "$R/boot/pockette/cpu-overvolt.txt"; : > "$W/clock.calls"
+fo=$(POCKETTE_DOSBOX="$W/dosbox.clock" PK_DOS_COOL=0 dc --out "$W/outc" --driver panfrost --mhz tops 2>/dev/null)
+chk "without the over-volt opt-in, tops is 1296 and 1416 only" "[ \"\$(cut -d' ' -f1 $W/clock.calls | tr '\n' ' ')\" = '1296000 1416000 ' ]"
+chk "and --mhz 1512 is refused before any run" "! POCKETTE_DOSBOX=$W/dosbox.clock dc --out $W/outc --driver panfrost --mhz 1512 2>$W/e3 && grep -q '1512 MHz is over-volted' $W/e3"
+: > "$W/clock.calls"
 chk "--mhz with a clock the kernel does not offer is refused before any run" "! POCKETTE_DOSBOX=$W/dosbox.clock dc --out $W/outc --driver panfrost --mhz '1296 1600' 2>$W/e2 && grep -q '1600 MHz is not in this kernel' $W/e2 && [ ! -s $W/clock.calls ]"
 echo 1416 > "$R/boot/pockette/game-mhz.txt"
 fg=$(POCKETTE_DOSBOX="$W/dosbox.clock" dc --out "$W/outc" --driver panfrost 2>/dev/null)

@@ -2,10 +2,29 @@
 
 ansiapps' own optimised CFW for the **R36S** handheld (RK3326): pocket computing on a handheld console. Built from the
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
-installer. Public and **pre-release**: the stage 1 image (our userland on another firmware's kernel) boots to a text menu on one unit; our own
-kernel has not run on a unit yet. The plan and the blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`.
+installer. Public and **pre-release**: our own Linux 6.12 kernel and Buildroot userland boot to the menu on one unit (on TreeOS's loader
+for now), with sound, the pad, the panel, games in eight runtimes, and checks that measure them. The plan and the blockers are in
+`docs/PLAN.md`, the order of work in `ROADMAP.md`, what changed in `CHANGELOG.md`.
 
-It is separate from **r3i6nos**, which is installed from an original card by its own installer.
+It is separate from **r3i6nos**, which is installed from an original card by its own installer. Pockette runs every runtime r3i6nos ships,
+with its input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRYOVER.md`).
+
+## What is in it
+
+- **Kernel:** mainline 6.12 LTS with the R36S's device tree, panel, pad and sound (from TreeOS and Arch R), Panfrost for the GPU, and our
+  own patches: the speaker route, the panel's ID, the CPU's top clocks (`docs/CLOCK.md`) and the memory clock (`docs/MEMORY-CLOCK.md`).
+  Every patch is pinned by hash in `NOTICE`.
+- **Two images:** a small one (the menu, sound and the checks) and the graphics image (Mesa, SDL2 and SDL3, and the runtimes: LÖVE 11.5
+  and 12.0, Solarus, AGS, Godot 3, Ren'Py, Pyxel and DOS). Nothing goes in unless the menu, a game or the boot needs it (`docs/BARE-BONES.md`,
+  `docs/PACKAGES.md`).
+- **The menu** (`docs/MENU.md`): Games, Sound, Checks and reports, Graphics, Settings. Toasts for hot-plug events; a soft ping
+  and a progress bar while a long check runs.
+- **Checks that write their figures to the boot drive**, in a folder per unit: the device report, the Runtime check (a benchmark game per
+  runtime, on Panfrost and on Arm's driver), the DOS IO Check, the Clock check, the Memory check, the Graphics compare.
+- **Arm's Mali driver, optional:** the installer may fetch it to the user's card (opt-in, its licence shown); the image never ships it
+  (`docs/GPU-SWITCH.md`).
+- **The installer** (`installer/`): a macOS app (Tauri) that finds the newest release, checks its signature, and writes a card the user
+  chose and confirmed. Built and tested on a Mac without a real card yet.
 
 ## Releases
 
@@ -20,34 +39,34 @@ Own code MIT (`LICENSE`); kernel patches and drivers GPL-2.0; every vendored pie
 
 ## Performance
 
-R36S rule 19 (r3i6nos's `docs/PERFORMANCE.md`): each row says *used*, *not used* (why) or *to try*, with the figures that
-decided it. **No row is *used* yet:** only the stage 1 image has run on a unit (figures below). Each *to try* is a
-roadmap item (section 5). Weighed against battery use in every row.
+Each row says *used*, *not used* (why) or *to try*, with the figures that decided it, weighed against battery use. Figures are from one unit
+(the maintainer's, Panel 4) unless said; each *to try* is a roadmap item.
 
 | Consider | Answer | Why, and what decides it |
 |---|---|---|
-| Real-time priority | used (DOS); to try (the other runtimes) | `SCHED_FIFO` 10 for DOSBox's sound thread, as r3i6nos does (granted on its stock-kernel unit, 94a345a); Pockette runs as root, so no limit to set; only threads that block between buffers. The other runtimes: decided by underruns at 128 and 256 frames |
-| More cores | to try | four Cortex-A35; measure per thread first, since synchronising can cost more than it gains. Mainline's table tops at 1296 MHz (vendor 1512); ROCKNIX adds a 1416 MHz turbo entry: to measure whether that is stable and worth the heat. **Games and the DOS check run under the performance governor** (schedutil otherwise), as r3i6nos's DOS figures were taken: under schedutil the unit's DOS check kept real time on none of nine sound loads (62-96 %), and **under the performance governor it changed nothing** (69-96 %; every game within a frame a second, 2026-12-08): schedutil already holds 1296 MHz under load, so the top clock is the lever left. **The top clock: to try.** Our kernel adds 1416 and 1512 MHz at 1.35 V (the stock kernel's own voltage for them) as boost entries, off unless asked; `pockette/game-mhz.txt` on BOOT picks the clock games run at, and the menu's *Clock check* runs the DOS check at each clock with heat, throttling and draw side by side (`docs/CLOCK.md`). Not yet run on a unit; no default above 1296 until it has |
-| The CPU's own instructions | to try | `-mcpu=cortex-a35` for SDL2, Mesa, LuaJIT, ffmpeg, DOSBox, and for the kernel if it measures better; **never `-march=native`** (SIGILL on the unit, 2026-12-05); third-party builds tested on `qemu-aarch64 -cpu cortex-a53` |
-| GPU (Mali-G31) | to try | Panfrost under SDL KMSDRM (GLES 3.1 reported by ROCKNIX and TreeOS); no Mali blob in the image. Arm's driver can be switched in for comparison when the installer put it on the card (`docs/GPU-SWITCH.md`; `pockette-gpu compare` logs frames a second, watts and GPU clock on both). First figures, Panfrost on the unit (2026-12-07): 78.2 fps flipping to the panel, about 1,250 fps off screen, msaa4 141, a heavy fragment shader 7.3; 1.3 to 2.8 W. Arm's driver (one run): about twice Panfrost's speed on a heavy shader and 4x MSAA, about a third of it on tiny off-screen frames. **In real games (third and fourth Runtime checks, 2026-12-08) Arm's driver is no faster and slower at the heaviest loads** (LÖVE -14 to -21 %, Godot -12 to -17 %; AGS's OpenGL ES +5 to +11 %, still below its software renderer): Panfrost stays the default. The GPU's clock stayed at 200 MHz in those games (to look into), the same 78.2 fps on the panel with about 0.4 W more; real programs decide the default |
-| Video decoder and 2D engine | to try | the VPU registers an encoder and a decoder on the unit under TreeOS; mainline's Hantro has a PX30 variant (JPEG, MPEG2, VP8, H.264 decode; not read in detail); mainline's `px30.dtsi` has a VPU node and **no RGA node**, so the 2D engine is not used. Anything linking `librga.so.2` black-screens on mainline |
-| Runtime | to try | every runtime r3i6nos ships is in the graphics image (`docs/RUNTIMES.md`): LÖVE 11.5 and 12.0, Solarus, SDL3, LuaJIT and AGS 3.6.3.17 (OpenGL ES 2, link-time optimised) built here for the Cortex-A35; Godot (FRT), Ren'Py and Pyxel are PortMaster's generic arm64 builds (to rebuild for the A35: roadmap). Each has a benchmark game (AGS also its own test game; AGS stays on its software renderer: 60/60/34/14 fps at 0-3000 sprites against OpenGL ES's 60/51/15/6 on the unit), and the menu's *Runtime check* writes frames a second, frame times, first-frame time, memory, CPU and battery draw per runtime (`runtime-check-N.txt`): its first unit run gives the figures. LÖVE 12.0 (LuaJIT, JIT on) against 11.5 (JIT off, about 10 times slower on pure Lua) is one of them; DOS cycles and frame skip per game |
-| Memory | to try | 1 GB RAM: zram, `vm.*`, tmpfs sizes; idle RAM; memory-speed scaling (DMC devfreq, in ROCKNIX's patches) |
-| Storage | to try | ext4 mount options and read-ahead on SD; boot time (`systemd-analyze`) |
-| Display | to try | the panel's refresh is stated as 77.378 FPS: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes. The menu's Pad test (`docs/PONG.md`) logs the framebuffer's vblank period, frame time, the copy's cost and press latency: its first unit run gives the first figures |
-| Power | to try | the other side of every row: idle draw, Wi-Fi off, deep idle; battery log from the benchmark harness |
+| CPU governor | used | games and the checks run under the performance governor, schedutil otherwise. **On the unit it changed nothing** (DOS 69-96 % against 62-96 %, every game within a frame, 2026-12-08): schedutil already holds the top clock under load |
+| CPU clock | used: 1296 (default), 1416 (setting); 1512 to try (opt-in) | mainline stops at 1296 MHz; our kernel adds 1416 at 1.35 V and 1512 at 1.40 V as boost entries, used only for games and checks. *Settings > CPU speed for games* picks it. **1416 on the unit:** DOS kept up on 5 of 9 sound loads against 0-1 at 1296, for +4 % draw (2.22 W against 2.13), 67 C peak, no throttling, twice. **1512 at 1.35 V froze the unit at once**, twice; at 1.40 V (Arch R's voltage, above the stock firmware's) it is an over-volt opt-in with warnings, not yet run (`docs/CLOCK.md`). Default stays 1296 until a longer run |
+| Memory clock | to try | the loader leaves the DDR at 332 MHz and mainline cannot change it; Arch R's driver moves it to 528 MHz (its figures: copies about a third faster). In the kernel, with the *Memory check* (memtester) as the proof; built, not yet run (`docs/MEMORY-CLOCK.md`) |
+| Real-time priority | used (DOS); to try (the other runtimes) | `SCHED_FIFO` 10 for DOSBox's sound thread, as r3i6nos does; only threads that block between buffers. The other runtimes: decided by underruns |
+| More cores | to try | four Cortex-A35 on one clock; DOSBox's emulation is one thread. Measure per thread first, since synchronising can cost more than it gains |
+| The CPU's own instructions | used (what we build); to try (the rest) | Everything the image builds (LÖVE, Solarus, SDL, LuaJIT, AGS, DOSBox) is built for the Cortex-A35 (DOSBox: its ARM64 recompiler, `-O3`); the kernel with it, and link-time optimisation for DOSBox, to try. Godot, Ren'Py and Pyxel are PortMaster's generic builds (to rebuild). **Never `-march=native`** (SIGILL on the unit) |
+| GPU (Mali-G31) | used: Panfrost | Panfrost under SDL KMSDRM, OpenGL ES 3.1; 78.2 fps flipping to the panel. Arm's driver is about twice as fast on a heavy shader but **no faster in real games and slower at the heaviest loads** (LÖVE -14 to -21 %, Godot -12 to -17 %, two Runtime checks, 2026-12-08), so Panfrost is the default (`docs/GPU-SWITCH.md`). The GPU's clock stays at 200 MHz in most games: whether they are GPU- or CPU-bound is the next item |
+| Video decoder and 2D engine | to try (decoder); not used (2D) | mainline has a Hantro decoder for the PX30 (not tried); there is **no RGA node** in mainline, so the 2D engine is not used, and anything linking `librga.so.2` black-screens |
+| Runtimes | used | the Runtime check's figures on Panfrost at 0/200/1000/3000 moving squares (2026-12-08): LÖVE 11.5 and 12.0 78/78/78/66 fps, Solarus 77/78/70/30, Godot 73/78/60/25, Pyxel 60 throughout; AGS on its software renderer 60/60/34/14 (twice its OpenGL ES at load). Ren'Py draws in software only in PortMaster's build (5 fps with 200 images): to rebuild (`docs/RUNTIMES.md`) |
+| Display | to try | the panel runs at about 77.4 Hz: pace frames to it, scan out through KMS with no extra copy, integer scaling of DOS modes. The Pad test (`docs/PONG.md`) measures it; not yet run on a unit |
+| Storage | to try | ext4 mount options and read-ahead on the card |
+| Power | measured; to try | **idle 1.26 W** in the menu on our kernel (target 1.3 W, met), games 1.7 to 2.2 W; deep idle, Wi-Fi and the battery log still to do |
 
-**Baseline figures so far** (TreeOS 0.1.3 on the maintainer's unit, one run, 2026-12-06; Pockette itself has no figures): CPU 600 to 1296 MHz, GPU up to 480 MHz under Panfrost, a Hantro VPU decoder and encoder present, no RGA, 978 MB RAM with 501 MB zram, 14.2 s boot (1.9 s kernel), about 21 MB/s fsync writes on the boot partition, at idle with the launcher open it drew about 1.04 A (3.8 W) at 3.63 V and sat at 76 to 80 C, and under four busy cores the SoC reached 85 to 87 C and the clock fell as low as 600 MHz. Details: `docs/SPIKE-RESULTS.md`.
+**Boot:** the menu 2.69 s after the kernel starts on our kernel (target under 5 s; TreeOS takes 12.4 s). Details: `docs/SPIKE-RESULTS.md`.
 
-Required before any release: the *to try* rows replaced with figures. The programme is in `docs/PLAN.md`.
+Required before any release: every *to try* row replaced with figures. The programme is in `docs/PLAN.md`.
 
-**Stage 1 figures** (Pockette's Buildroot userland on TreeOS's 6.15.6 kernel, one unit, 2026-12-06, backlight 105 as for TreeOS): 2.9 s from
-kernel start to the first-run script, idle 0.70 to 0.73 A at 3.77 V (about 2.7 W, with the USB Ethernet adapter in), load 0.20, 67 MB in use, 48 to
-50 C, clock held at 1296 MHz under four busy loops (70 to 81 C). Details: `docs/SPIKE-RESULTS.md`; budgets: `docs/PACKAGES.md`.
+## What has run, and what has not
 
-## Status of what has run
+**On one R36S** (Panel 4, the maintainer's), as of 2026-12-08: our 6.12 kernel and both images boot to the menu (on TreeOS's loader); the
+panel, the pad, the speaker and earphones; the unit's ID from its chip; the graphics switch both ways between
+Panfrost and Arm's driver; four Runtime checks (every runtime ran its benchmark with sound on both drivers); DOSBox and IO Checker in four
+DOS checks; two Clock checks (1416 MHz holds, 1512 at 1.35 V froze).
 
-On one R36S (Panel 4), the maintainer's: the stage 1 image boots to the menu; the menu's sound tools found the speaker on the HP route
-(`docs/R36S-AUDIO.md`). Our own kernel (stage 2a) booted on the unit on 2026-12-07: panel, pad and speaker work, menu 2.69 s after the kernel, about 1.19 W idle
-(`docs/SPIKE-RESULTS.md`). Not run on a unit: our own loader (stage 2b), the DOS runtime image, the installer (never
-opened, never written a real card). Not run on Windows or Linux at all.
+**Not yet on a unit:** our own loader (stage 2b), the volume keys on our kernel (they did not reach the menu), 1512 MHz at 1.40 V, the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
+any panel but Panel 4, any second unit. **The installer** has not written a real card. **Nothing has run on Windows or Linux.**

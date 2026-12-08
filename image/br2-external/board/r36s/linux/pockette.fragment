@@ -19,3 +19,6 @@ CONFIG_DRM_PANFROST=m
 CONFIG_DMABUF_HEAPS=y
 CONFIG_DMABUF_HEAPS_SYSTEM=y
 CONFIG_DMABUF_HEAPS_CMA=y
+# The DDR clock (docs/MEMORY-CLOCK.md): the PX30 DMC driver (patches 0009-0013, from Arch R) asks BL31 to move the DDR from the loader's
+# 332 MHz to 528 MHz. Built in only: BL31 hands out its shared pages once per boot. A BL31 without the interface leaves the DDR as it was.
+CONFIG_ARM_PX30_DMC_DEVFREQ=y

@@ -26,6 +26,9 @@ E INFO image "$(rd "$R/etc/pockette-version")"
 mf=; read -r _ mf _ < "$R/proc/meminfo" 2>/dev/null; E INFO "memory total (kB)" "${mf:-?}"
 E INFO governor "$(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor") $(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq") kHz"
 E INFO "cpu clocks" "$(pk_clock_list | tr '\n' ' ')MHz; boost entries $(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_boost_frequencies" | grep . || echo none); now $(pk_clock_now); game clock $(pk_game_mhz | grep . || echo 'the plain table') (docs/CLOCK.md)"
+DMCD=; for d in "$R"/sys/class/devfreq/*; do case $(basename "$d") in *dmc*) DMCD=$d;; esac; done
+if [ -n "$DMCD" ]; then E INFO "ddr clock" "$(($(rd "$DMCD/cur_freq" | grep . || echo 0) / 1000000)) MHz (offered $(rd "$DMCD/available_frequencies"); docs/MEMORY-CLOCK.md)"
+else E INFO "ddr clock" "no DDR clock driver: the loader's clock"; fi
 E INFO temperature "$(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
 
 S power

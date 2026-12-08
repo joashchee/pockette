@@ -1,24 +1,31 @@
 From: Pockette
-Subject: [PATCH] arm64: dts: rockchip: r36s: 1416 and 1512 MHz as boost entries
+Subject: [PATCH] arm64: dts: rockchip: r36s: 1416 MHz, and 1512 MHz over-volted, as boost entries
 
-Mainline's table for the PX30/RK3326 stops at 1296 MHz. Rockchip's 4.4 kernel, the one every R36S shipped with, has 1416 and
-1512 MHz at 1.35 V for the slowest-graded chips: the voltage mainline already uses for 1296 MHz and vdd_arm's maximum. Add
-both as turbo-mode entries, so they are used only when boost is switched on. Not yet run on a unit.
+Mainline's table for the PX30/RK3326 stops at 1296 MHz. Add 1416 MHz at 1.35 V (Rockchip's 4.4 kernel's voltage for its
+slowest-graded chips, mainline's for 1296) and 1512 MHz at 1.40 V (Arch R's voltage; above any the vendor used: at 1.35 V
+it froze a unit at once), both turbo-mode, so neither is used until boost is switched on. vdd_arm's ceiling goes to 1.40 V.
+1416 ran on one unit (2026-12-08); 1512 at 1.40 V has not run yet.
 
 --- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
 +++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
-@@ -354,3 +354,26 @@
+@@ -354,3 +354,32 @@
  		};
  	};
  };
 +
 +/*
-+ * Pockette: the CPU's top clocks, as boost entries. Mainline's px30.dtsi stops at 1296 MHz; Rockchip's own 4.4 kernel (develop-4.4,
-+ * px30.dtsi), which every R36S shipped with, runs 1416 and 1512 MHz, both at 1.35 V for its slowest-graded chips (L0, L1), the voltage
-+ * mainline already gives 1296 MHz and the most vdd_arm allows. ROCKNIX adds 1416 MHz the same way. The PLL and CPU clock tables
-+ * (clk-px30.c) have both rates. turbo-mode keeps them out of use until boost is switched on
-+ * (/sys/devices/system/cpu/cpufreq/boost), so nothing runs above 1296 MHz unless asked; the thermal trips (70 and 85 C) still apply.
++ * Pockette: the CPU's top clocks as boost entries, used only while /sys/devices/system/cpu/cpufreq/boost is 1 (docs/CLOCK.md).
++ * Mainline's px30.dtsi stops at 1296 MHz (1.35 V).
++ * - 1416 MHz at 1.35 V: Rockchip's own 4.4 kernel (develop-4.4 px30.dtsi), which every R36S shipped with, runs it at that voltage on its
++ *   slowest-graded chips; ROCKNIX and Arch R add it the same way. Ran two DOS checks on a unit without fault (2026-12-08).
++ * - 1512 MHz at 1.40 V, as Arch R runs it: ABOVE the voltage Rockchip's kernel ever gave this chip (1.35 V). At 1.35 V it froze a unit
++ *   the moment it was set, twice. Userspace offers it only after the user opts in to the over-volt with its warnings (clock.sh).
++ * vdd_arm's ceiling is raised from 1.35 to 1.40 V for it, and no further (Arch R allows 1.45 V). The thermal trips (70, 85 C) still apply.
 + */
++&vdd_arm {
++	regulator-max-microvolt = <1400000>;
++};
++
 +&cpu0_opp_table {
 +	opp-1416000000 {
 +		opp-hz = /bits/ 64 <1416000000>;
@@ -29,7 +36,7 @@ both as turbo-mode entries, so they are used only when boost is switched on. Not
 +
 +	opp-1512000000 {
 +		opp-hz = /bits/ 64 <1512000000>;
-+		opp-microvolt = <1350000 1350000 1350000>;
++		opp-microvolt = <1400000 1400000 1400000>;
 +		clock-latency-ns = <40000>;
 +		turbo-mode;
 +	};

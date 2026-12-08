@@ -8,7 +8,7 @@
 set -euo pipefail
 DISK=${1:?usage: reflash.sh /dev/diskN [--stage2|--dos] [--ssh-on] [--check] [--no-write] [--restore-kernel]}; SSH=0; CHECK=0; NOWRITE=0; STAGE2=0; RESTORE=0; KSUF=-stage2
 for a in "${@:2}"; do case $a in --ssh-on) SSH=1;; --check) CHECK=1;; --no-write) NOWRITE=1;; --stage2) STAGE2=1;; --dos) STAGE2=1; KSUF=-dos;; --restore-kernel) RESTORE=1;; *) echo "unknown option $a"; exit 1;; esac; done
-OUTD="$(cd "$(dirname "$0")/.." && pwd)/build-out"
+OUTD="${POCKETTE_OUT:-$(cd "$(dirname "$0")/.." && pwd)/build-out}"   # POCKETTE_OUT: another build folder (a kept test image)
 IMG="$OUTD/rootfs.ext4"; [ "$STAGE2" = 1 ] && IMG="$OUTD/rootfs$KSUF.ext4"
 KIMG="$OUTD/Image$KSUF"; KDTB="$OUTD/rk3326-r36s$KSUF.dtb"
 [ "$RESTORE" = 1 ] || [ -f "$IMG" ] || { echo "no $IMG: run image/build.sh first"; exit 1; }

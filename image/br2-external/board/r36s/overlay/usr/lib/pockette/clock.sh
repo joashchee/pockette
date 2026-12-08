@@ -1,12 +1,17 @@
 # The CPU's governor and top clock for a game or a check (docs/CLOCK.md). Sourced after common.sh, never run. busybox ash, dash, bash.
-# One cluster, one clock, one policy (cpu0). Our kernel's table stops at 1296 MHz; 1416 and 1512 are boost entries (kernel patch 0007),
-# used only while /sys/devices/system/cpu/cpufreq/boost is 1. pk_clock_set switches boost on only for a clock above the plain table, caps
-# the policy at the clock asked, and pk_clock_restore puts back the governor, boost and cap that were there before.
+# One cluster, one clock, one policy (cpu0). Our kernel's table stops at 1296 MHz; 1416 (1.35 V) and 1512 (1.40 V, over-volted) are boost
+# entries (kernel patch 0007), used only while /sys/devices/system/cpu/cpufreq/boost is 1. pk_clock_set switches boost on only for a clock
+# above the plain table, caps the policy at the clock asked, and pk_clock_restore puts back the governor, boost and cap that were there before.
+#
+# Over-volted clocks (above PK_CLOCK_SAFE, 1416 MHz: the most the stock kernel's voltage runs) are refused unless the user opted in:
+# pockette/cpu-overvolt.txt on the boot drive, written by the menu's CPU speed item after its warnings (pk_clock_optin_write).
 #
 # The clock a game runs at: POCKETTE_GAME_MHZ, else the first line of pockette/game-mhz.txt on the boot drive, else none (the kernel's
 # plain table, 1296 MHz at most). "keep" or empty leaves the clock alone.
 PK_CPUF=$R/sys/devices/system/cpu/cpu0/cpufreq
 PK_BOOST=$R/sys/devices/system/cpu/cpufreq/boost
+PK_CLOCK_SAFE=${PK_CLOCK_SAFE:-1416}
+PK_OVERVOLT=$R/boot/pockette/cpu-overvolt.txt
 
 _ck_rd() { _cv=; [ -r "$1" ] && read -r _cv < "$1"; printf '%s' "$_cv"; }
 _ck_mhz() { tr ' ' '\n' < "$1" 2>/dev/null | grep -E '^[0-9]+$' | awk '{ print $1 / 1000 }'; }
@@ -14,8 +19,20 @@ _ck_mhz() { tr ' ' '\n' < "$1" 2>/dev/null | grep -E '^[0-9]+$' | awk '{ print $
 # the plain table's top and every top clock offered (plain and boost), in MHz, lowest first
 pk_clock_plain_max() { _ck_mhz "$PK_CPUF/scaling_available_frequencies" | sort -n | tail -n 1; }
 pk_clock_list() { { _ck_mhz "$PK_CPUF/scaling_available_frequencies"; _ck_mhz "$PK_CPUF/scaling_boost_frequencies"; } | sort -n -u; }
-# the clocks worth comparing: the plain top and every boost clock above it
-pk_clock_tops() { _pm=$(pk_clock_plain_max); pk_clock_list | awk -v p="${_pm:-0}" '$1 >= p'; }
+# the over-volt opt-in, and whether a clock may be used: up to PK_CLOCK_SAFE always, above it only with the opt-in
+pk_clock_optin() { [ -s "$PK_OVERVOLT" ]; }
+pk_clock_allowed() { [ "$1" -le "$PK_CLOCK_SAFE" ] || pk_clock_optin; }
+# the clocks worth comparing: the plain top and every boost clock above it that is allowed
+pk_clock_tops() { _pm=$(pk_clock_plain_max); pk_clock_list | awk -v p="${_pm:-0}" '$1 >= p' | while read -r _c; do pk_clock_allowed "$_c" && echo "$_c"; done; }
+# the over-volted clocks the kernel offers (for the menu's warning), and the opt-in written with what was accepted, or taken back
+pk_clock_overvolted() { pk_clock_list | awk -v s="$PK_CLOCK_SAFE" '$1 > s'; }
+pk_clock_optin_write() {
+  mkdir -p "${PK_OVERVOLT%/*}" 2>/dev/null
+  { echo "The user opted in to over-volted CPU clocks ($(pk_clock_overvolted | tr '\n' ' ')MHz at 1.40 V, above the 1.35 V the stock firmware uses)"
+    echo "on $(date '+%Y-%m-%d %H:%M' 2>/dev/null), unit $(pk_unit_id 2>/dev/null), after the warnings: more heat, faster battery drain, possible freezes,"
+    echo "and unknown long-term wear of the chip. Delete this file, or choose a lower CPU speed in the menu, to take it back."; } > "$PK_OVERVOLT" && sync
+}
+pk_clock_optin_remove() { rm -f "$PK_OVERVOLT"; sync; }
 
 pk_game_mhz() {
   _gm=${POCKETTE_GAME_MHZ:-}
@@ -39,6 +56,9 @@ pk_clock_set() {
   [ -n "$_m" ] || return 0
   if ! pk_clock_list | grep -qx "$_m"; then
     echo "clock: $_m MHz is not in this kernel's table ($(pk_clock_list | tr '\n' ' ')): left as it was" >&2; return 1
+  fi
+  if ! pk_clock_allowed "$_m"; then
+    echo "clock: $_m MHz is over-volted and needs the opt-in (menu: Settings > CPU speed for games): left as it was" >&2; return 1
   fi
   if [ "$_m" -gt "$(pk_clock_plain_max)" ]; then
     { [ -w "$PK_BOOST" ] && echo 1 > "$PK_BOOST" 2>/dev/null; } || { echo "clock: boost could not be switched on for $_m MHz: left as it was" >&2; return 1; }

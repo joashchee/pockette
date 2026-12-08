@@ -14,10 +14,11 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|Sound >|Checks and reports >|Graphics >|Restart|Power off"
+TOP="Games|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Clock check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Clock check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
+SETTINGS="CPU speed for games"
 
 run_report() {   # the quick device report on screen and on the boot drive
   pockette-report --save > "$RUN/report.txt" 2>&1
@@ -134,6 +135,55 @@ run_dos_check() {   # run_dos_check [clock]: the DOS runtime with IO Checker's s
   if [ "$T" = "Clock check" ]; then { echo "Saved: $f"; sed -n '/^== clocks/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
   else { echo "Saved: $f"; sed -n '/^drivers:/p; /^== sound loads/,$p' "$f"; } > "$RUN/dos-check.txt"; fi
   pager "$RUN/dos-check.txt"
+}
+run_mem_check() {   # the DDR clock, a copy speed and memtester (docs/MEMORY-CLOCK.md)
+  have pockette-mem-check || { cls; echo "Memory check: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Memory check"; echo
+  echo "Says the memory clock, times a copy, then tests"; echo "128 MB of memory for errors: about 5 minutes."; echo "The unit stays usable afterwards; nothing is written"; echo "but the result."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/mem-check-N.txt"
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "Memory check: running. Leave the unit alone."; echo "A soft ping every 4 s while it works."
+  rm -f "$RUN/mem-check.progress"; pockette-mem-check > "$RUN/mem-check.out" 2> "$RUN/mem-check.log" & mp=$!
+  watch_job "$mp" 6 prog_read "$RUN/mem-check.progress"; wait "$mp"; rc=$?
+  ui_start; f=$(cat "$RUN/mem-check.out" 2>/dev/null)
+  if [ ! -r "$f" ]; then pockette-cue error; cls; echo "Memory check stopped with an error:"; tail -n 5 "$RUN/mem-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  { echo "Saved: $f"; sed -n '/^ddr clock:/,/^memtester:/p' "$f"; [ "$rc" -eq 0 ] || { echo; echo "MEMORY ERRORS: see the file. Do not trust this"; echo "unit's memory clock."; }; } > "$RUN/mem-check.txt"
+  pager "$RUN/mem-check.txt"
+}
+run_cpu_speed() {   # the clock games and the DOS checks run at (docs/CLOCK.md): written to pockette/game-mhz.txt on the boot drive.
+  # 1512 MHz is over-volted: a warning, then a second yes, writes the opt-in (pk_clock_optin_write); a lower speed takes it back.
+  pm=$(pk_clock_plain_max); [ -n "$pm" ] || { cls; echo "CPU speed: this kernel has no clock table."; echo; echo "Press a button."; wait_key; return 0; }
+  cur=$(pk_game_mhz); [ -n "$cur" ] || cur=$pm
+  items="$pm MHz (standard)"
+  for c in $(pk_clock_list | awk -v p="$pm" '$1 > p'); do
+    if [ "$c" -le "$PK_CLOCK_SAFE" ]; then items="$items|$c MHz (faster)"; else items="$items|$c MHz (over-volt, read first)"; fi
+  done
+  menu_list "CPU speed for games (now $cur MHz)" "$items"
+  [ -n "$CHOICE" ] || return 0
+  want=${CHOICE%% *}
+  if [ "$want" -gt "$PK_CLOCK_SAFE" ]; then
+    cls; echo "WARNING: $want MHz is over-volted"; echo
+    echo "It runs the processor at 1.40 V, above the"; echo "1.35 V the R36S's own firmware ever uses."
+    echo "At 1.35 V this speed froze a unit at once."; echo
+    echo "- the unit runs hotter and the battery"; echo "  drains faster"
+    echo "- it may freeze: hold power to turn it off"
+    echo "- the chip may wear faster; nobody knows"; echo "  how much. You use it at your own risk."; echo
+    echo "Only games and checks use it. The menu"; echo "stays at $pm MHz."; echo
+    echo "A = I understand     B = back"
+    while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+    confirm "Turn on $want MHz (over-volt) for games" || return 0
+    pk_clock_optin_write || { pockette-cue error; cls; echo "Could not write to the boot drive."; echo; echo "Press a button."; wait_key; return 0; }
+  else
+    pk_clock_optin_remove
+  fi
+  mkdir -p "$R/boot/pockette" 2>/dev/null
+  if [ "$want" = "$pm" ]; then rm -f "$R/boot/pockette/game-mhz.txt"; else echo "$want" > "$R/boot/pockette/game-mhz.txt"; fi
+  sync
+  pockette-cue 'done'; cls; echo "Games now run at $want MHz."
+  [ "$want" -gt "$PK_CLOCK_SAFE" ] && { echo; echo "To go back: Settings > CPU speed for games."; }
+  echo; echo "Press a button."; wait_key
 }
 # ---- Games (docs/RUNTIMES.md): every game on the games card, for the runtimes r3i6nos ships. The list follows r3i6nos's list rule
 # (R3I6NOS-ANSIAPPS-THEME.md, "List dialogs"; r3i6nos-mapping.md): Up/Down select and wrap, R1 held + Up/Down a page, R1 held +
@@ -259,6 +309,8 @@ do_item() {   # do_item NAME: what each item does
     "Graphics compare") run_gpu_compare ;;
     "DOS IO Check") run_dos_check ;;
     "Clock check") run_dos_check clock ;;
+    "Memory check") run_mem_check ;;
+    "CPU speed for games") run_cpu_speed ;;
     "Restart") confirm "Restart" && { sync; ui_stop; reboot; } ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
   esac
@@ -285,6 +337,7 @@ while [ "$EOF_SEEN" = 0 ]; do
     "Sound >") sub_menu Sound "$SOUND" ;;
     "Checks and reports >") sub_menu "Checks and reports" "$CHECKS" ;;
     "Graphics >") sub_menu Graphics "$GRAPHICS" ;;
+    "Settings >") sub_menu Settings "$SETTINGS" ;;
     ?*) do_item "$CHOICE" ;;
   esac
 done

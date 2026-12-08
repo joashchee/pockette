@@ -18,12 +18,19 @@ run() { PK_ROOT="$R" PK_LIB="$LIB" $SH -c ". \"$LIB/common.sh\"; . \"$LIB/clock.
 B=$R/sys/devices/system/cpu/cpufreq/boost
 
 chk "the clocks offered: the plain table and the boost ones" "[ \"\$(run 'pk_clock_list | tr \"\\n\" \" \"')\" = '600 816 1008 1200 1296 1416 1512 ' ]"
-chk "the top clocks to compare: 1296 and the boost clocks" "[ \"\$(run 'pk_clock_tops | tr \"\\n\" \" \"')\" = '1296 1416 1512 ' ]"
+chk "the top clocks to compare: 1296 and 1416; 1512 (over-volted) not without the opt-in" "[ \"\$(run 'pk_clock_tops | tr \"\\n\" \" \"')\" = '1296 1416 ' ]"
+run 'pk_clock_set performance 1512'; rc=$?
+chk "1512 without the opt-in is refused, saying so, and nothing but the governor changes" "[ $rc -ne 0 ] && grep -q 'over-volted and needs the opt-in' $W/err && [ \"\$(cat $B)\" = 0 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ]"
+fresh; run 'pk_clock_optin_write'
+chk "the opt-in is written with what was accepted" "grep -q '1512 MHz at 1.40 V, above the 1.35 V' $R/boot/pockette/cpu-overvolt.txt"
+chk "with the opt-in: 1512 is in the tops and can be set" "[ \"\$(run 'pk_clock_tops | tr \"\\n\" \" \"')\" = '1296 1416 1512 ' ] && run 'pk_clock_set performance 1512' && [ \"\$(cat $C/scaling_max_freq)\" = 1512000 ] && [ \"\$(cat $B)\" = 1 ]"
+fresh; run 'pk_clock_optin_remove'
+chk "the opt-in taken back: 1512 refused again" "[ ! -e $R/boot/pockette/cpu-overvolt.txt ] && ! run 'pk_clock_set performance 1512'"
 run 'pk_clock_set performance 1416; pk_clock_now' > "$W/now"
 chk "1416 MHz: performance, boost on, capped at 1416" "[ \"\$(cat $C/scaling_governor)\" = performance ] && [ \"\$(cat $B)\" = 1 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1416000 ] && [ \"\$(cat $W/now)\" = 'performance, 1416 MHz at most, boost on' ]"
 fresh; run 'pk_clock_set performance 1416; pk_clock_set "" 1296; pk_clock_now' > "$W/now"
 chk "1296 after 1416: boost off again, capped at 1296" "[ \"\$(cat $B)\" = 0 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ]"
-fresh; run 'pk_clock_set performance 1512; pk_clock_set "" 1416; pk_clock_restore'
+fresh; run 'pk_clock_set performance 1416; pk_clock_set "" 1296; pk_clock_restore'
 chk "restore: schedutil, boost off, 1296 MHz cap, as before the first set" "[ \"\$(cat $C/scaling_governor)\" = schedutil ] && [ \"\$(cat $B)\" = 0 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ]"
 fresh; echo 1 > "$B"; echo 1512000 > "$C/scaling_max_freq"; run 'pk_clock_set keep 1296; pk_clock_restore'
 chk "restore puts back a boost that was on before, and its cap" "[ \"\$(cat $B)\" = 1 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1512000 ] && [ \"\$(cat $C/scaling_governor)\" = schedutil ]"
@@ -32,7 +39,7 @@ chk "a clock the kernel does not offer is refused, and nothing but the governor 
 fresh; rm -f "$B" "$C/scaling_boost_frequencies"; run 'pk_clock_set performance 1416'; rc=$?
 chk "a kernel without the boost entries (TreeOS's, stage 1): 1416 refused" "[ $rc -ne 0 ] && grep -q 'not in this kernel' $W/err && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ]"
 chk "and its tops are 1296 alone; pk_clock_now says boost is not offered" "[ \"\$(run 'pk_clock_tops')\" = 1296 ] && run 'pk_clock_now' | grep -q 'boost not offered'"
-fresh; chmod 444 "$B"; run 'pk_clock_set performance 1512'; rc=$?; chmod 644 "$B"
+fresh; chmod 444 "$B"; run 'pk_clock_set performance 1416'; rc=$?; chmod 644 "$B"
 chk "boost that cannot be switched on: refused, the cap left alone" "[ $rc -ne 0 ] && grep -q 'boost could not be switched on' $W/err && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ]"
 fresh
 chk "no game clock asked: empty" "[ -z \"\$(run pk_game_mhz)\" ]"
