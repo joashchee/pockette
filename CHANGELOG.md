@@ -3,7 +3,7 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.9 (2026-12-08)
 
 - **From the unit's second Runtime check:** six of seven runtimes ran their benchmark with sound on Panfrost. DOS could not save its
   results because a check for a writable folder always said yes; it now really tries. Ren'Py drew in software only (PortMaster's build
