@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs INSIDE the build container as root (tests/test_runtimes_image.sh starts it), against the graphics image's built root (/t, a copy of
 # output/target): every runtime's programs and libraries resolve their libraries there, each engine says its version, Pyxel imports on the
-# image's Python, and Ren'Py compiles the benchmark game's script (no display: SDL's dummy driver). Prints "IMG <name> PASS|FAIL ...".
+# image's Python, the benchmark games and AGS's auto-test game are in, busybox's date gives nanoseconds, and Ren'Py compiles the benchmark
+# game's script (no display: SDL's dummy driver). Prints "IMG <name> PASS|FAIL ...".
 T=/t
 ch() { chroot "$T" /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/tmp SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$@"; }
 mkdir -p "$T/tmp" "$T/proc" "$T/dev"; mount -t proc proc "$T/proc" 2>/dev/null; mount --bind /dev "$T/dev" 2>/dev/null
@@ -21,9 +22,11 @@ v=$(ch /usr/bin/dosbox --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) ec
 rm -rf "$T/tmp/rp"; cp -R "$T/usr/share/pockette/games/Renpy/Pockette_Bench" "$T/tmp/rp"
 ch /usr/lib/pockette-runtimes/renpy/startRENPY /tmp/rp compile > /tmp/rp.out 2>&1
 if [ -s "$T/tmp/rp/game/script.rpyc" ]; then echo "IMG renpy PASS the benchmark game's script compiles"; else echo "IMG renpy FAIL $(tail -n 3 /tmp/rp.out | tr '\n' ' ')"; fi
-for g in "Love 11.5/Pockette_Bench" "Love 12.0/Pockette_Bench" Pyxel/Pockette_Bench Renpy/Pockette_Bench Solarus/Pockette_Bench Godot/Pockette_Bench.pck DOS/Pockette_Bench/PBENCH.COM; do
+for g in "Love 11.5/Pockette_Bench" "Love 12.0/Pockette_Bench" Pyxel/Pockette_Bench Renpy/Pockette_Bench Solarus/Pockette_Bench Godot/Pockette_Bench.pck DOS/Pockette_Bench/PBENCH.COM AGS/Pockette_Bench/Pockette_Bench.ags; do
   [ -e "$T/usr/share/pockette/games/$g" ] || { echo "IMG games FAIL missing $g"; gbad=1; }
 done
 [ -z "${gbad:-}" ] && echo "IMG games PASS the benchmark games are built in"
+[ -s "$T/usr/lib/pockette-runtimes/ags/auto-test/ags3-auto-test.ags" ] && [ -s "$T/usr/lib/pockette-runtimes/ags/auto-test/LICENSE.txt" ] && echo "IMG ags-test PASS AGS's auto-test game is beside the engine" || echo "IMG ags-test FAIL no auto-test game"
+v=$(ch date +%s.%N 2>&1); case $v in *.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) echo "IMG date PASS nanoseconds ($v), for AGS's first-frame time";; *) echo "IMG date FAIL $v";; esac
 [ -L "$T/opt/loveos/theme" ] && ch test -f /opt/loveos/theme/r3i6nos_ansiapps.lua && echo "IMG theme PASS /opt/loveos/theme" || echo "IMG theme FAIL"
 umount "$T/dev" "$T/proc" 2>/dev/null

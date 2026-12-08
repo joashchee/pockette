@@ -74,7 +74,7 @@ pk_games_list() {
 # the runtime's name as people know it
 pk_runtime_name() {
   case $1 in love115) echo "LÖVE 11.5";; love120) echo "LÖVE 12.0";; pyxel) echo Pyxel;; renpy) echo "Ren'Py";; solarus) echo Solarus;;
-    ags) echo AGS;; dos) echo DOS;; godot) echo Godot;; *) echo "$1";; esac
+    ags) echo AGS;; ags-gl) echo "AGS GL";; ags-test) echo "AGS test";; ags-test-gl) echo "AGS test GL";; dos) echo DOS;; godot) echo Godot;; *) echo "$1";; esac
 }
 # the command that runs a game of that type
 pk_runtime_cmd() {

@@ -7,7 +7,10 @@
 #
 # --drivers both (the default): Panfrost, then Arm's Mali driver when it is on the card and checked (pockette-gpu status), then the driver
 # that ran before is put back (docs/GPU-SWITCH.md). current: only the driver that runs, no switch. Each phase lasts N seconds (default 5,
-# four phases), so a check takes about four minutes a driver plus each runtime's start.
+# four phases), so a check takes about six minutes a driver (AGS runs four times) plus each runtime's start.
+#
+# AGS runs four ways (docs/RUNTIMES.md): its benchmark game on the software renderer (ags) and on OpenGL ES (ags-gl), and AGS's own auto-test
+# game (ags-test, ags-test-gl): a correctness run, not a benchmark, reported as the tests passed of those planned and its wall time.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
 usage() { echo "usage: pockette-runtime-check [--seconds N] [--drivers both|current|panfrost|mali] [TYPE...]" >&2; exit 2; }
@@ -21,12 +24,17 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
-TYPES=${*:-love115 love120 pyxel renpy solarus ags godot dos}
+TYPES=${*:-love115 love120 pyxel renpy solarus ags ags-gl ags-test ags-test-gl godot dos}
+AGS_TEST=${PK_AGS_TEST:-$R/usr/lib/pockette-runtimes/ags/auto-test}
 UD=$(pk_unit_dir)
 n=1; while [ -e "$UD/runtime-check-$n.txt" ]; do n=$((n+1)); done
 OUT=$UD/runtime-check-$n.txt
 RES=$RUN/rtcheck-runs.$$; : > "$RES"
 dir_of() { printf '%s\n' "$PK_GAME_ROOTS" | awk -F'|' -v t="$1" '$2 == t { print $1 }'; }
+# where pockette-run-game keeps AGS's saves (the card, or /tmp when the card is read only): the auto-test writes agstest.tap there
+ags_saves() { printf '%s\n%s\n' "$ROMS/pockette/saves/ags" "/tmp/pockette-saves/ags"; }
+ags_tap_clear() { ags_saves | while read -r s; do [ -d "$s" ] && find "$s" -name agstest.tap -exec rm -f {} \; 2>/dev/null; done; }
+ags_tap_find() { ags_saves | while read -r s; do [ -d "$s" ] && find "$s" -name agstest.tap 2>/dev/null; done | head -n 1; }
 
 # the drivers to run: what runs now, and whether Arm's driver is on the card and checked
 GST=; have pockette-gpu && GST=$(pockette-gpu status 2>/dev/null)
@@ -60,7 +68,40 @@ for d in $DRIVERS; do
   fi
   echo "runtime check: on $dl" >&2
   for t in $TYPES; do
-    dir=$(dir_of "$t"); name=$(pk_runtime_name "$t")
+    rt=$t; agsdrv=
+    case $t in ags) agsdrv=software;; ags-gl|ags-test-gl) rt=ags; agsdrv=ogl;; ags-test) rt=ags; agsdrv=software;; esac
+    dir=$(dir_of "$rt"); name=$(pk_runtime_name "$t")
+    case $t in ags-test|ags-test-gl)
+      # AGS's auto-test game: plays by itself and quits, writing TAP results (ok, not ok, the plan 1..N) to agstest.tap in its save folder
+      echo "runtime check: $name on $dl" >&2
+      if [ ! -d "$AGS_TEST" ]; then
+        echo "== $dl $name: SKIP AGS's auto-test game is not in this image" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|no auto-test game$NL"; echo >> "$OUT"; continue
+      fi
+      ags_tap_clear; t0=$(pk_cs)
+      POCKETTE_BENCH_OUT=/dev/null POCKETTE_AGS_GFXDRIVER=$agsdrv pockette-run-game ags "$AGS_TEST" > /dev/null 2>&1; rc=$?
+      secs=$(( ($(pk_cs) - t0) / 100 )); tap=$(ags_tap_find)
+      if [ -n "$tap" ]; then
+        keep=$UD/agstest-check-$n-$dl-$t.tap; cp "$tap" "$keep" 2>/dev/null
+        plan=$(sed -n 's/^1\.\.\([0-9][0-9]*\).*/\1/p' "$tap" | tail -n 1); ok=$(grep -c '^ok ' "$tap"); nok=$(grep -c '^not ok ' "$tap")
+        if [ -n "$plan" ] && [ $((ok + nok)) -eq "$plan" ]; then
+          echo "== $dl $name: PASS ran to the end (exit $rc): $ok of $plan tests passed, $nok failed, $secs s" >> "$OUT"
+          SUM="$SUM$dl|$name|PASS|$ok/$plan tests in $secs s$NL"
+        else
+          echo "== $dl $name: FAIL stopped after $((ok + nok)) of ${plan:-?} tests (exit $rc, $secs s); see runtime-ags.log" >> "$OUT"
+          tail -n 8 "$UD/runtime-ags.log" 2>/dev/null | sed 's/^/  /' >> "$OUT"
+          SUM="$SUM$dl|$name|FAIL|$((ok + nok)) of ${plan:-?} tests ran$NL"
+        fi
+        grep '^not ok ' "$tap" | head -n 20 | sed 's/^/  /' >> "$OUT"
+        sed -n 's/^# *Graphics renderer: */  renderer: /p' "$tap" | head -n 1 >> "$OUT"
+        echo "  tap: ${keep##*/}" >> "$OUT"
+      else
+        echo "== $dl $name: FAIL (exit $rc, $secs s): no agstest.tap; see runtime-ags.log" >> "$OUT"
+        tail -n 8 "$UD/runtime-ags.log" 2>/dev/null | sed 's/^/  /' >> "$OUT"
+        SUM="$SUM$dl|$name|FAIL|no results, exit $rc$NL"
+      fi
+      cp "$UD/runtime-ags.log" "$UD/runtime-$t-check-$n-$dl.log" 2>/dev/null
+      echo >> "$OUT"; continue ;;
+    esac
     g=
     for c in "$BUILTIN_GAMES/$dir/Pockette_Bench" "$BUILTIN_GAMES/$dir/Pockette_Bench.pck"; do [ -e "$c" ] && { g=$c; break; }; done
     echo "runtime check: $name on $dl" >&2
@@ -68,7 +109,7 @@ for d in $DRIVERS; do
       echo "== $dl $name: SKIP no benchmark game (docs/RUNTIMES.md)" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|no benchmark game$NL"; continue
     fi
     b=$UD/bench-$t-check-$n-$dl.txt; rm -f "$b"
-    POCKETTE_BENCH_OUT=$b POCKETTE_BENCH_SECONDS=$SECS pockette-run-game "$t" "$g" > /dev/null 2>&1; rc=$?
+    POCKETTE_BENCH_OUT=$b POCKETTE_BENCH_SECONDS=$SECS POCKETTE_AGS_GFXDRIVER=$agsdrv pockette-run-game "$rt" "$g" > /dev/null 2>&1; rc=$?
     if [ -s "$b" ] && grep -q '^ended: done' "$b"; then
       echo "== $dl $name: PASS (exit $rc)" >> "$OUT"
       sed -n '/^runtime:/p; /^renderer:/p; /^engine_renderer:/p; /^gpu_driver:/p; /^gpu_used:/p; /^first_frame_s:/p; /^phase /p; /^rss_kb:/p; /^cpu_s:/p; /^battery_w_mean:/p; /^temp_max_mC:/p; /^cpu0_khz:/p; /^gpu_hz_max:/p' "$b" | sed 's/^/  /' >> "$OUT"
@@ -85,9 +126,9 @@ for d in $DRIVERS; do
       used=$(sed -n 's/^gpu_used: \([A-Za-z]*\).*/\1/p' "$b" | head -n 1)
       SUM="$SUM$dl|$name|PASS|fps $fps${used:+ drew:$used}$NL"
     else
-      echo "== $dl $name: FAIL (exit $rc): the game did not finish its run; see runtime-$t.log" >> "$OUT"
-      tail -n 8 "$UD/runtime-$t.log" 2>/dev/null | sed 's/^/  /' >> "$OUT"
-      cp "$UD/runtime-$t.log" "$UD/runtime-$t-check-$n-$dl.log" 2>/dev/null   # the next driver's run writes over runtime-<type>.log
+      echo "== $dl $name: FAIL (exit $rc): the game did not finish its run; see runtime-$rt.log" >> "$OUT"
+      tail -n 8 "$UD/runtime-$rt.log" 2>/dev/null | sed 's/^/  /' >> "$OUT"
+      cp "$UD/runtime-$rt.log" "$UD/runtime-$t-check-$n-$dl.log" 2>/dev/null   # the next driver's run writes over runtime-<type>.log
       SUM="$SUM$dl|$name|FAIL|exit $rc$NL"
     fi
     echo >> "$OUT"

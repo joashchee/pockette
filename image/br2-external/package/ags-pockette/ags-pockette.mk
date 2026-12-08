@@ -8,13 +8,17 @@
 # are AGS's own bundled copies (their licences in the source, Copyright.txt). Allegro's configure runs a test program, which a cross build cannot:
 # its answer is given (GCC's constructor attribute works on aarch64; the native build in Docker found the same). AGS's bundled libraries are
 # linked into the engine (BUILD_SHARED_LIBS off: Buildroot's default made libcda and the rest shared, and the engine did not start).
+# AGS's own auto-test game (adventuregamestudio/ags-test-games v0.5.15, ags3-auto-test.zip, MIT, assets CC0) goes in beside the engine,
+# for the Runtime check's correctness run: a pinned extra download, not a game in the Games list.
 ################################################################################
 
 AGS_POCKETTE_VERSION = 3.6.3.17
 AGS_POCKETTE_SOURCE = ags_$(AGS_POCKETTE_VERSION)_source.tar.xz
 AGS_POCKETTE_SITE = https://github.com/adventuregamestudio/ags/releases/download/v$(AGS_POCKETTE_VERSION)
 AGS_POCKETTE_SDLSOUND_COMMIT = 3a41c3de5b90355745333041b96e142ba8f5fbdf
-AGS_POCKETTE_EXTRA_DOWNLOADS = https://github.com/icculus/SDL_sound/archive/$(AGS_POCKETTE_SDLSOUND_COMMIT).tar.gz
+AGS_POCKETTE_AUTOTEST = ags3-auto-test.zip
+AGS_POCKETTE_EXTRA_DOWNLOADS = https://github.com/icculus/SDL_sound/archive/$(AGS_POCKETTE_SDLSOUND_COMMIT).tar.gz \
+	https://github.com/adventuregamestudio/ags-test-games/releases/download/v0.5.15/$(AGS_POCKETTE_AUTOTEST)
 AGS_POCKETTE_LICENSE = Artistic-2.0 (AGS), Zlib (SDL_sound), Artistic (SDL_sound's TiMidity), public domain or MIT-0 (SDL_sound's decoders), bundled libraries per Copyright.txt
 AGS_POCKETTE_LICENSE_FILES = License.txt Copyright.txt
 AGS_POCKETTE_DEPENDENCIES = sdl2 libogg libvorbis libtheora host-pkgconf
@@ -26,6 +30,12 @@ define AGS_POCKETTE_EXTRACT_SDLSOUND
 		$(TAR) --strip-components=1 -C $(@D)/pockette-sdlsound $(TAR_OPTIONS) -
 endef
 AGS_POCKETTE_POST_EXTRACT_HOOKS += AGS_POCKETTE_EXTRACT_SDLSOUND
+
+define AGS_POCKETTE_EXTRACT_AUTOTEST
+	rm -rf $(@D)/pockette-autotest && mkdir -p $(@D)/pockette-autotest
+	unzip -q -o $(AGS_POCKETTE_DL_DIR)/$(AGS_POCKETTE_AUTOTEST) -d $(@D)/pockette-autotest
+endef
+AGS_POCKETTE_POST_EXTRACT_HOOKS += AGS_POCKETTE_EXTRACT_AUTOTEST
 
 AGS_POCKETTE_CONF_OPTS = \
 	-DAGS_BUILD_ENGINE=ON -DAGS_BUILD_TOOLS=OFF -DAGS_BUILD_COMPILER=OFF -DAGS_TESTS=OFF \
@@ -42,7 +52,10 @@ define AGS_POCKETTE_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(AGS_POCKETTE_BUILDDIR)/ags $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/ags
 	$(INSTALL) -m 0644 $(@D)/License.txt $(@D)/Copyright.txt $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/
 	$(INSTALL) -m 0644 $(@D)/pockette-sdlsound/LICENSE.txt $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/LICENSE.SDL_sound.txt
-	printf 'Adventure Game Studio engine 3.6.3.17: Artistic-2.0 (License.txt, Copyright.txt)\nsource: https://github.com/adventuregamestudio/ags/releases/tag/v3.6.3.17 (ags_3.6.3.17_source.tar.xz), with Pockette'"'"'s patch 0001 (OpenGL ES 2 on Linux)\nSDL_sound: Zlib (LICENSE.SDL_sound.txt), https://github.com/icculus/SDL_sound commit 3a41c3de5b90355745333041b96e142ba8f5fbdf\n' > $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/NOTICE.pockette
+	$(INSTALL) -D -m 0644 $(@D)/pockette-autotest/ags3-auto-test.ags $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/auto-test/ags3-auto-test.ags
+	$(INSTALL) -m 0644 $(@D)/pockette-autotest/acsetup.cfg $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/auto-test/acsetup.cfg
+	$(INSTALL) -m 0644 $(BR2_EXTERNAL_POCKETTE_PATH)/package/ags-pockette/auto-test-LICENSE.txt $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/auto-test/LICENSE.txt
+	printf 'Adventure Game Studio engine 3.6.3.17: Artistic-2.0 (License.txt, Copyright.txt)\nsource: https://github.com/adventuregamestudio/ags/releases/tag/v3.6.3.17 (ags_3.6.3.17_source.tar.xz), with Pockette'"'"'s patch 0001 (OpenGL ES 2 on Linux)\nSDL_sound: Zlib (LICENSE.SDL_sound.txt), https://github.com/icculus/SDL_sound commit 3a41c3de5b90355745333041b96e142ba8f5fbdf\nauto-test/: AGS'"'"'s auto-test game, MIT (auto-test/LICENSE.txt), https://github.com/adventuregamestudio/ags-test-games/releases/tag/v0.5.15 (ags3-auto-test.zip)\n' > $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/NOTICE.pockette
 endef
 
 $(eval $(cmake-package))

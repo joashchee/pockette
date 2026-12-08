@@ -5,6 +5,16 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **From the unit's second Runtime check:** six of seven runtimes ran their benchmark with sound on Panfrost. DOS could not save its
+  results because a check for a writable folder always said yes; it now really tries. Ren'Py drew in software only (PortMaster's build
+  has its graphics acceleration switched off), so it slows to a crawl with moving images: building Ren'Py ourselves is the fix, on the
+  roadmap. Ren'Py's log now goes with the saves.
+
+- **AGS has its benchmark game and its own test game:** the Runtime check now runs a benchmark game for AGS too, on its software renderer
+  and on OpenGL ES, and AGS's own test game (over 2,000 checks of the engine), saying how many passed and how long it took. The benchmark
+  game is built here without Windows, from text sources, the same file every time. Every runtime's benchmark file also gets the game's
+  memory and CPU time from the launcher. Run on a real AGS engine in Docker (every test passes); not yet run on a unit.
+
 - **Sound in games fixed:** every runtime stopped at its first sound in the unit's first Runtime check, because the default sound device
   could not be opened in stereo mode. It is simpler now and opens in every mode; a new test catches the old failure in Docker. Not yet heard
   on a unit.

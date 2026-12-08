@@ -19,6 +19,8 @@ pk_want_route() {   # pk_want_route [jack-reading]: the route the policy asks fo
   esac
 }
 have() { command -v "$1" >/dev/null 2>&1; }
+# pk_writable DIR: can a file be made in DIR. Not "test -w": busybox's says yes to root even on a read-only mount (the built-in games, 0.0.8)
+pk_writable() { _wt=$1/.pockette-w.$$; ( : > "$_wt" ) 2>/dev/null && rm -f "$_wt"; }
 mkdir -p "$RUN" 2>/dev/null
 
 # uptime in hundredths of a second, no leading zeros: the clock of the events file (it only rises)

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Tests the runtimes' shell side (docs/RUNTIMES.md) against fakes: the games list and r3i6nos's folder rules, the pad's SDL mapping from a fake
 # mainline pad, the Select+Start watcher, pockette-run-game (environment, log, bench file and its system section, DOS's BENCH.TXT, a read-only
-# DOS folder, which GPU driver a game drew with), pockette-runtime-check on one driver and on both (a fake pockette-gpu), the theme copy against its SOURCE.txt, and the committed Godot pack and DOS program against their sources.
+# DOS folder, AGS's bench file from its save folder and its renderer, which GPU driver a game drew with), pockette-runtime-check on one
+# driver and on both, AGS's four runs (its benchmark on software and on OpenGL ES, the auto-test's TAP) (a fake pockette-gpu), the theme copy against its SOURCE.txt, and the committed Godot pack and DOS program against their sources.
 # usage: sh tests/test_runtimes.sh   (run it with dash and with bash: SH=bash sh tests/test_runtimes.sh)
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
 SH=${SH:-sh}
@@ -104,6 +105,30 @@ $SH "$B/pockette-run-game" dos "$W/ro/RoProg" > /dev/null 2>&1
 TD=${TMPDIR:-/tmp}/pockette-dos
 chk "DOS: a read-only folder runs from a copy in /tmp" "grep -q '^== .* dos $TD/RoProg' $U/runtime-dos.log && [ -s $U/bench-dos-2.txt ]"
 chmod 755 "$W/ro/RoProg"; rm -rf "$TD/RoProg"
+# a fake AGS engine: the benchmark game may write only in its save folder (here as AGS on Linux keeps it, under XDG_DATA_HOME); the auto-test
+# game writes agstest.tap there. It says which renderer it was given.
+cat > "$W/ags-real" <<'EOF'
+#!/bin/sh
+echo "fake ags $1 renderer=${POCKETTE_AGS_GFXDRIVER:-unset}"; sed 's/^/cfg: /' "$PK_AGS_BENCH_CFG" 2>/dev/null
+d=$XDG_DATA_HOME/ags/game; mkdir -p "$d"
+case $1 in
+  */auto-test) printf 'TAP version 14\nok 1 - one\nnot ok 2 - two\n# Graphics renderer: %s\nok 3 - three\n1..3\n' "${POCKETTE_AGS_GFXDRIVER:-?}" > "$d/agstest.tap" ;;
+  *) printf '# pockette runtime bench 1\nruntime: AGS fake\nrenderer: %s\nended: done\nphase objects=0 frames=60 seconds=1.00 fps=60.0 ft_ms p50=16.00 p95=17.00 p99=17.00 max=18.00 late=0\nend\n' "${POCKETTE_AGS_GFXDRIVER:-?}" > "$d/pockette-bench.txt" ;;
+esac
+EOF
+printf '#!/bin/sh\necho fake ags that writes nothing\n' > "$W/ags-quiet"
+chmod +x "$W/ags-real" "$W/ags-quiet"; cp "$W/ags-real" "$B/pockette-run-ags"
+AS=$G/pockette/saves/ags/.local/share/ags/game
+export PK_AGS_BENCH_CFG=$W/pockette-bench.cfg
+$SH "$B/pockette-run-game" ags "$G/AGS/Adv" > /dev/null 2>&1
+chk "AGS: the bench file the game wrote in its save folder becomes the bench file, and is taken from there" "grep -q '^runtime: AGS fake' $U/bench-ags-1.txt && grep -q '^== system' $U/bench-ags-1.txt && [ ! -e '$AS/pockette-bench.txt' ]"
+echo stale > "$AS/pockette-bench.txt"; cp "$W/ags-quiet" "$B/pockette-run-ags"
+$SH "$B/pockette-run-game" ags "$G/AGS/Adv" > /dev/null 2>&1
+chk "AGS: a bench file left from an earlier run is not taken for this one" "[ ! -e $U/bench-ags-2.txt ]"
+cp "$W/ags-real" "$B/pockette-run-ags"
+POCKETTE_AGS_GFXDRIVER=ogl $SH "$B/pockette-run-game" ags "$G/AGS/Adv" > /dev/null 2>&1
+chk "AGS: POCKETTE_AGS_GFXDRIVER reaches the engine's command and the log says it" "grep -q 'renderer=ogl' $U/runtime-ags.log && grep -q '^gpu: .*(AGS renderer: ogl)' $U/runtime-ags.log"
+chk "AGS: the game's settings file had the phase length, the OS and when the engine started, and is gone after" "grep -q '^cfg: seconds=5\$' $U/runtime-ags.log && grep -q '^cfg: os=' $U/runtime-ags.log && grep -q '^cfg: started=[0-9]' $U/runtime-ags.log && [ ! -e $W/pockette-bench.cfg ]"
 $SH "$B/pockette-run-game" pyxel "$G/Pyxel/Py_Game" > "$W/rg2.out" 2>&1; rc=$?
 chk "a runtime not in the image says so" "[ $rc -ne 0 ] && grep -q 'Pyxel is not in this image' $W/rg2.out"
 $SH "$B/pockette-run-game" bogus x > /dev/null 2>&1; chk "an unknown type is a usage error" "[ $? -eq 2 ]"
@@ -111,10 +136,17 @@ $SH "$B/pockette-run-game" bogus x > /dev/null 2>&1; chk "an unknown type is a u
 echo "# pockette-runtime-check"
 mkdir -p "$W/builtin/Love 11.5/Pockette_Bench" "$W/builtin/DOS/Pockette_Bench" "$W/builtin/Godot"; echo x > "$W/builtin/Love 11.5/Pockette_Bench/main.lua"
 echo x > "$W/builtin/DOS/Pockette_Bench/PBENCH.COM"; echo x > "$W/builtin/Godot/Pockette_Bench.pck"
-f=$($SH "$B/pockette-runtime-check" --seconds 1 love115 dos godot ags 2>/dev/null)
-chk "no pockette-gpu: the driver that runs only, a line for each runtime asked" "[ -s \"$f\" ] && grep -q '^drivers: current' \"$f\" && grep -q '^none *LÖVE 11.5 PASS fps 60' \"$f\" && grep -q '^none *DOS *PASS fps 2' \"$f\" && grep -q '^none *Godot *FAIL exit 3' \"$f\" && grep -q '^none *AGS *SKIP' \"$f\""
+f=$(PK_AGS_TEST=$W/none $SH "$B/pockette-runtime-check" --seconds 1 love115 dos godot ags ags-test 2>/dev/null)
+chk "no pockette-gpu: the driver that runs only, a line for each runtime asked" "[ -s \"$f\" ] && grep -q '^drivers: current' \"$f\" && grep -q '^none *LÖVE 11.5 PASS fps 60' \"$f\" && grep -q '^none *DOS *PASS fps 2' \"$f\" && grep -q '^none *Godot *FAIL exit 3' \"$f\" && grep -q '^none *AGS *SKIP' \"$f\" && grep -q '^none *AGS test *SKIP' \"$f\""
 chk "each runtime's phases are in the summary file, and as rows of the runs table" "grep -q '  phase objects=0 frames=60' \"$f\" && grep -q '^none	LÖVE 11.5	0	60.0	' \"$f\" && grep -q '^none	DOS	0	2.0	' \"$f\""
 chk "no comparison with one driver" "! grep -q \"^== Arm's driver against Panfrost\" \"$f\""
+mkdir -p "$W/builtin/AGS/Pockette_Bench" "$W/auto-test"; echo x > "$W/builtin/AGS/Pockette_Bench/Pockette_Bench.ags"; echo x > "$W/auto-test/ags3-auto-test.ags"
+f=$(PK_AGS_TEST=$W/auto-test $SH "$B/pockette-runtime-check" --seconds 1 ags ags-gl ags-test ags-test-gl 2>/dev/null)
+chk "AGS: the benchmark game on software and on OpenGL ES, each its own bench file" "grep -q '^none *AGS *PASS fps 60' \"$f\" && grep -q '^none *AGS GL *PASS fps 60' \"$f\" && grep -q '^renderer: software' $U/bench-ags-check-*-none.txt && grep -q '^renderer: ogl' $U/bench-ags-gl-check-*-none.txt"
+chk "AGS: the auto-test's tests passed of those planned, its failures and renderer listed, the TAP kept" "grep -q '^none *AGS test *PASS 2/3 tests in' \"$f\" && grep -q '^none *AGS test GL *PASS 2/3 tests' \"$f\" && grep -q '^== none AGS test: PASS ran to the end (exit 0): 2 of 3 tests passed, 1 failed' \"$f\" && grep -q '^  not ok 2 - two' \"$f\" && grep -q '^  renderer: ogl' \"$f\" && ls $U/agstest-check-*-none-ags-test-gl.tap > /dev/null"
+printf '#!/bin/sh\nd=$XDG_DATA_HOME/ags/game; mkdir -p "$d"; printf "TAP version 14\\nok 1 - one\\n" > "$d/agstest.tap"; exit 1\n' > "$B/pockette-run-ags"
+f=$(PK_AGS_TEST=$W/auto-test $SH "$B/pockette-runtime-check" --seconds 1 ags-test 2>/dev/null)
+chk "AGS: an auto-test that stops early is a FAIL that says how far it got" "grep -q '^none *AGS test *FAIL 1 of ? tests ran' \"$f\""
 
 echo "# the Runtime check on both GPU drivers"
 # a fake pockette-gpu: the driver in a file, every switch logged; Arm's driver checked unless FAKE_ARM says otherwise
@@ -132,7 +164,7 @@ EOF2
 # Panfrost's otherwise (FAKE_GL overrides), and draws 10 % faster under mali
 cat > "$B/pockette-run-love" <<'EOF2'
 #!/bin/sh
-P=$PK_ROOT/proc/$$; mkdir -p "$P/fd"; echo "$$ (fake love) S 1 $$ $$ 0" > "$P/stat"
+P=$PK_ROOT/proc/$$; mkdir -p "$P/fd"; echo "$$ (fake love) S 1 $$ $$ 0 0 0 0 0 0 0 5 2" > "$P/stat"; printf 'VmRSS:\t   1234 kB\n' > "$P/status"
 gl=${FAKE_GL:-$POCKETTE_GPU}
 if [ "$gl" = mali ]; then ln -s /dev/mali0 "$P/fd/5"; echo "7f00-7f01 r-xp 0 00:00 1 /boot/pockette/libmali/libmali-bifrost-g31-g29p1.so" > "$P/maps"; fps=66.0
 else ln -s /dev/dri/renderD128 "$P/fd/5"; echo "7f00-7f01 r-xp 0 00:00 1 /usr/lib/libgallium-26.0.1.so" > "$P/maps"; fps=60.0; fi
@@ -145,9 +177,10 @@ export POCKETTE_SAMPLE_EVERY=0.2
 rm -f "$R/run/pockette/fake-gpu" "$R/run/pockette/fake-gpu.log"
 f=$($SH "$B/pockette-runtime-check" --seconds 1 love115 ags 2>/dev/null)
 chk "both drivers run, Panfrost first, and the driver that ran before is put back" "grep -q '^drivers: panfrost mali' \"$f\" && [ \"\$(tr '\n' ' ' < $R/run/pockette/fake-gpu.log)\" = 'panfrost mali panfrost ' ]"
-chk "a bench file a driver" "[ -s $U/bench-love115-check-2-panfrost.txt ] && [ -s $U/bench-love115-check-2-mali.txt ]"
-chk "gpu_used: the game drew through Panfrost's render node and Mesa" "grep -q '^gpu_used: panfrost (/dev/dri/renderD128 libgallium-26.0.1.so)' $U/bench-love115-check-2-panfrost.txt"
-chk "gpu_used: the game drew through /dev/mali0 and libmali" "grep -q '^gpu_used: mali (/dev/mali0 libmali-bifrost-g31-g29p1.so)' $U/bench-love115-check-2-mali.txt"
+chk "a bench file a driver" "[ -s $U/bench-love115-check-4-panfrost.txt ] && [ -s $U/bench-love115-check-4-mali.txt ]"
+chk "the launcher's own figures for the game: its most memory and its CPU time" "grep -q '^game_rss_kb_max: 1234 ' $U/bench-love115-check-4-panfrost.txt && grep -q '^game_cpu_s: 0.07 ' $U/bench-love115-check-4-panfrost.txt"
+chk "gpu_used: the game drew through Panfrost's render node and Mesa" "grep -q '^gpu_used: panfrost (/dev/dri/renderD128 libgallium-26.0.1.so)' $U/bench-love115-check-4-panfrost.txt"
+chk "gpu_used: the game drew through /dev/mali0 and libmali" "grep -q '^gpu_used: mali (/dev/mali0 libmali-bifrost-g31-g29p1.so)' $U/bench-love115-check-4-mali.txt"
 chk "the summary names the driver and what drew" "grep -q '^panfrost LÖVE 11.5 PASS fps 60 drew:panfrost' \"$f\" && grep -q '^mali *LÖVE 11.5 PASS fps 66 drew:mali' \"$f\""
 chk "the runs table has each driver's phase with frame times, watts and what drew" "grep -q '^mali	LÖVE 11.5	0	66.0	16.6	17.0	18.0	20.0	0	?	?	mali\$' \"$f\""
 chk "Arm's driver against Panfrost, side by side: +10%" "grep -q \"^== Arm's driver against Panfrost\" \"$f\" && grep -q '^LÖVE 11.5 *0 *60.0 *66.0 *+10%' \"$f\""
@@ -184,6 +217,6 @@ if command -v nasm >/dev/null 2>&1; then
   chk "PBENCH.COM is what nasm makes from pbench.asm" "cmp -s $W/pb.com '$REPO/tools/runtimes/games/DOS/Pockette_Bench/PBENCH.COM'"
 else echo "skip PBENCH.COM (no nasm)"; fi
 for f in "$REPO"/tools/runtimes/games/*/Pockette_Bench* ; do :; done
-chk "every runtime but AGS has a benchmark game" "for d in 'Love 11.5' 'Love 12.0' Pyxel Renpy Solarus DOS; do [ -d \"$REPO/tools/runtimes/games/\$d/Pockette_Bench\" ] || exit 1; done; [ -f '$REPO/tools/runtimes/games/Godot/Pockette_Bench.pck' ]"
+chk "every runtime has a benchmark game" "[ -f '$REPO/tools/runtimes/games/AGS/Pockette_Bench/Pockette_Bench.ags' ] && [ -f '$REPO/tools/runtimes/games/Godot/Pockette_Bench.pck' ] && ! { for d in 'Love 11.5' 'Love 12.0' Pyxel Renpy Solarus DOS; do [ -d \"$REPO/tools/runtimes/games/\$d/Pockette_Bench\" ] || echo missing; done | grep -q missing; }"
 
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"; exit $fail

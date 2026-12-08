@@ -266,10 +266,22 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   against Panfrost side by side. Every bench log says which driver really drew (`gpu_used`, from the GPU device and GL library the game's
   processes hold; `MISMATCH` if not the loaded one), and Solarus's engine-logged renderer (its bench game could not read one). Tested against
   fakes (`tests/test_runtimes.sh`, dash and bash); **not run on a unit.**
-- [ ] [S] On the unit: **Runtime check** again with the sound fix (charger out, cool unit; one run now covers both drivers): which runtimes
-  start and draw on each, that `gpu_used` matches the driver for every GL runtime, the figures per runtime into the README's Performance section.
+- [x] **The unit's second Runtime check** (`runtime-check-2.txt`, 0.0.8 with the sound fix, Panfrost only, read 2026-12-08): six of seven
+  runtimes ran their benchmark to the end with sound (`docs/RUNTIMES.md`, "On the unit"); DOS failed (below, fixed); AGS had no game yet.
+- [x] **DOS's benchmark could not write its results** (found in that run): the built-in game's folder is read only, and the launcher did not
+  copy it to `/tmp` because busybox's `test -w` says yes to root even on a read-only mount. `pk_writable` now makes a file to find out (the
+  DOS copy, the saves folder, the unit's folder). Not yet run on a unit.
+- [ ] [S] On the unit: **Runtime check** with the current image (charger out, cool unit; both drivers): DOS's result, AGS's four rows,
+  `gpu_used` for every GL runtime, Arm's driver against Panfrost, the launcher's memory and CPU figures; then the figures into the README's
+  Performance section.
+- [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`): find where (its log, a
+  core or `strace` on the unit), likely on quitting.
 - [ ] [S] Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
-  (about 25 s on the unit, `Read-only file system` in `runtime-check-1.txt`) and the first-frame figure measures the compile.
+  (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
+- [ ] [M] **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
+  3000): PortMaster's build has GL switched off (`gl_enable = False` in its `renpy/config.py`) and lacks its GL renderers' settings, so turning
+  it on crashes them (Docker, 2026-12-08). Ren'Py from source (below) is the fix; a patched config is not (more settings are missing). The
+  same build is r3i6nos's: told through the maintainer. Its log now goes with the saves (`renpy-logs/`), so a unit run says why.
 - [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
   worked on TreeOS's kernel. Find whether the key events reach `event0` on our kernel (Kernel log, Jack watch), then fix.
 - [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad, sound, Select+Start back to the menu, the saves.
@@ -277,15 +289,18 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   mainline). **Blocked on r3i6nos** (asked of it, 2026-12-08); the theme is never edited here. Then sync it again.
 - [ ] [S] The maintainer's shared test corpus gets one working game a runtime (the benchmark games and r3i6nos's samples, from
   `tools/runtimes/games/`). **Blocked on the project that writes the corpus** (asked, 2026-12-08); Pockette only reads it.
-- [ ] [S] **An AGS test game: AGS's own `auto-test`** (found 2026-12-08, `docs/RUNTIMES.md`): adventuregamestudio/ags-test-games, MIT, assets
-  CC0 by its rules, built releases pinnable by hash (`ags3-auto-test-3.6.1.zip`, v0.5.15, SHA-256 `cf34239d...`). It runs by itself and
-  quits, writing TAP results; 1093 of 1098 pass on our 3.6.3.17 engine in Docker (1084 on PortMaster's), software and OpenGL ES. Into the image as
-  AGS's entry in the Runtime check (pass count and wall time, both drivers), its MIT notice in `NOTICE`. Only for correctness and a timing:
-  it is not a frame-rate benchmark. The other candidates (the wiki's "open source" games) state no licence; AGSQuest's art is CC BY-NC-ND.
-- [ ] [M] **An AGS benchmark game** (`Pockette_Bench`, MIT): a project written for AGS 3.6.3 (the auto-test project's files as a base, MIT),
-  the four phases in its script, writing the bench file. Built without Windows: AGS's command-line tools (`agsbuild` from master, `agscc`
-  and the rest from v3.6.3.17) build in Docker on arm64 and pack a game our engine loads (2026-12-08); a `tools/runtimes/ags-bench/build.sh`
-  that does it in Docker, pinned, and a test that the committed game is what it makes. Fonts named in lower case (`agsfnt0.wfn`). Unblocked.
+- [x] **An AGS test game: AGS's own `auto-test`** (2026-12-08, `docs/RUNTIMES.md`): the 3.6.3 edition (`ags3-auto-test.zip`, v0.5.15, MIT,
+  pinned by hash) is in the image beside the engine, with its `acsetup.cfg`; the Runtime check runs it on the software renderer and on
+  OpenGL ES under each driver (`AGS test`, `AGS test GL`: tests passed of those planned, wall time, failures by name, the TAP kept). On a
+  real AGS 3.6.3.17 engine in Docker it runs to the end, 2245 of 2245, on both renderers (`tests/test_ags_games.sh`). Its MIT notice in `NOTICE`.
+- [x] **An AGS benchmark game** (2026-12-08, `Pockette_Bench`, MIT): the auto-test project cut down to one room and our script (overlays as
+  the squares, millisecond frame times from `DateTime`), built without Windows by `tools/runtimes/ags-bench/build.sh` in Docker (AGS
+  3.6.3.17's tools and `agsbuild` from AGS's master, pinned), byte for byte the same each build; `tests/test_ags_games.sh` checks the
+  committed game is what it makes, and runs it on the software renderer and on OpenGL ES. AGS cannot read the environment or `/proc`: the
+  launcher writes its settings file and takes its bench file from its save folder, and every runtime's bench file now has the game's memory
+  and CPU from the launcher (`game_rss_kb_max`, `game_cpu_s`). Busybox's `date` gets nanoseconds (`CONFIG_FEATURE_DATE_NANO`) for its
+  first-frame time. The Runtime check runs it as `AGS` and `AGS GL`. Graphics image 452.3 MB; `tests/test_runtimes_image.sh` finds both
+  games in it and `date` giving nanoseconds. **Not run on a unit.**
 - [ ] [S] Ren'Py's source archive (8.3.4 and renpy-build) added to a release that carries the graphics image (`docs/SOURCE-OFFER.md`).
 - [ ] [S] Real-time priority for the runtimes' sound threads, as the DOS launcher does; underruns measured first.
 - [x] **AGS 3.6.3.17 built from source** (2026-12-08, `docs/RUNTIMES.md`): AGS's release source tarball, Buildroot's compiler for the
@@ -297,11 +312,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   A patcher that downgrades games to the old format was looked at and rejected (2026-12-08): 3060300 to 3060316 changes the main game file,
   GUI, inventory and room layouts, about 15 engine behaviours switch on the version, scripts may import functions the old engine lacks, and
   every AGS release would need it again. The engine reads every older format, so building it fixes old and new games alike.
-- [ ] [S] On the unit: an AGS game on our engine (the auto-test game, once in the image), software and `--gfxdriver ogl` on Panfrost and
-  on Arm's driver; then choose `pockette-run-ags`'s default renderer from the figures (software today).
+- [ ] [S] On the unit: AGS on our engine, from the Runtime check's four AGS rows (the benchmark and the auto-test, software and OpenGL ES, on
+  Panfrost and on Arm's driver); then choose `pockette-run-ags`'s default renderer from the figures (software today). Waits on the next
+  Runtime check on a unit (the item above), nothing else.
 - [ ] [M] Pyxel built from source (Rust through maturin in Buildroot).
 - [ ] [L] The Godot 3.6 player (FRT) built from source (SCons cross build).
-- [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive.
+- [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive. Now also the way to GL drawing
+  (PortMaster's has GL off, above).
 
 ## 5b. Going public (early, decided 2026-12-07) and the beta
 

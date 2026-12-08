@@ -2,3 +2,5 @@
 sha256  03d8b0d237ab00c618f3437213efed7f58f3e4dd64565c8112231ed4da4caaf3  ags_3.6.3.17_source.tar.xz
 # SDL_sound at the commit AGS's CMake/FetchSDL_Sound.cmake pins (its SHA-1 there, 18d2473ec9db3c8a41011032400cb8ad92a9f152, matches this file)
 sha256  488329df00e493c35f47bf97e5ac655d86a3e53e2c4ed17c5a27d84923fd0599  3a41c3de5b90355745333041b96e142ba8f5fbdf.tar.gz
+# AGS's auto-test game, built by AGS's CI (github.com/adventuregamestudio/ags-test-games/releases/tag/v0.5.15; the digest GitHub gives for it), 2026-12-08
+sha256  000bd37f669c6b6c2bad32a18c6c93231a44a21a7376ec1210a154ac57df9f35  ags3-auto-test.zip

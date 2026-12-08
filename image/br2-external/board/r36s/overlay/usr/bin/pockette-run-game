@@ -28,14 +28,14 @@ export R3I6NOS_THEME=${R3I6NOS_THEME:-/usr/share/pockette/theme}
 export LOVE_GRAPHICS_USE_OPENGLES=1                      # the image has OpenGL ES only
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 SAVES=$ROMS/pockette/saves/$TYPE
-mkdir -p "$SAVES" 2>/dev/null && [ -w "$SAVES" ] || SAVES=/tmp/pockette-saves/$TYPE
+mkdir -p "$SAVES" 2>/dev/null && pk_writable "$SAVES" || SAVES=/tmp/pockette-saves/$TYPE
 mkdir -p "$SAVES" 2>/dev/null
 export HOME="$SAVES" XDG_DATA_HOME="$SAVES/.local/share" XDG_CONFIG_HOME="$SAVES/.config"
 export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/tmp/pockette-cache}   # Mesa's shader cache
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" 2>/dev/null
 
 # a DOS program writes in its own folder (its C:): one in the read-only image (the built-in benchmark games) runs from a copy in /tmp
-if [ "$TYPE" = dos ] && [ -d "$TARGET" ] && ! [ -w "$TARGET" ]; then
+if [ "$TYPE" = dos ] && [ -d "$TARGET" ] && ! pk_writable "$TARGET"; then
   TD=${TMPDIR:-/tmp}/pockette-dos
   rm -rf "$TD/${TARGET##*/}"; mkdir -p "$TD" && cp -R "$TARGET" "$TD/" && TARGET=$TD/${TARGET##*/} && chmod -R u+w "$TARGET"
   set -- "$TARGET"
@@ -58,8 +58,18 @@ gpu_seen() {
     grep -o -E 'lib(mali|gallium)[^/ ]*\.so[.0-9]*' "$_p/maps" 2>/dev/null
   done | sort -u | tr '\n' ' ' | sed 's/ $//'
 }
-{ echo "== $(date '+%Y-%m-%d %H:%M:%S') $TYPE $TARGET"; echo "cmd: $CMD $*"; echo "gpu: ${POCKETTE_GPU:-?}"; echo "pad: ${SDL_GAMECONTROLLERCONFIG:-none}"; echo "saves: $SAVES"; } > "$LOG" 2>/dev/null || LOG=/dev/null
+# an AGS game may write only in its save folder: the benchmark game writes pockette-bench.txt there (under $SAVES), taken after the run.
+# AGS's scripts cannot read the environment or /proc, so it reads its settings from a file (docs/RUNTIMES.md): the phase length, the OS and
+# model lines, and when the engine was started (for the time to the first frame), written just before it starts.
+AGSCFG=${PK_AGS_BENCH_CFG:-/tmp/pockette-bench.cfg}
+if [ "$TYPE" = ags ]; then
+  find "$SAVES" -name pockette-bench.txt -exec rm -f {} \; 2>/dev/null
+  { echo "seconds=${POCKETTE_BENCH_SECONDS:-5}"; echo "os=$(head -n 1 "$R/proc/version" 2>/dev/null)"
+    echo "model=$(tr -d '\000' < "$R/proc/device-tree/model" 2>/dev/null)"; } > "$AGSCFG" 2>/dev/null
+fi
+{ echo "== $(date '+%Y-%m-%d %H:%M:%S') $TYPE $TARGET"; echo "cmd: $CMD $*"; echo "gpu: ${POCKETTE_GPU:-?}${POCKETTE_AGS_GFXDRIVER:+ (AGS renderer: $POCKETTE_AGS_GFXDRIVER)}"; echo "pad: ${SDL_GAMECONTROLLERCONFIG:-none}"; echo "saves: $SAVES"; } > "$LOG" 2>/dev/null || LOG=/dev/null
 began=$(pk_cs)
+[ "$TYPE" = ags ] && echo "started=$(date +%s.%N)" >> "$AGSCFG" 2>/dev/null
 
 setsid "$CMD" "$@" >> "$LOG" 2>&1 < /dev/null &
 GP=$!
@@ -70,7 +80,10 @@ QP=$!
     sleep "${POCKETTE_SAMPLE_EVERY:-1}"; i=$((i+1))
     # power, clocks and heat for the benchmark's system section: microamps, microvolts, kHz of cpu0, millidegrees of zone 0
     ua=; uv=; [ -n "$BAT" ] && { ua=$(cat "$BAT/current_now" 2>/dev/null || cat "$BAT/current_avg" 2>/dev/null); uv=$(cat "$BAT/voltage_now" 2>/dev/null || cat "$BAT/voltage_avg" 2>/dev/null); }
-    echo "${ua:--} ${uv:--} $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo -) $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo -) $(cat "$R/sys/class/devfreq"/*gpu*/cur_freq 2>/dev/null | head -n 1 || echo -)" >> "$SAMPLES"
+    # and the game's own memory (kB resident) and CPU (ticks, user and system) as its first process has them
+    gf=$(cat "$R/sys/class/devfreq"/*gpu*/cur_freq 2>/dev/null | head -n 1)   # empty when there is none: "-" keeps the columns
+    gm=$(awk '/^VmRSS:/ { print $2 }' "$R/proc/$GP/status" 2>/dev/null); gc=$(awk '{ s = $0; sub(/^.*\) /, "", s); split(s, f, " "); print f[12] + f[13] }' "$R/proc/$GP/stat" 2>/dev/null)
+    echo "${ua:--} ${uv:--} $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo -) $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo -) ${gf:--} ${gm:--} ${gc:--}" >> "$SAMPLES"
     # the GPU driver the game uses: looked at until a GPU device is open (the first seconds), then no more, so it costs the run nothing after
     if [ "$i" -le 30 ] && ! grep -q '/dev/' "$GPUSEEN" 2>/dev/null; then s=$(gpu_seen); [ -n "$s" ] && echo "$s" > "$GPUSEEN"; fi
     [ "$i" -le 120 ] && [ $((i % 5)) -eq 0 ] || continue    # the state lines: every 5 samples for the first 120
@@ -86,6 +99,10 @@ kill "$QP" "$WP" 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null
 # a DOS program's BENCH.TXT (it cannot see the environment) becomes the bench file
 if [ "$TYPE" = dos ] && [ ! -s "$POCKETTE_BENCH_OUT" ] && [ -d "$TARGET" ]; then
   for b in "$TARGET"/BENCH.TXT "$TARGET"/bench.txt; do [ -f "$b" ] && { tr -d '\r' < "$b" > "$POCKETTE_BENCH_OUT" 2>/dev/null; break; }; done
+fi
+if [ "$TYPE" = ags ] && [ ! -s "$POCKETTE_BENCH_OUT" ]; then
+  b=$(find "$SAVES" -name pockette-bench.txt 2>/dev/null | head -n 1)
+  [ -n "$b" ] && tr -d '\r' < "$b" > "$POCKETTE_BENCH_OUT" 2>/dev/null && rm -f "$b"   # AGS writes DOS line ends
 fi
 # the system side of the benchmark: what the game cannot see or should not have to measure
 if [ -s "$POCKETTE_BENCH_OUT" ]; then
@@ -111,15 +128,18 @@ if [ -s "$POCKETTE_BENCH_OUT" ]; then
     awk -v every="${POCKETTE_SAMPLE_EVERY:-1}" '
       { n++; if ($1 != "-" && $2 != "-") { w += ($1 < 0 ? -$1 : $1) * $2 / 1e12; nw++ }
         if ($3 != "-") { if (!f0 || $3 < f0) f0 = $3; if ($3 > f1) f1 = $3 }
-        if ($4 != "-" && $4 > t1) t1 = $4; if ($5 != "-" && $5 > g1) g1 = $5 }
+        if ($4 != "-" && $4 > t1) t1 = $4; if ($5 != "-" && $5 > g1) g1 = $5
+        if ($6 != "" && $6 != "-" && $6 > m1) m1 = $6; if ($7 != "" && $7 != "-") c1 = $7 }
       END { printf "samples: %d, every %s s\n", n, every
             if (nw) printf "battery_w_mean: %.2f (%d samples; with the charger in this is not the draw)\n", w / nw, nw; else print "battery_w_mean: ?"
             if (f1) printf "cpu0_khz: %d to %d\n", f0, f1; else print "cpu0_khz: ?"
             if (t1) printf "temp_max_mC: %d\n", t1; else print "temp_max_mC: ?"
-            if (g1) printf "gpu_hz_max: %d\n", g1 }' "$SAMPLES" 2>/dev/null
+            if (g1) printf "gpu_hz_max: %d\n", g1
+            if (m1) printf "game_rss_kb_max: %d (sampled every %s s, the first process)\n", m1, every
+            if (c1 != "") printf "game_cpu_s: %.2f (at the last sample)\n", c1 / 100 }' "$SAMPLES" 2>/dev/null
     echo "end"; } >> "$POCKETTE_BENCH_OUT"
   echo "bench: $POCKETTE_BENCH_OUT" >> "$LOG"
 fi
-rm -f "$SAMPLES" "$GPUSEEN"
+rm -f "$SAMPLES" "$GPUSEEN"; [ "$TYPE" = ags ] && rm -f "$AGSCFG"
 sync 2>/dev/null
 exit "$rc"

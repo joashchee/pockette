@@ -7,4 +7,10 @@ RT=${POCKETTE_RENPY_DIR:-/usr/lib/pockette-runtimes/renpy}
 game=$1; shift
 [ -x "$RT/startRENPY" ] || { echo "pockette-run-renpy: Ren'Py is not in this image ($RT)" >&2; exit 1; }
 [ -d "$game/game" ] || { echo "pockette-run-renpy: $game has no game/ folder" >&2; exit 2; }
-exec "$RT/startRENPY" "$(cd "$game" && pwd)" "$@"
+# Ren'Py writes log.txt beside the game, which the image's built-in games cannot: it goes with the saves (pockette-run-game's HOME).
+# PortMaster's Ren'Py draws in software only: its renpy/config.py has gl_enable = False and lacks the settings its GL renderers need
+# (config.mipmap; turning GL on crashes them, found in Docker 2026-12-08), so on the unit it fell from 96 frames a second to 5 with 200 moving images (runtime check 2, 0.0.8).
+dir=$(cd "$game" && pwd)
+export RENPY_LOG_BASE=${RENPY_LOG_BASE:-${HOME:-/tmp}/renpy-logs/${dir##*/}}
+mkdir -p "$RENPY_LOG_BASE" 2>/dev/null
+exec "$RT/startRENPY" "$dir" "$@"

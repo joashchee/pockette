@@ -47,6 +47,9 @@ Vendored in the repository (copies, with their licences):
     patch image/br2-external/package/ags-pockette/0001-opengl-es2-on-linux.patch (Artistic-2.0, as AGS); with SDL_sound (Zlib; github.com/icculus/SDL_sound commit
     3a41c3de5b90355745333041b96e142ba8f5fbdf, SHA-256 488329df00e493c35f47bf97e5ac655d86a3e53e2c4ed17c5a27d84923fd0599; its TiMidity Artistic, its other decoders
     public domain or MIT-0).
+    AGS's auto-test game, put beside the engine for the Runtime check (MIT, Copyright (c) 2023 AGS Development Team, assets CC0 by its repository's rule;
+    github.com/adventuregamestudio/ags-test-games release v0.5.15, ags3-auto-test.zip, SHA-256 000bd37f669c6b6c2bad32a18c6c93231a44a21a7376ec1210a154ac57df9f35;
+    its LICENSE in package/ags-pockette/auto-test-LICENSE.txt and installed with it).
     Prebuilt by PortMaster (PortsMaster/PortMaster-New commit 16a1a4b7d3712ec59558d3281c0108abf370c24b, runtimes/), the same files and hashes r3i6nos takes, unpacked:
       frt_3.6.aarch64.squashfs 0907fdda3d78bad97b69ad9fe5084d016a8525a778bd382dd9a9db0f873e493e: the Godot 3.6 player (FRT), MIT, source github.com/efornara/frt and
         github.com/godotengine/godot 3.6-stable (LICENSE and COPYRIGHT kept in package/godot-frt-pockette/licences/);
@@ -59,5 +62,9 @@ Vendored in the repository (copies, with their licences):
   - tools/runtimes/games/ : the benchmark games (Pockette_Bench, original, CC0) and r3i6nos's sample games (Hello_*, CC0; DOS/Pad_Test/PADTEST.COM made by r3i6nos's
     tools/dos-runtime/test/padtest.py), same maintainer, copied at r3i6nos commit eada18f9450dcea15aaf2b13cee83ca5ec5b57fc.
     tools/runtimes/godot-bench/build-pck.py is r3i6nos's tools/runtimes/godot-sample/build-pck.py (MIT), its default output changed.
+    AGS's Pockette_Bench (tools/runtimes/games/AGS/Pockette_Bench, built by tools/runtimes/ags-bench/build.sh from project/) is MIT, not CC0: its project is AGS's
+    auto-test game (adventuregamestudio/ags-test-games v0.5.15, MIT, Copyright (c) 2023 AGS Development Team) cut down, with its fonts agsfnt0.wfn to agsfnt2.wfn;
+    the LICENSE beside it has both notices. Built with AGS 3.6.3.17's tools and agsbuild from AGS's master at cfb132e96d42eb4ed69fd9e081921b3d1b90f1fe
+    (Artistic-2.0; codeload tarball SHA-256 f41b296acd47c8876db8f65d4f4cf53af7609cc32f2a98b8d718423aa2862860), in Docker, never shipped.
 Pins and their hashes: docs/PINS.md.
 (none vendored yet)

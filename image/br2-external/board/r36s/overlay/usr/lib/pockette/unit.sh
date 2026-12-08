@@ -45,7 +45,7 @@ pk_unit_src() { pk_unit_id >/dev/null; cat "$RUN/unit-src" 2>/dev/null || echo c
 pk_unit_dir() {   # prints this unit's results folder on BOOT (made if needed); a RAM folder if BOOT cannot be written
   _d=$UNITS/$(pk_unit_id)
   mkdir -p "$_d" 2>/dev/null
-  if [ -w "$_d" ]; then echo "$_d"; else mkdir -p "$RUN/out" 2>/dev/null; echo "$RUN/out"; fi
+  if pk_writable "$_d"; then echo "$_d"; else mkdir -p "$RUN/out" 2>/dev/null; echo "$RUN/out"; fi
 }
 
 pk_card_id() {   # a hash of the SD card's CID: the same card in another unit shows the same value
