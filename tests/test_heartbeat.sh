@@ -72,7 +72,7 @@ printf '2 2 %s 380 AGS test on panfrost\n' "$(now)" > "$P"; sleep 1.2
 printf '# pockette runtime check 2\n== summary\nnone LÖVE 11.5 PASS fps 60\nend\n' > "$U/runtime-check-9.txt"; echo "$U/runtime-check-9.txt"
 EOF
 chmod +x "$B/pockette-runtime-check"
-printf 'down\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys"
+printf 'down\ndown\ndown\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys"
 : > "$R/aplay.log"
 PK_KEYFILE="$W/keys" PK_NAP=0.5 $SH "$B/pockette-menu" > "$W/menu.out" 2>&1 < /dev/null
 chk "the check ran and its summary was shown" "grep -q 'Runtime check: running' $W/menu.out && grep -q 'LÖVE 11.5 PASS fps 60' $W/menu.out"

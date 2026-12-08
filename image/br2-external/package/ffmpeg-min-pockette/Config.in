@@ -1,0 +1,7 @@
+config BR2_PACKAGE_FFMPEG_MIN_POCKETTE
+	bool "ffmpeg-min-pockette (r3i6nos's minimal ffmpeg, for Commander)"
+	select BR2_PACKAGE_ZLIB
+	help
+	  r3i6nos's ffmpeg-min: ffmpeg 5.1.6 with only what Commander's player
+	  and picture viewer use (plus x264 for Rec demo's encode), GPL-2.0+.
+	  One binary, /usr/bin/ffmpeg. docs/COMMANDER.md.

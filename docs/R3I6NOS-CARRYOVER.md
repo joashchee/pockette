@@ -56,11 +56,13 @@ numbers on mainline (blocked on r3i6nos).
 | Power section in every report, idle goals | `S90power`, the spike report, the Runtime check's watts | adapted |
 | Set the date once a card, keep it across restarts (RK817's RTC) | not in the image | open (below) |
 | Battery history | not in the image | open (below) |
-| Two TF slots, the data card | not in the image | open (below) |
+| Two TF slots, the data card | the second slot in our kernel (patch 0014), cards mounted by role, put in and taken out while on, Settings > Data card (status, eject, format), games and saves on both cards (2026-12-09, `DATA-CARD.md`, its parity table) | carried; tidy at boot, the card id and moving data between cards open |
+| Commander, with nttplay, ffmpeg-min and bsdtar | built from r3i6nos's source at a pinned commit, the pad patched for mainline; nttplay and nttview as r3i6nos's binaries at build time (2026-12-09, `COMMANDER.md`) | adapted |
 | PortMaster and its ports | ports one at a time after the first slice (roadmap 5) | open |
 | Stock 4.4 only: `Playback Path` values, the BSP's RGA and VPU services, the 1512 MHz table | | not applicable |
 
 ## Open, from this audit (on the roadmap, section 5c)
 
 The CPU's top clock: 1416 and 1512 MHz are in our kernel as boost entries with the menu's Clock check to measure them (`CLOCK.md`), not yet
-run on a unit (the performance governor was measured: no change at 1296 MHz); USB sound; the date and the RTC; battery history; the second card slot. The last four wait on the maintainer's choice to reuse them.
+run on a unit (the performance governor was measured: no change at 1296 MHz); USB sound; the date and the RTC; battery history. The last three wait on the maintainer's choice to reuse them. The second card slot and Commander were
+chosen on 2026-12-09.

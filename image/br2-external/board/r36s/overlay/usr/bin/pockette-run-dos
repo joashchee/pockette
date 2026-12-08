@@ -1,6 +1,7 @@
 #!/bin/bash
 # pockette-run-dos <program folder | program.exe | program.com | program.bat>
 # pockette-run-dos --version
+# pockette-run-dos --shell C_FOLDER D_FOLDER   (Pockette's: the menu's DOS item, through pockette-dos-shell)
 # (from r3i6nos's tools/dos-runtime/run, MIT, by the same maintainer; the paths and the pad layout changed for Pockette's image)
 # Runs a DOS program with the DOSBox Staging in this package (docs/DOS-APPS.md). No root, no mount. The folder is the program's C:.
 #
@@ -8,11 +9,20 @@
 # else the only .EXE; else RUN.BAT, START.BAT or GO.BAT; else the only program there. A folder may also hold r3i6nos-dos.conf (DOSBox
 # settings that replace the runtime's, e.g. [cpu] cycles) and r3i6nos-pad.txt (pad buttons as other keys). The program writes where it
 # is, on the card. Select and Start held for two seconds leave.
+# --shell gives a DOS prompt instead, with the same settings: C_FOLDER as C: (its AUTOEXEC.BAT is run if there; its r3i6nos-dos.conf and
+# r3i6nos-pad.txt count as a program folder's do) and D_FOLDER as D:. EXIT at the prompt leaves.
 set -u
 die() { echo "pockette-run-dos: $*" >&2; exit 2; }
 DOSBOX="${POCKETTE_DOSBOX:-/usr/bin/dosbox}"
 if [ "${1:-}" = "--version" ]; then exec "$DOSBOX" --version; fi
-[ -n "${1:-}" ] || die "usage: pockette-run-dos <program folder | program.exe | program.com | program.bat>"
+[ -n "${1:-}" ] || die "usage: pockette-run-dos <program folder | program.exe | program.com | program.bat> | --shell C_FOLDER D_FOLDER"
+shell=0; ddir=
+if [ "$1" = --shell ]; then
+    shell=1
+    [ -d "${2:-}" ] && [ -d "${3:-}" ] || die "--shell needs two folders, for C: and D:"
+    ddir="$(cd "$3" && pwd)"
+    shift
+fi
 target="$1"
 [ -e "$target" ] || die "$target does not exist"
 
@@ -40,7 +50,10 @@ pick() {  # <folder>: the program to start in it, or nothing
     if [ "${#all[@]}" -eq 1 ]; then basename "${all[0]}"; fi
 }
 
-if [ -d "$target" ]; then
+if [ "$shell" = 1 ]; then
+    dir="$(cd "$target" && pwd)"
+    program=
+elif [ -d "$target" ]; then
     dir="$(cd "$target" && pwd)"
     program="${POCKETTE_DOS_PROGRAM:-$(pick "$dir")}"   # POCKETTE_DOS_PROGRAM: the program line, with arguments (pockette-dos-check: IOCHECK /A)
     [ -n "$program" ] || die "which program in $target? Name it in a file r3i6nos-run.txt there (first line, e.g. GAME.EXE)"
@@ -49,7 +62,7 @@ else
     program="$(basename "$target")"
 fi
 first="${program%% *}"
-printf '%s' "$first" | grep -q -i -E '^[^ ."*+,/:;<=>?\|]{1,8}(\.(exe|com|bat))?$' || die "$first is not a DOS program name (up to 8 characters and .EXE, .COM or .BAT)"
+[ "$shell" = 1 ] || printf '%s' "$first" | grep -q -i -E '^[^ ."*+,/:;<=>?\|]{1,8}(\.(exe|com|bat))?$' || die "$first is not a DOS program name (up to 8 characters and .EXE, .COM or .BAT)"
 there() {  # <name>: the folder has that program, with or without its .exe, .com or .bat, in any case
     local want f have
     want="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
@@ -59,8 +72,8 @@ there() {  # <name>: the folder has that program, with or without its .exe, .com
     done
     return 1
 }
-there "$first" || die "$first is not in $dir (a name with spaces is not a DOS name)"
-case "$dir" in *\"*) die "the folder's name has a quote in it" ;; esac
+[ "$shell" = 1 ] || there "$first" || die "$first is not in $dir (a name with spaces is not a DOS name)"
+case "$dir$ddir" in *\"*) die "the folder's name has a quote in it" ;; esac
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/r3i6nos-dos.XXXXXX")" || die "no temporary folder"
 trap 'rm -rf "$work"' EXIT
@@ -100,7 +113,12 @@ mouse_capture = onstart
 [joystick]
 joysticktype = disabled
 CONF
-printf '[autoexec]\n@echo off\nmount c "%s"\nc:\n%s\nexit\n' "$dir" "$program" > "$work/start.conf"
+if [ "$shell" = 1 ]; then
+    # the prompt: C: and D: mounted, C:\AUTOEXEC.BAT run if there, and no EXIT, so the prompt stays until the person types it
+    printf '[autoexec]\n@echo off\nmount c "%s"\nmount d "%s"\nc:\nif exist c:\\autoexec.bat call c:\\autoexec.bat\n@echo on\n' "$dir" "$ddir" > "$work/start.conf"
+else
+    printf '[autoexec]\n@echo off\nmount c "%s"\nc:\n%s\nexit\n' "$dir" "$program" > "$work/start.conf"
+fi
 conf=(-conf "$work/runtime.conf")
 if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); fi
 conf+=(-conf "$work/start.conf")
@@ -111,7 +129,7 @@ if [ -f "$dir/r3i6nos-pad.txt" ]; then export R3I6NOS_PAD_MAP="$dir/r3i6nos-pad.
 export XDG_CONFIG_HOME="${POCKETTE_DOS_CONFIG:-/tmp/dos-config}"   # the root is read-only
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/dos-cache}"           # Mesa's shader cache (it tried //.cache on the read-only root)
 mkdir -p "$XDG_CONFIG_HOME" 2>/dev/null || XDG_CONFIG_HOME="$work"
-echo "pockette-run-dos: $program in $dir"
+if [ "$shell" = 1 ]; then echo "pockette-run-dos: a DOS prompt, C: $dir, D: $ddir"; else echo "pockette-run-dos: $program in $dir"; fi
 
 # DOSBox is started from the work folder, so that a dosbox.conf in the program's folder (made for other hosts) is not picked up
 cd "$work" || die "cannot enter $work"

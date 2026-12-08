@@ -53,6 +53,24 @@ figures below).
 runs it once a clock, lowest first, cooling down between them, each run labelled `panfrost@1416` and so on, with a narrow table for the menu's
 *Clock check*. Without `--mhz` it runs at the game clock (`pockette/game-mhz.txt`), as games do. Not yet run on a unit.
 
+## The DOS item: a DOS prompt (written 2026-12-09, asked by the maintainer)
+
+The menu's **DOS** opens a DOS prompt with **every setting the DOS IO Check runs with**, by the same path: `pockette-dos-shell` runs
+`pockette-run-game dosshell C D`, which runs `pockette-run-dos --shell C D`. So it gets the runtime's DOSBox settings above (S3 SVGA, 16 MB, the
+dynamic core at 8000 cycles, SB16 with the fast OPL, UltraSound, the printer-port DAC, long file names, changed rows only uploaded, the pad as keys
+and mouse, the sound thread at real-time priority) and the run's (the performance governor at the game clock, `pockette/game-mhz.txt`, put back
+after; the GPU driver chosen; Select and Start held 2 s to leave; a log, `runtime-dosshell.log`, in the unit's folder).
+
+- **C:** is `DOS/DOSBOOT` and **D:** is `DOS/DOSDATA`, on the **data card** when one is open and writable (`DATA-CARD.md`), else on the games card.
+  Both are made if missing. The menu says which card before it starts.
+- `C:\AUTOEXEC.BAT` is run if there, so DOSBOOT behaves like a boot drive; a `r3i6nos-dos.conf` there replaces runtime settings (`[cpu] cycles`)
+  and a `r3i6nos-pad.txt` remaps the pad, as in a program's folder. `EXIT` at the prompt leaves.
+- Typing needs a **USB keyboard** on the OTG port; the pad's buttons are keys (Enter, Esc, arrows, ...) and its left stick the mouse. An
+  on-screen keyboard for the prompt is a roadmap item.
+
+`tests/test_dos_check.sh` checks the configuration DOSBox is given (C: and D:, AUTOEXEC.BAT, no `exit`, the runtime's settings, DOSBOOT's own
+conf after them) with a fake DOSBox; `tests/test_cards.sh` checks which card the folders go on. **Not run on a unit.**
+
 ## Baseline (r3i6nos, one unit, 2026-12-06; Pockette has none yet)
 Up to 50 voices kept up (97 percent), 91 percent with PCM added, 84 and 80 percent with the speaker and the printer-port DAC; one thread at 82 to 99 percent of a core; peak memory about 190 MB; power 1.7 to 1.8 W while a program runs (stock kernel, the Mali blob).
 Pockette uses Panfrost, not the blob, so the picture path and these figures can differ: **to measure**.

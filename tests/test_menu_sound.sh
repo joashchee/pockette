@@ -214,6 +214,8 @@ case $r in *"[30;102m"*"Headphones connected"*) ok "toast: a change is drawn bla
 # ---------------------------------------------------------------- the menu and the sound check
 echo "# menu"
 printf 'down
+down
+down
 a
 down
 down
@@ -237,6 +239,8 @@ chk "menu: Sound status shows the route and the pump" "grep -q 'pump AHP_CP' $W/
 chk "menu: the bar says the output" "grep -q 'out: ' $W/menu.out"
 printf 'down
 down
+down
+down
 a
 down
 down
@@ -255,6 +259,8 @@ EOT
 chmod +x "$B/pockette-pong"
 printf 'down
 down
+down
+down
 a
 down
 a
@@ -267,6 +273,8 @@ PK_KEYFILE="$W/keys3" $SH "$B/pockette-menu" > "$W/menu3.out" 2>&1 < /dev/null
 chk "menu: Pad test runs pockette-pong and shows its summary" "grep -q 'Pad test (Pong)' $W/menu3.out && grep -q 'controls pressed: 3 of 19' $W/menu3.out && grep -q 'Saved: .*pockette-units/' $W/menu3.out"
 printf 'down
 down
+down
+down
 a
 down
 a
@@ -278,6 +286,11 @@ rm -f "$R"/boot/pockette-units/*/pong-1.txt
 PK_KEYFILE="$W/keys4" $SH "$B/pockette-menu" > "$W/menu4.out" 2>&1 < /dev/null
 chk "menu: Pad test, B goes back without starting the game" "grep -q 'A = start' $W/menu4.out && ! ls $R/boot/pockette-units/*/pong-1.txt >/dev/null 2>&1"
 rm -f "$B/pockette-pong"
+# Commander, DOS and Settings > Data card (docs/COMMANDER.md, DATA-CARD.md): without their programs each says so and the menu goes on
+printf 'down\na\na\ndown\ndown\na\na\ndown\ndown\ndown\ndown\ndown\ndown\na\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys5"
+PK_KEYFILE="$W/keys5" $SH "$B/pockette-menu" > "$W/menu5.out" 2>&1 < /dev/null
+chk "menu: Commander and DOS are top items, and say when the image lacks them" "grep -q 'Commander: not in this image' $W/menu5.out && grep -q 'DOS: not in this image' $W/menu5.out"
+chk "menu: Settings > Data card > status" "grep -q 'Eject data card' $W/menu5.out && grep -q 'The cards have not been looked at' $W/menu5.out"
 chk "menu: the report was saved on the boot drive, with PASS lines for the sound" "grep -q 'PASS route follows the jack' $R/boot/pockette-units/*/device-report-1.txt"
 
 echo "# sound check"

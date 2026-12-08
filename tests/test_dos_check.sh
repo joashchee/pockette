@@ -145,5 +145,20 @@ rm -f "$R/boot/pockette/game-mhz.txt" "$C/scaling_boost_frequencies" "$BST"; : >
 fk=$(POCKETTE_DOSBOX="$W/dosbox.clock" dc --out "$W/outc" --driver panfrost --mhz tops 2>/dev/null)
 chk "a kernel without boost clocks: tops is 1296 alone, one run, labelled with its clock" "[ \"\$(cat $W/clock.calls)\" = '1296000  performance' ] && grep -q '^panfrost@1296	run	PASS' $fk && grep -q 'boost: not offered' $fk"
 
+# the menu's DOS prompt (pockette-run-dos --shell): the same runtime settings as the check, C: and D: mounted, AUTOEXEC.BAT called, no EXIT
+cat > "$W/dosbox.shell" <<EOF
+#!/bin/sh
+[ "\$1" = --version ] && { echo v; exit 0; }
+for a; do case \$a in *.conf) cat "\$a" >> "$W/shell.confs";; esac; done
+EOF
+chmod +x "$W/dosbox.shell"; mkdir -p "$W/C" "$W/D"; : > "$W/shell.confs"
+POCKETTE_DOSBOX="$W/dosbox.shell" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > "$W/shell.out" 2>&1
+chk "DOS prompt: C: and D: mounted, C:\\AUTOEXEC.BAT called, no exit" "grep -q 'mount c \"$W/C\"' $W/shell.confs && grep -q 'mount d \"$W/D\"' $W/shell.confs && grep -q 'call c:.autoexec.bat' $W/shell.confs && ! grep -q '^exit' $W/shell.confs"
+chk "DOS prompt: the DOS check's runtime settings (S3, 16 MB, dynamic, 8000 cycles, SB16 fast OPL, GUS, covox, LFN, partial upload)" "grep -q 'machine = svga_s3' $W/shell.confs && grep -q 'memsize = 16' $W/shell.confs && grep -q 'core = dynamic' $W/shell.confs && grep -q 'cycles = 8000' $W/shell.confs && grep -q 'r3_fast_opl = true' $W/shell.confs && grep -q 'gus = true' $W/shell.confs && grep -q 'lpt_dac = covox' $W/shell.confs && grep -q 'r3_lfn = true' $W/shell.confs && grep -q 'r3_partial_upload = true' $W/shell.confs"
+printf '[cpu]\ncycles = 12000\n' > "$W/C/r3i6nos-dos.conf"; : > "$W/shell.confs"
+POCKETTE_DOSBOX="$W/dosbox.shell" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > /dev/null 2>&1
+chk "DOS prompt: DOSBOOT's r3i6nos-dos.conf is read after the runtime's" "grep -q 'cycles = 12000' $W/shell.confs"
+chk "DOS prompt: a missing D: folder is refused" "! POCKETTE_DOSBOX=$W/dosbox.shell bash $OV/usr/bin/pockette-run-dos --shell $W/C $W/nope 2>/dev/null"
+
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

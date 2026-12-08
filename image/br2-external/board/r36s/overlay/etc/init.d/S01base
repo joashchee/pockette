@@ -8,8 +8,10 @@ mkdir -p /var/log /var/run /var/tmp
 hostname pockette
 # the FAT boot drive: reports and the development switch live here
 mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
-# the games card (exFAT, partition 3): programs and their saved files; DOS programs live in /roms/DOS
-mkdir -p /roms; mount -t exfat -o noatime /dev/mmcblk0p3 /roms 2>/dev/null
+# the cards by their role (docs/DATA-CARD.md): the boot card's games partition (exFAT, partition 3) at /roms, a card in the second slot
+# (the data card) at /roms2; a card that comes up later, or is put in while the unit is on, is opened by pockette-hotplug
+mkdir -p /roms /roms2
+if [ -x /usr/bin/pockette-cards ]; then /usr/bin/pockette-cards mount >/dev/null 2>&1; else mount -t exfat -o noatime /dev/mmcblk0p3 /roms 2>/dev/null; fi
 echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
 # same backlight as the TreeOS measurements (105 of 160) so power figures compare; a setting in the menu later
 echo "${POCKETTE_BACKLIGHT:-105}" > /sys/class/backlight/backlight/brightness 2>/dev/null

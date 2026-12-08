@@ -1,0 +1,187 @@
+#!/bin/sh
+# pockette-cards: the two card slots, each card by its role (docs/DATA-CARD.md; r3i6nos's r3i6nos-cards and Settings > Data card, for parity).
+#   mount                 the boot card's partition 3 (exFAT) at /roms, a card in the other slot at /roms2; with no partition 3, that card at /roms
+#   status                what was found, as KEY=value lines (also in /run/pockette/cards)
+#   check                 for the hot-plug watcher: a card put in is opened, one taken out is closed; prints "in", "out", "gone" (taken out
+#                         while open) or nothing
+#   eject                 sync and close the data card, so it can be taken out (no lazy or forced unmount: a busy card stays open)
+#   format exfat|ext4 --yes   erase the data card and make it one partition (the boot card is never a target)
+#   tidy [--dry-run] [DIR...] remove what a computer leaves (._ files, .DS_Store, Thumbs.db, the volume's .fseventsd ...), checked by content
+# The boot card is the disk the root file system is on. The data card is any other mmc disk with a size: its first partition with a file
+# system blkid knows (exFAT, FAT, ext4), or the whole disk when it has no table. Boot never formats, repartitions or relabels a card.
+# PK_ROOT points at a fake / in the tests; PK_MOUNTINFO, PK_SECTOR_TOOL and the PATH's mount, umount, blkid, sfdisk, mkfs.* there.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+ST=$RUN/cards
+LABEL=POCKDATA
+SYS=$R/sys/block
+say() { echo "pockette-cards: $*"; }
+mounted_at() { awk -v d="$1" '$1 == d { print $2; exit }' "$R/proc/mounts" 2>/dev/null; }   # where DEVICE is mounted, or nothing
+is_mounted() { awk -v m="$1" '$2 == m { f = 1 } END { exit !f }' "$R/proc/mounts" 2>/dev/null; }
+
+boot_disk() {   # the disk the root file system is on (mmcblk0), from the root's major:minor
+  _mm=$(awk '$5 == "/" { print $3; exit }' "${PK_MOUNTINFO:-$R/proc/self/mountinfo}" 2>/dev/null)
+  [ -n "$_mm" ] || return 1
+  _l=$(readlink "$R/sys/dev/block/$_mm" 2>/dev/null) || return 1
+  _p=${_l%/*}; _p=${_p##*/}; _n=${_l##*/}
+  case $_p in block) echo "$_n" ;; *) echo "$_p" ;; esac
+}
+fs_type() { blkid "$1" 2>/dev/null | sed -n 's/.* TYPE="\([^"]*\)".*/\1/p' | head -n 1; }
+data_disks() {  # every mmc disk with a size that is not the boot card (eMMC boot and rpmb areas left out)
+  _b=$1
+  for _d in "$SYS"/mmcblk*; do
+    [ -e "$_d" ] || continue
+    _n=${_d##*/}
+    case $_n in *boot[0-9]|*rpmb|*p[0-9]*) continue ;; esac
+    [ "$_n" = "$_b" ] && continue
+    _s=$(cat "$_d/size" 2>/dev/null); [ "${_s:-0}" -gt 0 ] 2>/dev/null || continue
+    echo "$_n"
+  done
+}
+data_part() {   # DISK: the partition (or the disk) to open, and its file system, as "dev fs"
+  for _p in "$SYS/$1/$1"p*; do
+    [ -e "$_p" ] || continue
+    _t=$(fs_type "$R/dev/${_p##*/}")
+    case $_t in exfat|vfat|ext4|ext3|ext2) echo "${_p##*/} $_t"; return 0 ;; esac
+  done
+  _t=$(fs_type "$R/dev/$1"); case $_t in exfat|vfat|ext4|ext3|ext2) echo "$1 $_t"; return 0 ;; esac
+  _f=$(ls "$SYS/$1" 2>/dev/null | grep "^$1p" | head -n 1)
+  echo "${_f:-$1} ${_t:-unknown}"
+}
+open_fs() {   # open_fs DEVICE FS DIR
+  case $2 in
+    exfat) _o=noatime ;;
+    vfat) _o=noatime,flush ;;      # FAT: written out as files close, for a card that may be taken out
+    ext4|ext3|ext2) _o=noatime ;;
+    *) return 1 ;;
+  esac
+  mkdir -p "$3" 2>/dev/null
+  mount -t "$2" -o "$_o" "$R/dev/$1" "$3" 2>/dev/null
+}
+write_state() { { for _k in BOOT_DISK SYSTEM_DEV SYSTEM_FS SYSTEM_AT DATA_DISK DATA_DEV DATA_FS DATA_AT DATA_STATE; do eval "echo $_k=\${$_k:-}"; done; } > "$ST.tmp" && mv "$ST.tmp" "$ST"; }
+read_state() { [ -r "$ST" ] && while IFS='=' read -r _k _v; do case $_k in [A-Z]*_*) eval "$_k=\$_v" ;; esac; done < "$ST"; return 0; }
+
+cmd_mount() {
+  BOOT_DISK=$(boot_disk) || BOOT_DISK=${PK_BOOT_DISK:-mmcblk0}
+  [ -n "$BOOT_DISK" ] || BOOT_DISK=mmcblk0
+  SYSTEM_DEV=; SYSTEM_FS=; SYSTEM_AT=
+  if [ -e "$SYS/$BOOT_DISK/${BOOT_DISK}p3" ]; then
+    SYSTEM_DEV=${BOOT_DISK}p3; SYSTEM_FS=$(fs_type "$R/dev/$SYSTEM_DEV"); [ -n "$SYSTEM_FS" ] || SYSTEM_FS=exfat
+    SYSTEM_AT=$(mounted_at "$R/dev/$SYSTEM_DEV")
+    if [ -z "$SYSTEM_AT" ] && open_fs "$SYSTEM_DEV" "$SYSTEM_FS" "$R/roms"; then SYSTEM_AT=/roms; fi
+  fi
+  DATA_DISK=; DATA_DEV=; DATA_FS=; DATA_AT=; DATA_STATE=none
+  set -- $(data_disks "$BOOT_DISK")
+  if [ $# -gt 0 ]; then
+    DATA_DISK=$1
+    set -- $(data_part "$DATA_DISK"); DATA_DEV=$1; DATA_FS=${2:-unknown}
+    where=/roms2; [ -z "$SYSTEM_AT" ] && where=/roms
+    DATA_AT=$(mounted_at "$R/dev/$DATA_DEV")
+    if [ -n "$DATA_AT" ]; then DATA_STATE=open
+    elif open_fs "$DATA_DEV" "$DATA_FS" "$R$where"; then DATA_AT=$where; DATA_STATE=open
+    else case $DATA_FS in exfat|vfat|ext4|ext3|ext2) DATA_STATE=failed ;; *) DATA_STATE=unreadable ;; esac; fi
+  fi
+  write_state
+  [ -z "$SYSTEM_AT" ] && say "no games partition (${BOOT_DISK}p3) on the boot card"
+  case $DATA_STATE in
+    open) say "data card $DATA_DEV ($DATA_FS) at $DATA_AT" ;;
+    failed) say "data card $DATA_DEV ($DATA_FS) did not open" ;;
+    unreadable) say "data card $DATA_DISK: no file system the unit can open (exFAT, FAT or ext4)" ;;
+  esac
+  return 0
+}
+
+cmd_check() {   # one look, for pockette-hotplug's poll: opens a card put in, closes one taken out
+  read_state
+  [ -n "${BOOT_DISK:-}" ] || { cmd_mount >/dev/null; read_state; [ "$DATA_STATE" = open ] && echo in; return 0; }
+  set -- $(data_disks "$BOOT_DISK")
+  if [ $# -eq 0 ]; then
+    [ -n "${DATA_DISK:-}" ] || return 0
+    was=$DATA_STATE; at=$DATA_AT
+    # taken out: close what is left of it (lazily: the card is gone, nothing more can be written to it)
+    if [ -n "$at" ] && is_mounted "$R$at"; then umount -l "$R$at" 2>/dev/null; fi
+    DATA_DISK=; DATA_DEV=; DATA_FS=; DATA_AT=; DATA_STATE=none; write_state
+    if [ "$was" = open ]; then echo gone; else echo out; fi
+    return 0
+  fi
+  [ "$1" = "${DATA_DISK:-}" ] && return 0
+  cmd_mount >/dev/null; read_state
+  case $DATA_STATE in open) echo in ;; *) echo "in-$DATA_STATE" ;; esac
+}
+
+cmd_eject() {
+  read_state
+  [ -n "${DATA_DISK:-}" ] || { say "no data card is in"; return 1; }
+  [ "$DATA_STATE" = open ] && [ -n "$DATA_AT" ] || { say "the data card is not open: it can be taken out"; return 0; }
+  sync
+  if umount "$R$DATA_AT" 2>/dev/null; then DATA_STATE=ejected; DATA_AT=; write_state; sync; say "the data card is closed: it is safe to take out"; return 0; fi
+  say "the data card is in use (a program has a file open on it): nothing was changed"; return 1
+}
+
+cmd_format() {   # format FS --yes
+  fs=$1; [ "${2:-}" = --yes ] || { say "format needs --yes (it erases the data card)"; return 2; }
+  case $fs in exfat) mk=mkfs.exfat; ty=7 ;; ext4) mk=mkfs.ext4; ty=83 ;; *) say "format exfat|ext4 --yes"; return 2 ;; esac
+  have "$mk" && have sfdisk || { say "this image cannot format a card ($mk or sfdisk missing)"; return 1; }
+  b=$(boot_disk) || { say "cannot tell which card the system runs from: nothing was changed"; return 1; }
+  set -- $(data_disks "$b")
+  [ $# -eq 1 ] || { if [ $# -eq 0 ]; then say "no card in the second slot"; else say "more than one other card: nothing was changed"; fi; return 1; }
+  d=$1; [ "$d" != "$b" ] || return 1
+  # close everything of that card first; a busy mount stops it
+  for p in "$R/dev/$d" "$R/dev/$d"p*; do
+    at=$(mounted_at "$p"); [ -n "$at" ] || continue
+    umount "$at" 2>/dev/null || { say "the data card is in use: nothing was changed"; return 1; }
+  done
+  dev=$R/dev/$d
+  secs=$(cat "$SYS/$d/size" 2>/dev/null); [ "${secs:-0}" -gt 16384 ] 2>/dev/null || { say "the card's size is unknown: nothing was changed"; return 1; }
+  # the old table, file system start and any GPT backup: the first 4 MiB and the last 1 MiB
+  dd if=/dev/zero of="$dev" bs=1M count=4 conv=fsync 2>/dev/null
+  dd if=/dev/zero of="$dev" bs=512 seek=$((secs - 2048)) count=2048 conv=fsync 2>/dev/null
+  printf 'label: dos\nstart=8192, type=%s\n' "$ty" | sfdisk --no-reread -q "$dev" >/dev/null 2>&1 || { say "writing the partition table failed"; return 1; }
+  sync
+  part=$R/dev/${d}p1
+  blockdev --rereadpt "$dev" 2>/dev/null || partx -u "$dev" 2>/dev/null
+  n=0; while [ ! -b "$part" ] && [ -z "${PK_CARDS_TEST:-}" ] && [ $n -lt 20 ]; do sleep 0.2; n=$((n+1)); done
+  [ -b "$part" ] || [ -n "${PK_CARDS_TEST:-}" ] || { say "the kernel did not see the new partition: restart, then format again (nothing else on the card)"; return 3; }
+  if [ "$fs" = exfat ]; then mkfs.exfat -L "$LABEL" "$part" >/dev/null 2>&1; else mkfs.ext4 -q -F -L "$LABEL" -m 0 "$part" >/dev/null 2>&1; fi \
+    || { say "$mk failed"; return 1; }
+  sync
+  cmd_mount >/dev/null; read_state
+  [ "$DATA_STATE" = open ] || { say "formatted, but the card did not open: restart"; return 3; }
+  for f in DOS DOS/DOSBOOT DOS/DOSDATA "Love 11.5" "Love 12.0" Pyxel Renpy Solarus AGS Godot; do mkdir -p "$R$DATA_AT/$f" 2>/dev/null; done
+  sync; say "the data card is ready ($fs, $DATA_AT)"
+}
+
+# ---- tidy: what a computer leaves on a card (r3i6nos's r3i6nos-tidy): only files whose content says what they are ---------------------
+magic() { od -A n -t x1 -N "$2" "$1" 2>/dev/null | tr -d ' \n'; }
+cmd_tidy() {
+  dry=0; [ "${1:-}" = --dry-run ] && { dry=1; shift; }
+  [ $# -gt 0 ] || { read_state; set -- "$R/boot"; [ -n "${SYSTEM_AT:-}" ] && set -- "$@" "$R$SYSTEM_AT"; [ -n "${DATA_AT:-}" ] && [ "${DATA_STATE:-}" = open ] && set -- "$@" "$R$DATA_AT"; }
+  for vol in "$@"; do
+    [ -d "$vol" ] || continue
+    nf=0; nd=0
+    for x in .fseventsd .Spotlight-V100 .TemporaryItems; do
+      [ -d "$vol/$x" ] && [ ! -L "$vol/$x" ] || continue
+      if [ $dry = 1 ]; then echo "would remove $vol/$x/"; else rm -rf "${vol:?}/$x"; fi; nd=$((nd+1))
+    done
+    # -xdev: never below another file system mounted inside; never into a computer's waste bin
+    find "$vol" -xdev \( -name .Trashes -o -name '$RECYCLE.BIN' -o -name '.Trash-*' -o -name 'System Volume Information' \) -prune -o \
+         -type f \( -name '._*' -o -name .DS_Store -o -name Thumbs.db -o -name ehthumbs.db \) -print 2>/dev/null | while IFS= read -r f; do
+      case ${f##*/} in
+        ._*) [ "$(magic "$f" 4)" = 00051607 ] || continue ;;
+        .DS_Store) [ "$(magic "$f" 8)" = 0000000142756431 ] || continue ;;
+        *) [ "$(magic "$f" 4)" = d0cf11e0 ] || continue ;;
+      esac
+      if [ $dry = 1 ]; then echo "would remove $f"; else rm -f "$f"; fi
+    done
+    [ $dry = 1 ] || echo "tidied $vol (folders $nd)" >> "$RUN/tidy" 2>/dev/null
+  done
+}
+
+case ${1:-status} in
+  mount) cmd_mount ;;
+  status) [ -r "$ST" ] && cat "$ST" || { echo "DATA_STATE=unknown"; exit 1; } ;;
+  check) cmd_check ;;
+  eject) cmd_eject ;;
+  format) shift; cmd_format "$@" ;;
+  tidy) shift; cmd_tidy "$@" ;;
+  *) echo "usage: pockette-cards mount|status|check|eject|format exfat|ext4 --yes|tidy [--dry-run] [DIR...]" >&2; exit 2 ;;
+esac

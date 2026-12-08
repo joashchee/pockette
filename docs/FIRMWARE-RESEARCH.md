@@ -85,6 +85,32 @@ dArkOS. Each point names the file; check there before relying on one.
 **dArkOS:** its kernel script clones `christianhaitian/linux` (branch `rg351`, `rg351p_tweaked_defconfig`), a 4.4 route
 that needs the Mali blob: confirmed not Pockette's route. Its package lists and bootloader scripts were not worth reading further for the mainline plan.
 
+## Read 2026-12-09: Gizlet OS and a DTB board-revision write-up (asked by the maintainer; nothing run)
+
+**Gizlet OS** (github.com/gizlet/os at `63e786d`, own code Apache-2.0): one read-only Debian 13 image for the R36S **V30** (NV3051D panel) and
+R36MAX2, Linux 7.1.2 with ROCKNIX's RK3326 patches and R36S trees, Hardkernel's U-Boot 2017.09 with rkbin DDR v2.11, BL31 v1.34. What is
+useful, and what Pockette does with it:
+
+| Found | For Pockette | For r3i6nos (stock 4.4) |
+|---|---|---|
+| **TF2 is the SDIO controller** (`ff380000`, detect GPIO3_B6), from ROCKNIX's tree; TreeOS leaves it off | **taken**: kernel patch 0014, the data card (`DATA-CARD.md`) | r3i6nos's stock tree already has TF2 |
+| `vcc_sd` kept on: an empty TF2's detect line falls when TF1 turns the shared rail off, and every suspend is cancelled | **taken** in 0014 (no sleep yet, but no surprise later) | the same if it ever suspends |
+| **Suspend to RAM works on mainline** (`deep`, PSCI; power key wakes; about 20 mA asleep), with `rtl8xxxu` unbound across it | roadmap: a Sleep item | its own power work |
+| U-Boot picks the DTB from a **board-revision ADC (SARADC channel 0)**; the V30 reads `hwrev=r33s` | roadmap: the fingerprint report reads that ADC; the stage 2b loader may use it | the board revision for its device report |
+| OTG as a **host**: `dr_mode = "host"`, `otg_switch` on from boot, `usb_host0_ehci`/`ohci` enabled; V30's on-board RTL8188EU Wi-Fi shares the bus (LDO9 `vcc_wifi`) | the open USB-host item (section 3) gets these to try first | Wi-Fi notes: some boards have on-board Wi-Fi on OTG |
+| `uboot.log` saved on the FAT boot partition by the boot script, so a boot without serial says how far it got | roadmap: stage 2b's boot script does the same | - |
+| ROCKNIX drops the 600/816/1200 MHz steps and runs `performance`; Gizlet restores them under schedutil (idle 600 MHz at 0.95 V) | Pockette's table keeps px30.dtsi's low steps already; games alone get `performance` | - |
+| Data partition grown at first boot, `e2fsck -p` before mounting a card pulled mid-write, read-only root | Pockette's `/data` is alike (`DATA-PARTITION.md`) | - |
+| Linux 7.1, Bazel, a QEMU Cortex-A35 boot test of the card's kernel | not taken (6.12 decided; Buildroot); a QEMU smoke test of our kernel is an idea | - |
+
+**r36s-dtb-board-revision** (github.com/metahubaifeel/r36s-dtb-board-revision, MIT, a store's write-up, read 2026-12-09): no DTBs, a guide to the
+black screen after flashing. Facts (now in the ansiapps R36S notes): board revision (`R36S-V21`, `R36S-V30` on the PCB) and panel are
+independent; the stock pack's four panel DTBs share 640x480 and a 29 MHz pixel clock and differ only in blanking (68.5, 77.4, 77.4 Hz, and 59.9 Hz
+in the Panel 4 file, which is lxc's experimental 60 Hz DTB); a wrong one lights the backlight on a dark panel with no error; (d)ArkOS4Clone picks
+the console by `console-detect` and has a DTB analysis tool. **For Pockette:** the panels differ only in timing, so more panels later may be a
+timing table in our panel driver (`PANELS.md`, still Panel 4 only by decision). **For r3i6nos:** the same table explains the dark panels its
+installer research meets; nothing to change on the stock card.
+
 ## Still not read
 
 ROCKNIX's full licences folder, its `importpanel.py` and panel-overlay source, Mesa and PortMaster; Arch-R's docs; BobMoss; AmberELEC, 351ELEC, Batocera, Knulli, UnofficialOS.
@@ -96,4 +122,5 @@ ROCKNIX's full licences folder, its `importpanel.py` and panel-overlay source, M
 <https://rocknix.org/devices/unbranded/game-console-r35s-r36s/> ·
 <https://github.com/ROCKNIX/distribution/releases/tag/20261202> · <https://github.com/archr-linux/Arch-R> ·
 <https://github.com/metahubaifeel/treeos> · <https://github.com/icefirex/nixos-r36s> ·
-<https://r36s-console.com/en-us/blogs/infos/firmware-r36s-darkos-rocknix>
+<https://r36s-console.com/en-us/blogs/infos/firmware-r36s-darkos-rocknix> ·
+<https://github.com/gizlet/os> · <https://github.com/metahubaifeel/r36s-dtb-board-revision>

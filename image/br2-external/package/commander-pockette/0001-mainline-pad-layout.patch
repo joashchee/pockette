@@ -1,0 +1,69 @@
+From: Pockette
+Subject: [PATCH] theme, Commander: the mainline pad's button numbers (R3I6NOS_PAD_LAYOUT=mainline)
+
+The mainline r36s_Gamepad numbers its buttons by evdev code, not as the stock 4.4 kernel does, so the D-pad, Select, Start,
+Fn, L3 and R3 reached Commander as other buttons. r3_pad_raw() translates them when R3I6NOS_PAD_LAYOUT=mainline (set by
+pockette-run-commander), as the DOS runtime's pad does; without it nothing changes. Offered to r3i6nos. MIT, as theme/ is.
+
+diff -ru a/apps/commander-native/commander.c b/apps/commander-native/commander.c
+--- a/apps/commander-native/commander.c
++++ b/apps/commander-native/commander.c
+@@ -4669,13 +4669,13 @@
+             case SDL_JOYDEVICEADDED: SDL_JoystickOpen(e.jdevice.which); break;
+             case SDL_JOYAXISMOTION: r3_input_axis(&app.in, e.jaxis.axis, e.jaxis.value / 32768.0f); break;   /* axes 2 and 3 are the right stick */
+             case SDL_JOYBUTTONUP:
+-                r3_input_button(&app.in, e.jbutton.button, 0);
+-                if (app.mode == M_KEYMAP) r3_km_button(&app.km, e.jbutton.button, 0, NULL);
++                r3_input_button(&app.in, r3_pad_raw(e.jbutton.button), 0);
++                if (app.mode == M_KEYMAP) r3_km_button(&app.km, r3_pad_raw(e.jbutton.button), 0, NULL);
+                 break;
+             case SDL_JOYBUTTONDOWN: {
+                 if (r3_toast_key(&toast)) break; /* the key that clears a failure toast is used up */
+-                int act = r3_input_button(&app.in, e.jbutton.button, 1);    /* the reader: modifiers, chords, R1 held as increase */
+-                if (app.mode == M_KEYMAP) r3_km_button(&app.km, e.jbutton.button, 1, NULL);
++                int act = r3_input_button(&app.in, r3_pad_raw(e.jbutton.button), 1);    /* the reader: modifiers, chords, R1 held as increase */
++                if (app.mode == M_KEYMAP) r3_km_button(&app.km, r3_pad_raw(e.jbutton.button), 1, NULL);
+                 if (act != R3_NONE) app_action(&app, act);
+                 break;
+             }
+diff -ru a/theme/r3i6nos_appdata.h b/theme/r3i6nos_appdata.h
+--- a/theme/r3i6nos_appdata.h
++++ b/theme/r3i6nos_appdata.h
+@@ -222,7 +222,7 @@
+     case SDL_JOYDEVICEADDED: SDL_JoystickOpen(e.jdevice.which); return R3_NONE;
+     case SDL_JOYBUTTONDOWN:
+         if (ui->toast && r3_toast_key(ui->toast)) return R3_NONE;      /* the key that clears a failure toast is used up */
+-        return r3_pad_action(e.jbutton.button);
++        return r3_pad_action(r3_pad_raw(e.jbutton.button));
+     case SDL_KEYDOWN:
+         if (ui->toast && r3_toast_key(ui->toast)) return R3_NONE;
+         return r3_key_action(e.key.keysym.sym);
+diff -ru a/theme/r3i6nos_input.h b/theme/r3i6nos_input.h
+--- a/theme/r3i6nos_input.h
++++ b/theme/r3i6nos_input.h
+@@ -15,6 +15,7 @@
+ #define R3I6NOS_INPUT_H
+ 
+ #include <math.h>
++#include <stdlib.h>
+ #include <stdint.h>
+ #include <string.h>
+ 
+@@ -76,6 +77,17 @@
+ static inline int r3_input_held(const R3Input *in, int b) { return b >= 0 && b < R3_BTN_COUNT && in->held[b]; }
+ 
+ /* A button went down (down = 1) or up. Returns the action it makes (R3_NONE for a release, a modifier on its own, or an unknown button). */
++/* Pockette: the mainline kernel's r36s_Gamepad numbers its buttons by evdev code (B 0, A 1, X 2, Y 3, L1-R2 4-7, Select 8, Start 9, Fn 10,
++ * L3 11, R3 12, D-pad 13-16). R3I6NOS_PAD_LAYOUT=mainline turns them into the stock numbers above, as the DOS runtime's pad does; without it
++ * a number is passed on as it is. Every raw button an app reads from SDL goes through this first. */
++static inline int r3_pad_raw(int b) {
++    static int mainline = -1;
++    static const signed char map[17] = {R3_BTN_B, R3_BTN_A, R3_BTN_X, R3_BTN_Y, R3_BTN_L1, R3_BTN_R1, R3_BTN_L2, R3_BTN_R2, R3_BTN_SELECT,
++                                        R3_BTN_START, R3_BTN_FN, R3_BTN_L3, R3_BTN_R3, R3_BTN_UP, R3_BTN_DOWN, R3_BTN_LEFT, R3_BTN_RIGHT};
++    if (mainline < 0) { const char *l = getenv("R3I6NOS_PAD_LAYOUT"); mainline = l && strcmp(l, "mainline") == 0; }
++    return mainline && b >= 0 && b < 17 ? map[b] : b;
++}
++
+ static inline int r3_input_button(R3Input *in, int b, int down) {
+     if (b < 0 || b >= R3_BTN_COUNT) return R3_NONE;
+     in->held[b] = down ? 1 : 0;

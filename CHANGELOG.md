@@ -5,6 +5,20 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The second card slot works** (`docs/DATA-CARD.md`): the kernel we build from TreeOS's device tree never turned on the R36S's second microSD
+  slot, so a card there was never seen. Our kernel now has it, wired as ROCKNIX's tree describes it. A card in the second slot is the
+  **data card**, opened at `/roms2` at boot or as soon as it is put in; taking it out while it is open shows an error, and **Settings > Data card**
+  shows both cards and their free space, ejects the data card safely, and formats it as exFAT or ext4 after saying what it erases (the boot card
+  is never touched). Games on either card are in the Games list (a `D` marks the data card's), each game keeps its saves on its own card. A boot
+  card without a games partition uses the data card in its place. As r3i6nos does it, except that no restart is needed for a card put in.
+- **Commander** (`docs/COMMANDER.md`): r3i6nos's two-panel file manager is in the menu, built from r3i6nos's source, with the buttons of our
+  kernel's pad translated. It plays music through nttplay, video through a small ffmpeg (r3i6nos's), and opens 7-Zip, RAR and other archives
+  through bsdtar; its settings live on the data card when one is in.
+- **DOS** in the menu: a DOS prompt with the same settings as the DOS IO Check (CPU speed, sound cards, graphics). C: is `DOS/DOSBOOT` and D: is
+  `DOS/DOSDATA`, on the data card if one is in, else on the games card; `AUTOEXEC.BAT` on C: runs first; `EXIT` or Select and Start held come back.
+  Typing needs a USB keyboard for now.
+- None of the three has run on a unit yet.
+
 - **Games can run at 1416 MHz** (`docs/CLOCK.md`): our kernel adds 1416 MHz at 1.35 V, the voltage the R36S's own stock kernel gave it on its
   slowest chips and the most the CPU's supply allows. It stays off unless asked: the menu, the boot and idle stay at 1296 MHz at most. A
   one-line `pockette/game-mhz.txt` on the boot drive (`1416`) sets the clock every game and the DOS IO Check run at; everything is put back

@@ -1,0 +1,21 @@
+#!/bin/sh
+# pockette-dos-shell [--where]: the menu's DOS item: a DOS prompt with the DOS runtime and every setting the DOS IO Check runs with
+# (pockette-run-dos's: S3 SVGA, 16 MB, the dynamic core at 8000 cycles, SB16 with the fast OPL, GUS, the printer-port DAC, long file names,
+# changed rows only uploaded, the pad as keys and mouse, the sound thread at real-time priority; and pockette-run-game's: the performance
+# governor at the game clock, the GPU driver chosen, Select+Start held to leave, a log in the unit's folder). docs/DOS-RUNTIME.md.
+#   C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the data card when one is open and writable, else on the games card; both are made if missing.
+#   --where prints the two folders and changes nothing (the menu shows it before starting).
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+base=$(pk_card_pref)/DOS
+C=$base/DOSBOOT; D=$base/DOSDATA
+card="the games card"; [ "$(pk_card_of "$C")" = "$ROMS2" ] && card="the data card"
+if [ "${1:-}" = --where ]; then
+  echo "C: DOS/DOSBOOT on $card"; echo "D: DOS/DOSDATA on $card"
+  [ -d "$C" ] || echo "(made when DOS starts)"
+  exit 0
+fi
+mkdir -p "$C" "$D" 2>/dev/null && pk_writable "$C" && pk_writable "$D" \
+  || { echo "pockette-dos-shell: cannot make or write $C and $D (no card open?)" >&2; exit 1; }
+echo "pockette-dos-shell: C: $C, D: $D ($card)"
+exec pockette-run-game dosshell "$C" "$D"

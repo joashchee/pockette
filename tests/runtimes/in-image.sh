@@ -7,7 +7,7 @@ T=/t
 ch() { chroot "$T" /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME=/tmp SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$@"; }
 mkdir -p "$T/tmp" "$T/proc" "$T/dev"; mount -t proc proc "$T/proc" 2>/dev/null; mount --bind /dev "$T/dev" 2>/dev/null
 # libraries: the loader lists each ELF's needs; any "not found" fails
-for f in $(cd "$T" && find usr/lib/love-11.5 usr/lib/love-12.0 usr/lib/pockette-runtimes usr/bin/solarus-run usr/bin/dosbox usr/lib/libsolarus* usr/lib/libSDL3* usr/lib/libluajit* -type f 2>/dev/null); do
+for f in $(cd "$T" && find usr/lib/love-11.5 usr/lib/love-12.0 usr/lib/pockette-runtimes usr/bin/solarus-run usr/bin/dosbox usr/lib/libsolarus* usr/lib/libSDL3* usr/lib/libluajit* usr/bin/commander usr/bin/ffmpeg usr/bin/bsdtar usr/bin/nttplay usr/bin/nttview usr/sbin/mkfs.exfat -type f 2>/dev/null); do
   case $(head -c 4 "$T/$f" | od -An -c | tr -d ' ') in *ELF*) ;; *) continue;; esac
   out=$(ch /lib/ld-linux-aarch64.so.1 --list "/$f" 2>&1); case $out in *"not found"*|*"error while loading"*) echo "IMG libs FAIL /$f: $(echo "$out" | grep -e "not found" -e "error while" | head -n 3 | tr "\n" " ")"; bad=1;; esac
 done
@@ -28,5 +28,18 @@ done
 [ -z "${gbad:-}" ] && echo "IMG games PASS the benchmark games are built in"
 [ -s "$T/usr/lib/pockette-runtimes/ags/auto-test/ags3-auto-test.ags" ] && [ -s "$T/usr/lib/pockette-runtimes/ags/auto-test/LICENSE.txt" ] && echo "IMG ags-test PASS AGS's auto-test game is beside the engine" || echo "IMG ags-test FAIL no auto-test game"
 v=$(ch date +%s.%N 2>&1); case $v in *.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) echo "IMG date PASS nanoseconds ($v), for AGS's first-frame time";; *) echo "IMG date FAIL $v";; esac
+# Commander and what it runs (docs/COMMANDER.md); its own self-test on SDL's dummy drivers, as r3i6nos's build runs it
+v=$(ch /usr/bin/commander --version 2>&1); case $v in commander*) echo "IMG commander PASS $v";; *) echo "IMG commander FAIL $v";; esac
+# its --selftest needs SDL's dummy video driver, which the image's SDL2 (KMS/DRM only) does not have: r3i6nos runs it at its own build. Here Info,
+# which needs no screen, on a tiny MIDI file; and nttplay itself reading that file (it says there are no notes)
+printf 'MThd\000\000\000\006\000\000\000\001\000\140MTrk\000\000\000\004\000\377\057\000' > "$T/tmp/t.mid"
+v=$(ch /usr/bin/commander --info /tmp/t.mid 2>&1 | head -n 1); case $v in *MIDI*) echo "IMG commander-info PASS $v";; *) echo "IMG commander-info FAIL $v";; esac
+echo "IMG commander-selftest SKIP needs SDL's dummy video driver, not in the image (r3i6nos runs it at its build)"
+v=$(ch /usr/bin/ffmpeg -hide_banner -version 2>&1 | head -n 1); case $v in "ffmpeg version 5.1.6"*) echo "IMG ffmpeg PASS $v";; *) echo "IMG ffmpeg FAIL $v";; esac
+ch /usr/bin/ffmpeg -hide_banner -decoders 2>/dev/null | grep -q ' h264 ' && ch /usr/bin/ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264 && echo "IMG ffmpeg-parts PASS h264 decoder, libx264 encoder" || echo "IMG ffmpeg-parts FAIL"
+v=$(ch /usr/bin/bsdtar --version 2>&1 | head -n 1); case $v in bsdtar*) echo "IMG bsdtar PASS $v";; *) echo "IMG bsdtar FAIL $v";; esac
+[ -x "$T/usr/sbin/mkfs.exfat" ] && echo "IMG exfat PASS mkfs.exfat" || echo "IMG exfat FAIL no mkfs.exfat"
+for t in nttplay nttview; do if [ -x "$T/usr/bin/$t" ]; then echo "IMG $t PASS $(cat "$T/usr/share/pockette/licences/$t/SOURCE" 2>/dev/null)"; else echo "IMG $t SKIP not given (image/build.sh --ntt)"; fi; done
+if [ -x "$T/usr/bin/nttplay" ]; then v=$(ch /usr/bin/nttplay probe /tmp/t.mid 2>&1 | head -n 1); case $v in *"no music"*|kind=*) echo "IMG nttplay-runs PASS $v";; *) echo "IMG nttplay-runs FAIL $v";; esac; fi
 [ -L "$T/opt/loveos/theme" ] && ch test -f /opt/loveos/theme/r3i6nos_ansiapps.lua && echo "IMG theme PASS /opt/loveos/theme" || echo "IMG theme FAIL"
 umount "$T/dev" "$T/proc" 2>/dev/null

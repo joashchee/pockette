@@ -48,7 +48,7 @@ chk "every runtime's folder is read, by r3i6nos's rules (12 games)" "[ $(printf 
 chk "LÖVE: a folder with main.lua and a .love file" "printf '%s\n' \"\$L\" | grep -q '^love115	My Game	' && printf '%s\n' \"\$L\" | grep -q '^love120	Twelve	'"
 chk "not games: no main.py, an empty game/, no program, no .pck, a .txt" "! printf '%s\n' \"\$L\" | grep -q -e no_main -e Empty -e Nothing -e Folder2 -e notes"
 chk "AGS .EXE, DOS .BAT folder and .COM file, Godot .PCK in any case" "printf '%s\n' \"\$L\" | grep -q '^ags	Adv	' && printf '%s\n' \"\$L\" | grep -q '^dos	Prog	' && printf '%s\n' \"\$L\" | grep -q '^dos	TOOL	' && printf '%s\n' \"\$L\" | grep -q '^godot	One	'"
-chk "a card game replaces the built-in one of the same name; a built-in one alone is listed" "[ \$(printf '%s\n' \"\$L\" | grep -c 'My Game') -eq 1 ] && printf '%s\n' \"\$L\" | grep -q '	$G/Love 11.5/My_Game\$' && printf '%s\n' \"\$L\" | grep -q 'Builtin Only'"
+chk "a card game replaces the built-in one of the same name; a built-in one alone is listed" "[ \$(printf '%s\n' \"\$L\" | grep -c 'My Game') -eq 1 ] && printf '%s\n' \"\$L\" | grep -q '	$G/Love 11.5/My_Game	S\$' && printf '%s\n' \"\$L\" | grep -q 'Builtin Only'"
 chk "sorted by title, case ignored" "[ \"\$(printf '%s\n' \"\$L\" | cut -f2 | head -n 2 | tr '\n' ,)\" = 'Adv,app,' ]"
 
 echo "# the pad for SDL"

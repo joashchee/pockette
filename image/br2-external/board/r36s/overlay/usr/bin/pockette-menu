@@ -14,11 +14,12 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
+TOP="Games|Commander|DOS|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Clock check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games"
+SETTINGS="CPU speed for games|Data card >"
+DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 
 run_report() {   # the quick device report on screen and on the boot drive
   pockette-report --save > "$RUN/report.txt" 2>&1
@@ -206,7 +207,8 @@ game_field() { sed -n "${1}p" "$RUN/games.tsv" | cut -f"$2"; }
 game_more() {   # Y: what the selection is and where its runtime writes
   t=$(game_field "$GSEL" 1); p=$(game_field "$GSEL" 3)
   { echo "$(game_field "$GSEL" 2)"; echo; echo "Runtime:  $(pk_runtime_name "$t")"; echo "Path:     $p"
-    echo "Saves:    $ROMS/pockette/saves/$t"; echo "Log:      pockette-units/$(pk_unit_id)/runtime-$t.log"; echo
+    echo "Card:     $(case $(game_field "$GSEL" 4) in D) echo "data card";; B) echo "built in";; *) echo "games card";; esac)"
+    echo "Saves:    $(pk_card_of "$p")/pockette/saves/$t"; echo "Log:      pockette-units/$(pk_unit_id)/runtime-$t.log"; echo
     echo "Leave a game: hold Select and Start together for 2 seconds"; echo "(or the game's own Quit)."
     l=$(pk_unit_dir)/runtime-$t.log; [ -r "$l" ] && { echo; echo "Last run of a $(pk_runtime_name "$t") game:"; tail -n 6 "$l"; }; } > "$RUN/game-more.txt"
   pager "$RUN/game-more.txt"
@@ -227,7 +229,7 @@ game_start() {
 run_games() {
   pockette-games > "$RUN/games.tsv" 2> "$RUN/games.err"; total=$(wc -l < "$RUN/games.tsv" | tr -d ' ')
   if [ "$total" -eq 0 ]; then
-    cls; echo "Games"; echo; echo "No games on the games card yet. Put them in these folders"; echo "(the same as r3i6nos's):"; echo
+    cls; echo "Games"; echo; echo "No games on the cards yet. Put them in these folders, on the"; echo "games card or the data card (the same as r3i6nos's):"; echo
     printf '%s\n' "$PK_GAME_ROOTS" | while IFS='|' read -r d tp; do printf '  %-11s %s\n' "$d/" "$(pk_runtime_name "$tp")"; done
     echo; echo "Press a button."; wait_key; return 0
   fi
@@ -236,8 +238,9 @@ run_games() {
   while [ "$EOF_SEEN" = 0 ]; do
     pg=$(( (GSEL - 1) / h + 1 )); first=$(( (pg - 1) * h + 1 ))
     cls; if [ "$pages" -gt 1 ]; then printf '  Games%*s\n\n' "$((COLS-10))" "Page $pg/$pages"; else printf '  Games\n\n'; fi
-    sed -n "${first},$((first+h-1))p" "$RUN/games.tsv" | { i=$first; while IFS="$TAB" read -r tp ti _p; do
+    sed -n "${first},$((first+h-1))p" "$RUN/games.tsv" | { i=$first; while IFS="$TAB" read -r tp ti _p tg; do
       w=$((COLS-18)); lbl=$(printf '%s' "$ti" | cut -c1-"$w"); rt=$(pk_runtime_name "$tp")
+      [ "$tg" = D ] && rt="$rt D"   # on the data card (r3i6nos tags each entry by its card; the games card's are unmarked here)
       if [ "$i" -eq "$GSEL" ]; then printf '  \033[30;46m %-*s %10s \033[0m\n' "$w" "$lbl" "$rt"; else printf '   %-*s %10s\n' "$w" "$lbl" "$rt"; fi
       i=$((i+1)); done; }
     footer "$GSEL of $total   A start   B back   Y more   R1+Up/Down page"
@@ -271,6 +274,70 @@ run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTI
   if grep -q -E '^== .*: (FAIL|switch FAILED)|gpu_used: MISMATCH' "$f" 2>/dev/null; then pockette-cue error; else pockette-cue 'done'; fi
   { echo "Saved: $f"; sed -n '/^== summary/,$p' "$f"; } > "$RUN/rtcheck.txt"
   pager "$RUN/rtcheck.txt"
+}
+# ---- an SDL program in place of the menu (Commander, the DOS shell): the splash at once, then its own screen; errors stay until a key
+run_program() {   # run_program NAME LOG CMD...: NAME's exit status, its output in LOG
+  _pn=$1; _pl=$2; shift 2
+  "$@" > "$_pl" 2>&1; _rc=$?
+  drop_keys; ui_start
+  case $_rc in
+    0|137|143) ;;
+    *) pockette-cue error; cls; echo "$_pn stopped with an error ($_rc)."; echo; tail -n 8 "$_pl" | cut -c1-"$((COLS-1))"; echo; echo "Press a button."; wait_key ;;
+  esac
+}
+run_commander() {   # r3i6nos's two-panel file manager (docs/COMMANDER.md); it opens on the data card when one is in
+  have pockette-run-commander || { cls; echo "Commander: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Starting Commander..."; echo; echo "Leave it from its Start menu (Quit), or hold Select and Start."
+  run_program Commander "$RUN/commander.log" pockette-run-commander
+}
+run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the data card if one is in (docs/DOS-RUNTIME.md)
+  have pockette-dos-shell || { cls; echo "DOS: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "DOS"; echo; pockette-dos-shell --where 2>/dev/null | sed 's/^/  /'
+  echo; echo "A USB keyboard types at the prompt; the pad's buttons are keys"; echo "and its left stick the mouse. Type EXIT, or hold Select and"; echo "Start for 2 seconds, to come back."
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "Starting DOS..."
+  run_program DOS "$RUN/dos-shell.log" pockette-dos-shell
+}
+card_status() {   # what pockette-cards found, in words
+  { if [ ! -r "$RUN/cards" ]; then echo "The cards have not been looked at (pockette-cards is not in this image)."
+    else
+      . "$RUN/cards"
+      echo "Games card:  ${SYSTEM_DEV:-none} (${SYSTEM_FS:-?})${SYSTEM_AT:+, open at $SYSTEM_AT}"
+      case $DATA_STATE in
+        open) echo "Data card:   $DATA_DEV ($DATA_FS), open at $DATA_AT" ;;
+        ejected) echo "Data card:   $DATA_DEV, closed: safe to take out" ;;
+        unreadable) echo "Data card:   $DATA_DISK, in a file system the unit cannot open"; echo "             (Format as exFAT makes it usable; it erases it)" ;;
+        failed) echo "Data card:   $DATA_DEV ($DATA_FS) did not open" ;;
+        *) echo "Data card:   none in the second slot" ;;
+      esac
+      for m in "${SYSTEM_AT:-}" "${DATA_AT:-}"; do [ -n "$m" ] && df -h "$R$m" 2>/dev/null | awk -v m="$m" 'NR==2 { print "  " m ": " $4 " free of " $2 }'; done
+    fi
+    echo; echo "The data card is for what you add day to day; the games card"; echo "keeps the system. Games, DOS programs and saves go on either."; } > "$RUN/card-status.txt"
+  pager "$RUN/card-status.txt"
+}
+card_eject() {
+  cls; echo "Eject data card"; echo
+  if pockette-cards eject > "$RUN/card-eject.txt" 2>&1; then pockette-cue 'done'; else pockette-cue error; fi
+  sed 's/^pockette-cards: //' "$RUN/card-eject.txt"; echo; echo "Press a button."; wait_key
+}
+card_format() {   # card_format exfat|ext4: erase the data card, after saying what is erased; the answer starts on No
+  have pockette-cards || return 0
+  . "$RUN/cards" 2>/dev/null
+  if [ -z "${DATA_DISK:-}" ]; then cls; echo "No card in the second slot."; echo; echo "Press a button."; wait_key; return 0; fi
+  sz=$(( $(cat "$R/sys/block/$DATA_DISK/size" 2>/dev/null || echo 0) / 2097152 ))
+  cls; echo "Format the data card as $1"; echo
+  echo "This ERASES everything on the card in the second slot"; echo "($DATA_DISK, about $sz GB${DATA_FS:+, now $DATA_FS})."; echo "The boot card is not touched."
+  [ "$1" = ext4 ] && { echo; echo "ext4 is read only by Linux: a Mac or Windows PC"; echo "cannot open it. exFAT is read everywhere."; }
+  echo; echo "B = no, keep it     A = go on"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  confirm "Erase the data card ($sz GB) now" || return 0
+  cls; echo "Formatting the data card as $1..."; echo "Leave the card in until it says it is done."
+  pockette-cards format "$1" --yes > "$RUN/card-format.txt" 2>&1 & fp=$!
+  while kill -0 "$fp" 2>/dev/null; do pockette-cue working; nap 4; done
+  wait "$fp"; rc=$?
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  cls; sed 's/^pockette-cards: //' "$RUN/card-format.txt"; echo; echo "Press a button."; wait_key
 }
 confirm() {  # confirm WHAT: A yes, B no
   cls; echo "$1?"; echo; echo "A = yes     B = no"
@@ -320,6 +387,13 @@ do_item() {   # do_item NAME: what each item does
     "Clock check") run_dos_check clock ;;
     "Memory check") run_mem_check ;;
     "CPU speed for games") run_cpu_speed ;;
+    "Commander") run_commander ;;
+    "DOS") run_dos_shell ;;
+    "Data card >") sub_menu "Data card" "$DATACARD" ;;
+    "Data card status") card_status ;;
+    "Eject data card") card_eject ;;
+    "Format as exFAT") card_format exfat ;;
+    "Format as ext4") card_format ext4 ;;
     "Restart") confirm "Restart" && { sync; ui_stop; reboot; } ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
   esac

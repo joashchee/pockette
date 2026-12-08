@@ -1,0 +1,9 @@
+config BR2_PACKAGE_COMMANDER_POCKETTE
+	bool "commander-pockette (r3i6nos's two-panel file manager)"
+	depends on BR2_PACKAGE_SDL2
+	help
+	  Commander, r3i6nos's native two-panel file manager (MIT), built from
+	  r3i6nos's source at a pinned commit with the mainline pad's button
+	  numbers. Its viewer plays music through nttplay, video and some
+	  pictures through ffmpeg, and lists archives through bsdtar, when the
+	  image has them. docs/COMMANDER.md.

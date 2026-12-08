@@ -13,10 +13,13 @@ shift what another does. B goes back up a level; the top level has no B.
 
 | Top | Under it |
 |---|---|
-| **Games** | every game on the games card and the built-in ones (`RUNTIMES.md`): r3i6nos's list rule, R1 held to page |
+| **Games** | every game on both cards and the built-in ones (`RUNTIMES.md`): r3i6nos's list rule, R1 held to page; a data card's games marked `D` (`DATA-CARD.md`) |
+| **Commander** | r3i6nos's two-panel file manager (`COMMANDER.md`; graphics image) |
+| **DOS** | a DOS prompt with the DOS IO Check's settings, C: `DOS/DOSBOOT`, D: `DOS/DOSDATA`, on the data card if one is in (`DOS-RUNTIME.md`) |
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
 | **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check, Clock check (`CLOCK.md`) |
 | **Graphics >** | Graphics driver, Graphics compare |
+| **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`) |
 | **Restart**, **Power off** | |
 
 The selected row is black on cyan, as r3i6nos's theme draws it. `tests/test_menu_sound.sh` walks the groups.
@@ -45,7 +48,9 @@ writes active high); and it **tries a hand-run `apply` when the daemon did not f
 | Part | What |
 |---|---|
 | `usr/bin/pockette-sound` | route from the jack, volume, the charge pump; `apply`, `pump`, `volume up/down/get/save`, `status` |
-| `usr/bin/pockette-hotplug` + `etc/init.d/S12hotplug` | the follower: jack, volume keys, power ports, battery; writes the events file; **calls `apply` on a jack change** |
+| `usr/bin/pockette-hotplug` + `etc/init.d/S12hotplug` | the follower: jack, volume keys, power ports, battery, the second card slot; writes the events file; **calls `apply` on a jack change** |
+| `usr/bin/pockette-cards` | the two card slots by role, eject, format, tidy (`DATA-CARD.md`) |
+| `usr/bin/pockette-run-commander`, `pockette-dos-shell` | Commander and the DOS prompt (`COMMANDER.md`, `DOS-RUNTIME.md`) |
 | `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, the sound labs, Pad test (Pong), Device report, Sound status, Kernel log, Full report, Graphics driver, Graphics compare (`GPU-SWITCH.md`), DOS IO Check (`DOS-RUNTIME.md`), Clock check (the DOS check at each CPU top clock, `CLOCK.md`), Restart, Power off |
 | `usr/bin/pockette-pong` (its own package, C) | the pad test and performance log (`docs/PONG.md`) |
 | `usr/bin/pockette-gpu` + `etc/init.d/S07gpu` | the GPU switch, Panfrost or Arm's Mali driver, and its compare (`docs/GPU-SWITCH.md`); a failed boot choice is an error toast through the hot-plug queue |

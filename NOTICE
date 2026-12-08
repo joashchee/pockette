@@ -26,6 +26,8 @@ Vendored in the repository (copies, with their licences):
     0009 e482d05ca70f5dea463983b231b14eabf8b49bac11138fec31d9e09d202110c5, 0010 21c81a41db3faad56e8777a7f04d646467f5ff613c0c8d8646f473c2e9b2641f,
     0011 24a1a3b75737d1072db1bb7c43baa6cf4b1773d821f1aed8c01e6fa32161b170, 0012 4bd9062d8e657e78b802e85ce09bfe95fdcd20c6c59ed594363df9096232cf93,
     0013 27b2f7f33364dee77a89da1767ed169de82dc2cdf8b50a0cfdc35a086a39754d.
+    0014 (the second card slot, TF2, on the SDIO controller) is Pockette's; its node restates ROCKNIX's rk3326-gameconsole-r3xs.dtsi &sdio
+    (distribution commit da6856852cf76e1f04a2ddc4f26119a4258dc12d, GPL-2.0+ OR MIT), SHA-256 fd83496e520cabd4e80057f48d75e1bc24d2a8bc2fca32055e639923a69a5ea4.
     SHA-256: 0001 6cda566b1db24904960b8fd645905af2594fcd5ae1dc56fb07e543b8904922ce (hunk regenerated for no fuzz), 0002 5d770d9d7fd60b54a30746307824ca57ea15bafd26673b27f7c8eef82a7e0244,
     0003 a8b4c5e01acf88c524c6afd02c5c320a163342dd1b5d6b8c29521b67828b1e97, 0004 cac77802e3902951d11e02e9443eb53a19e9b7d0e729c4b3ba708a8ebe09a4c2.
   - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256
@@ -75,5 +77,17 @@ Vendored in the repository (copies, with their licences):
     auto-test game (adventuregamestudio/ags-test-games v0.5.15, MIT, Copyright (c) 2023 AGS Development Team) cut down, with its fonts agsfnt0.wfn to agsfnt2.wfn;
     the LICENSE beside it has both notices. Built with AGS 3.6.3.17's tools and agsbuild from AGS's master at cfb132e96d42eb4ed69fd9e081921b3d1b90f1fe
     (Artistic-2.0; codeload tarball SHA-256 f41b296acd47c8876db8f65d4f4cf53af7609cc32f2a98b8d718423aa2862860), in Docker, never shipped.
+  - image/br2-external/package/commander-pockette/ : Commander, r3i6nos's file manager (apps/commander-native/) and r3i6nos's C theme (theme/, with ANSIapps
+    Mono's tables; MIT, same maintainer), downloaded at build time from github.com/joashchee/r3i6nos at commit b16ba6ad7ca9e36a0b07f54cdcd3039c30cb318a
+    (archive SHA-256 2d2ce48f3efa9f7fa0de2d212d9db92d2456f5af6525854f2554bea17bce02b9), never kept here. 0001-mainline-pad-layout.patch is Pockette's
+    (MIT), SHA-256 92556be0ab206682574402c92de1dc43aa918b74d7517b1ceec9b5f620dc6323.
+  - image/br2-external/package/ffmpeg-min-pockette/ : r3i6nos's ffmpeg-min (tools/ffmpeg-min/build.sh, MIT): its pins and component lists, cross-built here.
+    ffmpeg 5.1.6 (ffmpeg.org, SHA-256 f4fa066278f7a47feab316fef905f4db0d5e9b589451949740f83972b30901bd) and x264 at
+    baee400fa9ced6f5481a728138fed6e867b0ff7f (code.videolan.org, SHA-256 ce6623b8b289765daee04a297c2fd1a293cb2565a1749c76d66c8d72c7ddc1ab), downloaded at
+    build time; the binary is GPL-2.0-or-later (--enable-gpl --enable-libx264), its source offered with every release (docs/SOURCE-OFFER.md).
+  - libarchive with bsdtar (BSD-2-Clause), xz, bzip2, zstd, lz4 and exfatprogs (GPL-2.0+): Buildroot's packages, their source in legal-info.
+  - nttplay and nttview: ansiapps' own, proprietary, shipped under an R36S-only grant (decided 2026-12-06). Only the binaries r3i6nos builds are put in
+    the image at build time (image/build.sh --ntt), never in this repository; each carries its NOTICE (its third-party list) and SOURCE in
+    /usr/share/pockette/licences/ on the image.
 Pins and their hashes: docs/PINS.md.
 (none vendored yet)

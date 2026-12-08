@@ -38,6 +38,9 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   import-from-stock-card and shipped-table routes (`docs/PANELS.md`) wait until a later decision.
 - [x] **Runtime parity with r3i6nos** (decided by the maintainer, 2026-12-08): Pockette ships every runtime r3i6nos ships; parity is
   non-negotiable and the space it needs is allowed past bare bones (section 5c, `docs/RUNTIMES.md`). The menu may nest (same day).
+- [x] **The second card slot, Commander, the DOS item** (decided by the maintainer, 2026-12-09): parity with r3i6nos on everything that touches
+  the second slot (the data card); Commander ported with nttplay, nttview and what else it runs; a menu item **DOS** opening a DOS prompt with the
+  DOS IO Check's settings, C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card (the games card without one).
 - [x] **Kernel line: stay on 6.12 LTS** (decided by the maintainer, 2026-12-07): the first slice stays on 6.12 (TreeOS's patches apply to
   6.12.121, and its 6.12 kernel booted the R36S); 6.18 is reconsidered only if ROCKNIX's patches are wanted.
 
@@ -62,6 +65,10 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
   does, or imported from the user's own stock card; the vendor DTB files themselves never shipped. Decision in section 1.
 - [x] **TreeOS's kernel path read** (2026-12-07): its 6.12 kernel (TreeOS dts, its own panel driver, patches 0001, 0004, 0005) booted
   with panel, pad and sound before 6.15.6 replaced it; all three patches and the dts and panel driver apply to 6.12.121.
+
+- [x] **Read 2026-12-09: Gizlet OS and the r36s-dtb-board-revision write-up** (`docs/FIRMWARE-RESEARCH.md`): TF2 is the SDIO controller, off in
+  TreeOS's tree (taken: patch 0014); `vcc_sd` must stay on or an empty TF2 cancels suspend (taken); suspend to RAM works on mainline; a board-revision
+  ADC; OTG host settings; U-Boot's log on BOOT; panel timings per DTB. Facts written to the ansiapps R36S notes.
 
 ## 3. On the unit (the maintainer; Claude reads the results)
 
@@ -115,7 +122,8 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 - [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
 - [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (postponed by the maintainer, 2026-12-07) (not yet tried: no device was connected on the second stage 2a boot,
   and the first boot's state is not recorded): does it enumerate and does SSH work? If not, try `dr_mode = "host"` for the OTG port in our
-  dts, then compare dwc2 and the USB PHY with TreeOS's 6.15.6 and ROCKNIX's dwc2 patches.
+  dts (Gizlet OS runs the OTG port as a host with `dr_mode = "host"`, `otg_switch` on from boot and `usb_host0_ehci`/`ohci` enabled, read
+  2026-12-09), then compare dwc2 and the USB PHY with TreeOS's 6.15.6 and ROCKNIX's dwc2 patches.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
 - [ ] [S] Thermal: the trip points are read from the tree (2026-12-08, `docs/CLOCK.md`: passive 70 and 85 C, critical 115 C, the CPU cooled from
@@ -157,7 +165,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   v1.37 from our pinned `pockette-rkbin` package, as `u-boot-rockchip.bin` (9.5 MB, for sector 64). Built only; never written to a card.
 - [ ] [L] **Bootloader on a card (stage 2b)**: write `u-boot-rockchip.bin` at sector 64 of a spare card, BOOT with `extlinux/extlinux.conf`
   (our `Image` and dtb), and see whether `odroid-go2`'s U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device
-  tree. Then a whole-card image (`genimage`) that needs no TreeOS card underneath. Waits on stage 2a booting (so a dark screen is the
+  tree. Then a whole-card image (`genimage`) that needs no TreeOS card underneath. The boot script saves U-Boot's log on BOOT, as Gizlet OS does,
+  so a boot without serial says how far it got. Waits on stage 2a booting (so a dark screen is the
   loader's fault, not the kernel's).
 - [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime, fonts. The graphics (`dos`) config now
   builds Mesa, SDL2, LuaJIT and LÖVE 11.5 and 12.0 as our own packages (section 5c); left: the menu image itself.
@@ -348,10 +357,37 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
   plans for its own; measured with the DOS check.
 - [ ] [M] A setting in the menu for the game clock (today a file on BOOT), once a default is chosen; and whether the menu itself should ever leave 1296.
+- [x] **Commander** (2026-12-09, `docs/COMMANDER.md`): r3i6nos's file manager built from r3i6nos's source at a pinned commit (never copied), with
+  Pockette's one patch for the mainline pad's button numbers (`R3I6NOS_PAD_LAYOUT=mainline`); what it runs: nttplay and nttview as r3i6nos's
+  binaries put in at build time (`image/build.sh --ntt`), r3i6nos's ffmpeg-min cross-built, bsdtar; its data on the data card. The menu's
+  *Commander*. Budget raised to 510 MB. **Built 2026-12-09** (graphics image 478.7 MB; in the built root Commander's Info reads a MIDI file, nttplay
+  reads it, ffmpeg has its h264 decoder and libx264, bsdtar runs; its `--selftest` needs SDL's dummy driver, not in the image). **Not run on a unit.**
+- [ ] [S] On the unit: Commander starts, draws, takes the pad (every button: the patch's translation), opens a picture, plays a MIDI file
+  (nttplay) and a video (ffmpeg), lists a 7-Zip archive (bsdtar); `commander.log` in the unit's folder.
+- [ ] [S] Offer the pad patch to r3i6nos (its C theme and LÖVE theme both read the stock numbers); drop it here once r3i6nos carries it.
+- [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
+  GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
+  `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**
+- [ ] [S] On the unit: the DOS item with a USB keyboard: the prompt, C: and D:, a program from DOSBOOT, EXIT and Select+Start back to the menu.
+- [ ] [M] An on-screen keyboard for the DOS prompt (the pad has no letters; today a USB keyboard types), e.g. r3i6nos's `r3i6nos_osk.h` in the pad patch.
+- [ ] [M] Sleep (suspend to RAM): Gizlet OS shows `deep` through PSCI works on mainline with `vcc_sd` kept on (now in our tree); the power key, the
+  menu's item, what the hot-plug watcher and the games do across it.
+- [ ] [S] The fingerprint report reads the board-revision ADC (SARADC channel 0; Gizlet OS's U-Boot picks the tree from it) and the PCB's revision
+  (`R36S-V21`, `V30`) is asked in the tester sheet.
 - [ ] [M] USB sound cards follow plug and unplug, as r3i6nos's do (`docs/R3I6NOS-CARRYOVER.md`). Waits on the maintainer's choice to reuse it.
 - [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
 - [ ] [M] Battery history, as r3i6nos's `docs/BATTERY.md`. Waits on the maintainer's choice.
-- [ ] [L] The second card slot (data card), as r3i6nos's `docs/STORAGE.md`. Waits on the maintainer's choice.
+- [x] **The second card slot, the data card, parity with r3i6nos** (2026-12-09, `docs/DATA-CARD.md` with its parity table): kernel patch 0014 turns on
+  the SDIO controller as TF2 (TreeOS's tree left it off: no card in TF2 was ever seen), `mmc1` so the boot card stays `mmcblk0`, `vcc_sd` kept on;
+  `pockette-cards` mounts by role (partition 3 at `/roms`, the data card at `/roms2`, or `/roms` without a partition 3), a card put in while on
+  is opened (r3i6nos asks for a restart) and one pulled out while open is an error toast; Settings > Data card (status, eject, format as exFAT or
+  ext4, the boot card never a target); games listed from both cards (`D`), saves on the game's card; the device report lists both slots.
+  `tests/test_cards.sh` (32 checks, sh, dash, bash). Built 2026-12-09 (the dtb has `mmc1` at ff380000). **Not run on a unit.**
+- [ ] [S] On the unit: a card in TF2 with the image built with patch 0014: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
+  toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
+- [ ] [S] Tidy at boot: run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
+- [ ] [M] The data card's id (`.r3i6nos-card`) and moving an app's data between cards, as r3i6nos-appdata does. Waits on the maintainer's choice.
+- [ ] [S] Card speeds in the device report (16 MB written and read on each card, as r3i6nos's report does).
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
   core or `strace` on the unit), likely on quitting.

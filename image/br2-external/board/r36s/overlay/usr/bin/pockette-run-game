@@ -1,6 +1,7 @@
 #!/bin/sh
 # pockette-run-game TYPE PATH: starts a game from the games card with its runtime (docs/RUNTIMES.md); r3i6nos's run_app.sh for Pockette.
 # TYPE: love115 love120 pyxel renpy solarus ags godot dos (the folders "Love 11.5", "Love 12.0", Pyxel, Renpy, Solarus, AGS, Godot, DOS).
+# pockette-run-game dosshell C_FOLDER D_FOLDER: a DOS prompt with C: and D: (pockette-dos-shell, the menu's DOS), run as a DOS game is.
 #
 # Every runtime gets: SDL on KMS/DRM, the pad mapped for SDL as r3i6nos maps it (A accepts, B goes back; pockette-games --pad), the GPU
 # driver chosen with pockette-gpu, r3i6nos's LÖVE theme, and somewhere to write (the root is read only): saves in pockette/saves/<type>/ on the
@@ -12,13 +13,14 @@
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
 . "${PK_LIB:-/usr/lib/pockette}/clock.sh"
-TYPE=${1:-}; TARGET=${2:-}
-usage() { echo "usage: pockette-run-game love115|love120|pyxel|renpy|solarus|ags|godot|dos <game>" >&2; exit 2; }
+TYPE=${1:-}; TARGET=${2:-}; DDIR=${3:-}
+usage() { echo "usage: pockette-run-game love115|love120|pyxel|renpy|solarus|ags|godot|dos <game> | dosshell <C folder> <D folder>" >&2; exit 2; }
 [ -n "$TYPE" ] && [ -n "$TARGET" ] || usage
 CMD=$(pk_runtime_cmd "$TYPE"); [ -n "$CMD" ] || usage
 [ -e "$TARGET" ] || { echo "pockette-run-game: not found: $TARGET" >&2; exit 1; }
 have "$CMD" || { echo "pockette-run-game: $(pk_runtime_name "$TYPE") is not in this image ($CMD)" >&2; exit 1; }
 set -- "$TARGET"; [ "$CMD" = pockette-run-love ] && set -- "${TYPE#love}" "$TARGET"   # 115 or 120
+if [ "$TYPE" = dosshell ]; then [ -d "$DDIR" ] || usage; set -- --shell "$TARGET" "$DDIR"; fi
 
 # ---- what every runtime needs
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm}
@@ -28,7 +30,7 @@ export R3I6NOS_PAD_LAYOUT=mainline                       # r3i6nos code that rea
 export R3I6NOS_THEME=${R3I6NOS_THEME:-/usr/share/pockette/theme}
 export LOVE_GRAPHICS_USE_OPENGLES=1                      # the image has OpenGL ES only
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
-SAVES=$ROMS/pockette/saves/$TYPE
+SAVES=$(pk_card_of "$TARGET")/pockette/saves/$TYPE   # on the card the game is on (r3i6nos: each app's data on its own card)
 mkdir -p "$SAVES" 2>/dev/null && pk_writable "$SAVES" || SAVES=/tmp/pockette-saves/$TYPE
 mkdir -p "$SAVES" 2>/dev/null
 export HOME="$SAVES" XDG_DATA_HOME="$SAVES/.local/share" XDG_CONFIG_HOME="$SAVES/.config"

@@ -1,5 +1,6 @@
 #!/bin/sh
-# pockette-games [--count]: the games on the games card, one a line: TYPE<TAB>TITLE<TAB>PATH, sorted by title (docs/RUNTIMES.md).
+# pockette-games [--count]: the games on both cards and the built-in ones, one a line: TYPE<TAB>TITLE<TAB>PATH<TAB>CARD (S the games card,
+# D the data card, B built in), sorted by title (docs/RUNTIMES.md, docs/DATA-CARD.md).
 # The folders are r3i6nos's: "Love 11.5", "Love 12.0", Pyxel, Renpy, Solarus, AGS, DOS, Godot.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"

@@ -7,6 +7,9 @@
 #   volume     the volume keys (KEY_VOLUMEUP/DOWN): steps the volume and says "Volume NN%" once the keys rest for a second
 #   power      /sys/class/power_supply, every PK_POLL seconds (default 4): "DC power connected", "USB power disconnected", ...
 #   battery    low (15 percent, not charging), critical (5, an error), full
+#   data card  the second slot (docs/DATA-CARD.md): on the same poll, a glob of /sys/block (no process) and pockette-cards only when the set
+#              of cards changed: a card put in is opened at /roms2 ("Data card in"); one taken out while open is an error (files being
+#              written may be lost: Settings > Data card > Eject first), r3i6nos's two toasts. Unlike r3i6nos, no restart is needed.
 # An error (an event the person must see) stays on screen until a key; the route that did not stick and a jack whose two readings
 # disagree are errors, because that is the clue the audio bug leaves.   usage: pockette-hotplug [run|status]
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
@@ -54,10 +57,23 @@ vol_watch() {
   done
 }
 
+# MMC: the mmc disks the kernel has now, as one word (no process: a glob)
+mmc_set() { MMC=; for _b in "$R"/sys/block/mmcblk*; do [ -e "$_b" ] && MMC="$MMC${_b##*/},"; done; }
+card_changed() {
+  case $("${PK_CARDS:-pockette-cards}" check 2>/dev/null) in
+    in) q info "Data card in: open at $(sed -n 's/^DATA_AT=//p' "$RUN/cards" 2>/dev/null)" ;;
+    in-unreadable) q error "Data card in, but the unit cannot read it (exFAT, FAT or ext4): Settings > Data card can format it. Press a key" ;;
+    in-failed) q error "Data card in, but it did not open (a damaged file system?). Press a key" ;;
+    gone) q error "Data card taken out while open: files being written may be lost. Use Settings > Data card > Eject first. Press a key" ;;
+    out) q info "Data card taken out" ;;
+  esac
+}
 # power ports and battery: a change must be seen on two looks in a row
 poll_watch() {
   mkdir -p "$RUN/ps"; first=1; low=1; crit=1; bstat=
+  mmc_set; mmc=$MMC; card_changed     # a card that came up after boot mounted the cards
   while :; do
+    mmc_set; [ "$MMC" != "$mmc" ] && { mmc=$MMC; card_changed; }
     for p in "$R"/sys/class/power_supply/*; do
       [ -d "$p" ] || continue
       n=${p##*/}; t=; read -r t < "$p/type" 2>/dev/null
@@ -89,6 +105,7 @@ cmd_status() {
   echo "jack: card $(pk_jack), input $(pk_jack_input)"
   echo "watching: $(pgrep -f 'pockette-hotplug' >/dev/null 2>&1 && echo yes || echo no)"
   [ -r "$RUN/events" ] && tail -n 10 "$RUN/events" | while IFS="$TAB" read -r ns lv tx; do echo "event $ns $lv: $tx"; done
+  [ -r "$RUN/cards" ] && sed 's/^/cards: /' "$RUN/cards"
   for p in "$R"/sys/class/power_supply/*; do [ -d "$p" ] || continue; t=; o=; c=; read -r t < "$p/type" 2>/dev/null; read -r o < "$p/online" 2>/dev/null; read -r c < "$p/capacity" 2>/dev/null; echo "power ${p##*/}: type $t online ${o:--} capacity ${c:--}"; done
 }
 
@@ -100,7 +117,7 @@ cmd_run() {
   vol_watch & PIDS="$PIDS $!"
   poll_watch & PIDS="$PIDS $!"
   trap 'kill $PIDS 2>/dev/null; exit 0' TERM INT
-  echo "pockette-hotplug: watching jack, volume keys and power"
+  echo "pockette-hotplug: watching jack, volume keys, power and the data card"
   while read -r line <&3; do pk_append_event "${line%%|*}" "${line#*|}"; done
 }
 

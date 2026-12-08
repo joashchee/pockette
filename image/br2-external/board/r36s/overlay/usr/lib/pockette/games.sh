@@ -1,7 +1,15 @@
 # The games on the games card and the pad for SDL (docs/RUNTIMES.md). Sourced after common.sh, never run (busybox ash, dash, bash).
 # The folders and what counts as a game in each are r3i6nos's (menu/scan.lua), so a card made for r3i6nos works here unchanged.
-# PK_ROMS: the games card's mount (default /roms); tests point it and PK_ROOT at fakes.
+# PK_ROMS: the games card's mount (default /roms); PK_ROMS2 the data card's, the second slot (default /roms2, docs/DATA-CARD.md); tests point
+# them and PK_ROOT at fakes.
 ROMS=${PK_ROMS:-$R/roms}
+ROMS2=${PK_ROMS2:-$R/roms2}
+# pk_card_open DIR: a card is open there (a mount point with something mounted; an empty folder on the root is not a card)
+pk_card_open() { grep -q " ${1%/} " "$R/proc/mounts" 2>/dev/null || [ -n "${PK_CARDS_FAKE:-}" ] && [ -d "$1" ] && [ -n "$(ls -A "$1" 2>/dev/null)" ]; }
+# pk_card_of PATH: the card a path is on (its mount point), or the games card for anything else (the built-in games)
+pk_card_of() { case $1 in "$ROMS2"/*) echo "$ROMS2" ;; *) echo "$ROMS" ;; esac; }
+# pk_card_pref: where new things go: the data card when it is open and writable, else the games card (r3i6nos: the data card for day-to-day)
+pk_card_pref() { if pk_card_open "$ROMS2" && pk_writable "$ROMS2"; then echo "$ROMS2"; else echo "$ROMS"; fi; }
 # the games built into the graphics image: the benchmark games and r3i6nos's samples (docs/RUNTIMES.md), in the same folders. A game of the
 # same folder and name on the card replaces the built-in one, as r3i6nos's built-in LÖVE folders work.
 BUILTIN_GAMES=${PK_BUILTIN_GAMES:-$R/usr/share/pockette/games}
@@ -58,27 +66,32 @@ pk_game_title() {
     -e 's/\.[Ee][Xx][Ee]$//' -e 's/\.[Cc][Oo][Mm]$//' -e 's/\.[Bb][Aa][Tt]$//' -e 's/_\{1,\}/ /g'
 }
 
-# every game on the card, then the built-in ones, one a line: TYPE<TAB>TITLE<TAB>PATH, sorted by title (case ignored)
+# every game on both cards, then the built-in ones, one a line: TYPE<TAB>TITLE<TAB>PATH<TAB>CARD, sorted by title (case ignored). CARD is S
+# (the games card, partition 3 of the boot card), D (the data card) or B (built in). As r3i6nos lists them: a game of the same folder and
+# name on both cards is listed twice, never merged; a built-in game is replaced by one of the same folder and name on either card.
 pk_games_list() {
-  for _base in "$ROMS" "$BUILTIN_GAMES"; do
+  for _base in "$ROMS|S" "$ROMS2|D" "$BUILTIN_GAMES|B"; do
+    _tag=${_base##*|}; _base=${_base%|*}
+    [ "$_tag" = D ] && ! pk_card_open "$_base" && continue
     printf '%s\n' "$PK_GAME_ROOTS" | while IFS='|' read -r _dir _type; do
       [ -d "$_base/$_dir" ] || continue
       for _g in "$_base/$_dir"/*; do
         [ -e "$_g" ] || continue
-        pk_game_valid "$_type" "$_g" && printf '%s\t%s\t%s\t%s\n' "$_type" "$(pk_game_title "$_g")" "$_g" "$_dir/${_g##*/}"
+        pk_game_valid "$_type" "$_g" && printf '%s\t%s\t%s\t%s\t%s\n' "$_type" "$(pk_game_title "$_g")" "$_g" "$_dir/${_g##*/}" "$_tag"
       done
     done
-  done | awk -F'\t' '!seen[$4]++ { print $1 "\t" $2 "\t" $3 }' | LC_ALL=C sort -t "$TAB" -k2,2f -k1,1
+  done | awk -F'\t' '$5 != "B" { seen[$4] = 1; print; next } !seen[$4]++ { print }' | awk -F'\t' '{ print $1 "\t" $2 "\t" $3 "\t" $5 }' \
+    | LC_ALL=C sort -t "$TAB" -k2,2f -k4,4r -k1,1
 }
 
 # the runtime's name as people know it
 pk_runtime_name() {
   case $1 in love115) echo "LÖVE 11.5";; love120) echo "LÖVE 12.0";; pyxel) echo Pyxel;; renpy) echo "Ren'Py";; solarus) echo Solarus;;
-    ags) echo AGS;; ags-gl) echo "AGS GL";; ags-test) echo "AGS test";; ags-test-gl) echo "AGS test GL";; dos) echo DOS;; godot) echo Godot;; *) echo "$1";; esac
+    ags) echo AGS;; ags-gl) echo "AGS GL";; ags-test) echo "AGS test";; ags-test-gl) echo "AGS test GL";; dos) echo DOS;; dosshell) echo "DOS prompt";; godot) echo Godot;; *) echo "$1";; esac
 }
 # the command that runs a game of that type
 pk_runtime_cmd() {
-  case $1 in love115|love120) echo pockette-run-love;; pyxel|renpy|solarus|ags|godot|dos) echo "pockette-run-$1";; esac
+  case $1 in love115|love120) echo pockette-run-love;; pyxel|renpy|solarus|ags|godot|dos) echo "pockette-run-$1";; dosshell) echo pockette-run-dos;; esac
 }
 
 # ---- the pad, for SDL -------------------------------------------------------------------------------------------------------------

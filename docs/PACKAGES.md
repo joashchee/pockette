@@ -39,6 +39,15 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
 | `BR2_PACKAGE_STRACE` | dos | diagnostic (decided by the maintainer, 2026-12-07): libmali's GBM fails on the unit without a message; `pockette-gpu compare` traces one failing Mali start so the log says where it stops. Remove once Arm's driver works |
 | `BR2_PACKAGE_MEMTESTER` | dos | proof (2026-12-08): the menu's *Memory check* runs it after the DDR clock moves to 528 MHz (`MEMORY-CLOCK.md`); a faster DDR clock that corrupts memory does so silently. A few tens of kB |
+| `BR2_PACKAGE_COMMANDER_POCKETTE` | dos | Commander, r3i6nos's file manager (the maintainer, 2026-12-09: "port Commander"; `COMMANDER.md`); 1.0 MB |
+| `BR2_PACKAGE_FFMPEG_MIN_POCKETTE` | dos | what Commander's Play and Picture tabs need: r3i6nos's minimal ffmpeg (one binary, 5.3 MB; Debian's is 161 MB) |
+| `BR2_PACKAGE_LIBARCHIVE` | dos | bsdtar's library: Commander lists and opens 7-Zip, RAR, Cabinet, LHA and ISO members through bsdtar, as on r3i6nos |
+| `BR2_PACKAGE_LIBARCHIVE_BSDTAR` | dos | the bsdtar command Commander runs (`arc_members.h`) |
+| `BR2_PACKAGE_XZ` | dos | libarchive's xz and LZMA (7-Zip, `.tar.xz`) for Commander |
+| `BR2_PACKAGE_BZIP2` | dos | libarchive's bzip2 (`.tar.bz2`, `.bz2`, 7-Zip's BZip2) for Commander |
+| `BR2_PACKAGE_ZSTD` | dos | libarchive's zstd for Commander |
+| `BR2_PACKAGE_LZ4` | dos | libarchive's lz4 filter for Commander |
+| `BR2_PACKAGE_EXFATPROGS` | dos | `mkfs.exfat` for Settings > Data card > Format as exFAT (r3i6nos parity, `DATA-CARD.md`); about 0.3 MB |
 | `BR2_PACKAGE_UTIL_LINUX` | dos | the data partition (`DATA-PARTITION.md`, decided by the maintainer 2026-12-08): the two below |
 | `BR2_PACKAGE_UTIL_LINUX_BINARIES` | dos | the data partition: `sfdisk` adds it in the boot card's free space, `blkid` finds it by label |
 | `BR2_PACKAGE_UTIL_LINUX_PARTX` | dos | the data partition: `partx` shows it to the kernel without re-reading the busy card |
@@ -67,7 +76,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 |---|---|---|---|
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
 | `stage2` | **40 MB** | 9.2 to 11.0 MB target tree (2026-12-07 builds) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
-| `dos` | **480 MB** | 320 MB ext4 used (2026-12-07 build); 452.3 MB target tree with every runtime (2026-12-08 build, AGS from source and its two games) | the graphics image. About 157 MB is LLVM and clang (the budget drops by that when Mesa is built without target LLVM). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 3.3 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase` |
+| `dos` | **510 MB** | 320 MB ext4 used (2026-12-07 build); 452.3 MB target tree with every runtime (2026-12-08 build, AGS from source and its two games) | the graphics image. About 157 MB is LLVM and clang (the budget drops by that when Mesa is built without target LLVM). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 3.3 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase`. **Raised to 510 MB on 2026-12-09** for Commander and what it runs (the maintainer: "port Commander and anything else Commander needs"): nttplay 8.7 MB, ffmpeg-min 5.3 MB, Commander 1.0 MB, nttview 0.5 MB, bsdtar and its compressors, exfatprogs; **built 2026-12-09: 478.7 MB** |
 | kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41 MB (2026-12-07) | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)
