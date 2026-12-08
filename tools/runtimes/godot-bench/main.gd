@@ -19,7 +19,17 @@ func read_text(p):
 	var f = File.new()
 	if f.open(p, File.READ) != OK:
 		return ""
-	var s = f.get_as_text()
+	# line by line: get_as_text reads by the file's length, and /proc's files say 0 (the unit's runtime-check-3: first_frame_s -1.00)
+	var s = ""
+	var n = 0
+	while n < 4096:
+		var l = f.get_line()
+		if f.eof_reached() and l == "":
+			break
+		s += l + "\n"
+		n += 1
+		if f.eof_reached():
+			break
 	f.close()
 	return s
 

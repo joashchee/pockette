@@ -3,6 +3,27 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **Long checks show they are alive:** the Runtime check, DOS IO Check, Graphics compare and Full report ping softly every 4 seconds and
+  show a progress bar with the step, how long it has taken and about how long it takes. While a game has the sound the ping pauses (the
+  image does not mix sound, so it would disturb the game) and comes back between games; AGS's 6-minute test game now runs silent so the
+  ping continues through it. Heard and seen on the unit in the Runtime and DOS checks.
+
+- **Games now run at full CPU speed:** while a game or the DOS check runs, the processor stays at its top clock (the performance governor),
+  as r3i6nos's DOS figures were taken; the usual setting comes back after. On the third Runtime check DOS kept real time on none of its
+  sound loads without it. **Measured on the unit (fourth Runtime check, third DOS check): no change**; schedutil already held 1296 MHz,
+  and DOS still kept none of nine loads (69-96 %). Kept, as r3i6nos does; the CPU's top clock is what is left.
+- **From the unit's fourth Runtime check:** AGS's OpenGL ES test game passes 2245 of 2245 under Arm's driver too; Godot's first frame
+  1.9 s on Panfrost, 1.2 s on Arm's; Solarus's exit 139 happens only on Panfrost.
+- **From the unit's third Runtime check:** every runtime ran on both graphics drivers, each on the driver it should. Arm's driver is no faster
+  in real games and slower at the heaviest loads, so Panfrost stays the default. AGS stays on its software renderer, which is twice as fast
+  as its OpenGL one with many sprites.
+- **Fixes:** Godot's benchmark now reports its start time, memory and CPU (it could not read the system's process files); the launcher's
+  memory and CPU figures count the whole game, not only its first process; AGS's software test runs once, not on each driver (6 minutes).
+- **What Pockette takes from r3i6nos** is written down, part by part (`docs/R3I6NOS-CARRYOVER.md`): the DOS runtime is r3i6nos's,
+  byte for byte, but for the pad's mainline numbers; sound is adapted to the mainline kernel.
+
 ## 0.0.9 (2026-12-08)
 
 - **From the unit's second Runtime check:** six of seven runtimes ran their benchmark with sound on Panfrost. DOS could not save its

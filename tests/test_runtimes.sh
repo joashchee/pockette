@@ -94,7 +94,11 @@ chk "a LÖVE game runs through pockette-run-love 115, exit 0" "[ $rc -eq 0 ] && 
 chk "SDL on KMS, r3i6nos's theme, the mainline layout, saves on the card" "grep -q 'SDL=kmsdrm theme=/usr/share/pockette/theme layout=mainline home=$G/pockette/saves/love115' $U/runtime-love115.log"
 chk "the log has the command, the pad mapping and the exit" "grep -q '^cmd: pockette-run-love 115' $U/runtime-love115.log && grep -q '^pad: 1900' $U/runtime-love115.log && grep -q '^== exit 0' $U/runtime-love115.log"
 chk "the bench file gets the system section" "grep -q '^== system (pockette-run-game)' $U/bench-love115-1.txt && grep -q '^image: 0.0.8 (dos)' $U/bench-love115-1.txt && grep -q '^samples: ' $U/bench-love115-1.txt && [ \"\$(tail -n 1 $U/bench-love115-1.txt)\" = end ]"
+mkdir -p "$R/sys/devices/system/cpu/cpu0/cpufreq"; echo schedutil > "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
 $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+chk "the game runs under the performance governor, and the one before is put back" "grep -q '^governor: performance (during the game; schedutil before and after)' $U/bench-love115-2.txt && grep -q '^governor: performance for the game (schedutil before)' $U/runtime-love115.log && [ \"\$(cat $R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)\" = schedutil ]"
+POCKETTE_GAME_GOVERNOR=keep $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+chk "POCKETTE_GAME_GOVERNOR=keep leaves the governor alone" "grep -q '^governor: schedutil for the game (schedutil before)' $U/runtime-love115.log"
 chk "a second run writes bench-love115-2.txt" "[ -s $U/bench-love115-2.txt ]"
 $SH "$B/pockette-run-game" godot "$G/Godot/One.PCK" > /dev/null 2>&1; rc=$?
 chk "a runtime's failure is the exit status, and no bench file is made" "[ $rc -eq 3 ] && [ ! -e $U/bench-godot-1.txt ]"
@@ -164,21 +168,24 @@ EOF2
 # Panfrost's otherwise (FAKE_GL overrides), and draws 10 % faster under mali
 cat > "$B/pockette-run-love" <<'EOF2'
 #!/bin/sh
-P=$PK_ROOT/proc/$$; mkdir -p "$P/fd"; echo "$$ (fake love) S 1 $$ $$ 0 0 0 0 0 0 0 5 2" > "$P/stat"; printf 'VmRSS:\t   1234 kB\n' > "$P/status"
+P=$PK_ROOT/proc/$$; mkdir -p "$P/fd"; echo "$$ (fake love) S 1 $$ $$ 0 0 0 0 0 0 0 5 2 1 1 0 0 1 0 0 0 300" > "$P/stat"
+# and a child in its group, as a launcher script's engine is: 200 pages, 3 ticks
+mkdir -p "$PK_ROOT/proc/99999"; echo "99999 (fake engine) S $$ $$ $$ 0 0 0 0 0 0 0 2 1 0 0 0 0 1 0 0 0 200" > "$PK_ROOT/proc/99999/stat"
 gl=${FAKE_GL:-$POCKETTE_GPU}
 if [ "$gl" = mali ]; then ln -s /dev/mali0 "$P/fd/5"; echo "7f00-7f01 r-xp 0 00:00 1 /boot/pockette/libmali/libmali-bifrost-g31-g29p1.so" > "$P/maps"; fps=66.0
 else ln -s /dev/dri/renderD128 "$P/fd/5"; echo "7f00-7f01 r-xp 0 00:00 1 /usr/lib/libgallium-26.0.1.so" > "$P/maps"; fps=60.0; fi
 sleep 0.8
 printf '# pockette runtime bench 1\nruntime: LOVE fake\nended: done\nphase objects=0 frames=60 seconds=1.00 fps=%s ft_ms p50=16.6 p95=17.0 p99=18.0 max=20.0 late=0\nend\n' "$fps" > "$POCKETTE_BENCH_OUT"
-rm -rf "$P"
+rm -rf "$P" "$PK_ROOT/proc/99999"
 EOF2
 chmod +x "$B/pockette-gpu" "$B/pockette-run-love"
 export POCKETTE_SAMPLE_EVERY=0.2
 rm -f "$R/run/pockette/fake-gpu" "$R/run/pockette/fake-gpu.log"
-f=$($SH "$B/pockette-runtime-check" --seconds 1 love115 ags 2>/dev/null)
+f=$(PK_AGS_TEST=$W/auto-test $SH "$B/pockette-runtime-check" --seconds 1 love115 ags ags-test 2>/dev/null)
+chk "AGS's software auto-test runs on the first driver only" "grep -q '^panfrost AGS test ' \"$f\" && grep -q '^mali *AGS test *SKIP run on panfrost' \"$f\""
 chk "both drivers run, Panfrost first, and the driver that ran before is put back" "grep -q '^drivers: panfrost mali' \"$f\" && [ \"\$(tr '\n' ' ' < $R/run/pockette/fake-gpu.log)\" = 'panfrost mali panfrost ' ]"
 chk "a bench file a driver" "[ -s $U/bench-love115-check-4-panfrost.txt ] && [ -s $U/bench-love115-check-4-mali.txt ]"
-chk "the launcher's own figures for the game: its most memory and its CPU time" "grep -q '^game_rss_kb_max: 1234 ' $U/bench-love115-check-4-panfrost.txt && grep -q '^game_cpu_s: 0.07 ' $U/bench-love115-check-4-panfrost.txt"
+chk "the launcher's own figures for the game's whole process group: its most memory and its CPU time" "grep -q '^game_rss_kb_max: 2000 ' $U/bench-love115-check-4-panfrost.txt && grep -q '^game_cpu_s: 0.12 ' $U/bench-love115-check-4-panfrost.txt"
 chk "gpu_used: the game drew through Panfrost's render node and Mesa" "grep -q '^gpu_used: panfrost (/dev/dri/renderD128 libgallium-26.0.1.so)' $U/bench-love115-check-4-panfrost.txt"
 chk "gpu_used: the game drew through /dev/mali0 and libmali" "grep -q '^gpu_used: mali (/dev/mali0 libmali-bifrost-g31-g29p1.so)' $U/bench-love115-check-4-mali.txt"
 chk "the summary names the driver and what drew" "grep -q '^panfrost LÖVE 11.5 PASS fps 60 drew:panfrost' \"$f\" && grep -q '^mali *LÖVE 11.5 PASS fps 66 drew:mali' \"$f\""

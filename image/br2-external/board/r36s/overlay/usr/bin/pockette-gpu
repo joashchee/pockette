@@ -191,14 +191,18 @@ compare() {
   orig=$(current); drivers=panfrost; st=$(mali_state)
   [ "$st" = checked ] && drivers="panfrost mali"
   : > "$G/results"
+  # progress for the menu's bar ("STEP OF START_CS EXPECTED_S TEXT", docs/MENU.md)
+  ntests=$(echo "$TESTS" | grep -c .); total=$((ntests * $(echo $drivers | wc -w))); k=0
   for d in $drivers; do
+    k=$((k+1))
     echo "== $d ==" >&2
     if ! use "$d" 2>"$G/use.err"; then printf '%s\tswitch\tFAIL\t\t\t\t\t\t%s\n' "$d" "$(tr '\n' ' ' < "$G/use.err")" >> "$G/results"; continue; fi
+    j=0
     echo "$TESTS" | while IFS='|' read -r name args frames; do
       [ "$quick" = 1 ] && frames=$((frames / 10))
       echo "  $name ($frames frames)" >&2
+      j=$((j+1)); printf '%s %s %s 15 %s on %s\n' "$(( (k - 1) * ntests + j ))" "$total" "$(pk_cs)" "$name" "$d" > "$G/progress"
       one_run "$d" "$name" "$args" "$frames" >> "$G/results"
-      printf '%s' "$name" > "$G/progress"
     done
     # Arm's driver failed without a word (2026-12-07): one start under strace, so the log says which file or ioctl it gave up on
     if [ "$d" = mali ] && grep -q '^mali	[a-z0-9]*	FAIL' "$G/results" && command -v strace >/dev/null 2>&1; then

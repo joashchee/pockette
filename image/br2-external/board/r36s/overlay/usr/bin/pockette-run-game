@@ -68,9 +68,24 @@ if [ "$TYPE" = ags ]; then
     echo "model=$(tr -d '\000' < "$R/proc/device-tree/model" 2>/dev/null)"; } > "$AGSCFG" 2>/dev/null
 fi
 { echo "== $(date '+%Y-%m-%d %H:%M:%S') $TYPE $TARGET"; echo "cmd: $CMD $*"; echo "gpu: ${POCKETTE_GPU:-?}${POCKETTE_AGS_GFXDRIVER:+ (AGS renderer: $POCKETTE_AGS_GFXDRIVER)}"; echo "pad: ${SDL_GAMECONTROLLERCONFIG:-none}"; echo "saves: $SAVES"; } > "$LOG" 2>/dev/null || LOG=/dev/null
+# the CPU governor for the game's run: performance, as r3i6nos's figures were taken (the stock kernel's default there, 1512 MHz; here the
+# mainline table tops at 1296), schedutil put back after. POCKETTE_GAME_GOVERNOR=keep leaves it, or names another. One cluster, one policy.
+GOVF=$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor
+GOV0=$(cat "$GOVF" 2>/dev/null); GOVW=${POCKETTE_GAME_GOVERNOR:-performance}
+if [ -n "$GOV0" ] && [ "$GOVW" != keep ] && [ "$GOVW" != "$GOV0" ]; then
+  echo "$GOVW" > "$GOVF" 2>/dev/null || GOVW=$GOV0
+else GOVW=$GOV0; fi
+GOVNOW=$(cat "$GOVF" 2>/dev/null)
+echo "governor: ${GOVNOW:-?} for the game (${GOV0:-?} before)" >> "$LOG" 2>/dev/null
 began=$(pk_cs)
 [ "$TYPE" = ags ] && echo "started=$(date +%s.%N)" >> "$AGSCFG" 2>/dev/null
 
+# the game is to have the card: the menu's heartbeat (pockette-cue working) stops pinging, and a cue playing now is let finish first
+HELD=
+if [ "$SDL_AUDIODRIVER" != dummy ]; then
+  HELD=$RUN/sound-held; : > "$HELD" 2>/dev/null
+  i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
+fi
 setsid "$CMD" "$@" >> "$LOG" 2>&1 < /dev/null &
 GP=$!
 pockette-quit "$GP" >> "$LOG" 2>&1 &
@@ -82,7 +97,10 @@ QP=$!
     ua=; uv=; [ -n "$BAT" ] && { ua=$(cat "$BAT/current_now" 2>/dev/null || cat "$BAT/current_avg" 2>/dev/null); uv=$(cat "$BAT/voltage_now" 2>/dev/null || cat "$BAT/voltage_avg" 2>/dev/null); }
     # and the game's own memory (kB resident) and CPU (ticks, user and system) as its first process has them
     gf=$(cat "$R/sys/class/devfreq"/*gpu*/cur_freq 2>/dev/null | head -n 1)   # empty when there is none: "-" keeps the columns
-    gm=$(awk '/^VmRSS:/ { print $2 }' "$R/proc/$GP/status" 2>/dev/null); gc=$(awk '{ s = $0; sub(/^.*\) /, "", s); split(s, f, " "); print f[12] + f[13] }' "$R/proc/$GP/stat" 2>/dev/null)
+    # summed over the game's process group (a launcher script's engine is its child: DOS's showed the shell's 2.8 MB, runtime-check-3):
+    # user and system ticks with the waited-for children's, and resident pages (4 kB on the R36S's arm64 kernel)
+    set -- $(awk -v g="$GP" '{ s = $0; sub(/^.*\) /, "", s); split(s, f, " "); if (f[3] == g) { c += f[12] + f[13] + f[14] + f[15]; m += f[22] * 4; n++ } }
+      END { if (n) print m, c }' "$R"/proc/[0-9]*/stat 2>/dev/null); gm=${1:-}; gc=${2:-}
     echo "${ua:--} ${uv:--} $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo -) $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo -) ${gf:--} ${gm:--} ${gc:--}" >> "$SAMPLES"
     # the GPU driver the game uses: looked at until a GPU device is open (the first seconds), then no more, so it costs the run nothing after
     if [ "$i" -le 30 ] && ! grep -q '/dev/' "$GPUSEEN" 2>/dev/null; then s=$(gpu_seen); [ -n "$s" ] && echo "$s" > "$GPUSEEN"; fi
@@ -94,7 +112,9 @@ QP=$!
 WP=$!
 trap 'kill -TERM "-$GP" 2>/dev/null' TERM INT
 wait "$GP"; rc=$?
+[ -n "$HELD" ] && rm -f "$HELD"
 echo "== exit $rc after $(( ($(pk_cs) - began) / 100 )) s" >> "$LOG"
+[ -n "$GOV0" ] && [ "$GOVNOW" != "$GOV0" ] && echo "$GOV0" > "$GOVF" 2>/dev/null
 kill "$QP" "$WP" 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null
 # a DOS program's BENCH.TXT (it cannot see the environment) becomes the bench file
 if [ "$TYPE" = dos ] && [ ! -s "$POCKETTE_BENCH_OUT" ] && [ -d "$TARGET" ]; then
@@ -123,7 +143,7 @@ if [ -s "$POCKETTE_BENCH_OUT" ]; then
     # the GL renderer the engine itself logged (Solarus: "OpenGL renderer: ..."; AGS under OpenGL: an indented "Renderer: ...")
     er=$(grep -i -E 'OpenGL renderer|GL_RENDERER|^[[:space:]]+Renderer:' "$LOG" 2>/dev/null | head -n 1 | sed 's/^.*[Rr][Ee][Nn][Dd][Ee][Rr][Ee][Rr][:=]* *//' | cut -c 1-120)
     [ -n "$er" ] && echo "engine_renderer: $er"
-    echo "governor: $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor" 2>/dev/null || echo ?)"
+    echo "governor: ${GOVNOW:-?} (during the game; ${GOV0:-?} before and after)"
     echo "exit: $rc after $(( ($(pk_cs) - began) / 100 )) s"
     awk -v every="${POCKETTE_SAMPLE_EVERY:-1}" '
       { n++; if ($1 != "-" && $2 != "-") { w += ($1 < 0 ? -$1 : $1) * $2 / 1e12; nw++ }
@@ -135,7 +155,7 @@ if [ -s "$POCKETTE_BENCH_OUT" ]; then
             if (f1) printf "cpu0_khz: %d to %d\n", f0, f1; else print "cpu0_khz: ?"
             if (t1) printf "temp_max_mC: %d\n", t1; else print "temp_max_mC: ?"
             if (g1) printf "gpu_hz_max: %d\n", g1
-            if (m1) printf "game_rss_kb_max: %d (sampled every %s s, the first process)\n", m1, every
+            if (m1) printf "game_rss_kb_max: %d (sampled every %s s, the game'"'"'s process group)\n", m1, every
             if (c1 != "") printf "game_cpu_s: %.2f (at the last sample)\n", c1 / 100 }' "$SAMPLES" 2>/dev/null
     echo "end"; } >> "$POCKETTE_BENCH_OUT"
   echo "bench: $POCKETTE_BENCH_OUT" >> "$LOG"

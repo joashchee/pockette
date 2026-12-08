@@ -10,7 +10,10 @@
 # four phases), so a check takes about six minutes a driver (AGS runs four times) plus each runtime's start.
 #
 # AGS runs four ways (docs/RUNTIMES.md): its benchmark game on the software renderer (ags) and on OpenGL ES (ags-gl), and AGS's own auto-test
-# game (ags-test, ags-test-gl): a correctness run, not a benchmark, reported as the tests passed of those planned and its wall time.
+# game (ags-test, ags-test-gl): a correctness run, not a benchmark, reported as the tests passed of those planned and its wall time. The
+# auto-test takes about 6 minutes on the unit (runtime-check-3); on the software renderer it does not touch the GPU, so it runs on the first
+# driver only. It plays to SDL's dummy sound driver, so the card stays free for the menu's heartbeat through those 6 minutes (a
+# correctness run: 2245 of 2245 either way, Docker and the unit).
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
 usage() { echo "usage: pockette-runtime-check [--seconds N] [--drivers both|current|panfrost|mali] [TYPE...]" >&2; exit 2; }
@@ -53,12 +56,15 @@ case $DRV in
 esac
 SWITCHED=0
 restore() { [ "$SWITCHED" = 1 ] && [ "$ORIG" != none ] && pockette-gpu use "$ORIG" > /dev/null 2>&1; SWITCHED=0; }
-trap 'restore; rm -f "$RES"; exit 1' TERM INT
+trap 'restore; rm -f "$RES" "$RUN/rtcheck.progress"; exit 1' TERM INT
 
 { echo "# pockette runtime check 2"; echo "image: $(cat "$R/etc/pockette-version" 2>/dev/null)"; echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r)"
   echo "gpu_driver_before: $ORIG"; echo "arm_driver: ${ARM:-?}"; echo "drivers: $DRIVERS"; [ -n "$NOTE" ] && echo "note: $NOTE"
   echo "seconds_a_phase: $SECS"; echo; } > "$OUT"
-SUM=
+SUM=; FIRST=
+# progress for the menu's bar (docs/MENU.md): "STEP OF START_CS EXPECTED_S TEXT", one line, written whole
+PROG=$RUN/rtcheck.progress; STEP=0; STEPS=$(( $(echo $DRIVERS | wc -w) * $(echo $TYPES | wc -w) ))
+prog() { STEP=$((STEP+1)); printf '%s %s %s %s %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$1" "$2" > "$PROG.tmp" && mv "$PROG.tmp" "$PROG"; }
 for d in $DRIVERS; do
   if [ "$d" = current ]; then dl=$ORIG
   elif ! err=$(pockette-gpu use "$d" 2>&1 >/dev/null); then
@@ -66,19 +72,22 @@ for d in $DRIVERS; do
     SUM="$SUM$d|(every runtime)|FAIL|switch failed$NL"; continue
   else dl=$d; [ "$d" != "$ORIG" ] && SWITCHED=1
   fi
-  echo "runtime check: on $dl" >&2
+  echo "runtime check: on $dl" >&2; FIRST=${FIRST:-$dl}
   for t in $TYPES; do
     rt=$t; agsdrv=
     case $t in ags) agsdrv=software;; ags-gl|ags-test-gl) rt=ags; agsdrv=ogl;; ags-test) rt=ags; agsdrv=software;; esac
     dir=$(dir_of "$rt"); name=$(pk_runtime_name "$t")
     case $t in ags-test|ags-test-gl)
       # AGS's auto-test game: plays by itself and quits, writing TAP results (ok, not ok, the plan 1..N) to agstest.tap in its save folder
-      echo "runtime check: $name on $dl" >&2
+      echo "runtime check: $name on $dl" >&2; prog 380 "AGS's test game ($name) on $dl"
+      if [ "$t" = ags-test ] && [ -n "$FIRST" ] && [ "$FIRST" != "$dl" ]; then
+        echo "== $dl $name: SKIP the software renderer does not use the GPU: run once, on $FIRST" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|run on $FIRST$NL"; echo >> "$OUT"; continue
+      fi
       if [ ! -d "$AGS_TEST" ]; then
         echo "== $dl $name: SKIP AGS's auto-test game is not in this image" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|no auto-test game$NL"; echo >> "$OUT"; continue
       fi
       ags_tap_clear; t0=$(pk_cs)
-      POCKETTE_BENCH_OUT=/dev/null POCKETTE_AGS_GFXDRIVER=$agsdrv pockette-run-game ags "$AGS_TEST" > /dev/null 2>&1; rc=$?
+      POCKETTE_BENCH_OUT=/dev/null POCKETTE_AGS_GFXDRIVER=$agsdrv SDL_AUDIODRIVER=dummy pockette-run-game ags "$AGS_TEST" > /dev/null 2>&1; rc=$?
       secs=$(( ($(pk_cs) - t0) / 100 )); tap=$(ags_tap_find)
       if [ -n "$tap" ]; then
         keep=$UD/agstest-check-$n-$dl-$t.tap; cp "$tap" "$keep" 2>/dev/null
@@ -104,7 +113,7 @@ for d in $DRIVERS; do
     esac
     g=
     for c in "$BUILTIN_GAMES/$dir/Pockette_Bench" "$BUILTIN_GAMES/$dir/Pockette_Bench.pck"; do [ -e "$c" ] && { g=$c; break; }; done
-    echo "runtime check: $name on $dl" >&2
+    echo "runtime check: $name on $dl" >&2; prog $((SECS * 4 + 10)) "$name on $dl"
     if [ -z "$g" ]; then
       echo "== $dl $name: SKIP no benchmark game (docs/RUNTIMES.md)" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|no benchmark game$NL"; continue
     fi
@@ -134,7 +143,7 @@ for d in $DRIVERS; do
     echo >> "$OUT"
   done
 done
-restore
+restore; rm -f "$PROG"
 { echo "== runs (tab separated; frame times in ms, late = frames over 1.5 sixtieths; DOS gives fps only)"
   printf 'driver\truntime\tobjects\tfps\tp50\tp95\tp99\tmax\tlate\tbattery_w\ttemp_max_mC\tgpu_used\n'
   cat "$RES"; echo

@@ -1,11 +1,22 @@
 #!/bin/sh
 # pockette-cue working|done|error : one soft tone; silent if there is no sound device. Failures are logged (small) to /run/pockette-cue.log.
-f=/usr/share/pockette/cues/$1.wav
+f=${PK_CUES:-/usr/share/pockette/cues}/$1.wav
 [ -f "$f" ] || exit 0
 # the speaker is silent without its charge pump, which the driver clears when the route changes: take it back before a cue (a no-op when it is on)
 command -v pockette-sound >/dev/null 2>&1 && pockette-sound pump >/dev/null 2>&1
-L=/run/pockette-cue.log
+L=${PK_ROOT:-}/run/pockette-cue.log
+# The working cue is the heartbeat of a long check (every 4 s, docs/MENU.md). The image has no mixing (r3i6nos's choice; benchmarks stay
+# clean), so while a game holds the card the heartbeat is skipped: pockette-run-game marks it (sound-held), and the card says so itself.
+# While a cue plays, cue-playing says so: pockette-run-game waits for it before starting a game, so a cue never takes the card from one.
+RUNP=${PK_ROOT:-}/run/pockette
+if [ "$1" = working ]; then
+  [ -e "$RUNP/sound-held" ] && exit 0
+  st=$(cat "${PK_ROOT:-}/proc/asound/card${PK_CARD:-0}/pcm0p/sub0/status" 2>/dev/null | head -n 1)
+  [ -n "$st" ] && [ "$st" != closed ] && exit 0
+fi
+mkdir -p "$RUNP" 2>/dev/null; : > "$RUNP/cue-playing" 2>/dev/null
 # straight to the card, as the sound check plays (heard on the unit): the cues are stereo with both channels alike, so the default device's
 # mono mixing is not needed; a mono cue through the default device failed in aplay on the unit (2026-12-07, stage 2a)
 if ! aplay -D "plughw:${PK_CARD:-0}" -q "$f" 2>>"$L"; then [ "$(wc -c < "$L" 2>/dev/null || echo 0)" -lt 3000 ] && echo "cue $1 failed" >> "$L"; fi
+rm -f "$RUNP/cue-playing"
 exit 0

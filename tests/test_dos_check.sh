@@ -10,6 +10,7 @@ W=$(mktemp -d "${TMPDIR:-/tmp}/pk-dos.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXI
 fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 R=$W/root; B=$W/bin; mkdir -p "$R/boot" "$R/run" "$R/proc" "$R/dev" "$R/etc" "$R/usr/lib" "$R/roms/DOS/IOCHECK" "$B" "$W/out"
+mkdir -p "$R/sys/devices/system/cpu/cpu0/cpufreq"; echo schedutil > "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
 : > "$R/proc/modules"; : > "$R/usr/lib/libEGL.so.1"; echo "0.0.8 (out-dos)" > "$R/etc/pockette-version"; echo "100.00 50.00" > "$R/proc/uptime"
 mkdir -p "$R/sys/class/power_supply/rk817-battery"; echo Battery > "$R/sys/class/power_supply/rk817-battery/type"; echo Discharging > "$R/sys/class/power_supply/rk817-battery/status"
 echo -500000 > "$R/sys/class/power_supply/rk817-battery/current_avg"; echo 3800000 > "$R/sys/class/power_supply/rk817-battery/voltage_avg"
@@ -68,6 +69,7 @@ chk "battery draw from rk817-battery's averages" "grep -q '^panfrost	battery	INF
 chk "IO Checker's own lines are kept" "grep -q '^mali	iocheck	INFO	most kept up' $f"
 chk "the DOSBox version and IO Checker's folder are named" "grep -q '^dosbox: dosbox-staging 0.81.2' $f && grep -q '^io checker: .*/roms/DOS/IOCHECK' $f"
 chk "the driver that ran before (mali) is put back" "[ \"\$(drv)\" = mali ]"
+chk "the runs used the performance governor, and schedutil is put back" "grep -q '^cpu: governor performance for the runs (schedutil before and after)' $f && [ \"\$(cat $R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)\" = schedutil ]"
 printf STALE > "$R/roms/DOS/IOCHECK/IOCHECK.TXT"; printf '#!/bin/sh\n[ "$1" = --version ] && echo v\nexit 0\n' > "$W/dosbox.quiet"; chmod +x "$W/dosbox.quiet"
 fq=$(POCKETTE_DOSBOX="$W/dosbox.quiet" dc --out "$W/outq" --driver panfrost 2>/dev/null)
 chk "an IOCHECK.TXT left from an earlier run is removed first, not read" "grep -q 'IOCHECK.TXT missing' $fq && ! grep -q STALE $W/outq/dos-check-1/* 2>/dev/null"

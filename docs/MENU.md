@@ -65,6 +65,23 @@ The result is `/boot/pockette-spike/sound-check-N.txt` (device-report grammar, e
 
 **The boot report no longer runs every boot** (it took two minutes and held the menu back; the target is a menu within 5 s): put a file `report-on-boot` on the boot drive to get it, and the menu waits for it.
 
+## Long checks: the heartbeat and the bar (2026-12-08)
+
+The Runtime check, the DOS IO Check, the Graphics compare and the Full report run in the background while the menu **pings softly every
+4 seconds** (`pockette-cue working`) and redraws **a progress bar**: the step, its name, the time it has taken and about how long it takes
+(each check writes `STEP OF START_CS EXPECTED_S TEXT` to its progress file; the full report its `step S of N`). A Runtime check was stopped
+on the unit because nothing showed it was still alive (the AGS test game, 6 minutes, 2026-12-08).
+
+- **No ping while a game holds the sound.** The image has no mixing (r3i6nos's choice; benchmarks stay as they are), so a ping would fail,
+  or take the card from a game that is starting. `pockette-run-game` marks the card held for a game's run (`/run/pockette/sound-held`) and
+  waits for a ping that is playing; `pockette-cue` skips the working ping while the mark is there or the card says it is in use. The
+  DOS IO Check marks it for each DOSBox run. Pings come back between games.
+- **AGS's auto-test plays to SDL's dummy sound driver** (a correctness run, 2245 of 2245 either way), so the ping goes on through its
+  6 minutes.
+- **The bar is drawn on the console**, so it is not seen while a game holds the screen (the benchmark games show their own phase); it
+  costs one console write every 4 s. Keys are not read meanwhile and are dropped after (Select+Start is the games' own way out).
+- `tests/test_heartbeat.sh`; on the unit (2026-12-08, the Runtime and DOS checks) the ping was heard and the bar seen.
+
 ## First unit run (2026-12-07) and what it added
 
 Two sound checks on the unit: nothing heard, the 3.5 mm jack never reported a change, the route, charge pump (`AHP_CP 0x11`), volume keys, toasts, and the daemon all worked (`sound-check-1/2.txt`, `device-report-1.txt`). Findings:

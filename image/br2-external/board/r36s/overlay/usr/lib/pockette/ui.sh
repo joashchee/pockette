@@ -105,6 +105,12 @@ ui_start() { printf '\033[2J\033[?25l\033[3;%sr\033[3;1H' "$ROWS"; T_DIRTY=1; }
 ui_stop()  { printf '\033[r\033[?25h\033[2J\033[H'; }
 cls()      { printf '\033[3;1H\033[J'; }
 at()       { printf '\033[%s;%sH' "$1" "$2"; }
+progress_bar() {   # progress_bar ROW DONE TOTAL TEXT: a bar across the screen with its percent, the text on the line under it
+  _t=$3; [ "$_t" -gt 0 ] 2>/dev/null || _t=1; _d=$2; [ "$_d" -ge 0 ] 2>/dev/null || _d=0; [ "$_d" -gt "$_t" ] && _d=$_t
+  _w=$((COLS-8)); _f=$((_w * _d / _t))
+  at "$1" 1; printf '[%s%s] %3d%%\033[K' "$(printf "%${_f}s" '' | tr ' ' '#')" "$(printf "%$((_w-_f))s" '' | tr ' ' '-')" "$((100 * _d / _t))"
+  at $(($1 + 1)) 1; printf '%s\033[K' "$(printf '%s' "$4" | cut -c1-$((COLS-1)))"
+}
 footer()   { at "$ROWS" 1; printf "\\033[7m %-$((COLS-3)).$((COLS-3))s\\033[0m" "$1"; }
 pager() {   # pager FILE: Up/Down scroll, L1/R1 page, B leaves
   total=$(wc -l < "$1"); h=$((ROWS-4)); top=1

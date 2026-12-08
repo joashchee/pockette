@@ -130,6 +130,8 @@ r3i6nos's DOS `Pad_Test`), so they need nothing on the card.
   **AGS runs four ways** under each driver: its benchmark game on the software renderer (`AGS`, type `ags`) and on OpenGL ES (`AGS GL`,
   `ags-gl`), and AGS's own auto-test game on each (`AGS test`, `AGS test GL`): PASS when it ran to the end, with the tests passed of those
   planned, its wall time, the failures by name and the renderer it reported; its TAP file is kept as `agstest-check-N-<driver>-<type>.tap`.
+  The auto-test plays to SDL's dummy sound driver (a correctness run; the menu's heartbeat ping goes on meanwhile, `MENU.md`), and its
+  software run is made on the first driver only (it does not touch the GPU; about 6 minutes on the unit).
 - **AGS's two games** (2026-12-08). **`Pockette_Bench` for AGS** (MIT: AGS's `auto-test` project, MIT, cut down to one room, one character
   and our script, `tools/runtimes/ags-bench/project/`) is built without Windows or AGS's Editor by `tools/runtimes/ags-bench/build.sh`, in
   Docker: AGS 3.6.3.17's command-line tools (`agscc`, `agf2dta`, `crmpak`, `spritepak`, `agspak` and the rest) and `agsbuild`, the build
@@ -174,6 +176,40 @@ ansiapps R36S notes, 2026-12-08; corrections go there first). Frames a second at
 
 Battery 1.7 to 2.2 W while running (the charger state was not recorded). Every runtime played its sound: the sound fix works on the unit.
 
+**The third Runtime check** (`runtime-check-3.txt`, 0.0.9's code, both drivers, 2026-12-08; copied from the ansiapps R36S notes, 2026-12-08):
+every runtime ran on both drivers, each GL run drew on the driver loaded (`gpu_used`), and DOS ran (the read-only fix).
+
+| Runtime | Panfrost fps (0/200/1000/3000) | Arm's driver | Notes |
+|---|---|---|---|
+| LÖVE 11.5 / 12.0 | 78/78/78/67, 77/78/78/65 | 78/78/78/53, 78/78/78/54 | Arm's 18-21 % slower at 3000 |
+| Pyxel | 60 throughout | the same | |
+| Ren'Py | 95/5/2/1 | the same | software renderer (above) |
+| Solarus | 77/78/75/30 | 77/78/71/33 | exits 139 after finishing |
+| AGS, software | 60/60/34/14 | 58/60/31/13 | **the default stays software** |
+| AGS, OpenGL ES | 60/51/15/6 | 60/54/17/6 | each overlay a draw call |
+| AGS auto-test | 2245/2245, both renderers, about 6 min each | software 2245/2245; GL stopped by Select+Start at test 859 | |
+| Godot | 73/78/62/26 | 72/78/51/22 | Arm's 14-17 % slower at 1000-3000 |
+| DOS | 250/245/200/121 | the same | emulated frames against the emulated clock: the PC at 8000 cycles, not the R36S |
+
+The GPU's clock never passed 200 MHz (kmscube on Panfrost reached 387-470), on either driver; whether these games are CPU-bound is a
+roadmap item. All runs under schedutil.
+
+**The fourth Runtime check and the third DOS check** (`runtime-check-4.txt`, `dos-check-3.txt`, 0.0.10's code labelled 0.0.9, both drivers,
+2026-12-08; copied from the ansiapps R36S notes, 2026-12-08): games and the DOS check ran under the **performance governor**, and it changed
+nothing: every figure matches the third check within a frame a second, and DOS kept real time on none of nine sound loads (69-96 %, within two
+points of schedutil's run). Schedutil already held 1296 MHz under these loads; the CPU's top clock (1416 or 1512 MHz) is what is left.
+
+| | Panfrost | Arm's driver |
+|---|---|---|
+| LÖVE 11.5 / 12.0 at 3000 | 67, 66 | 54, 56 (-20 %, -14 %) |
+| Godot | 73/78/63/26, first frame 1.94 s | 72/78/52/23, first frame 1.20 s |
+| AGS, OpenGL ES | 60/53/15/6 | 60/57/17/6 (+5 to +11 %) |
+| AGS auto-test | 2245/2245 software and OpenGL ES | OpenGL ES 2245/2245 (software runs once, on Panfrost) |
+| Solarus | 77/78/75/31, **exits 139** | 77/78/69/32, exits 0 |
+| DOS (launcher) | 150 MB peak, 19 s CPU in 23 s | 151 MB, 18 s in 22 s |
+
+The GPU's clock reached 400-480 MHz only under AGS's OpenGL ES and Solarus on Panfrost; it stayed at 200 MHz in every other game.
+
 ## For the corpus
 
 The maintainer's shared test corpus (local, never published) had no game for any runtime (read 2026-12-08). Another of the maintainer's
@@ -182,7 +218,7 @@ benchmark games and r3i6nos's samples), AGS's included.
 
 ## Not done, and untested
 
-- On a unit so far: the second Runtime check (above), Panfrost only, on 0.0.8. Not yet: Arm's driver, the pad in a game, AGS, DOS's result.
+- On a unit so far: the second to fourth Runtime checks and the performance governor (above). The long checks' ping and bar were heard and seen. Not yet: the pad in a game.
 - Panfrost under each runtime: LÖVE and Godot ask for OpenGL ES 2 or 3, Ren'Py and Solarus for GLES 2, Pyxel draws with OpenGL ES through
   SDL, DOS through SDL's `opengles2` renderer, AGS in software by default and with OpenGL ES 2 in the Runtime check. Arm's driver through `pockette-gpu` is offered to all of them; the Runtime check
   runs each on both drivers and `gpu_used` says which one drew (tested against fakes only, 2026-12-08); not yet run on a unit with the sound fix.

@@ -23,14 +23,41 @@ run_report() {   # the quick device report on screen and on the boot drive
   pager "$RUN/report.txt"
 }
 run_status() { { pockette-sound status; echo; pockette-hotplug status; } > "$RUN/status.txt" 2>&1; pager "$RUN/status.txt"; }
+# ---- the long checks: a heartbeat and a bar (docs/MENU.md). Every 4 s the working cue pings (pockette-cue skips it while a game holds the
+# card: no mixing in the image, so benchmarks stay as they are) and the bar is redrawn from the check's progress file. While a game holds
+# the screen the bar is not seen (the games show their own phase); it costs one console write every 4 s. Keys are not read meanwhile
+# (Select+Start is the games' own way out); they are dropped after.
+prog_read() {   # prog_read FILE: P_DONE of P_TOTAL and P_TEXT from "STEP OF START_CS EXPECTED_S TEXT" (time inside a step, at most 95 %)
+  P_DONE=0; P_TOTAL=1; P_TEXT=
+  [ -r "$1" ] || return 0
+  read -r _s _n _c _e P_TEXT < "$1" 2>/dev/null || return 0
+  case "$_s$_n$_c$_e" in *[!0-9]*|'') P_TEXT=; return 0;; esac
+  _el=$(( ($(pk_cs) - _c) / 100 )); [ "$_el" -ge 0 ] || _el=0
+  _in=$(( _e > 0 ? 100 * _el / _e : 0 )); [ "$_in" -gt 95 ] && _in=95
+  P_TOTAL=$((_n * 100)); P_DONE=$(( (_s - 1) * 100 + _in ))
+  P_TEXT="$_s of $_n: $P_TEXT, $(( _el / 60 )) min $(( _el % 60 )) s (about $(( (_e + 59) / 60 )) min)"
+}
+prog_steps() {   # prog_steps FILE: the full report's "step S of N: text"
+  P_DONE=0; P_TOTAL=1; P_TEXT=$(cat "$1" 2>/dev/null)
+  _s=$(printf '%s' "$P_TEXT" | sed -n 's/^step \([0-9]*\) of \([0-9]*\).*/\1 \2/p')
+  [ -n "$_s" ] && { set -- $_s; P_DONE=$(( $1 - 1 )); P_TOTAL=$2; }
+}
+watch_job() {   # watch_job PID ROW READER FILE: ping and draw until PID ends
+  _wp=$1; _wr=$2; _wf=$3; _wq=$4; _wt0=$(pk_cs)
+  while kill -0 "$_wp" 2>/dev/null; do
+    pockette-cue working
+    "$_wf" "$_wq"
+    [ -n "$P_TEXT" ] || P_TEXT="working, $(( ($(pk_cs) - _wt0) / 100 )) s"
+    progress_bar "$_wr" "$P_DONE" "$P_TOTAL" "$P_TEXT"
+    nap 4
+  done
+}
+drop_keys() { [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done; return 0; }
 run_full() {   # the spike's full report: about two minutes of measuring, a soft ping while it runs
   cls; echo "Full report: about two minutes. Leave the unit alone."; echo "It is saved on the boot drive (pockette-units/$(pk_unit_id))."
+  rm -f "$(pk_unit_dir)/progress.txt"
   pockette-spike-report --out "$(pk_unit_dir)" --no-cue --no-buttons > "$RUN/full.log" 2>&1 & fp=$!
-  while kill -0 "$fp" 2>/dev/null; do
-    pockette-cue working
-    at 7 1; printf '%s\033[K' "$(cat "$(pk_unit_dir)/progress.txt" 2>/dev/null)"
-    wait_key 4; [ "$EOF_SEEN" = 1 ] && { kill "$fp" 2>/dev/null; return 0; }
-  done
+  watch_job "$fp" 6 prog_steps "$(pk_unit_dir)/progress.txt"; drop_keys
   wait "$fp"; if [ $? -eq 0 ]; then pockette-cue 'done'; echo "Done."; else pockette-cue error; echo "The report failed: see $RUN/full.log"; fi
   echo "Press a button."; wait_key
 }
@@ -70,13 +97,9 @@ run_gpu_compare() {   # the same kmscube runs on both drivers; figures in gpu-co
   echo "Unplug the charger so the power figures mean something."; echo; echo "Saved: pockette-units/$(pk_unit_id)/gpu-compare-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  cls; echo "Graphics compare: running. Leave the unit alone."
+  cls; echo "Graphics compare: running. Leave the unit alone."; echo "A soft ping every 4 s while it works (not while a game plays)."
   rm -f "$RUN/gpu/progress"; pockette-gpu compare > "$RUN/gpu-compare.out" 2> "$RUN/gpu-compare.log" & gp=$!
-  while kill -0 "$gp" 2>/dev/null; do
-    pockette-cue working
-    at 5 1; printf '%s\033[K' "$(tail -n 1 "$RUN/gpu-compare.log" 2>/dev/null)"
-    wait_key 4; [ "$EOF_SEEN" = 1 ] && { kill "$gp" 2>/dev/null; return 0; }
-  done
+  watch_job "$gp" 6 prog_read "$RUN/gpu/progress"; drop_keys
   wait "$gp"; rc=$?; f=$(cat "$RUN/gpu-compare.out" 2>/dev/null)
   ui_start
   if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "Graphics compare stopped with an error:"; tail -n 5 "$RUN/gpu-compare.log"; echo; echo "Press a button."; wait_key; return 0; fi
@@ -91,10 +114,11 @@ run_dos_check() {   # the DOS runtime with IO Checker's self-run on each GPU dri
   echo; echo "IO Checker goes in DOS/IOCHECK on the games card."; echo "Saved: pockette-units/$(pk_unit_id)/dos-check-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  cls; echo "DOS IO Check: running. Leave the unit alone."
-  pockette-dos-check > "$RUN/dos-check.out" 2> "$RUN/dos-check.log"; rc=$?
+  cls; echo "DOS IO Check: running. Leave the unit alone."; echo "A soft ping every 4 s while it works (not while a game plays)."
+  rm -f "$RUN/dos-check.progress"; pockette-dos-check > "$RUN/dos-check.out" 2> "$RUN/dos-check.log" & dp=$!
+  watch_job "$dp" 6 prog_read "$RUN/dos-check.progress"; wait "$dp"; rc=$?
   # the pad presses made while DOSBox had the screen (Select+Start to leave) queued up for the menu: drop them
-  [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done
+  drop_keys
   ui_start; f=$(cat "$RUN/dos-check.out" 2>/dev/null)
   if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "DOS IO Check stopped with an error:"; tail -n 5 "$RUN/dos-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
   pockette-cue 'done'
@@ -169,9 +193,10 @@ run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTI
   echo; echo "Saved: pockette-units/$(pk_unit_id)/runtime-check-N.txt"; echo "(and a bench-<runtime>-check-N-<driver>.txt for each)."
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  cls; echo "Runtime check: running. Leave the unit alone."
-  pockette-runtime-check > "$RUN/rtcheck.out" 2> "$RUN/rtcheck.log"; rc=$?
-  [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done
+  cls; echo "Runtime check: running. Leave the unit alone."; echo "A soft ping every 4 s while it works (not while a game plays)."
+  rm -f "$RUN/rtcheck.progress"; pockette-runtime-check > "$RUN/rtcheck.out" 2> "$RUN/rtcheck.log" & rp=$!
+  watch_job "$rp" 6 prog_read "$RUN/rtcheck.progress"; wait "$rp"; rc=$?
+  drop_keys
   ui_start; f=$(cat "$RUN/rtcheck.out" 2>/dev/null)
   if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "Runtime check stopped with an error:"; tail -n 5 "$RUN/rtcheck.log"; echo; echo "Press a button."; wait_key; return 0; fi
   if grep -q -E '^== .*: (FAIL|switch FAILED)|gpu_used: MISMATCH' "$f" 2>/dev/null; then pockette-cue error; else pockette-cue 'done'; fi

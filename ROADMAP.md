@@ -271,10 +271,29 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **DOS's benchmark could not write its results** (found in that run): the built-in game's folder is read only, and the launcher did not
   copy it to `/tmp` because busybox's `test -w` says yes to root even on a read-only mount. `pk_writable` now makes a file to find out (the
   DOS copy, the saves folder, the unit's folder). Not yet run on a unit.
-- [ ] [S] On the unit: **Runtime check** with the current image (charger out, cool unit; both drivers): DOS's result, AGS's four rows,
-  `gpu_used` for every GL runtime, Arm's driver against Panfrost, the launcher's memory and CPU figures; then the figures into the README's
-  Performance section.
-- [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`): find where (its log, a
+- [x] **The unit's third Runtime check** (`runtime-check-3.txt`, 0.0.9's code labelled 0.0.8, both drivers, read 2026-12-08; `docs/RUNTIMES.md`,
+  "On the unit"): every runtime ran on both drivers and `gpu_used` matched the driver every time; DOS ran (the read-only fix works);
+  Arm's driver is no faster on real programs and slower at the heaviest loads (LÖVE -18 to -21 %, Godot -14 to -17 % at 1000-3000 squares);
+  AGS's auto-test passed 2245 of 2245 on software and OpenGL ES on Panfrost and on software under Arm's driver, about 6 minutes each.
+- [x] **The unit's fourth Runtime check and third DOS check** (`runtime-check-4.txt`, `dos-check-3.txt`, 0.0.10's code labelled 0.0.9, read
+  2026-12-08; `docs/RUNTIMES.md`): the performance governor changed nothing (DOS 0 of 9 loads, 69-96 %; games within a frame); AGS's GL
+  test 2245/2245 under Arm's driver; Godot's first frame 1.94 s / 1.20 s; DOS 150 MB, 19 s CPU in 23 s. Figures in the README's Performance section.
+- [x] **On the unit: the long checks' ping and progress bar** (the fourth Runtime check and third DOS check, 2026-12-08): the maintainer heard the ping
+  and saw the bar.
+- [x] **Long checks ping and show a bar** (2026-12-08, asked after a Runtime check was stopped as hung during AGS's 6-minute test;
+  `docs/MENU.md`): every 4 s a soft ping (paused while a game holds the sound: no mixing in the image) and a progress bar from each check's
+  progress file; AGS's test game on the dummy sound driver. `tests/test_heartbeat.sh`. Heard and seen on the unit (item below).
+- [ ] [S] The GPU clock stayed at 200 MHz in most games on both drivers (the fourth check: 400-480 MHz only in AGS GL and Solarus on Panfrost, so
+  devfreq does raise it; kmscube reached 387-470 MHz): run
+  Godot and LÖVE at 3000 squares with the GPU's devfreq governor at performance, to tell GPU-bound from CPU-bound.
+- [ ] [M] The CPU's top clock, now the lever left for DOS (the performance governor changed nothing at 1296): ROCKNIX's 1416 MHz entry in the dts (mainline stops at 1296; the stock kernel had 1512), measured against heat
+  and battery (`docs/R3I6NOS-CARRYOVER.md`).
+- [ ] [M] USB sound cards follow plug and unplug, as r3i6nos's do (`docs/R3I6NOS-CARRYOVER.md`). Waits on the maintainer's choice to reuse it.
+- [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
+- [ ] [M] Battery history, as r3i6nos's `docs/BATTERY.md`. Waits on the maintainer's choice.
+- [ ] [L] The second card slot (data card), as r3i6nos's `docs/STORAGE.md`. Waits on the maintainer's choice.
+- [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
+  Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
   core or `strace` on the unit), likely on quitting.
 - [ ] [S] Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
@@ -312,9 +331,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   A patcher that downgrades games to the old format was looked at and rejected (2026-12-08): 3060300 to 3060316 changes the main game file,
   GUI, inventory and room layouts, about 15 engine behaviours switch on the version, scripts may import functions the old engine lacks, and
   every AGS release would need it again. The engine reads every older format, so building it fixes old and new games alike.
-- [ ] [S] On the unit: AGS on our engine, from the Runtime check's four AGS rows (the benchmark and the auto-test, software and OpenGL ES, on
-  Panfrost and on Arm's driver); then choose `pockette-run-ags`'s default renderer from the figures (software today). Waits on the next
-  Runtime check on a unit (the item above), nothing else.
+- [x] **AGS on the unit and its default renderer** (`runtime-check-3.txt`): **software stays the default.** AGS's benchmark at 0, 200, 1000
+  and 3000 overlays: software 60/60/34/14 against OpenGL ES 60/51/15/6 on Panfrost (Arm's driver alike); each overlay is a draw call on GL.
+  The auto-test passes 2245 of 2245 on both renderers.
 - [ ] [M] Pyxel built from source (Rust through maturin in Buildroot).
 - [ ] [L] The Godot 3.6 player (FRT) built from source (SCons cross build).
 - [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive. Now also the way to GL drawing

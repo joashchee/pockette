@@ -36,6 +36,11 @@ case $which in
   *) say "no such driver: $which"; exit 2 ;;
 esac
 
+# the performance governor for the runs, as r3i6nos's baseline was taken (pockette-run-game does the same for games); put back at the end.
+# POCKETTE_GAME_GOVERNOR=keep leaves it.
+GOVF=$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor; GOV0=$(rd "$GOVF"); GOVW=${POCKETTE_GAME_GOVERNOR:-performance}
+[ -n "$GOV0" ] && [ "$GOVW" != keep ] && [ "$GOVW" != "$GOV0" ] && echo "$GOVW" > "$GOVF" 2>/dev/null
+GOVNOW=$(rd "$GOVF")
 battery() { for _b in "$R"/sys/class/power_supply/*; do [ "$(rd "$_b/type")" = Battery ] && { echo "$_b"; return; }; done; }
 BAT=$(battery)
 # once a second while DOSBox runs: battery microwatts, the GPU clock, and each DOSBox thread's CPU ticks (name and utime+stime)
@@ -63,7 +68,12 @@ one_run() {   # one_run DRIVER: a block of result lines, IOCHECK.TXT and the DOS
   rm -f "$IOC/IOCHECK.TXT" "$IOC/BENCH.TXT"
   sampler "$S" & sp=$!
   t0=$(cut -d' ' -f1 "$R/proc/uptime")
+  # progress for the menu's bar ("STEP OF START_CS EXPECTED_S TEXT"; about 170 s a driver on the unit); the card is DOSBox's: no heartbeat
+  # ping meanwhile (pockette-cue), and a ping playing now is let finish first
+  STEP=$((STEP+1)); printf '%s %s %s 175 IO Checker on %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$d" > "$RUN/dos-check.progress"
+  : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
   POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$d-dosbox.log" 2>&1; rc=$?
+  rm -f "$RUN/sound-held"
   t1=$(cut -d' ' -f1 "$R/proc/uptime")
   kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
   wall=$(echo "$t0 $t1" | awk '{printf "%.0f", $2-$1}')
@@ -89,12 +99,14 @@ one_run() {   # one_run DRIVER: a block of result lines, IOCHECK.TXT and the DOS
   grep -E '^(Processor, |Memory copy|640x480 8-bit |Mixing in software|mixing by the program|most kept up)' "$res" | while IFS= read -r l; do echo "$d	iocheck	INFO	$l"; done
 }
 
-: > "$W/results"
+: > "$W/results"; STEP=0; STEPS=$(echo $drivers | wc -w)
 for d in $drivers; do
   echo "== $d: IO Checker's self-run (up to $limit s) ==" >&2
   one_run "$d" >> "$W/results"
 done
 [ -n "$orig" ] && [ "$orig" != none ] && [ "$orig" != "$(pockette-gpu status 2>/dev/null | sed -n 's/^driver: //p')" ] && pockette-gpu use "$orig" >/dev/null 2>&1
+[ -n "$GOV0" ] && [ "$GOVNOW" != "$GOV0" ] && echo "$GOV0" > "$GOVF" 2>/dev/null
+rm -f "$RUN/dos-check.progress"
 
 {
   echo "# pockette DOS check (IO Checker for DOS, self-run), $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
@@ -104,7 +116,7 @@ done
   echo "drivers: $drivers$([ "$st" = checked ] || echo " (Arm's driver: $st)")"
   echo "battery: ${BAT##*/} ($(rd "$BAT/status"))"
   C0=$R/sys/devices/system/cpu/cpu0/cpufreq
-  echo "cpu: governor $(rd "$C0/scaling_governor"), $(($(rd "$C0/scaling_max_freq" | grep . || echo 0) / 1000)) MHz at most (r3i6nos's baseline: performance, 1512 MHz, stock kernel)"
+  echo "cpu: governor ${GOVNOW:-?} for the runs (${GOV0:-?} before and after), $(($(rd "$C0/scaling_max_freq" | grep . || echo 0) / 1000)) MHz at most (r3i6nos's baseline: performance, 1512 MHz, stock kernel)"
   echo "temperature at the end: $(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
   echo "kept up means IO Checker's clock at $KEPT % or more of real time; frames are its redraws a second (70 asked)"
   echo
