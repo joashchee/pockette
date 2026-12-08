@@ -42,9 +42,12 @@ Vendored in the repository (copies, with their licences):
     def245102c67909f9902095af613b1ae05249b62 (Zlib; SHA-256 26a1d9d5fa6f693c455fd0bde89ff6b6fd60f0cdb57bf7b8583d9a6f5d6140eb), the pins r3i6nos's scripts/build_love.sh uses;
     SDL 3.4.20 (Zlib; SHA-256 f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f); LuaJIT at 871db2c84ecefd70a850e03a6c340214a81739f0 (MIT, Buildroot 2026.02.3's pin);
     Solarus 1.6.5 (GPL-3.0; logos and icons CC-BY-SA, not installed), Buildroot's package copied with its two patches (image/br2-external/package/solarus-pockette).
+    The AGS engine 3.6.3.17 (Artistic-2.0; github.com/adventuregamestudio/ags release v3.6.3.17, ags_3.6.3.17_source.tar.xz, SHA-256
+    03d8b0d237ab00c618f3437213efed7f58f3e4dd64565c8112231ed4da4caaf3; its bundled libraries under their own licences, its Copyright.txt), with Pockette's
+    patch image/br2-external/package/ags-pockette/0001-opengl-es2-on-linux.patch (Artistic-2.0, as AGS); with SDL_sound (Zlib; github.com/icculus/SDL_sound commit
+    3a41c3de5b90355745333041b96e142ba8f5fbdf, SHA-256 488329df00e493c35f47bf97e5ac655d86a3e53e2c4ed17c5a27d84923fd0599; its TiMidity Artistic, its other decoders
+    public domain or MIT-0).
     Prebuilt by PortMaster (PortsMaster/PortMaster-New commit 16a1a4b7d3712ec59558d3281c0108abf370c24b, runtimes/), the same files and hashes r3i6nos takes, unpacked:
-      ags_3.6.aarch64.squashfs e218ee2eb134bac03adebf4e87e64e93af3c0138a53e7e38cc5a4a96798295e0: the AGS 3.6 engine, Artistic-2.0, source github.com/adventuregamestudio/ags
-        (licence texts from tag v3.6.2.22 kept in package/ags-pockette/licences/);
       frt_3.6.aarch64.squashfs 0907fdda3d78bad97b69ad9fe5084d016a8525a778bd382dd9a9db0f873e493e: the Godot 3.6 player (FRT), MIT, source github.com/efornara/frt and
         github.com/godotengine/godot 3.6-stable (LICENSE and COPYRIGHT kept in package/godot-frt-pockette/licences/);
       renpy_8.3.4.aarch64.squashfs d4f7263971c1565382b0fce031a628a9bc0de702076ee6f95efd1130ee144f2d: Ren'Py 8.3.4, MIT with LGPL-2.1+ and Zlib parts (renpy/LICENSE.txt in it),

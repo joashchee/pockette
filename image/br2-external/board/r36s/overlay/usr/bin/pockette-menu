@@ -163,9 +163,10 @@ run_games() {
 run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTIMES.md); figures in runtime-check-N.txt in the unit's folder
   have pockette-runtime-check || { cls; echo "Runtime check: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "Runtime check"; echo
-  echo "Runs a benchmark game on each runtime in turn: LÖVE 11.5 and"; echo "12.0, Pyxel, Ren'Py, Solarus, AGS, Godot and DOS. About four"
-  echo "minutes; the screen shows moving squares. Unplug the charger"; echo "so the power figures mean something."
-  echo; echo "Saved: pockette-units/$(pk_unit_id)/runtime-check-N.txt"; echo "(and a bench-<runtime>-check-N.txt for each)."
+  echo "Runs a benchmark game on each runtime in turn: LÖVE 11.5 and"; echo "12.0, Pyxel, Ren'Py, Solarus, AGS, Godot and DOS, on Panfrost"
+  echo "and then on Arm's Mali driver when it is on the card. About"; echo "four minutes a driver; the screen shows moving squares. Unplug"
+  echo "the charger so the power figures mean something."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/runtime-check-N.txt"; echo "(and a bench-<runtime>-check-N-<driver>.txt for each)."
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   cls; echo "Runtime check: running. Leave the unit alone."
@@ -173,7 +174,7 @@ run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTI
   [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done
   ui_start; f=$(cat "$RUN/rtcheck.out" 2>/dev/null)
   if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "Runtime check stopped with an error:"; tail -n 5 "$RUN/rtcheck.log"; echo; echo "Press a button."; wait_key; return 0; fi
-  if grep -q '^[^ ]* *FAIL' "$f" 2>/dev/null; then pockette-cue error; else pockette-cue 'done'; fi
+  if grep -q -E '^== .*: (FAIL|switch FAILED)|gpu_used: MISMATCH' "$f" 2>/dev/null; then pockette-cue error; else pockette-cue 'done'; fi
   { echo "Saved: $f"; sed -n '/^== summary/,$p' "$f"; } > "$RUN/rtcheck.txt"
   pager "$RUN/rtcheck.txt"
 }

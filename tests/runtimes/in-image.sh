@@ -14,7 +14,7 @@ done
 v=$(ch /usr/lib/love-11.5/bin/love --version 2>&1); case $v in "LOVE 11.5"*) echo "IMG love115 PASS $v";; *) echo "IMG love115 FAIL $v";; esac
 v=$(ch /usr/lib/love-12.0/bin/love --version 2>&1); case $v in "LOVE 12"*) echo "IMG love120 PASS $v";; *) echo "IMG love120 FAIL $v";; esac
 v=$(ch /usr/bin/solarus-run -help 2>&1 | head -n 3 | tr '\n' ' '); case $v in *[Uu]sage*|*solarus*) echo "IMG solarus PASS $v";; *) echo "IMG solarus FAIL $v";; esac
-v=$(ch /usr/lib/pockette-runtimes/ags/ags_3.6.aarch64 --version 2>&1 | grep -m1 -i 'version'); case $v in *[Vv]ersion*) echo "IMG ags PASS $v";; *) echo "IMG ags FAIL $v";; esac
+v=$(ch /usr/lib/pockette-runtimes/ags/ags --version 2>&1 | grep -m1 -i 'version'); case $v in *"3.6.3.17"*) echo "IMG ags PASS $v";; *) echo "IMG ags FAIL $v";; esac
 v=$(ch /usr/lib/pockette-runtimes/godot/frt_3.6 --version 2>&1 | tail -n 1); case $v in *frt*|*3.6*) echo "IMG godot PASS $v";; *) echo "IMG godot FAIL $v";; esac
 v=$(ch /usr/bin/pockette-run-pyxel --version 2>&1 | tail -n 1); case $v in "pyxel 2.2.8") echo "IMG pyxel PASS $v on $(ch python3 --version 2>&1)";; *) echo "IMG pyxel FAIL $v";; esac
 v=$(ch /usr/bin/dosbox --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) echo "IMG dos PASS $v";; *) echo "IMG dos FAIL $v";; esac

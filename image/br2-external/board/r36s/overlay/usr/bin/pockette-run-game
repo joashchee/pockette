@@ -7,7 +7,8 @@
 # games card. The game runs in its own process group and Select+Start held 2 s ends it (pockette-quit), the third-party exit of
 # r3i6nos's input mapping. Its output, and its state every 5 s for the first two minutes (R running, S waiting, D stuck in the kernel), go to
 # runtime-<type>.log in the unit's folder on BOOT, as r3i6nos's run_app.sh logs them. A game that writes POCKETTE_BENCH_OUT (the benchmark
-# games do) gets a system section appended: CPU clocks, heat and battery draw sampled every second while it ran. Exit status: the game's.
+# games do) gets a system section appended: CPU clocks, heat and battery draw sampled every second while it ran, and which GPU driver the
+# game really drew with (gpu_used: the GPU device its processes held open and the GL driver they mapped). Exit status: the game's.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
 TYPE=${1:-}; TARGET=${2:-}
@@ -47,6 +48,16 @@ export POCKETTE_BENCH_OUT=${POCKETTE_BENCH_OUT:-$UD/bench-$TYPE-$n.txt}
 rm -f "$POCKETTE_BENCH_OUT" 2>/dev/null
 BAT=; for p in "$R"/sys/class/power_supply/*; do [ "$(cat "$p/type" 2>/dev/null)" = Battery ] && { BAT=$p; break; }; done
 SAMPLES=$RUN/game-samples.$$; : > "$SAMPLES" 2>/dev/null
+GPUSEEN=$RUN/game-gpu.$$; rm -f "$GPUSEEN" 2>/dev/null
+# what the game's process group holds open and has mapped of a GPU driver: /dev/mali0 and libmali (Arm's), Panfrost's render node and Mesa's
+# libgallium (the image's Mesa has Panfrost as its only Gallium driver). One awk over /proc, then the group's few processes.
+gpu_seen() {
+  for _p in $(awk -v g="$GP" '{ s = $0; sub(/^.*\) /, "", s); split(s, f, " "); if (f[3] == g) { p = FILENAME; sub(/\/stat$/, "", p); print p } }' "$R"/proc/[0-9]*/stat 2>/dev/null); do
+    # shellcheck disable=SC2010   # one ls for all the game's open files, not a readlink each, while it is being timed
+    ls -l "$_p/fd" 2>/dev/null | grep -o -E '/dev/(mali0|dri/renderD[0-9]+)'
+    grep -o -E 'lib(mali|gallium)[^/ ]*\.so[.0-9]*' "$_p/maps" 2>/dev/null
+  done | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
 { echo "== $(date '+%Y-%m-%d %H:%M:%S') $TYPE $TARGET"; echo "cmd: $CMD $*"; echo "gpu: ${POCKETTE_GPU:-?}"; echo "pad: ${SDL_GAMECONTROLLERCONFIG:-none}"; echo "saves: $SAVES"; } > "$LOG" 2>/dev/null || LOG=/dev/null
 began=$(pk_cs)
 
@@ -60,6 +71,8 @@ QP=$!
     # power, clocks and heat for the benchmark's system section: microamps, microvolts, kHz of cpu0, millidegrees of zone 0
     ua=; uv=; [ -n "$BAT" ] && { ua=$(cat "$BAT/current_now" 2>/dev/null || cat "$BAT/current_avg" 2>/dev/null); uv=$(cat "$BAT/voltage_now" 2>/dev/null || cat "$BAT/voltage_avg" 2>/dev/null); }
     echo "${ua:--} ${uv:--} $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo -) $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo -) $(cat "$R/sys/class/devfreq"/*gpu*/cur_freq 2>/dev/null | head -n 1 || echo -)" >> "$SAMPLES"
+    # the GPU driver the game uses: looked at until a GPU device is open (the first seconds), then no more, so it costs the run nothing after
+    if [ "$i" -le 30 ] && ! grep -q '/dev/' "$GPUSEEN" 2>/dev/null; then s=$(gpu_seen); [ -n "$s" ] && echo "$s" > "$GPUSEEN"; fi
     [ "$i" -le 120 ] && [ $((i % 5)) -eq 0 ] || continue    # the state lines: every 5 samples for the first 120
     st=$(awk '{print $3, "cpu_ticks=" $14+$15, "threads=" $20}' "$R/proc/$GP/stat" 2>/dev/null)
     dt=$(grep -l '^State:.D' "$R"/proc/"$GP"/task/*/status 2>/dev/null | wc -l)
@@ -81,6 +94,18 @@ if [ -s "$POCKETTE_BENCH_OUT" ]; then
     echo "kernel: $(uname -r 2>/dev/null)"
     echo "unit: $(pk_unit_id 2>/dev/null)"
     echo "gpu_driver: ${POCKETTE_GPU:-?}"
+    # gpu_used: the driver the game drew with, from what its processes held: mali, panfrost, none (no GPU device: software drawing, or the
+    # game never made a GL context) or MISMATCH (not the driver that was loaded, or both drivers' files), with what was seen
+    seen=$(cat "$GPUSEEN" 2>/dev/null); um=0; up=0
+    case $seen in *mali0*|*libmali*) um=1;; esac; case $seen in *renderD*|*libgallium*) up=1;; esac
+    if [ "$um$up" = 11 ]; then echo "gpu_used: MISMATCH both drivers' files ($seen)"
+    elif [ "$um$up" = 00 ]; then echo "gpu_used: none (no GPU device opened: software drawing, or no GL context)"
+    else used=panfrost; [ "$um" = 1 ] && used=mali
+      if [ "$used" = "${POCKETTE_GPU:-}" ]; then echo "gpu_used: $used ($seen)"; else echo "gpu_used: MISMATCH $used's files with ${POCKETTE_GPU:-?} loaded ($seen)"; fi
+    fi
+    # the GL renderer the engine itself logged (Solarus: "OpenGL renderer: ..."; AGS under OpenGL: an indented "Renderer: ...")
+    er=$(grep -i -E 'OpenGL renderer|GL_RENDERER|^[[:space:]]+Renderer:' "$LOG" 2>/dev/null | head -n 1 | sed 's/^.*[Rr][Ee][Nn][Dd][Ee][Rr][Ee][Rr][:=]* *//' | cut -c 1-120)
+    [ -n "$er" ] && echo "engine_renderer: $er"
     echo "governor: $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor" 2>/dev/null || echo ?)"
     echo "exit: $rc after $(( ($(pk_cs) - began) / 100 )) s"
     awk -v every="${POCKETTE_SAMPLE_EVERY:-1}" '
@@ -95,6 +120,6 @@ if [ -s "$POCKETTE_BENCH_OUT" ]; then
     echo "end"; } >> "$POCKETTE_BENCH_OUT"
   echo "bench: $POCKETTE_BENCH_OUT" >> "$LOG"
 fi
-rm -f "$SAMPLES"
+rm -f "$SAMPLES" "$GPUSEEN"
 sync 2>/dev/null
 exit "$rc"

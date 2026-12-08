@@ -1,0 +1,32 @@
+From: Pockette
+Subject: [PATCH] OpenGL ES 2 on Linux when the build asks for it
+
+AGS_OPENGL_ES2 may be defined by the build (an OpenGL ES only Linux device on KMS/DRM, such as the R36S), and
+an ES 2 build asks SDL for an ES context. Pockette, for AGS v3.6.3.17; Artistic-2.0 as AGS.
+
+--- a/Common/platform/platform.h
++++ b/Common/platform/platform.h
+@@ -174,9 +174,11 @@
+                         AGS_PLATFORM_OS_EMSCRIPTEN || \
+                         AGS_PLATFORM_OS_FREEBSD    || \
+                         AGS_PLATFORM_OS_MACOS)
++#ifndef AGS_OPENGL_ES2 // a build may ask for OpenGL ES 2 on any platform (an OpenGL ES only Linux device, e.g. on KMS/DRM)
+ #define AGS_OPENGL_ES2 (AGS_PLATFORM_OS_ANDROID    || \
+                         AGS_PLATFORM_OS_EMSCRIPTEN || \
+                         AGS_PLATFORM_OS_IOS)
++#endif
+ 
+ // Only allow searching around for game data on desktop systems;
+ // otherwise use explicit argument either from program wrapper, command-line
+--- a/Engine/gfx/ali3dogl.cpp
++++ b/Engine/gfx/ali3dogl.cpp
+@@ -274,7 +274,8 @@
+ bool OGLGraphicsDriver::CreateWindowAndGlContext(const DisplayMode &mode)
+ {
+   // First setup GL attributes before creating SDL GL window
+-  if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY) != 0)
++  // an OpenGL ES 2 build asks for an ES context (Android's SDL gives one anyway; SDL on Linux needs to be told)
++  if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, AGS_OPENGL_ES2 ? SDL_GL_CONTEXT_PROFILE_ES : SDL_GL_CONTEXT_PROFILE_COMPATIBILITY) != 0)
+     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Error occured setting attribute SDL_GL_CONTEXT_PROFILE_MASK: %s", SDL_GetError());
+   if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2) != 0)
+     SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Error occured setting attribute SDL_GL_CONTEXT_MAJOR_VERSION: %s", SDL_GetError());

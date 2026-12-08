@@ -1,25 +1,48 @@
 ################################################################################
-# AGS 3.6: the same PortMaster-New file and hash as r3i6nos's tools/runtimes/ags/runtime.conf, extracted. One aarch64 executable with
-# SDL2 built in (needs only libc and libstdc++). The squashfs has no licence files: AGS's are kept beside this file (licences/, from tag v3.6.2.22).
-# A prebuilt binary: building AGS from source (for the Cortex-A35 and the image's SDL2) is a roadmap item.
+# The Adventure Game Studio engine 3.6.3.17, built from AGS's release source (decided 2026-12-08; docs/RUNTIMES.md). It replaces PortMaster's
+# prebuilt "3.6.3.0" (r3i6nos's pin), a pre-release that refuses every game made with the released AGS 3.6.3 (data format 3060316); an AGS
+# engine loads every older format, so older games still run. Built for the Cortex-A35 (Buildroot's flags, never -march=native), on the image's
+# SDL2, Ogg, Vorbis and Theora, drawing with OpenGL ES 2 (the image has no desktop GL): 0001 lets a Linux build ask for it.
+# AGS's CMake downloads SDL_sound at configure time; Buildroot builds offline, so it is a pinned extra download (the commit and the archive
+# AGS's own CMake/FetchSDL_Sound.cmake names; its SHA-1 there matches). glm, miniz, tinyxml2, freetype 2.1.3, alfont, mojoAL, apeg and glad
+# are AGS's own bundled copies (their licences in the source, Copyright.txt). Allegro's configure runs a test program, which a cross build cannot:
+# its answer is given (GCC's constructor attribute works on aarch64; the native build in Docker found the same). AGS's bundled libraries are
+# linked into the engine (BUILD_SHARED_LIBS off: Buildroot's default made libcda and the rest shared, and the engine did not start).
 ################################################################################
 
-AGS_POCKETTE_VERSION = 3.6
-AGS_POCKETTE_SOURCE = ags_$(AGS_POCKETTE_VERSION).aarch64.squashfs
-AGS_POCKETTE_SITE = https://raw.githubusercontent.com/PortsMaster/PortMaster-New/16a1a4b7d3712ec59558d3281c0108abf370c24b/runtimes
-AGS_POCKETTE_LICENSE = Artistic-2.0
+AGS_POCKETTE_VERSION = 3.6.3.17
+AGS_POCKETTE_SOURCE = ags_$(AGS_POCKETTE_VERSION)_source.tar.xz
+AGS_POCKETTE_SITE = https://github.com/adventuregamestudio/ags/releases/download/v$(AGS_POCKETTE_VERSION)
+AGS_POCKETTE_SDLSOUND_COMMIT = 3a41c3de5b90355745333041b96e142ba8f5fbdf
+AGS_POCKETTE_EXTRA_DOWNLOADS = https://github.com/icculus/SDL_sound/archive/$(AGS_POCKETTE_SDLSOUND_COMMIT).tar.gz
+AGS_POCKETTE_LICENSE = Artistic-2.0 (AGS), Zlib (SDL_sound), Artistic (SDL_sound's TiMidity), public domain or MIT-0 (SDL_sound's decoders), bundled libraries per Copyright.txt
 AGS_POCKETTE_LICENSE_FILES = License.txt Copyright.txt
-AGS_POCKETTE_EXTRACT_DEPENDENCIES = host-squashfs
+AGS_POCKETTE_DEPENDENCIES = sdl2 libogg libvorbis libtheora host-pkgconf
+AGS_POCKETTE_SUPPORTS_IN_SOURCE_BUILD = NO
 
-define AGS_POCKETTE_EXTRACT_CMDS
-	$(HOST_DIR)/bin/unsquashfs -no-xattrs -f -d $(@D) $(AGS_POCKETTE_DL_DIR)/$(AGS_POCKETTE_SOURCE)
-	cp $(AGS_POCKETTE_PKGDIR)/licences/* $(@D)/
+define AGS_POCKETTE_EXTRACT_SDLSOUND
+	mkdir -p $(@D)/pockette-sdlsound
+	$(call suitable-extractor,$(AGS_POCKETTE_SDLSOUND_COMMIT).tar.gz) $(AGS_POCKETTE_DL_DIR)/$(AGS_POCKETTE_SDLSOUND_COMMIT).tar.gz | \
+		$(TAR) --strip-components=1 -C $(@D)/pockette-sdlsound $(TAR_OPTIONS) -
 endef
+AGS_POCKETTE_POST_EXTRACT_HOOKS += AGS_POCKETTE_EXTRACT_SDLSOUND
+
+AGS_POCKETTE_CONF_OPTS = \
+	-DAGS_BUILD_ENGINE=ON -DAGS_BUILD_TOOLS=OFF -DAGS_BUILD_COMPILER=OFF -DAGS_TESTS=OFF \
+	-DAGS_USE_LOCAL_SDL2=ON -DAGS_USE_LOCAL_OGG=ON -DAGS_USE_LOCAL_VORBIS=ON -DAGS_USE_LOCAL_THEORA=ON \
+	-DFETCHCONTENT_FULLY_DISCONNECTED=ON -DFETCHCONTENT_SOURCE_DIR_SDLSOUND_CONTENT=$(@D)/pockette-sdlsound \
+	-DAGS_OPENGLES2=ON \
+	-DALLEGRO_USE_CONSTRUCTOR_EXITCODE=0 \
+	-DBUILD_SHARED_LIBS=OFF \
+	-DCMAKE_C_FLAGS="$(TARGET_CFLAGS) -DAGS_OPENGL_ES2=1" \
+	-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) -DAGS_OPENGL_ES2=1"
 
 define AGS_POCKETTE_INSTALL_TARGET_CMDS
-	$(INSTALL) -D -m 0755 $(@D)/ags_3.6.aarch64 $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/ags_3.6.aarch64
+	rm -rf $(TARGET_DIR)/usr/lib/pockette-runtimes/ags
+	$(INSTALL) -D -m 0755 $(AGS_POCKETTE_BUILDDIR)/ags $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/ags
 	$(INSTALL) -m 0644 $(@D)/License.txt $(@D)/Copyright.txt $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/
-	printf 'Adventure Game Studio 3.6 engine: Artistic-2.0 (License.txt, Copyright.txt)\nsource: https://github.com/adventuregamestudio/ags\nbinary: PortMaster-New 16a1a4b runtimes/ags_3.6.aarch64.squashfs\n' > $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/NOTICE.pockette
+	$(INSTALL) -m 0644 $(@D)/pockette-sdlsound/LICENSE.txt $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/LICENSE.SDL_sound.txt
+	printf 'Adventure Game Studio engine 3.6.3.17: Artistic-2.0 (License.txt, Copyright.txt)\nsource: https://github.com/adventuregamestudio/ags/releases/tag/v3.6.3.17 (ags_3.6.3.17_source.tar.xz), with Pockette'"'"'s patch 0001 (OpenGL ES 2 on Linux)\nSDL_sound: Zlib (LICENSE.SDL_sound.txt), https://github.com/icculus/SDL_sound commit 3a41c3de5b90355745333041b96e142ba8f5fbdf\n' > $(TARGET_DIR)/usr/lib/pockette-runtimes/ags/NOTICE.pockette
 endef
 
-$(eval $(generic-package))
+$(eval $(cmake-package))

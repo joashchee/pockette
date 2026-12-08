@@ -1,8 +1,8 @@
 #!/bin/sh
 # pockette-run-ags <game folder | ac2game.dat | game.exe | game.ags> [options]
-# Runs an Adventure Game Studio game with the AGS 3.6 engine (r3i6nos's r3i6nos-run-ags, Pockette's paths). It draws with AGS's software
+# Runs an Adventure Game Studio game with the AGS 3.6.3.17 engine, built from source (r3i6nos's r3i6nos-run-ags, Pockette's paths). Software
 # renderer unless the options name another (--gfxdriver): OpenGL ES through AGS's own driver is untested on the unit.
-BIN=${POCKETTE_AGS:-/usr/lib/pockette-runtimes/ags/ags_3.6.aarch64}
+BIN=${POCKETTE_AGS:-/usr/lib/pockette-runtimes/ags/ags}
 [ -n "${1:-}" ] || { echo "usage: pockette-run-ags <game folder | ac2game.dat | game.exe> [options]" >&2; exit 2; }
 target=$1; shift
 [ -x "$BIN" ] || { echo "pockette-run-ags: AGS is not in this image ($BIN)" >&2; exit 1; }

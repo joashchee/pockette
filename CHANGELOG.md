@@ -9,6 +9,15 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
   could not be opened in stereo mode. It is simpler now and opens in every mode; a new test catches the old failure in Docker. Not yet heard
   on a unit.
 
+- **The Runtime check runs on both graphics drivers:** every runtime's benchmark game on Panfrost, then on Arm's Mali driver when it is on
+  the card, with the two side by side (frames a second per load, frame times, power, heat) and every figure also as a table for comparing
+  and tuning. Each benchmark now says which driver really drew the game, so a game that quietly used the other driver is caught. Tested
+  against stand-ins only; not yet run on a unit.
+
+- **AGS games made with current AGS now start:** the AGS engine is built here from AGS 3.6.3.17's release source, for the R36S's processor
+  and drawing with OpenGL ES. The engine taken before (the same one r3i6nos uses) refused every game made with AGS 3.6.3. Older games
+  still run. Checked in Docker with AGS's own test game; not yet run on a unit.
+
 ## 0.0.8 (2026-12-08)
 
 - **Every runtime r3i6nos ships** (`docs/RUNTIMES.md`), in the graphics image: LÖVE 11.5 and 12.0, Solarus, the AGS engine, the Godot 3

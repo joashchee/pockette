@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests the runtimes' shell side (docs/RUNTIMES.md) against fakes: the games list and r3i6nos's folder rules, the pad's SDL mapping from a fake
 # mainline pad, the Select+Start watcher, pockette-run-game (environment, log, bench file and its system section, DOS's BENCH.TXT, a read-only
-# DOS folder), pockette-runtime-check, the theme copy against its SOURCE.txt, and the committed Godot pack and DOS program against their sources.
+# DOS folder, which GPU driver a game drew with), pockette-runtime-check on one driver and on both (a fake pockette-gpu), the theme copy against its SOURCE.txt, and the committed Godot pack and DOS program against their sources.
 # usage: sh tests/test_runtimes.sh   (run it with dash and with bash: SH=bash sh tests/test_runtimes.sh)
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
 SH=${SH:-sh}
@@ -112,8 +112,66 @@ echo "# pockette-runtime-check"
 mkdir -p "$W/builtin/Love 11.5/Pockette_Bench" "$W/builtin/DOS/Pockette_Bench" "$W/builtin/Godot"; echo x > "$W/builtin/Love 11.5/Pockette_Bench/main.lua"
 echo x > "$W/builtin/DOS/Pockette_Bench/PBENCH.COM"; echo x > "$W/builtin/Godot/Pockette_Bench.pck"
 f=$($SH "$B/pockette-runtime-check" --seconds 1 love115 dos godot ags 2>/dev/null)
-chk "a summary file with a line for each runtime asked" "[ -s \"$f\" ] && grep -q '^LÖVE 11.5 PASS  fps 60' \"$f\" && grep -q '^DOS *PASS  fps 2' \"$f\" && grep -q '^Godot *FAIL  exit 3' \"$f\" && grep -q '^AGS *SKIP' \"$f\""
-chk "each runtime's phases are in the summary file" "grep -q '  phase objects=0 frames=60' \"$f\""
+chk "no pockette-gpu: the driver that runs only, a line for each runtime asked" "[ -s \"$f\" ] && grep -q '^drivers: current' \"$f\" && grep -q '^none *LÖVE 11.5 PASS fps 60' \"$f\" && grep -q '^none *DOS *PASS fps 2' \"$f\" && grep -q '^none *Godot *FAIL exit 3' \"$f\" && grep -q '^none *AGS *SKIP' \"$f\""
+chk "each runtime's phases are in the summary file, and as rows of the runs table" "grep -q '  phase objects=0 frames=60' \"$f\" && grep -q '^none	LÖVE 11.5	0	60.0	' \"$f\" && grep -q '^none	DOS	0	2.0	' \"$f\""
+chk "no comparison with one driver" "! grep -q \"^== Arm's driver against Panfrost\" \"$f\""
+
+echo "# the Runtime check on both GPU drivers"
+# a fake pockette-gpu: the driver in a file, every switch logged; Arm's driver checked unless FAKE_ARM says otherwise
+cat > "$B/pockette-gpu" <<'EOF2'
+#!/bin/sh
+S=$PK_ROOT/run/pockette/fake-gpu; [ -s "$S" ] || echo panfrost > "$S"
+case $1 in
+  status) echo "driver: $(cat "$S")"; echo "arm driver: ${FAKE_ARM:-checked}" ;;
+  use) [ "$2" = mali ] && [ -n "${FAKE_NOSWITCH:-}" ] && { echo "pockette-gpu: the GPU is in use" >&2; exit 1; }
+       echo "$2" > "$S"; echo "$2" >> "$S.log"; echo "$2" ;;
+  env) echo "export POCKETTE_GPU=$(cat "$S")" ;;
+esac
+EOF2
+# a fake LÖVE that stays up a moment and holds a GPU driver's files as a real one would (its /proc entry in the fake root): Arm's under mali,
+# Panfrost's otherwise (FAKE_GL overrides), and draws 10 % faster under mali
+cat > "$B/pockette-run-love" <<'EOF2'
+#!/bin/sh
+P=$PK_ROOT/proc/$$; mkdir -p "$P/fd"; echo "$$ (fake love) S 1 $$ $$ 0" > "$P/stat"
+gl=${FAKE_GL:-$POCKETTE_GPU}
+if [ "$gl" = mali ]; then ln -s /dev/mali0 "$P/fd/5"; echo "7f00-7f01 r-xp 0 00:00 1 /boot/pockette/libmali/libmali-bifrost-g31-g29p1.so" > "$P/maps"; fps=66.0
+else ln -s /dev/dri/renderD128 "$P/fd/5"; echo "7f00-7f01 r-xp 0 00:00 1 /usr/lib/libgallium-26.0.1.so" > "$P/maps"; fps=60.0; fi
+sleep 0.8
+printf '# pockette runtime bench 1\nruntime: LOVE fake\nended: done\nphase objects=0 frames=60 seconds=1.00 fps=%s ft_ms p50=16.6 p95=17.0 p99=18.0 max=20.0 late=0\nend\n' "$fps" > "$POCKETTE_BENCH_OUT"
+rm -rf "$P"
+EOF2
+chmod +x "$B/pockette-gpu" "$B/pockette-run-love"
+export POCKETTE_SAMPLE_EVERY=0.2
+rm -f "$R/run/pockette/fake-gpu" "$R/run/pockette/fake-gpu.log"
+f=$($SH "$B/pockette-runtime-check" --seconds 1 love115 ags 2>/dev/null)
+chk "both drivers run, Panfrost first, and the driver that ran before is put back" "grep -q '^drivers: panfrost mali' \"$f\" && [ \"\$(tr '\n' ' ' < $R/run/pockette/fake-gpu.log)\" = 'panfrost mali panfrost ' ]"
+chk "a bench file a driver" "[ -s $U/bench-love115-check-2-panfrost.txt ] && [ -s $U/bench-love115-check-2-mali.txt ]"
+chk "gpu_used: the game drew through Panfrost's render node and Mesa" "grep -q '^gpu_used: panfrost (/dev/dri/renderD128 libgallium-26.0.1.so)' $U/bench-love115-check-2-panfrost.txt"
+chk "gpu_used: the game drew through /dev/mali0 and libmali" "grep -q '^gpu_used: mali (/dev/mali0 libmali-bifrost-g31-g29p1.so)' $U/bench-love115-check-2-mali.txt"
+chk "the summary names the driver and what drew" "grep -q '^panfrost LÖVE 11.5 PASS fps 60 drew:panfrost' \"$f\" && grep -q '^mali *LÖVE 11.5 PASS fps 66 drew:mali' \"$f\""
+chk "the runs table has each driver's phase with frame times, watts and what drew" "grep -q '^mali	LÖVE 11.5	0	66.0	16.6	17.0	18.0	20.0	0	?	?	mali\$' \"$f\""
+chk "Arm's driver against Panfrost, side by side: +10%" "grep -q \"^== Arm's driver against Panfrost\" \"$f\" && grep -q '^LÖVE 11.5 *0 *60.0 *66.0 *+10%' \"$f\""
+f=$(FAKE_ARM=absent $SH "$B/pockette-runtime-check" --seconds 1 love115 2>/dev/null)
+chk "Arm's driver not on the card: Panfrost only, and the note says why" "grep -q '^drivers: panfrost\$' \"$f\" && grep -q \"^note: Arm's driver is absent\" \"$f\" && ! grep -q '^mali ' \"$f\""
+f=$(FAKE_NOSWITCH=1 $SH "$B/pockette-runtime-check" --seconds 1 love115 2>/dev/null)
+chk "a switch that fails is in the file, and Panfrost's runs still are" "grep -q '^== mali: switch FAILED: pockette-gpu: the GPU is in use' \"$f\" && grep -q '^panfrost LÖVE 11.5 PASS' \"$f\""
+echo panfrost > "$R/run/pockette/fake-gpu"
+FAKE_GL=mali $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+nb=$(ls -t $U/bench-love115-[0-9]*.txt | head -n 1)
+chk "gpu_used: MISMATCH when the game holds the other driver's files" "grep -q '^gpu_used: MISMATCH mali.s files with panfrost loaded' $nb"
+cat > "$B/pockette-run-love" <<'EOF2'
+#!/bin/sh
+echo "Info: OpenGL renderer: Mali-G31 MC1 (Panfrost)"
+printf '# pockette runtime bench 1\nended: done\nend\n' > "$POCKETTE_BENCH_OUT"
+EOF2
+$SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+nb=$(ls -t $U/bench-love115-[0-9]*.txt | head -n 1)
+chk "no GPU device held: gpu_used none; the renderer the engine logged is kept" "grep -q '^gpu_used: none' $nb && grep -q '^engine_renderer: Mali-G31 MC1 (Panfrost)\$' $nb"
+printf '#!/bin/sh\nprintf "OpenGL adapter info:\\n\\tOpenGL: OpenGL ES 3.2 Mesa\\n\\tRenderer: Mali-G31 MC1\\n"\nprintf "ended: done\\nend\\n" > "$POCKETTE_BENCH_OUT"\n' > "$B/pockette-run-love"
+$SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1
+nb=$(ls -t $U/bench-love115-[0-9]*.txt | head -n 1)
+chk "AGS's indented Renderer line is kept too" "grep -q '^engine_renderer: Mali-G31 MC1\$' $nb"
+rm -f "$B/pockette-gpu"; unset POCKETTE_SAMPLE_EVERY
 
 echo "# committed copies"
 T=$REPO/image/br2-external/package/pockette-theme/theme

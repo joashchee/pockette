@@ -224,7 +224,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Stage 2 rebuilt with Panfrost as a module** (v0.0.6, 2026-12-07): the build now reconfigures the kernel when its config or fragment
   changes (Buildroot does not). With no GL library in stage 2, no GPU driver loads there at all; not yet booted that way on a unit.
 - [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default: `pockette-gpu compare` gives the
-  synthetic side; the DOS runtime (IO Checker) under each driver, then LÖVE and the ports as they come. Waits on the switch's first run above.
+  synthetic side, the DOS IO Check and the Runtime check (every runtime, both drivers, side by side) the real programs; ports as they come.
+  Waits on the Runtime check's run on the unit (section 5c).
 - [ ] [S] USB headphones: route to the USB card as r3i6nos does, now that our kernel has `snd-usb-audio` (stage 2a); was [L] for the
   kernel part.
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
@@ -260,8 +261,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   default device was a plug in a plug in a plug, which alsa-lib 1.2.15.3 cannot open. Now one plug over `hw:0` in both modes.
   `tests/test_alsa_default.sh` reproduces the old abort against a stand-in for the card and passes the new file (aplay and SDL2, every mode).
   The Docker runtime test had missed it (SDL's dummy sound driver). **Not yet heard on a unit.**
-- [ ] [S] On the unit: **Runtime check** again with the sound fix (charger out, cool unit): which runtimes start and draw on Panfrost, the
-  figures per runtime into the README's Performance section; then again on Arm's driver.
+- [x] **The Runtime check on both GPU drivers** (2026-12-08, `docs/RUNTIMES.md`): Panfrost, then Arm's driver when it is on the card and
+  checked, then the old driver back; every phase a tab-separated row (fps, frame time p50 to max, late frames, watts, heat), Arm's driver
+  against Panfrost side by side. Every bench log says which driver really drew (`gpu_used`, from the GPU device and GL library the game's
+  processes hold; `MISMATCH` if not the loaded one), and Solarus's engine-logged renderer (its bench game could not read one). Tested against
+  fakes (`tests/test_runtimes.sh`, dash and bash); **not run on a unit.**
+- [ ] [S] On the unit: **Runtime check** again with the sound fix (charger out, cool unit; one run now covers both drivers): which runtimes
+  start and draw on each, that `gpu_used` matches the driver for every GL runtime, the figures per runtime into the README's Performance section.
 - [ ] [S] Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (about 25 s on the unit, `Read-only file system` in `runtime-check-1.txt`) and the first-frame figure measures the compile.
 - [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
@@ -271,11 +277,28 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   mainline). **Blocked on r3i6nos** (asked of it, 2026-12-08); the theme is never edited here. Then sync it again.
 - [ ] [S] The maintainer's shared test corpus gets one working game a runtime (the benchmark games and r3i6nos's samples, from
   `tools/runtimes/games/`). **Blocked on the project that writes the corpus** (asked, 2026-12-08); Pockette only reads it.
-- [ ] [M] An AGS test game: a freeware game whose licence allows it, or one made with the AGS Editor (Windows) and released CC0, or
-  PocketIDE's one-room game once it runs. **Blocked on the game** (the maintainer, or PocketIDE).
+- [ ] [S] **An AGS test game: AGS's own `auto-test`** (found 2026-12-08, `docs/RUNTIMES.md`): adventuregamestudio/ags-test-games, MIT, assets
+  CC0 by its rules, built releases pinnable by hash (`ags3-auto-test-3.6.1.zip`, v0.5.15, SHA-256 `cf34239d...`). It runs by itself and
+  quits, writing TAP results; 1093 of 1098 pass on our 3.6.3.17 engine in Docker (1084 on PortMaster's), software and OpenGL ES. Into the image as
+  AGS's entry in the Runtime check (pass count and wall time, both drivers), its MIT notice in `NOTICE`. Only for correctness and a timing:
+  it is not a frame-rate benchmark. The other candidates (the wiki's "open source" games) state no licence; AGSQuest's art is CC BY-NC-ND.
+- [ ] [M] **An AGS benchmark game** (`Pockette_Bench`, MIT): a project written for AGS 3.6.3 (the auto-test project's files as a base, MIT),
+  the four phases in its script, writing the bench file. Built without Windows: AGS's command-line tools (`agsbuild` from master, `agscc`
+  and the rest from v3.6.3.17) build in Docker on arm64 and pack a game our engine loads (2026-12-08); a `tools/runtimes/ags-bench/build.sh`
+  that does it in Docker, pinned, and a test that the committed game is what it makes. Fonts named in lower case (`agsfnt0.wfn`). Unblocked.
 - [ ] [S] Ren'Py's source archive (8.3.4 and renpy-build) added to a release that carries the graphics image (`docs/SOURCE-OFFER.md`).
 - [ ] [S] Real-time priority for the runtimes' sound threads, as the DOS launcher does; underruns measured first.
-- [ ] [M] AGS 3.6 built from source for the Cortex-A35 and the image's SDL2 (its bundled libraries sorted out).
+- [x] **AGS 3.6.3.17 built from source** (2026-12-08, `docs/RUNTIMES.md`): AGS's release source tarball, Buildroot's compiler for the
+  Cortex-A35 with `-O2` and LTO, the image's SDL2, Ogg, Vorbis and Theora, SDL_sound pinned, AGS's bundled libraries linked in, OpenGL ES 2
+  through our patch `0001-opengl-es2-on-linux.patch`. PortMaster's "3.6.3.0" refused games made with AGS 3.6.3's released Editor (format
+  3060316), and so does r3i6nos's (the same file). The same source in Debian plays AGS's auto-test to the end (1093 of 1098, software and
+  OpenGL ES); in the image it resolves its libraries and says its version (`tests/test_runtimes_image.sh`). Image 451.0 MB. **Not run on a
+  unit**: the image's SDL2 has only KMS, so nothing draws in a container.
+  A patcher that downgrades games to the old format was looked at and rejected (2026-12-08): 3060300 to 3060316 changes the main game file,
+  GUI, inventory and room layouts, about 15 engine behaviours switch on the version, scripts may import functions the old engine lacks, and
+  every AGS release would need it again. The engine reads every older format, so building it fixes old and new games alike.
+- [ ] [S] On the unit: an AGS game on our engine (the auto-test game, once in the image), software and `--gfxdriver ogl` on Panfrost and
+  on Arm's driver; then choose `pockette-run-ags`'s default renderer from the figures (software today).
 - [ ] [M] Pyxel built from source (Rust through maturin in Buildroot).
 - [ ] [L] The Godot 3.6 player (FRT) built from source (SCons cross build).
 - [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive.

@@ -60,8 +60,9 @@ Each line has frames a second, the battery's mean draw in watts (meaningful only
 the CPU's busy share; the summary puts Arm's driver against Panfrost in percent. `--quick` runs a tenth of the frames. Each run is stopped
 after two minutes. kmscube is the load because glmark2 needs udev, which the image does not have.
 
-What it does not measure: real programs. Run the same DOS program under each driver (`pockette-run-dos`) and compare the IO Checker's figures
-and the battery draw (`docs/DOS-RUNTIME.md`); LÖVE and the ports follow when they come over.
+What it does not measure: real programs. Those are measured on both drivers by the *DOS IO Check* (the IO Checker under each driver,
+`docs/DOS-RUNTIME.md`) and the *Runtime check* (every runtime's benchmark game under Panfrost, then Arm's driver, side by side, each run saying
+which driver really drew: `gpu_used`, `docs/RUNTIMES.md`). Ports follow when they come over.
 
 ## First unit runs (2026-12-07, unit `u-a1a10604`, graphics image 0.0.6, on battery, backlight 105)
 

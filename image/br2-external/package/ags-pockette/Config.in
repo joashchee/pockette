@@ -1,7 +1,11 @@
 config BR2_PACKAGE_AGS_POCKETTE
-	bool "ags 3.6 engine (PortMaster's aarch64 build)"
+	bool "ags 3.6.3.17 engine (from source)"
 	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_LIBOGG
+	select BR2_PACKAGE_LIBVORBIS
+	select BR2_PACKAGE_LIBTHEORA
 	help
-	  The Adventure Game Studio 3.6 engine (Artistic-2.0), as r3i6nos
-	  takes it: PortMaster's pinned aarch64 build, SDL2 built in.
-	  docs/RUNTIMES.md.
+	  The Adventure Game Studio engine 3.6.3.17 (Artistic-2.0), built
+	  from AGS's release source with OpenGL ES 2, on the image's SDL2.
+	  Games go in "AGS/" on the games card. docs/RUNTIMES.md.

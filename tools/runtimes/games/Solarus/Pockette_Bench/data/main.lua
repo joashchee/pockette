@@ -69,7 +69,7 @@ local function report(why)
     "game: Pockette_Bench (Solarus)",
     "os: " .. tostring(sol.main.get_os and sol.main.get_os() or "?") .. " " .. ((readfile("/proc/version") or "?"):match("^[^\n]*")),
     "model: " .. ((readfile("/proc/device-tree/model") or "?"):gsub("%z", "")),
-    "renderer: " .. tostring(sol.video.get_renderer_name and sol.video.get_renderer_name() or "?"),
+    "renderer: ? (Solarus 1.6 gives Lua no renderer; the engine logs it: engine_renderer in the system section)",
     "screen: " .. W .. "x" .. H .. " (quest size)",
     "first_frame_s: " .. (first_frame and string.format("%.2f", first_frame) or "?"),
     "ended: " .. why }
