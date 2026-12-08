@@ -60,10 +60,28 @@ Checker goes in `DOS/IOCHECK` on the games card. About 3 minutes a clock plus th
 
 `pockette-dos-check --mhz "1296 1512"` picks the clocks; any clock the kernel offers can be named.
 
+## On the unit
+
+**First Clock check** (u-a1a10604, Pockette 0.0.10 plus patch 0007, graphics image, mainline 6.12.121, Panfrost, 2026-12-08, `dos-check-4/`):
+the device report lists `1416000 1512000` as boost entries, so the kernel offers them. IO Checker's sound loads, clock % of real time:
+
+| Load | 1296 MHz | 1416 MHz |
+|---|---|---|
+| UltraSound 14 / 24 / 32 | 93 / 93 / 92 | **100 / 99 / 99** |
+| FM 9 / 18 | 97 / 93 | **100 / 100** |
+| US 32 + FM 18, + PCM | 83, 81 | 81, 87 |
+| all + speaker + LPT 8 / 16 | 69 / 73 | 76 / 78 |
+| **kept up (97 % or more)** | **1 of 9** | **5 of 9** |
+
+Frames rose from 32 to 34-35 a second on the single loads. **The unit froze after the 1416 MHz run**: the heartbeat stopped with the bar at
+2 of 3 (the cool-down before 1512 MHz, or the switch to it); no 1512 file was started. The heat, draw and kernel log were in memory and
+were lost, so it is not known whether 1512 MHz at 1.35 V or something during the cool-down at 1416 froze it. Since then each step of the
+check is written to `dos-check-N/steps.txt` on BOOT and flushed (time, clock, heat, what it is about to do), with the kernel log's last
+lines in `kernel-tail.txt` and each run's samples beside it, so a second freeze shows where it stopped.
+
 ## What is not known yet
 
-- **Nothing here has run on a unit.** Whether our kernel offers the boost entries (built 2026-12-08: the dtb has them; never booted),
-  whether this unit is stable at 1416 and 1512 MHz under mainline's fixed voltages, how much DOS gains (r3i6nos's baseline at 1512 MHz on
+- Whether this unit is stable at 1512 MHz under mainline's fixed voltage (the first try froze, above), and at 1416 MHz for long; how much DOS gains (r3i6nos's baseline at 1512 MHz on
   the stock kernel kept seven of nine loads; ours at 1296 kept none, 62 to 96 %), and what it costs in heat and battery.
 - Stability beyond IO Checker: a long run (the Runtime check at the chosen clock, then a game for 30 minutes) before any default changes.
 - Better-graded chips could run the boost clocks at a lower voltage (the vendor's L2 and L3 tables); mainline has no way to pick a table

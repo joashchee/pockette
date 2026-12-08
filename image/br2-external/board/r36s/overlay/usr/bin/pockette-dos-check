@@ -82,13 +82,21 @@ sampler() {
 }
 
 temp() { rd "$R/sys/class/thermal/thermal_zone0/temp"; }
+# step LINE: a line in $LOGS/steps.txt with the time, clock and heat, flushed to the card at once, so a unit that freezes (the first Clock
+# check froze between 1416 and 1512 MHz, 2026-12-08, and took its figures with it) leaves where it stopped and how hot it was
+step() {
+  dmesg 2>/dev/null | tail -n 40 > "$LOGS/kernel-tail.txt"   # the kernel's last lines before a freeze
+  echo "$(date '+%H:%M:%S' 2>/dev/null) cpu $(($(rd "$PK_CPUF/scaling_cur_freq" | grep . || echo 0) / 1000)) MHz $(($(temp | grep . || echo 0) / 1000)) C: $*" >> "$LOGS/steps.txt"
+  sync "$LOGS/steps.txt" 2>/dev/null || sync
+}
 # cool DEADLINE_S: before a run at a higher clock, wait until the SoC is back within 3 C of where the first run started (at most
 # PK_DOS_COOL seconds, 180 by default), so each clock starts about as warm; says how long it waited and from what
 cool() {
   [ -n "$T0" ] && [ -n "$(temp)" ] || return 0
   _c0=$(temp); _w=0; _max=${PK_DOS_COOL:-180}
   printf '%s %s %s %s Cooling down before %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$_max" "$1" > "$RUN/dos-check.progress"
-  while [ "$(temp)" -gt $((T0 + 3000)) ] && [ "$_w" -lt "$_max" ]; do sleep "${PK_DOS_COOL_STEP:-5}"; _w=$((_w + ${PK_DOS_COOL_STEP:-5})); done
+  step "cooling before $1 (from $((_c0 / 1000)) C, to $((T0 / 1000 + 3)) C or $_max s)"
+  while [ "$(temp)" -gt $((T0 + 3000)) ] && [ "$_w" -lt "$_max" ]; do sleep "${PK_DOS_COOL_STEP:-5}"; _w=$((_w + ${PK_DOS_COOL_STEP:-5})); step "cooling, ${_w} s"; done
   echo "$1	cooled	INFO	waited ${_w} s, $((_c0 / 1000)) C to $(($(temp) / 1000)) C (first run started at $((T0 / 1000)) C)"
 }
 
@@ -96,7 +104,9 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
   d=$1; mz=${2:-}; L=$d; [ "$clocks" -gt 1 ] && L=$d@$mz
   S=$W/samples-$L; : > "$S"
   if ! pockette-gpu use "$d" > "$W/use-$d.txt" 2>&1; then echo "$L	switch	FAIL	$(tr '\n' ' ' < "$W/use-$d.txt")"; return; fi
+  [ -n "$mz" ] && step "$L: setting $mz MHz"
   if [ -n "$mz" ] && ! pk_clock_set "" "$mz" 2> "$W/clock-$L.txt"; then echo "$L	clock	FAIL	$(tr '\n' ' ' < "$W/clock-$L.txt")"; return; fi
+  step "$L: $(pk_clock_now); starting IO Checker"
   echo "$L	clock	INFO	$(pk_clock_now)"
   echo "$L	heat	INFO	start $(($(temp | grep . || echo 0) / 1000)) C"
   rm -f "$IOC/IOCHECK.TXT" "$IOC/BENCH.TXT"
@@ -110,6 +120,7 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
   rm -f "$RUN/sound-held"
   t1=$(cut -d' ' -f1 "$R/proc/uptime")
   kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
+  cp "$S" "$LOGS/$L-samples.txt" 2>/dev/null; step "$L: IO Checker ended ($rc)"
   wall=$(echo "$t0 $t1" | awk '{printf "%.0f", $2-$1}')
   res=; for x in IOCHECK.TXT BENCH.TXT; do [ -r "$IOC/$x" ] && { cp "$IOC/$x" "$LOGS/$L-$x"; [ -z "$res" ] && res=$LOGS/$L-$x; }; done
   how="exit $rc"; [ "$rc" = 124 ] && how="stopped at the ${limit} s limit"
@@ -138,14 +149,14 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
 T0=$(temp); first=1
 for d in $drivers; do
   if [ "$clocks" -eq 0 ]; then
-    echo "== $d: IO Checker's self-run (up to $limit s) ==" >&2; one_run "$d" >> "$W/results"
+    echo "== $d: IO Checker's self-run (up to $limit s) ==" >&2; one_run "$d" >> "$W/results"; cp "$W/results" "$LOGS/results.txt"; sync
   else for m in $mhzs; do
     [ "$first" = 1 ] || { [ "$clocks" -gt 1 ] && cool "$d@$m" >> "$W/results"; }; first=0
-    echo "== $d at $m MHz: IO Checker's self-run (up to $limit s) ==" >&2; one_run "$d" "$m" >> "$W/results"
+    echo "== $d at $m MHz: IO Checker's self-run (up to $limit s) ==" >&2; one_run "$d" "$m" >> "$W/results"; cp "$W/results" "$LOGS/results.txt"; sync
   done; fi
 done
 [ -n "$orig" ] && [ "$orig" != none ] && [ "$orig" != "$(pockette-gpu status 2>/dev/null | sed -n 's/^driver: //p')" ] && pockette-gpu use "$orig" >/dev/null 2>&1
-pk_clock_restore; trap - INT TERM
+pk_clock_restore; trap - INT TERM; step "done; $(pk_clock_now)"
 rm -f "$RUN/dos-check.progress"
 
 {

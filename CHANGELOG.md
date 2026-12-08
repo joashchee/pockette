@@ -11,7 +11,11 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
   sets the clock every game and the DOS IO Check run at; everything is put back when they end. The device report lists the clocks.
 - **Clock check** in Checks and reports: the DOS check at 1296, 1416 and 1512 MHz in turn, cooling down between them, with how many
   sound loads kept up, the lowest clock seen (throttling), the peak heat and the battery draw side by side. Each DOS check now also
-  records heat and the lowest clock. Tested against a fake system only; **not yet run on a unit**, and no default above 1296 MHz until it has.
+  records heat and the lowest clock.
+- **On the unit (first Clock check):** the kernel offers 1416 and 1512 MHz. At 1416 MHz the DOS check kept up on **5 of 9** sound loads,
+  against 1 of 9 at 1296: every UltraSound and FM load alone now keeps up; the four heaviest still fall behind (76-87 %). **The unit froze
+  after the 1416 run**, before or as it went to 1512 MHz, and the figures in memory were lost. The check now writes each step to the boot
+  drive as it happens (clock, heat, the kernel's last lines), so the next try shows where it stops. No default above 1296 MHz yet.
 - **Build fix:** a kernel patch added or changed since the last build is now applied (the build cleans the kernel); it used to be skipped.
 
 ## 0.0.10 (2026-12-08)

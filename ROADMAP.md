@@ -293,12 +293,25 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   clock games and the DOS check run at; the menu's *Clock check* (`pockette-dos-check --mhz tops`) runs the DOS check at each clock, cooling between,
   with kept loads, lowest clock, peak heat and draw side by side; the report's `cpu clocks` line. `tests/test_clock.sh` (13), `test_dos_check.sh`
   (28), `test_runtimes.sh` and `test_menu_sound.sh` (dash and bash; not BusyBox ash). The build now cleans the kernel when a patch changes (it had
-  skipped new patches). **Built 2026-12-08** (graphics image; the dtb has 1416 and 1512 at 1.35 V, `turbo-mode`). **Not run on a unit.**
-- [ ] [S] On the unit: the *Clock check* (graphics image with 0007, IO Checker in `DOS/IOCHECK`, charger out, a cool start): does `cpu clocks` in
-  the device report list 1416 and 1512, does each run hold its clock (lowest MHz), how many loads keep up, peak heat and watts. Then the Runtime check
-  with `game-mhz.txt` at the best clock, to see the games and the heat over 20 minutes.
+  skipped new patches). **Built 2026-12-08** (graphics image; the dtb has 1416 and 1512 at 1.35 V, `turbo-mode`). On the unit: item below.
+- [x] **On the unit: the first Clock check** (`dos-check-4/`, 2026-12-08, `docs/CLOCK.md`): the kernel offers 1416 and 1512; at 1416 MHz **5 of 9**
+  loads kept up against 1 of 9 at 1296 (every single UltraSound and FM load 99-100 %). **The unit froze after the 1416 run** (bar at 2 of 3: the
+  cool-down or the switch to 1512); heat, draw and the kernel log were lost with it.
+- [x] **The DOS check leaves a trace of a freeze** (2026-12-08): each step (clock set, run ended, every 5 s of cooling, done) goes to
+  `dos-check-N/steps.txt` on BOOT, flushed, with the time, clock and heat; the kernel log's last 40 lines in `kernel-tail.txt`; each run's samples and the
+  results so far beside them. `tests/test_dos_check.sh` (30 checks).
+- [ ] [S] On the unit: the Clock check again on the rebuilt graphics image; after a freeze, `steps.txt` and `kernel-tail.txt` say whether 1512 MHz or the
+  cool-down at 1416 froze it. If 1512 freezes: run `--mhz "1296 1416"` twice for 1416's stability and heat, and leave 1512 out of `tops`
+  (or drop it from patch 0007). Then the Runtime check with `game-mhz.txt` at 1416 for the games and 20 minutes of heat.
 - [ ] [S] Decide the default game clock from those figures (1296, 1416 or 1512), weighed against heat and battery; written in `docs/CLOCK.md` and the
   README's Performance row. Waits on the item above.
+- [ ] [S] The memory clock (from Gemini's suggestions, 2026-12-08, checked against the image): our kernel has no DDR frequency driver
+  (`ARM_RK3399_DMC_DEVFREQ` off, no PX30 DMC node), so DDR runs at whatever the loader set; IO Checker measures 32 MB/s memory copy. Read it on the
+  unit (the loader's banner, `/sys/kernel/debug/clk/clk_summary` for the DDR clock) against the stock kernel's; ROCKNIX's DMC patches (036, 037) are
+  the route if it is low. [M] once read, if it is.
+- [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.
+- [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
+  plans for its own; measured with the DOS check.
 - [ ] [M] A setting in the menu for the game clock (today a file on BOOT), once a default is chosen; and whether the menu itself should ever leave 1296.
 - [ ] [M] USB sound cards follow plug and unplug, as r3i6nos's do (`docs/R3I6NOS-CARRYOVER.md`). Waits on the maintainer's choice to reuse it.
 - [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
