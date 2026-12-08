@@ -45,8 +45,12 @@ starts limiting at 70 C and cools the CPU from 85 C (critical 115 C, `px30.dtsi`
 
 ## The Clock check
 
-*Checks and reports > Clock check* in the menu (`pockette-dos-check --driver panfrost --mhz tops`) runs IO Checker for DOS's self-run
-(`DOS-RUNTIME.md`) on Panfrost at 1296 MHz and at each boost clock, lowest first. Before each higher clock it waits until the SoC is back
+*Checks and reports > Clock check* in the menu (`pockette-dos-check --driver panfrost --mhz untested`) runs IO Checker for DOS's self-run
+(`DOS-RUNTIME.md`) on Panfrost at **each CPU speed not yet proven on this unit at the memory clock it runs at now**, lowest first (asked by the
+maintainer 2026-12-08: test only what has not worked yet). A combination of driver, CPU clock and DDR clock is proven by any earlier run of it
+that finished (`run PASS` in a `dos-check-N/results.txt` in the unit's folder; runs from before the DDR clock driver count as the loader's
+DDR clock), so a new memory clock makes every CPU clock new again. When nothing is left the menu says so; 1512 MHz counts only after the
+opt-in. `--mhz tops` runs them all regardless; `--plan` prints what would run. Before each higher clock it waits until the SoC is back
 within 3 C of where the first run started (up to 3 minutes). It writes `dos-check-N.txt` with one column a run, and a narrow table the menu
 shows (clock % per load, `*` under 97 %; kept up; lowest MHz, which below the clock asked means it throttled; peak heat; watts).
 

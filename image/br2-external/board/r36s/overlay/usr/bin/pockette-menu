@@ -115,8 +115,17 @@ run_dos_check() {   # run_dos_check [clock]: the DOS runtime with IO Checker's s
   have pockette-dos-check && have pockette-run-dos || { cls; echo "$T: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "$T"; echo
   if [ "${1:-}" = clock ]; then
-    set -- --driver panfrost --mhz tops
-    echo "Runs IO Checker for DOS by itself (IOCHECK /A) at each"; echo "top clock: $(pk_clock_tops | tr '\n' ' ')MHz, about 3 minutes"; echo "each, cooling down between them. It plays loud sound"; echo "tests: headphones or a low volume. Unplug the charger,"; echo "and start with the unit cool."
+    set -- --driver panfrost --mhz untested
+    pockette-dos-check --driver panfrost --mhz untested --plan > "$RUN/clock-plan.txt" 2>/dev/null
+    todo=$(sed -n 's/^to test: //p' "$RUN/clock-plan.txt"); known=$(sed -n 's/^proven: //p' "$RUN/clock-plan.txt"); ddr=$(sed -n 's/^ddr: //p' "$RUN/clock-plan.txt")
+    [ "$ddr" = loader ] && ddr="the loader's"
+    if [ -z "$todo" ] || [ "$todo" = none ]; then
+      echo "Every CPU speed offered has already passed on"; echo "this unit at this memory clock ($ddr):"; echo "${known:-none} MHz. Nothing to test."
+      [ -n "$(pk_clock_overvolted)" ] && ! pk_clock_optin && { echo; echo "1512 MHz is tested only after opting in:"; echo "Settings > CPU speed for games."; }
+      echo; echo "Press a button."; wait_key; return 0
+    fi
+    echo "Runs IO Checker for DOS by itself (IOCHECK /A) at the"; echo "CPU speeds not yet proven on this unit: $todo MHz"; echo "(memory clock $ddr; proven: ${known:-none})."
+    echo "About 3 minutes each, cooling down between them. It plays"; echo "loud sound tests: headphones or a low volume. Unplug the"; echo "charger, and start with the unit cool."
   else
     set --
     echo "Runs IO Checker for DOS by itself (IOCHECK /A) on Panfrost,"; echo "then on Arm's Mali driver if it is on the card:"; echo "about 5 minutes each. It plays loud sound tests: headphones"; echo "or a low volume. Unplug the charger for the power figures."

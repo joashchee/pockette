@@ -314,7 +314,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   patch 0007 has 1512 at 1.40 V with `vdd_arm`'s ceiling at 1.40 V (Arch R allows 1.45); `clock.sh` refuses clocks above 1416 without
   `pockette/cpu-overvolt.txt`; *Settings > CPU speed for games* (1296, 1416, 1512) writes the game clock and, for 1512, the opt-in after a warning
   screen and a second yes; a lower speed removes it. `tests/test_clock.sh` (18), `test_dos_check.sh` (32). Built (test image without the DDR clock).
-- [ ] [S] On the unit: opt in to 1512 under Settings, then the Clock check (1296, 1416, 1512): does 1512 at 1.40 V hold, its heat and draw. If it
+- [x] **The Clock check tests only what has not passed yet** (asked by the maintainer 2026-12-08, `docs/CLOCK.md`): `--mhz untested` skips every
+  (driver, CPU clock, DDR clock) combination an earlier run in the unit's folder finished; each run now records its DDR clock; `--plan` for the
+  menu, which says when nothing is left. `tests/test_dos_check.sh` (39).
+- [ ] [S] On the unit: opt in to 1512 under Settings, then the Clock check (only 1512 is left untested at the loader's DDR clock): does 1512 at 1.40 V hold, its heat and draw. If it
   freezes, `steps.txt` shows it and 1512 comes out again; if it holds, a long run (the Runtime check at 1512) before it stays as the opt-in.
 - [x] **The memory clock, image side** (2026-12-08, `docs/MEMORY-CLOCK.md`): Arch R's PX30 DMC driver (its 050, 051, 054, 067 as our 0009-0012,
   unchanged, GPL-2.0, pinned in `NOTICE`) on 6.12.121 with no fuzz; 0008 our R36S tree's memory controller (528 MHz at 1.1 V, the vendor DDR settings,

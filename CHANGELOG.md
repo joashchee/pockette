@@ -23,6 +23,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **1512 MHz at 1.40 V, opt-in:** 1512 MHz is back as Arch R runs it, at 1.40 V, above any voltage the stock firmware uses. It is refused
   until the user opts in under *Settings > CPU speed for games*, after a warning (more heat and drain, possible freezes, unknown wear) and a
   second yes; choosing a lower speed takes it back. Not yet run on a unit at 1.40 V.
+- **The Clock check tests only what has not passed yet:** a CPU speed that already finished a check on this unit, at the same memory clock,
+  is not run again; the menu says which are proven and which are left, or that nothing is.
 - **Build fix:** a kernel patch added or changed since the last build is now applied (the build cleans the kernel); it used to be skipped.
 
 ## 0.0.10 (2026-12-08)

@@ -116,6 +116,20 @@ chk "steps on the card as they happen: each clock set, each run's end, the cooli
 chk "each run's samples and the results so far kept beside them" "[ -s $W/outc/dos-check-1/panfrost@1416-samples.txt ] && grep -q '^panfrost@1512	run	PASS' $W/outc/dos-check-1/results.txt"
 chk "the governor, boost and cap put back" "[ \"\$(cat $C/scaling_governor)\" = schedutil ] && [ \"\$(cat $BST)\" = 0 ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ] && grep -q '^cpu: governor performance for the runs (schedutil before and after), at 1296, 1416, 1512 MHz' $fc"
 : > "$W/clock.calls"; echo 50000 > "$TZ"
+# --mhz untested (the menu's Clock check): combinations that finished before are not run again
+pl() { dc --out "$W/outc" --driver panfrost --mhz untested --plan 2>/dev/null; }
+chk "after a full run, the plan: nothing to test, all three proven at the loader's DDR" "pl | grep -q '^to test: none' && pl | grep -q '^proven: 1296 1416 1512 ' && pl | grep -q '^ddr: loader'"
+chk "the plan writes nothing" "[ ! -e $W/outc/dos-check-2.txt ] && [ ! -d $W/outc/dos-check-2 ]"
+chk "nothing to test: the check says so and stops (exit 3) before any run" ": > $W/clock.calls; ! POCKETTE_DOSBOX=$W/dosbox.clock dc --out $W/outc --driver panfrost --mhz untested 2>$W/e4; [ \$? -eq 0 ] || grep -q 'already proven' $W/e4 && [ ! -s $W/clock.calls ]"
+mkdir -p "$R/sys/class/devfreq/dmc"; echo 528000000 > "$R/sys/class/devfreq/dmc/cur_freq"
+chk "the DDR at 528 MHz: every combination is new again" "pl | grep -q '^to test: 1296 1416 1512' && pl | grep -q '^ddr: 528'"
+rm -rf "$R/sys/class/devfreq/dmc"
+grep -v '^panfrost@1512	' "$W/outc/dos-check-1/results.txt" | grep -v '	ddr	' > "$W/outc/dos-check-1/results.n"; mv "$W/outc/dos-check-1/results.n" "$W/outc/dos-check-1/results.txt"
+chk "results from before the ddr line count as the loader's DDR; only 1512 left" "pl | grep -q '^to test: 1512\$' && pl | grep -q '^proven: 1296 1416 '"
+: > "$W/clock.calls"; echo 50000 > "$TZ"
+fu=$(POCKETTE_DOSBOX="$W/dosbox.clock" PK_DOS_COOL=0 dc --out "$W/outc" --driver panfrost --mhz untested 2>/dev/null)
+chk "one untested clock: only it runs, labelled with its clock, the proven ones named" "[ \"\$(cut -d' ' -f1 $W/clock.calls)\" = 1512000 ] && grep -q '^panfrost@1512	run	PASS' $fu && grep -q '^panfrost@1512	ddr	INFO	loader' $fu && grep -q '^proven before, not run again: 1296 1416 MHz (DDR loader)' $fu"
+chk "and once it passed, nothing is left" "pl | grep -q '^to test: none'"
 rm -f "$R/boot/pockette/cpu-overvolt.txt"; : > "$W/clock.calls"
 fo=$(POCKETTE_DOSBOX="$W/dosbox.clock" PK_DOS_COOL=0 dc --out "$W/outc" --driver panfrost --mhz tops 2>/dev/null)
 chk "without the over-volt opt-in, tops is 1296 and 1416 only" "[ \"\$(cut -d' ' -f1 $W/clock.calls | tr '\n' ' ')\" = '1296000 1416000 ' ]"
@@ -127,7 +141,7 @@ fg=$(POCKETTE_DOSBOX="$W/dosbox.clock" dc --out "$W/outc" --driver panfrost 2>/d
 chk "no --mhz: the game clock (game-mhz.txt) for its one run, labelled by driver alone" "[ \"\$(cat $W/clock.calls)\" = '1416000 1 performance' ] && grep -q '^panfrost	run	PASS' $fg && [ \"\$(cat $BST)\" = 0 ]"
 rm -f "$R/boot/pockette/game-mhz.txt" "$C/scaling_boost_frequencies" "$BST"; : > "$W/clock.calls"
 fk=$(POCKETTE_DOSBOX="$W/dosbox.clock" dc --out "$W/outc" --driver panfrost --mhz tops 2>/dev/null)
-chk "a kernel without boost clocks: tops is 1296 alone, one run" "[ \"\$(cat $W/clock.calls)\" = '1296000  performance' ] && grep -q '^panfrost	run	PASS' $fk && grep -q 'boost: not offered' $fk"
+chk "a kernel without boost clocks: tops is 1296 alone, one run, labelled with its clock" "[ \"\$(cat $W/clock.calls)\" = '1296000  performance' ] && grep -q '^panfrost@1296	run	PASS' $fk && grep -q 'boost: not offered' $fk"
 
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail
