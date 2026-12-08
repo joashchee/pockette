@@ -255,8 +255,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   "pockette runtime bench 1" log (frames a second and frame-time percentiles per load, first frame, memory, CPU, renderer, OS, model);
   the launcher appends battery draw, clocks and heat; *Runtime check* runs them all. **Ran on real engines in Docker** (LÖVE 11.4, Pyxel,
   Ren'Py, Godot, DOSBox 0.74; `tests/test_runtime_games.sh`); Solarus skipped there (PortMaster's old LuaJIT), LÖVE 12 not run (no SDL3).
-- [ ] [S] On the unit: **Runtime check** (charger out, cool unit): which runtimes start and draw on Panfrost, the figures per runtime into the
-  README's Performance section; then again on Arm's driver.
+- [x] **The default sound device fixed** (2026-12-08): the unit's first Runtime check (`runtime-check-1.txt`, 0.0.8) had every runtime abort on
+  its first sound in alsa-lib (`snd_interval_empty`), on Panfrost and on Arm's driver alike. The cause: in stereo mode (the unit's setting) the
+  default device was a plug in a plug in a plug, which alsa-lib 1.2.15.3 cannot open. Now one plug over `hw:0` in both modes.
+  `tests/test_alsa_default.sh` reproduces the old abort against a stand-in for the card and passes the new file (aplay and SDL2, every mode).
+  The Docker runtime test had missed it (SDL's dummy sound driver). **Not yet heard on a unit.**
+- [ ] [S] On the unit: **Runtime check** again with the sound fix (charger out, cool unit): which runtimes start and draw on Panfrost, the
+  figures per runtime into the README's Performance section; then again on Arm's driver.
+- [ ] [S] Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
+  (about 25 s on the unit, `Read-only file system` in `runtime-check-1.txt`) and the first-frame figure measures the compile.
+- [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
+  worked on TreeOS's kernel. Find whether the key events reach `event0` on our kernel (Kernel log, Jack watch), then fix.
 - [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad, sound, Select+Start back to the menu, the saves.
 - [ ] [S] r3i6nos's theme reads `R3I6NOS_PAD_LAYOUT=mainline` for its raw button numbers (D-pad, Select, Start, Fn, L3, R3 are wrong on
   mainline). **Blocked on r3i6nos** (asked of it, 2026-12-08); the theme is never edited here. Then sync it again.

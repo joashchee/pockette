@@ -8,7 +8,7 @@ the dated findings below it are how it was found, and an older line there is sup
 - **Use `Playback Mux` = HP for everything.** It plays the speaker, and with earphones in it plays the earphones while the jack's own contacts
   cut the speaker (in hardware: the detect pin plays no part). The SPK route is silent unless `0x3d` = 0x80 and `0x2f` = 0x00 are written by hand.
 - **The speaker plays the left channel only**; no route or register setting tried makes it play the right. Mix stereo down to mono for it
-  (Pockette's default ALSA device does: **not yet heard on a unit**).
+  (Pockette's default ALSA device does: **not yet heard on a unit**; its first version could not be opened at all, see item 7 below).
 - **Earphones play both channels on the HP route** with the driver's own registers (`0x2f` = 0x04, `0x3d` = 0x80): the right-earphone lab passed
   at its first step. An earlier "only the left earphone sounded" was not reproduced (likely a plug not fully in). Use TRS (3-contact) stereo plugs;
   TRRS earbuds are reported one-sided or quiet elsewhere (untested here).
@@ -66,6 +66,10 @@ Controls: `Headphones Jack` (a **CARD**-level boolean, read with `amixer cget if
 4. **`pgrep -x emulationstation` finds nothing:** the kernel truncates process names to 15 characters.
 5. `aplay` exiting 0 and DAPM showing the speaker On does **not** mean sound is coming out; only a listener or the register comparison below shows it.
 6. The card's name differs by tree: `rockchip,rk817-codec` (stock, TreeOS) against `rk817_int` (ROCKNIX): do not hard-code it.
+7. **alsa-lib 1.2.15.3 aborts on a `plug` inside a `plug` inside a `plug`** (`snd_pcm_hw_param_get_min: Assertion '!snd_interval_empty(i)'`):
+   the stereo-mode default device was one, and every runtime died at its first sound (mainline 6.12, 2026-12-07). Use one plug at the top,
+   straight onto `hw:0` (a `route` mixer between is fine); reproduced and fixed against a stand-in for the card in Docker
+   (`tests/test_alsa_default.sh`, 2026-12-08), not yet heard on a unit. ALSA's null device opens the broken chain, so it proves nothing.
 
 ## What to do in a new firmware (checklist)
 1. Wait for `card0`; set `Playback Mux` from the jack (`HP` when plugged, `SPK` otherwise) and a deliberate volume (soft cues: about 170; the speaker is loud above about 200).

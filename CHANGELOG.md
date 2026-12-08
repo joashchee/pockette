@@ -3,6 +3,12 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **Sound in games fixed:** every runtime stopped at its first sound in the unit's first Runtime check, because the default sound device
+  could not be opened in stereo mode. It is simpler now and opens in every mode; a new test catches the old failure in Docker. Not yet heard
+  on a unit.
+
 ## 0.0.8 (2026-12-08)
 
 - **Every runtime r3i6nos ships** (`docs/RUNTIMES.md`), in the graphics image: LÖVE 11.5 and 12.0, Solarus, the AGS engine, the Godot 3
