@@ -327,6 +327,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] If TreeOS's BL31 lacks the DDR interface: the DDR clock waits on our own loader (stage 2b, BL31 v1.37).
 - [ ] [S] A way to turn the DDR clock off without reflashing (a kernel argument or a second dtb), in case a unit shows memory errors.
 - [ ] [S] 666 MHz (Arch R's cap, `px30_dmc.max_mhz=666`): only after 528 passes memtester and the long runs on the unit.
+- [ ] [M] **A data partition for the unit's own state** (decided by the maintainer 2026-12-08): the boot card's unallocated space becomes an ext4
+  partition (about 1-2 GB; the rest, if any, left to EASYROMS later), made at first boot by the unit in the free space only, never touching the
+  other partitions, said on screen and in the boot log; `mkfs.ext4` in the image with its reason. Holds what only the unit uses and should survive
+  a restart: Ren'Py's compiled scripts (30 s at every start today), Mesa's shader cache (in `/tmp` today), the kernel's crash logs and the
+  system log. Saves and results stay on EASYROMS and BOOT (what a Mac reads). The installer makes the same partition on new cards. Tested
+  against a disk image, then one boot on the unit.
 - [ ] [S] Keep a crashed boot's log: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog); `/sys/fs/pstore` copied to the unit's
   folder at the next boot. The 1512 freeze left no kernel log.
 - [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.
