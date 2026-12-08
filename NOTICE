@@ -16,13 +16,13 @@ Vendored in the repository (copies, with their licences):
     0001 (mfd rk8xx codec compatible), 0002 (input drivers, from Arch R v3.0.3 via TreeOS), 0003 (odroidgo3-joypad on 6.12) are
     TreeOS's kernel/patches 0001, 0004, 0005 unchanged; 0004 packages TreeOS's dts/rk3326-r36s.dts, dts/rk3326-odroid-go.dtsi and
     dts/panel-r36s.c (GPL-2.0+) as kernel files with their Kconfig, Makefile and dtb lines; all from github.com/metahubaifeel/treeos
-    commit 326a977069a07b8d1ff5ba0a1f97a14d096885f1. 0005 (the speaker on HPOL), 0006 (the panel driver logs its DCS ID once) and 0007 (1416 MHz at 1.35 V and 1512 MHz at 1.40 V
-    as boost entries; 1416's voltage from Rockchip's develop-4.4 px30.dtsi, 1512's from Arch R, both GPL-2.0) are Pockette's.
+    commit 326a977069a07b8d1ff5ba0a1f97a14d096885f1. 0005 (the speaker on HPOL), 0006 (the panel driver logs its DCS ID once) and 0007 (1416 MHz at 1.35 V as a boost entry,
+    its voltage from Rockchip's develop-4.4 px30.dtsi, GPL-2.0) are Pockette's.
     0008 to 0013, the DDR clock (docs/MEMORY-CLOCK.md): 0009 to 0012 are Arch R's kernel patches 050, 051, 054 and 067 unchanged, GPL-2.0, from
     github.com/archr-linux/Arch-R commit 9442c7ea5e2ed111b5666c97447f2079d3858731, projects/ArchR/devices/RK3326/patches/linux/ (its driver
     credits the protocol to rockchip-linux/kernel and its structure to ROCKNIX's px30_dmc.c); 0008 is Pockette's, carrying Arch R's dmc node
     and DDR settings (its 000 and 052) and GPU floor (its 035); 0013 is Pockette's change to Arch R's driver.
-    SHA-256: 0007 1984ff0804e2a62f57820aaccde9bf0ff84fbe8220dd428a23132993fce68f0b, 0008 d26b2ac86de3c7b2f2e2c10ae3135b7f0e4242704f09e907a0092e04bd71d03a,
+    SHA-256: 0007 1987e8f424e34132fe615fbb82e770febd24c446595369feff9ebbf28b67457e, 0008 d26b2ac86de3c7b2f2e2c10ae3135b7f0e4242704f09e907a0092e04bd71d03a,
     0009 e482d05ca70f5dea463983b231b14eabf8b49bac11138fec31d9e09d202110c5, 0010 21c81a41db3faad56e8777a7f04d646467f5ff613c0c8d8646f473c2e9b2641f,
     0011 24a1a3b75737d1072db1bb7c43baa6cf4b1773d821f1aed8c01e6fa32161b170, 0012 4bd9062d8e657e78b802e85ce09bfe95fdcd20c6c59ed594363df9096232cf93,
     0013 27b2f7f33364dee77a89da1767ed169de82dc2cdf8b50a0cfdc35a086a39754d.

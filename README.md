@@ -45,7 +45,7 @@ Each row says *used*, *not used* (why) or *to try*, with the figures that decide
 | Consider | Answer | Why, and what decides it |
 |---|---|---|
 | CPU governor | used | games and the checks run under the performance governor, schedutil otherwise. **On the unit it changed nothing** (DOS 69-96 % against 62-96 %, every game within a frame, 2026-12-08): schedutil already holds the top clock under load |
-| CPU clock | used: 1296 (default), 1416 (setting); 1512 to try (opt-in) | mainline stops at 1296 MHz; our kernel adds 1416 at 1.35 V and 1512 at 1.40 V as boost entries, used only for games and checks. *Settings > CPU speed for games* picks it. **1416 on the unit:** DOS kept up on 5 of 9 sound loads against 0-1 at 1296, for +4 % draw (2.22 W against 2.13), 67 C peak, no throttling, twice. **1512 at 1.35 V froze the unit at once**, twice; at 1.40 V (Arch R's voltage, above the stock firmware's) it is an over-volt opt-in with warnings, not yet run (`docs/CLOCK.md`). Default stays 1296 until a longer run |
+| CPU clock | used: 1296 (default), 1416 (setting) | mainline stops at 1296 MHz; our kernel adds 1416 at 1.35 V as a boost entry, used only for games and checks; *Settings > CPU speed for games* picks it. **1416 on the unit:** DOS kept up on 5 of 9 sound loads against 0-1 at 1296, for about +4 % draw (2.22 W against 2.13), 67-68 C peak, no throttling, three runs. **1512 MHz froze the unit the moment it was set, at 1.35 V (twice) and at Arch R's 1.40 V (once)**, so it is not offered (`docs/CLOCK.md`). Default stays 1296 until a longer run |
 | Memory clock | to try | the loader leaves the DDR at 332 MHz and mainline cannot change it; Arch R's driver moves it to 528 MHz (its figures: copies about a third faster). In the kernel, with the *Memory check* (memtester) as the proof; built, not yet run (`docs/MEMORY-CLOCK.md`) |
 | Real-time priority | used (DOS); to try (the other runtimes) | `SCHED_FIFO` 10 for DOSBox's sound thread, as r3i6nos does; only threads that block between buffers. The other runtimes: decided by underruns |
 | More cores | to try | four Cortex-A35 on one clock; DOSBox's emulation is one thread. Measure per thread first, since synchronising can cost more than it gains |
@@ -66,7 +66,7 @@ Required before any release: every *to try* row replaced with figures. The progr
 **On one R36S** (Panel 4, the maintainer's), as of 2026-12-08: our 6.12 kernel and both images boot to the menu (on TreeOS's loader); the
 panel, the pad, the speaker and earphones; the unit's ID from its chip; the graphics switch both ways between
 Panfrost and Arm's driver; four Runtime checks (every runtime ran its benchmark with sound on both drivers); DOSBox and IO Checker in four
-DOS checks; two Clock checks (1416 MHz holds, 1512 at 1.35 V froze).
+DOS checks; three Clock checks (1416 MHz holds; 1512 froze at 1.35 and 1.40 V).
 
-**Not yet on a unit:** our own loader (stage 2b), the volume keys on our kernel (they did not reach the menu), 1512 MHz at 1.40 V, the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
+**Not yet on a unit:** our own loader (stage 2b), the volume keys on our kernel (they did not reach the menu), the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
 any panel but Panel 4, any second unit. **The installer** has not written a real card. **Nothing has run on Windows or Linux.**

@@ -303,7 +303,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: the second Clock check** (`dos-check-4/`, 2026-12-08, `docs/CLOCK.md`): **switching to 1512 MHz froze the unit at once**
   (`steps.txt` ends at `setting 1512 MHz`, 50 C, near idle; nothing in the kernel log), as in the first; 1416 MHz again **5 of 9** loads (0 of 9 at
   1296), 2.22 W against 2.13, 67 C peak from a 48 C start, no throttling.
-- [x] **1512 MHz taken out of patch 0007** (2026-12-08), then put back at 1.40 V as an opt-in (next items).
+- [x] **1512 MHz taken out of patch 0007** (2026-12-08), put back at 1.40 V as an opt-in, and out again after it froze at 1.40 V too (next items).
 - [ ] [S] On the unit: the device report's `cpu clocks` lists `1416000` alone; then the Runtime check with `game-mhz.txt` at 1416 (the games and
   20 minutes of heat), and a DOS game for 30 minutes at 1416.
 - [ ] [S] **Decide** (maintainer) the default game clock: 1296 or 1416 (the figures point to 1416: +4 DOS loads for +4 % draw, no throttling);
@@ -317,14 +317,15 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The Clock check tests only what has not passed yet** (asked by the maintainer 2026-12-08, `docs/CLOCK.md`): `--mhz untested` skips every
   (driver, CPU clock, DDR clock) combination an earlier run in the unit's folder finished; each run now records its DDR clock; `--plan` for the
   menu, which says when nothing is left. `tests/test_dos_check.sh` (39).
-- [ ] [S] On the unit: opt in to 1512 under Settings, then the Clock check (only 1512 is left untested at the loader's DDR clock): does 1512 at 1.40 V hold, its heat and draw. If it
-  freezes, `steps.txt` shows it and 1512 comes out again; if it holds, a long run (the Runtime check at 1512) before it stays as the opt-in.
+- [x] **On the unit: 1512 MHz at 1.40 V** (2026-12-08, the opt-in written 13:44, `dos-check-4/steps.txt`): **froze at the moment of the switch**, as at
+  1.35 V; 1416 passed a third time (2.23 W, 68 C peak, no throttling). 1512 taken out of patch 0007 again; the opt-in machinery stays, unused.
+  The check's folder was reused after the freeze (numbered by the file alone): fixed.
 - [x] **The memory clock, image side** (2026-12-08, `docs/MEMORY-CLOCK.md`): Arch R's PX30 DMC driver (its 050, 051, 054, 067 as our 0009-0012,
   unchanged, GPL-2.0, pinned in `NOTICE`) on 6.12.121 with no fuzz; 0008 our R36S tree's memory controller (528 MHz at 1.1 V, the vendor DDR settings,
   the GPU's low entries at 1.1 V); 0013 the PX30S refusal without the vendor cpuinfo driver. `ARM_PX30_DMC_DEVFREQ=y`; compiles with `W=1`, the dtb
   builds. memtester in the graphics image; *Memory check* (`pockette-mem-check`: the DDR clock, a copy speed, memtester 128 MB) and the report's
   `ddr clock` line. `tests/test_mem_check.sh` (9, dash and bash). **Not built into an image yet** (after the 1512 test image), **not run on a unit.**
-- [ ] [S] On the unit, after the 1512 test: the image with the DDR clock. Device report `ddr clock` (528, or why not: TreeOS's loader's BL31 may lack
+- [ ] [S] On the unit: the image with the DDR clock (first: Settings > CPU speed for games back to 1416, since 1512 is gone). Device report `ddr clock` (528, or why not: TreeOS's loader's BL31 may lack
   the interface); *Memory check* (memtester PASS, the copy speed); the Clock check against `dos-check-4`; the Runtime check (Panfrost with its new
   voltage floor); idle power against 1.26 W.
 - [ ] [M] If TreeOS's BL31 lacks the DDR interface: the DDR clock waits on our own loader (stage 2b, BL31 v1.37).

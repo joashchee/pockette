@@ -62,7 +62,8 @@ for d in "$R/roms/DOS/IOCHECK" "$R/boot/pockette/dos/IOCHECK"; do [ -f "$d/IOCHE
 [ -n "$IOC" ] || { say "IO Checker for DOS is not on this card: copy its IOCHECK folder to DOS/ on the games card (or pockette/dos/ on the boot drive)"; exit 1; }
 command -v pockette-run-dos >/dev/null 2>&1 || { say "the DOS runtime is not in this image (the graphics image has it)"; exit 1; }
 mkdir -p "$out" || { say "cannot write to $out"; exit 1; }
-n=1; while [ -e "$out/dos-check-$n.txt" ]; do n=$((n+1)); done
+# the next number free of both the file and the folder: a check that froze leaves only its folder (dos-check-4 was reused, 2026-12-08)
+n=1; while [ -e "$out/dos-check-$n.txt" ] || [ -e "$out/dos-check-$n" ]; do n=$((n+1)); done
 F=$out/dos-check-$n.txt; LOGS=$out/dos-check-$n; mkdir -p "$LOGS"
 W=$RUN/dos-check; rm -rf "$W"; mkdir -p "$W"
 

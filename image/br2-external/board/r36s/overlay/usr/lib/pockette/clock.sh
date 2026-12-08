@@ -1,6 +1,6 @@
 # The CPU's governor and top clock for a game or a check (docs/CLOCK.md). Sourced after common.sh, never run. busybox ash, dash, bash.
-# One cluster, one clock, one policy (cpu0). Our kernel's table stops at 1296 MHz; 1416 (1.35 V) and 1512 (1.40 V, over-volted) are boost
-# entries (kernel patch 0007), used only while /sys/devices/system/cpu/cpufreq/boost is 1. pk_clock_set switches boost on only for a clock
+# One cluster, one clock, one policy (cpu0). Our kernel's table stops at 1296 MHz; 1416 (1.35 V) is a boost entry (kernel patch 0007; 1512
+# froze the unit at 1.35 and 1.40 V and is not offered), used only while /sys/devices/system/cpu/cpufreq/boost is 1. pk_clock_set switches boost on only for a clock
 # above the plain table, caps the policy at the clock asked, and pk_clock_restore puts back the governor, boost and cap that were there before.
 #
 # Over-volted clocks (above PK_CLOCK_SAFE, 1416 MHz: the most the stock kernel's voltage runs) are refused unless the user opted in:

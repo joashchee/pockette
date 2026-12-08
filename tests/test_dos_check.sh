@@ -83,6 +83,8 @@ rm -rf "$R/boot/pockette/dos/IOCHECK"
 chk "no IO Checker: refused with where to put it" "! dc --out $W/out 2>$W/e1 && grep -q 'copy its IOCHECK folder to DOS/ on the games card' $W/e1"
 chk "a DOSBox that never writes IOCHECK.TXT is a FAIL, not a table" "mkdir -p $R/roms/DOS/IOCHECK && cp $W/dosbox $W/dosbox.real && printf '#!/bin/sh\nexit 3\n' > $W/dosbox && printf x > $R/roms/DOS/IOCHECK/IOCHECK.EXE && f5=\$(dc --out $W/out --driver panfrost 2>/dev/null) && grep -q '^panfrost	run	FAIL	exit 3, .*IOCHECK.TXT missing' \$f5; cp $W/dosbox.real $W/dosbox"
 
+mkdir -p "$W/out/dos-check-9"; f9=$(dc --out "$W/out" --driver panfrost 2>/dev/null); rm -rf "$W/out/dos-check-9" "$W/out/dos-check-10"*
+chk "a folder left by a check that froze is not reused" "[ \"$f9\" != $W/out/dos-check-9.txt ] && [ -n \"$f9\" ]"
 # the Clock check (docs/CLOCK.md): --mhz runs one a clock on a fake cpufreq with boost entries; the fake DOSBox keeps up better the higher
 # the cap (93, 97, 99 % on the heavy loads) and leaves the SoC hotter, so the cool-down between runs has something to wait for
 C=$R/sys/devices/system/cpu/cpu0/cpufreq; BST=$R/sys/devices/system/cpu/cpufreq/boost; TZ=$R/sys/class/thermal/thermal_zone0/temp
