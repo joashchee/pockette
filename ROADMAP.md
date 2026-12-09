@@ -325,8 +325,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **1512 MHz taken out of patch 0007** (2026-12-08), put back at 1.40 V as an opt-in, and out again after it froze at 1.40 V too (next items).
 - [ ] [S] On the unit: the device report's `cpu clocks` lists `1416000` alone; then the Runtime check with `game-mhz.txt` at 1416 (the games and
   20 minutes of heat), and a DOS game for 30 minutes at 1416.
-- [ ] [S] **Decide** (maintainer) the default game clock: 1296 or 1416 (the figures point to 1416: +4 DOS loads for +4 % draw, no throttling);
-  written in `docs/CLOCK.md` and the README's Performance row. Waits on the long run above.
+- [x] **Default game clock 1416** (decided by the maintainer, 2026-12-09; `docs/CLOCK.md`, README Performance row): no `game-mhz.txt` means 1416 where the kernel offers it; the menu writes `keep` for 1296. `tests/test_clock.sh` covers it.
 - [x] The DOS check's per-thread CPU (2026-12-09): the sampler falls back to reading `/proc/*/comm` for a name starting `dosbox` when `pgrep -x` finds nothing. Whether that
   fixes it is for the next DOS check on a unit (the real process name is still unknown: the report should name it if it fails again).
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):

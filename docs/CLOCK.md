@@ -83,7 +83,9 @@ what is left, for the memory clock and the DOSBox build (roadmap).
 
 ## What is not known yet
 
-- **The default:** 1416 MHz for games is what these figures point to (+4 loads for +4 % draw, no throttling); it is the maintainer's to decide,
-  after a longer run: the Runtime check with `game-mhz.txt` at 1416, then a game for 30 minutes.
+- **The default (decided by the maintainer, 2026-12-09): 1416 MHz for games and checks** when the kernel offers it (+4 loads for +4 % draw, no
+  throttling in three runs). With no `pockette/game-mhz.txt` games run at 1416; the menu's *CPU speed for games* writes `keep` for the standard
+  1296 and removes the file for 1416. A kernel without the boost entry (stage 1) stays on the plain table. Still to see on the unit: the long run
+  (Runtime check, then a game for 30 minutes at 1416) and the heat.
 - Stability at 1416 over hours, and on other units (each chip is graded differently; ours: `cpu-leakage` 0x15, `performance` 0x00).
 - Better-graded chips could run 1416 at a lower voltage (the vendor's L2 and L3 tables); mainline has no way to pick a table from the OTP.

@@ -6,11 +6,13 @@
 # Over-volted clocks (above PK_CLOCK_SAFE, 1416 MHz: the most the stock kernel's voltage runs) are refused unless the user opted in:
 # pockette/cpu-overvolt.txt on the boot drive, written by the menu's CPU speed item after its warnings (pk_clock_optin_write).
 #
-# The clock a game runs at: POCKETTE_GAME_MHZ, else the first line of pockette/game-mhz.txt on the boot drive, else none (the kernel's
-# plain table, 1296 MHz at most). "keep" or empty leaves the clock alone.
+# The clock a game runs at: POCKETTE_GAME_MHZ, else the first line of pockette/game-mhz.txt on the boot drive, else PK_GAME_DEFAULT (1416 MHz,
+# decided by the maintainer 2026-12-09) when the kernel offers it, else none (the plain table, 1296 MHz at most). "keep" (or empty in the
+# environment) leaves the clock alone: the plain table, 1296 MHz at most. The menu writes "keep" for the standard speed.
 PK_CPUF=$R/sys/devices/system/cpu/cpu0/cpufreq
 PK_BOOST=$R/sys/devices/system/cpu/cpufreq/boost
 PK_CLOCK_SAFE=${PK_CLOCK_SAFE:-1416}
+PK_GAME_DEFAULT=${PK_GAME_DEFAULT:-1416}
 PK_OVERVOLT=$R/boot/pockette/cpu-overvolt.txt
 
 _ck_rd() { _cv=; [ -r "$1" ] && read -r _cv < "$1"; printf '%s' "$_cv"; }
@@ -37,6 +39,7 @@ pk_clock_optin_remove() { rm -f "$PK_OVERVOLT"; sync; }
 pk_game_mhz() {
   _gm=${POCKETTE_GAME_MHZ:-}
   [ -z "$_gm" ] && [ -r "$R/boot/pockette/game-mhz.txt" ] && _gm=$(head -n 1 "$R/boot/pockette/game-mhz.txt" | tr -d '\r ')
+  if [ -z "$_gm" ] && [ -z "${POCKETTE_GAME_MHZ+x}" ] && [ ! -s "$R/boot/pockette/game-mhz.txt" ] && pk_clock_list | grep -qx "$PK_GAME_DEFAULT"; then _gm=$PK_GAME_DEFAULT; fi
   [ "$_gm" = keep ] && _gm=
   printf '%s' "$_gm"
 }

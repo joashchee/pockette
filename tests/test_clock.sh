@@ -42,7 +42,12 @@ chk "and its tops are 1296 alone; pk_clock_now says boost is not offered" "[ \"\
 fresh; chmod 444 "$B"; run 'pk_clock_set performance 1416'; rc=$?; chmod 644 "$B"
 chk "boost that cannot be switched on: refused, the cap left alone" "[ $rc -ne 0 ] && grep -q 'boost could not be switched on' $W/err && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ]"
 fresh
-chk "no game clock asked: empty" "[ -z \"\$(run pk_game_mhz)\" ]"
+chk "no game clock asked: the default, 1416 (offered here)" "[ \"\$(run pk_game_mhz)\" = 1416 ]"
+chk "a kernel that does not offer 1416 (stage 1): none" "rm -f $C/scaling_boost_frequencies; [ -z \"\$(run pk_game_mhz)\" ]"
+fresh
+printf 'keep\n' > "$R/boot/pockette/game-mhz.txt"
+chk "game-mhz.txt keep (the menu's standard speed): none, the plain table" "[ -z \"\$(run pk_game_mhz)\" ]"
+rm -f "$R/boot/pockette/game-mhz.txt"
 printf '1416\r\n' > "$R/boot/pockette/game-mhz.txt"
 chk "pockette/game-mhz.txt names the game clock (DOS line ends too)" "[ \"\$(run pk_game_mhz)\" = 1416 ]"
 chk "POCKETTE_GAME_MHZ wins over the file; keep means none" "[ \"\$(POCKETTE_GAME_MHZ=1512 run pk_game_mhz)\" = 1512 ] && [ -z \"\$(POCKETTE_GAME_MHZ=keep run pk_game_mhz)\" ]"

@@ -189,7 +189,8 @@ run_cpu_speed() {   # the clock games and the DOS checks run at (docs/CLOCK.md):
     pk_clock_optin_remove
   fi
   mkdir -p "$R/boot/pockette" 2>/dev/null
-  if [ "$want" = "$pm" ]; then rm -f "$R/boot/pockette/game-mhz.txt"; else echo "$want" > "$R/boot/pockette/game-mhz.txt"; fi
+  # the default is PK_GAME_DEFAULT (no file); the standard speed is written as "keep" so it stays chosen
+  if [ "$want" = "$PK_GAME_DEFAULT" ]; then rm -f "$R/boot/pockette/game-mhz.txt"; elif [ "$want" = "$pm" ]; then echo keep > "$R/boot/pockette/game-mhz.txt"; else echo "$want" > "$R/boot/pockette/game-mhz.txt"; fi
   sync
   pockette-cue 'done'; cls; echo "Games now run at $want MHz."
   [ "$want" -gt "$PK_CLOCK_SAFE" ] && { echo; echo "To go back: Settings > CPU speed for games."; }
