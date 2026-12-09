@@ -12,7 +12,8 @@ def check(name, ok, why=""):
     fail |= not ok
 with tempfile.TemporaryDirectory() as d:
     subprocess.run([sys.executable, GEN, d], check=True)
-    want = {"working": (0.10, 0.30, 0.33, 0.37), "done": (0.30, 0.50, 0.33, 0.37), "error": (1.20, 1.60, 0.38, 0.42)}
+    want = {"working": (0.10, 0.30, 0.33, 0.37), "done": (0.30, 0.50, 0.33, 0.37), "error": (1.20, 1.60, 0.38, 0.42),
+            "attention": (0.30, 0.60, 0.33, 0.37), "carousel-failed": (1.90, 2.50, 0.38, 0.42)}
     for name, (lo_s, hi_s, lo_p, hi_p) in want.items():
         w = wave.open(os.path.join(d, name + ".wav"))
         n, rate, ch = w.getnframes(), w.getframerate(), w.getnchannels()

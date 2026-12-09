@@ -183,9 +183,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   is known (the carousel).
 - [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to BOOT (with the
   setup log), so every beta tester's card brings the same file back.
-- [ ] [M] **Audible cues** (`docs/FIRST-RUN.md`): `working`, `done`, `error` exist (0.35, 880 Hz and above; `tests/test_cues.py` checks length,
-  peak, clipping and clicks offline); `attention` and `carousel-failed` to add; capped and ramped, never the only report; heard on the unit
-  at the stage 2a boot.
+- [x] **Audible cues written** (2026-12-09, `docs/FIRST-RUN.md`): `working`, `done`, `error`, `attention` (two even notes) and `carousel-failed` (the error cue,
+  then a 0.7 s low tone); 0.35 to 0.40 of full scale, 880 Hz and above; `tests/test_cues.py` checks length, peak, clipping and clicks offline (passes).
+- [ ] [S] On the unit: hear `attention` and `carousel-failed` (`pockette-cue attention`), and every cue at the stage 2a boot.
 - [ ] [L] **First-run and the panel carousel** (`docs/FIRST-RUN.md`): reads `pockette/board.txt` (`docs/BOARD-FILE.md`, format 1); with
   none, steps through the panel table; a face-button press writes the board file. First slice has Panel 4 only, so it proves the
   flow, the cues and the board file. Needs input and audio.

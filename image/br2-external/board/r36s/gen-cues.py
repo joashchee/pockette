@@ -5,8 +5,11 @@ import math, os, struct, sys, wave
 # At 1 kHz and above: the small speaker gave nothing at 440 Hz (r3i6nos 2026-11-09). Levels: soft tones at 0.10 to 0.12 of full scale were
 # inaudible at Master 120 to 170, and 0.35 to 0.5 was heard at 145 to 190 (R36S notes, 2026-12-07), so the cues are 0.35 (error 0.40); the
 # Master default (150) and cap (190) keep them moderate on earphones. To be confirmed by ear on the unit.
-CUES = {"working": [(1320, 150)], "done": [(1047, 160), (1568, 220)], "error": [(1175, 180), (880, 260)] * 3}
-LEVELS = {"working": 0.35, "done": 0.35, "error": 0.40}
+CUES = {"working": [(1320, 150)], "done": [(1047, 160), (1568, 220)], "error": [(1175, 180), (880, 260)] * 3,
+        # attention: two even mid notes (the user is needed); carousel-failed: the error cue, then a longer low tone (docs/FIRST-RUN.md)
+        "attention": [(1175, 200), (1175, 200)],
+        "carousel-failed": [(1175, 180), (880, 260)] * 3 + [(880, 700)]}
+LEVELS = {"working": 0.35, "done": 0.35, "error": 0.40, "attention": 0.35, "carousel-failed": 0.40}
 def write(path, notes, vol, rate=22050):
     # stereo, both channels alike: the left-only speaker and both earphones get the whole cue (the format the sound check's tones use)
     w = wave.open(path, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(rate)
