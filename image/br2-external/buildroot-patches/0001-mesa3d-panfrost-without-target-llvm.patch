@@ -1,0 +1,68 @@
+diff -ruN a/package/mesa3d/Config.in b/package/mesa3d/Config.in
+--- a/package/mesa3d/Config.in	2026-12-09 20:53:50.411165626 +0800
++++ b/package/mesa3d/Config.in	2026-12-09 20:53:50.446906514 +0800
+@@ -23,10 +23,20 @@
+ 
+ config BR2_PACKAGE_MESA3D_NEEDS_PRECOMP_COMPILER
+ 	bool
+-	select BR2_PACKAGE_MESA3D_OPENCL
+-	select BR2_PACKAGE_SPIRV_LLVM_TRANSLATOR
++	select BR2_PACKAGE_MESA3D_OPENCL if !BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY
++	select BR2_PACKAGE_SPIRV_LLVM_TRANSLATOR if !BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY
+ 	select BR2_PACKAGE_SPIRV_TOOLS
+ 
++# Pockette: the shader compilers Panfrost needs at build time (mesa_clc, panfrost_compile) are built for the host, with the host's LLVM and
++# clang; the target Mesa is built with -Dllvm=disabled and carries no LLVM, clang, libclc or SPIRV translator.
++config BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY
++	bool "Pockette: host-only LLVM (no LLVM on the target)"
++	depends on !BR2_PACKAGE_MESA3D_LLVM
++	depends on BR2_PACKAGE_LLVM_ARCH_SUPPORTS
++	depends on BR2_HOST_GCC_AT_LEAST_7
++	help
++	  Build Panfrost without LLVM on the target.
++
+ config BR2_PACKAGE_MESA3D_LLVM
+ 	bool "llvm support"
+ 	depends on BR2_PACKAGE_LLVM_ARCH_SUPPORTS
+@@ -162,7 +172,7 @@
+ 
+ config BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_IRIS
+ 	bool "Gallium iris driver"
+-	depends on BR2_PACKAGE_MESA3D_LLVM
++	depends on BR2_PACKAGE_MESA3D_LLVM || BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY
+ 	select BR2_PACKAGE_MESA3D_GALLIUM_DRIVER
+ 	select BR2_PACKAGE_MESA3D_NEEDS_PRECOMP_COMPILER
+ 	select BR2_PACKAGE_MESA3D_RUSTICL_SUPPORTED_DRIVER
+@@ -203,7 +213,7 @@
+ config BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_PANFROST
+ 	bool "Gallium panfrost driver"
+ 	depends on BR2_TOOLCHAIN_HAS_SYNC_4 || !BR2_PACKAGE_XORG7 # libxshmfence
+-	depends on BR2_PACKAGE_MESA3D_LLVM
++	depends on BR2_PACKAGE_MESA3D_LLVM || BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY
+ 	select BR2_PACKAGE_MESA3D_GALLIUM_DRIVER
+ 	select BR2_PACKAGE_MESA3D_NEEDS_PRECOMP_COMPILER
+ 	select BR2_PACKAGE_MESA3D_RUSTICL_SUPPORTED_DRIVER
+@@ -211,7 +221,7 @@
+ 	  Mesa driver for ARM Mali Midgard and Bifrost GPUs.
+ 
+ comment "panfrost driver needs llvm"
+-	depends on !BR2_PACKAGE_MESA3D_LLVM
++	depends on !BR2_PACKAGE_MESA3D_LLVM && !BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY
+ 
+ config BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_R300
+ 	bool "Gallium Radeon R300 driver"
+diff -ruN a/package/mesa3d/mesa3d.mk b/package/mesa3d/mesa3d.mk
+--- a/package/mesa3d/mesa3d.mk	2026-12-09 20:53:50.410789545 +0800
++++ b/package/mesa3d/mesa3d.mk	2026-12-09 20:53:50.447034096 +0800
+@@ -154,7 +154,10 @@
+ 
+ ifeq ($(BR2_PACKAGE_MESA3D_NEEDS_PRECOMP_COMPILER),y)
+ MESA3D_CONF_OPTS += -Dmesa-clc=system -Dprecomp-compiler=system
+-MESA3D_DEPENDENCIES += host-mesa3d spirv-llvm-translator spirv-tools
++MESA3D_DEPENDENCIES += host-mesa3d spirv-tools
++ifneq ($(BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY),y)
++MESA3D_DEPENDENCIES += spirv-llvm-translator
++endif
+ endif
+ 
+ ifeq ($(BR2_PACKAGE_MESA3D_VULKAN_DRIVER),)

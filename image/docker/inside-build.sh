@@ -7,6 +7,15 @@ if [ ! -f "$TAR" ]; then wget -q -O "$TAR.part" "https://buildroot.org/downloads
 echo "$BR_SHA256  $TAR" | sha256sum -c -
 [ -d /build/src ] || { mkdir -p /build/src && tar xf "$TAR" -C /build/src --strip-components=1; }
 export BR2_EXTERNAL=/repo/image/br2-external
+# Patches to Buildroot's own package files (buildroot-patches/*.patch): applied from pristine copies each run, so editing one is safe. A change to
+# what is patched (or the first run after it) means the target folder holds files of the old build: it is emptied and every package installs again
+# (a copy, not a compile), so nothing stale (libLLVM, clang after Mesa lost them) stays in the image.
+PSUM=$(cat "$BR2_EXTERNAL"/buildroot-patches/*.patch 2>/dev/null | sha256sum | cut -d' ' -f1)
+for pf in $(cd /build/src && grep -h '^+++ ' "$BR2_EXTERNAL"/buildroot-patches/*.patch 2>/dev/null | sed 's#^+++ b/##; s#\t.*##' | sort -u); do
+  [ -f "/build/src/$pf.pristine" ] || cp "/build/src/$pf" "/build/src/$pf.pristine"; cp "/build/src/$pf.pristine" "/build/src/$pf"
+done
+for pf in "$BR2_EXTERNAL"/buildroot-patches/*.patch; do [ -f "$pf" ] && patch -p1 -d /build/src --no-backup-if-mismatch -s < "$pf"; done
+PSTAMP=/build/src/.pockette-patched-$CONFIG
 [ -f /modules.tgz ] && export PK_MODULES_TAR=/modules.tgz
 [ -d /ntt ] && export PK_NTT_DIR=/ntt
 CONFIG=${CONFIG:-stage1}
@@ -14,6 +23,15 @@ OUTD=/build/out; [ "$CONFIG" = stage1 ] || OUTD=/build/out-$CONFIG
 SUF=""; [ "$CONFIG" = stage1 ] || SUF=-$CONFIG
 python3 /repo/tools/check-image-budget.py --config "$CONFIG"   # the allow-list (docs/PACKAGES.md), before any compile
 make -C /build/src O=$OUTD pockette_r36s_${CONFIG}_defconfig
+if [ "$(cat "$PSTAMP" 2>/dev/null)" != "$PSUM" ] && [ -d $OUTD/target ]; then
+  echo "Buildroot patches changed: emptying the target folder so every package installs again"
+  rm -rf $OUTD/target; find $OUTD/build -maxdepth 2 -name .stamp_target_installed -delete
+  # and the packages whose files were patched build again: their old build (Mesa linked to libLLVM) would not match the new configuration
+  for pk in $(grep -h '^+++ ' "$BR2_EXTERNAL"/buildroot-patches/*.patch | sed -n 's#^+++ b/package/\([^/]*\)/.*#\1#p' | sort -u); do
+    make -C /build/src O=$OUTD $pk-dirclean
+  done
+fi
+echo "$PSUM" > "$PSTAMP"
 # U-Boot takes rkbin's files from the images folder, and Buildroot cannot be told our rkbin comes first: build it first
 grep -q '^BR2_PACKAGE_POCKETTE_RKBIN=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD BR2_DL_DIR=/dl pockette-rkbin
 # our own programs live in this tree (SITE_METHOD local): Buildroot copies them once, so clean them to build what is checked out now

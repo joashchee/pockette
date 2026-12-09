@@ -139,7 +139,7 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 Section 1's decisions are made; stage 1 runs. What is left is our own kernel and loader, then the parts the beta needs.
 
 - [x] **Bare-bones budget** (2026-12-07, `docs/PACKAGES.md`): the package allow-list (one reason a line), the size budgets (stage1 40 MB,
-  stage2 40 MB, dos 340 MB, then 180 MB without LLVM), and the on-unit budget with stage 1's figures.
+  stage2 40 MB, dos 340 MB, then 231 MB without LLVM, 2026-12-09), and the on-unit budget with stage 1's figures.
 - [x] **Build checks** (2026-12-07): `tools/check-image-budget.py` runs in every build (before compiling: the allow-list; after: the size
   budget); `tests/test_image_budget.sh` (7 checks) on a Mac. Not yet run inside a full Docker build.
 - [x] **The report prints the on-unit budget** (2026-12-07): a `budget` section with PASS, FAIL or SKIP for kernel start to the menu
@@ -170,11 +170,11 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   loader's fault, not the kernel's).
 - [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime, fonts. The graphics (`dos`) config now
   builds Mesa, SDL2, LuaJIT and LÖVE 11.5 and 12.0 as our own packages (section 5c); left: the menu image itself.
-- [ ] [M] Mesa for Panfrost without LLVM on the target (measured 2026-12-07: `libLLVM` 62 MB, `libclang-cpp` 59 MB, `libclang` 32 MB,
-  `libLLVMSPIRVLib` 4.5 MB; Buildroot 2026.02.3 requires LLVM for it): a package override in `br2-external`; the dos budget drops to 180 MB.
-  Read 2026-12-07: Buildroot's `mesa3d` (26.0.1) makes Panfrost depend on `BR2_PACKAGE_MESA3D_LLVM` and its precompiled-shader compiler
-  (OpenCL, clang, libclc on the target). The way out is our own Mesa package: a host build of Mesa's `mesa_clc` and precomp compiler
-  (host LLVM only), then the target built with `-Dllvm=disabled -Dmesa-clc=system -Dprecomp-compiler=system`. About a day with builds.
+- [x] Mesa for Panfrost without LLVM on the target (2026-12-09): `image/br2-external/buildroot-patches/0001-mesa3d-panfrost-without-target-llvm.patch` (applied to Buildroot's `mesa3d`
+  by `inside-build.sh` from pristine copies each run) adds `BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY`: `mesa_clc` and `panfrost_compile` are still built on the host, the target Mesa is
+  `-Dllvm=disabled`, and the image has no LLVM, clang, libclc or SPIRV translator. **Built 2026-12-09** (graphics image `rootfs-dos.ext4`): `libgallium` needs no libLLVM, nothing in the
+  target does, the target tree is 231 MB (478.7 MB before), the `dos` budget is 260 MB, `tests/test_runtimes_image.sh` and the budget tests pass. **Not run on a unit: Panfrost with
+  no LLVM must still draw (the GPU check and a GL game), and `libSPIRV-Tools` (12 MB) is still linked by `libgallium`, so it stays.** Reflash the unit and run `pockette-gpu compare` before trusting it.
 - [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision).
 - [ ] [M] **Audio on our kernel**: the shared output (ALSA dmix and softvol) so the menu, the cue tool and ports can all play, the menu
   closing its stream when idle; the HP route set at boot (no switching: the jack cuts the speaker in hardware), mono for the speaker,
