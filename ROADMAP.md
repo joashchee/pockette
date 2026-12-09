@@ -511,8 +511,15 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `tests/test_runtimes_image.sh` passes (Pyxel 2.2.8 on Python 3.14.5, Godot 3.6.3). **Not run on a unit**; the benchmark games ran only against the old binaries (Docker).
 - [ ] [S] On the unit: the Runtime check with the new Godot and Pyxel (frame rates against the PortMaster builds' 73/78/60/25 and 60); the FRT commit was taken as the head of
   efornara's `frt` branch, not proven to be what 3.6.3-1 shipped with.
-- [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive. Now also the way to GL drawing
-  (PortMaster's has GL off, above).
+- [x] **Ren'Py 8.3.4 built from source** (2026-12-10): `tools/renpy-build` (Dockerfile, `build.sh`, `run.sh`, `assemble.sh`) runs Ren'Py's own renpy-build (tag `renpy-8.3.4.24120703`) in a
+  privileged Ubuntu 22.04 container on the arm64 build host, for linux aarch64 with its Python 3.9.10, patched in `run.sh` for an arm64 build machine (two x86_64 paths), pygame_sdl2's headers,
+  and without Live2D and Steamworks (proprietary SDKs); `assemble.sh` lays out the folder (the unused `libGL.so.1` entry removed, the engine compiled) the `renpy-pockette` package copies.
+  Graphics image built (237.3 of 260 MB, PortMaster's 61 MB runtime gone), `tests/test_runtimes_image.sh` passes (every library resolves, the benchmark game compiles). **Not run on a unit**;
+  the old Docker benchmark (`tests/test_runtime_games.sh`) still runs PortMaster's binary, so no frame rate of the new build is known.
+- [ ] [M] Ren'Py's new build on the unit: it draws with GL now (PortMaster's had `gl_enable = False`): does it start, which renderer (`renderer=` in the bench log), the frame rates against 96/5/1,
+  the pad (its controller module is on: is `pockette-padkeys` still needed or does it double input), Select+Start, the first compile time, sound. Then rewrite the "draws in software only" item with the result.
+  `tests/test_runtime_games.sh` should run the new folder too (needs it extracted from the image or build-out).
+- [ ] [S] Archive the sources renpy-build fetched (Python 3.9.10, SDL2, FFmpeg 4.3.1 and the rest, listed under `build-out/renpy-build/.../tmp/build`) for the source offer; `tools/fetch-renpy-source.sh` has only the three repositories.
 
 ## 5b. Going public (early, decided 2026-12-07) and the beta
 

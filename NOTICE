@@ -65,12 +65,10 @@ Vendored in the repository (copies, with their licences):
     AGS's auto-test game, put beside the engine for the Runtime check (MIT, Copyright (c) 2023 AGS Development Team, assets CC0 by its repository's rule;
     github.com/adventuregamestudio/ags-test-games release v0.5.15, ags3-auto-test.zip, SHA-256 000bd37f669c6b6c2bad32a18c6c93231a44a21a7376ec1210a154ac57df9f35;
     its LICENSE in package/ags-pockette/auto-test-LICENSE.txt and installed with it).
-    Prebuilt by PortMaster (PortsMaster/PortMaster-New commit 16a1a4b7d3712ec59558d3281c0108abf370c24b, runtimes/), the same files and hashes r3i6nos takes, unpacked:
-      renpy_8.3.4.aarch64.squashfs d4f7263971c1565382b0fce031a628a9bc0de702076ee6f95efd1130ee144f2d: Ren'Py 8.3.4, MIT with LGPL-2.1+ and Zlib parts (renpy/LICENSE.txt in it),
-        source github.com/renpy/renpy tag 8.3.4 and github.com/renpy/renpy-build;
     Built from source here since 2026-12-10: the Godot 3.6.3 player (FRT 3.6.3-1; MIT): github.com/efornara/godot3 commit e6522ac5aa6fb6f2c974ac0aa599e47e5e3f4b65
     (SHA-256 bc2829421add82bd807714393cf0db3e3221f2307a5e5117c107845c8884117d) with github.com/efornara/frt tag 3.6.3-1 (SHA-256 5fb2941cfacdcdbe7a0e7f9b842549b64980c14d4ca7a16f28702285622c4611),
-    Godot's bundled thirdparty libraries under their own licences (COPYRIGHT.godot kept in package/godot-frt-pockette/licences/); and Pyxel 2.2.8 (MIT): github.com/kitao/pyxel tag v2.2.8
+    Godot's bundled thirdparty libraries under their own licences (COPYRIGHT.godot kept in package/godot-frt-pockette/licences/); and Ren'Py 8.3.4 (MIT with LGPL-2.1+ and Zlib parts, renpy/LICENSE.txt in it): github.com/renpy/renpy tag 8.3.4.24120703, github.com/renpy/pygame_sdl2 tag renpy-8.3.4.24120703, built with github.com/renpy/renpy-build tag renpy-8.3.4.24120703
+    (tools/renpy-build; its own Python 3.9.10, SDL2, FreeType, FFmpeg and other libraries, each under its own licence, are inside librenpython.so; no Live2D, no Steamworks); and Pyxel 2.2.8 (MIT): github.com/kitao/pyxel tag v2.2.8
     (SHA-256 62cd38ee06468e798d1c8f09a7df3d88d573d85eb8cfd20aca6e363b6e2bb7d6), its Rust crates pinned by package/pyxel-pockette/Cargo.lock (each under its own licence, listed in
     the runtime's NOTICE.pockette).
     Each runtime's folder in the image has a NOTICE.pockette with the same.

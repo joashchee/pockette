@@ -19,7 +19,7 @@ and Ren'Py compiles the benchmark game's script. The benchmark games ran on real
 | DOS (DOSBox Staging) | 0.81.2 + r3i6nos's changes | **built from source** (`DOS-RUNTIME.md`) | `/usr/bin/dosbox` | GPL-2.0+ | `DOS/` |
 | AGS engine | 3.6.3.17 | **built from source** (AGS's release source, OpenGL ES 2, our patch; below) | `/usr/lib/pockette-runtimes/ags/` | Artistic-2.0 | `AGS/` |
 | Godot player (FRT) | 3.6.3 | built from source (efornara's Godot 3 and FRT, `-mcpu=cortex-a35`) | `/usr/lib/pockette-runtimes/godot/` | MIT | `Godot/` |
-| Ren'Py | 8.3.4 | PortMaster's aarch64 build (its own Python inside), as r3i6nos; `lib/python3.9` dropped as r3i6nos does | `/usr/lib/pockette-runtimes/renpy/` | MIT, LGPL-2.1+ and Zlib parts | `Renpy/` |
+| Ren'Py | 8.3.4 | built from source with renpy-build (`tools/renpy-build`): Python 3.9.10, SDL and the libraries inside `librenpython.so`; no Live2D, no Steamworks | `/usr/lib/pockette-runtimes/renpy/` | MIT, LGPL-2.1+ and Zlib parts | `Renpy/` |
 | Pyxel | 2.2.8 | built from kitao/pyxel's source (Rust, maturin); runs on the image's Python 3.14 (Buildroot) | `/usr/lib/pockette-runtimes/pyxel/` | MIT | `Pyxel/` |
 
 Beside them: **r3i6nos's LÖVE theme** (its Lua files and ANSIapps Mono's tables, MIT) in `/usr/share/pockette/theme`, with

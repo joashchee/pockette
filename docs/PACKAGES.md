@@ -62,7 +62,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_LOVE12_POCKETTE` | dos | runtime parity: LÖVE 12.0 at r3i6nos's pinned commit, from source (games in `Love 12.0/`) |
 | `BR2_PACKAGE_AGS_POCKETTE` | dos | runtime parity: the AGS engine 3.6.3.17, built from source (PortMaster's pre-release refuses current games; games in `AGS/`) |
 | `BR2_PACKAGE_GODOT_FRT_POCKETTE` | dos | runtime parity: the Godot 3.6.3 player (FRT), built from source (games in `Godot/`) |
-| `BR2_PACKAGE_RENPY_POCKETTE` | dos | runtime parity: Ren'Py 8.3.4, PortMaster's pinned build as r3i6nos takes it (games in `Renpy/`) |
+| `BR2_PACKAGE_RENPY_POCKETTE` | dos | runtime parity: Ren'Py 8.3.4 built from source with Ren'Py's own build system (`tools/renpy-build`; games in `Renpy/`) |
 | `BR2_PACKAGE_PYTHON3` | dos | runtime parity: Pyxel's games are Python; the image's own Python runs Pyxel's wheel, as on r3i6nos |
 | `BR2_PACKAGE_PYTHON3_PYC_ONLY` | dos | Python's library as compiled files only (no `.py` sources on the target): smaller |
 | `BR2_PACKAGE_PYXEL_POCKETTE` | dos | runtime parity: Pyxel 2.2.8 built from kitao/pyxel's source (games in `Pyxel/`) |
