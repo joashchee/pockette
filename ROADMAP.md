@@ -383,8 +383,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **A USB keyboard reached no SDL program** (the DOS prompt on the unit, 2026-12-09: the kernel saw it, DOSBox did not): SDL2 built without
   libudev never looks for keyboards or mice on KMSDRM. Pockette's SDL2 patch (`board/r36s/patches/sdl2/0001`, zlib) scans `/dev/input` at start
   and follows it with inotify; no udev added. `inside-build.sh` cleans a package whose global patches changed. **Built 2026-12-09** (graphics image `875b17dd…`, kernel `42a76fd7…`, dtb `b8688da0…`); **not run on a unit.**
-- [ ] [S] On the unit: the DOS item with a USB keyboard plugged in before and after it starts: the prompt, C: and D:, a program from DOSBOOT, EXIT
-  and Select+Start back to the menu. The DOS prompt ran (2026-12-09) and Select+Start ended it.
+- [x] **On the unit: a USB keyboard types in the DOS prompt** (2026-12-09, the maintainer, after the SDL2 patch): the fix works.
+- [ ] [S] The rest of the DOS prompt on the unit: the keyboard plugged in after it starts, C: and D:, a program from DOSBOOT, EXIT and
+  Select+Start back to the menu (Select+Start ended it on 2026-12-09).
 - [ ] [M] An on-screen keyboard for the DOS prompt (the pad has no letters; today a USB keyboard types), e.g. r3i6nos's `r3i6nos_osk.h` in the pad patch.
 - [ ] [M] Sleep (suspend to RAM): Gizlet OS shows `deep` through PSCI works on mainline with `vcc_sd` kept on (now in our tree); the power key, the
   menu's item, what the hot-plug watcher and the games do across it.
