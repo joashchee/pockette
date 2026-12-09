@@ -26,7 +26,6 @@ if [ "$TYPE" = dosshell ]; then [ -d "$DDIR" ] || usage; set -- --shell "$TARGET
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm}
 export SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 m=$(pk_pad_sdl_mapping 2>/dev/null) && export SDL_GAMECONTROLLERCONFIG="${SDL_GAMECONTROLLERCONFIG:-$m}"
-export R3I6NOS_PAD_LAYOUT=mainline                       # r3i6nos code that reads raw buttons: the mainline driver's numbering (docs/RUNTIMES.md)
 export R3I6NOS_THEME=${R3I6NOS_THEME:-/usr/share/pockette/theme}
 export LOVE_GRAPHICS_USE_OPENGLES=1                      # the image has OpenGL ES only
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi

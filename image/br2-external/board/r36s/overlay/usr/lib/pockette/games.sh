@@ -96,9 +96,9 @@ pk_runtime_cmd() {
 
 # ---- the pad, for SDL -------------------------------------------------------------------------------------------------------------
 # The pad's event node (event3), its sysfs folder, and SDL's mapping string for it. SDL numbers a Linux pad's buttons by evdev code, those
-# from BTN_JOYSTICK (0x120) up first, then the lower ones; its axes by code too, without the hat codes (0x10-0x17). The mainline driver's
-# codes differ from the stock 4.4 kernel's (docs/DOS-RUNTIME.md), so the numbers are worked out from the pad's own capability bitmaps rather
-# than copied from r3i6nos (whose run_app.sh has the stock ones). The roles are r3i6nos's (docs/r3i6nos-mapping.md): A accepts (SDL's "a"),
+# from BTN_JOYSTICK (0x120) up first, then the lower ones; its axes by code too, without the hat codes (0x10-0x17). Since 2026-12-09 our
+# dts gives the pad the stock kernel's codes (Select, Start, L3, R3, Fn = BTN_TRIGGER_HAPPY1-5), so the numbers match r3i6nos's run_app.sh;
+# they are still worked out from the pad's own capability bitmaps, so a different pad or GUID gets a right mapping too. The roles are r3i6nos's (docs/r3i6nos-mapping.md): A accepts (SDL's "a"),
 # B goes back ("b"), Select is "back", Start "start", Fn "guide"; the D-pad is four buttons; left stick a0/a1, right stick the next two.
 pk_pad_event() { pk_input_by_name 'Gamepad|joypad|GO-Super'; }
 pk_pad_sdl_mapping() {   # [eventN]: prints GUID,name,mapping (the CRC part of the GUID is 0000: SDL falls back to that when its own does not match)
@@ -130,9 +130,9 @@ pk_pad_sdl_mapping() {   # [eventN]: prints GUID,name,mapping (the CRC part of t
       for (c = 0; c < 64; c++) if ((c in A) && !(c >= 16 && c <= 23)) ax[c] = na++
       role[305] = "a"; role[304] = "b"; role[307] = "x"; role[308] = "y"
       role[310] = "leftshoulder"; role[311] = "rightshoulder"; role[312] = "lefttrigger"; role[313] = "righttrigger"
-      role[314] = "back"; role[315] = "start"; role[316] = "guide"; role[317] = "leftstick"; role[318] = "rightstick"
+      role[704] = "back"; role[705] = "start"; role[708] = "guide"; role[706] = "leftstick"; role[707] = "rightstick"   # the stock codes (BTN_TRIGGER_HAPPY1-5)
       role[544] = "dpup"; role[545] = "dpdown"; role[546] = "dpleft"; role[547] = "dpright"
-      m = ""; no = split("305 304 307 308 310 311 312 313 314 315 316 317 318 544 545 546 547", order, " ")
+      m = ""; no = split("305 304 307 308 310 311 312 313 704 705 708 706 707 544 545 546 547", order, " ")
       for (i = 1; i <= no; i++) { c = order[i] + 0; if (c in idx) m = m role[c] ":b" idx[c] "," }
       if (0 in ax) m = m "leftx:a" ax[0] ","
       if (1 in ax) m = m "lefty:a" ax[1] ","

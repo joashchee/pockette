@@ -37,8 +37,8 @@ while :; do
   if rd; then
     case $l in
       t+*) NOW=$((NOW + ${l#t+})) ;;
-      *BTN_SELECT*"value 1"*) sel=1 ;; *BTN_SELECT*"value 0"*) sel=0 ;;
-      *BTN_START*"value 1"*) sta=1 ;; *BTN_START*"value 0"*) sta=0 ;;
+      *"(BTN_TRIGGER_HAPPY1)"*"value 1"*) sel=1 ;; *"(BTN_TRIGGER_HAPPY1)"*"value 0"*) sel=0 ;;   # Select (the stock code, 704)
+      *"(BTN_TRIGGER_HAPPY2)"*"value 1"*) sta=1 ;; *"(BTN_TRIGGER_HAPPY2)"*"value 0"*) sta=0 ;;   # Start (705)
     esac
   else
     [ -n "${POCKETTE_QUIT_INPUT:-}" ] && exit 0     # the recorded input is over

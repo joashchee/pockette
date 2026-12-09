@@ -56,7 +56,7 @@ static const struct { int code; const char *name; } BTN[NB] = {
   {BTN_DPAD_UP, "up"}, {BTN_DPAD_DOWN, "down"}, {BTN_DPAD_LEFT, "left"}, {BTN_DPAD_RIGHT, "right"},
   {BTN_EAST, "A"}, {BTN_SOUTH, "B"}, {BTN_NORTH, "X"}, {BTN_WEST, "Y"},
   {BTN_TL, "L1"}, {BTN_TR, "R1"}, {BTN_TL2, "L2"}, {BTN_TR2, "R2"},
-  {BTN_SELECT, "select"}, {BTN_START, "start"}, {BTN_MODE, "F"}, {BTN_THUMBL, "L3"}, {BTN_THUMBR, "R3"},
+  {BTN_TRIGGER_HAPPY1, "select"}, {BTN_TRIGGER_HAPPY2, "start"}, {BTN_TRIGGER_HAPPY5, "F"}, {BTN_TRIGGER_HAPPY3, "L3"}, {BTN_TRIGGER_HAPPY4, "R3"},
   {KEY_VOLUMEUP, "vol+"}, {KEY_VOLUMEDOWN, "vol-"},
 };
 static int held[NB], seen[NB];

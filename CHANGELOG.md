@@ -5,6 +5,19 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The pad numbers its buttons as the stock firmware does.** On the unit, r3i6nos's LÖVE sample took D-pad up for Start: the device tree we
+  started from gave Select, Start, L3, R3 and Fn different codes from the stock firmware's, which moved every button number after R2. They now
+  have the stock codes, so r3i6nos's apps and games built for the stock numbers work unchanged, and Pockette's own translation for them is gone.
+  The menu, the Select+Start quit, Pong and the gamepad mapping games get follow. Not yet run on a unit.
+- **A USB keyboard now reaches games and the DOS prompt.** The kernel saw the keyboard, but SDL, as built for the image, never looked for
+  keyboards or mice. A small SDL patch finds them when a program starts and when they are plugged in later. Not yet run on a unit.
+- **The second card slot is off again for now.** With it on, the kernel stopped before the menu on the unit (a dark screen); with it off the
+  same kernel boots. A fix is being tested; until then a card in the second slot is not seen.
+- **Seen on the unit (2026-12-09):** the memory clock runs at 528 MHz on TreeOS's loader and the Memory check passes; the data partition is
+  made on the first boot and used on every boot since; Commander starts and opens pictures, music, video and archives. **Restart hangs on a
+  black screen** (TreeOS's loader, a known issue there): use Power off, then on.
+- A test corpus for Commander: `tools/make-commander-corpus.sh` makes 23 small original files, one of each kind it opens.
+- The device report says when the second slot is described but off.
 - **The second card slot works** (`docs/DATA-CARD.md`): the kernel we build from TreeOS's device tree never turned on the R36S's second microSD
   slot, so a card there was never seen. Our kernel now has it, wired as ROCKNIX's tree describes it. A card in the second slot is the
   **data card**, opened at `/roms2` at boot or as soon as it is put in; taking it out while it is open shows an error, and **Settings > Data card**

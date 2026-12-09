@@ -1,7 +1,7 @@
 #!/bin/sh
 # pockette-run-commander [commander's own arguments]: starts Commander, r3i6nos's two-panel file manager (docs/COMMANDER.md), as r3i6nos's
-# menu starts it: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, r3i6nos's raw pad numbers from the mainline pad
-# (R3I6NOS_PAD_LAYOUT=mainline, Pockette's patch), and its own files (settings.conf, reports, Rec demo) in a Commander folder on the data card
+# menu starts it: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, r3i6nos's raw pad numbers (our pad
+# has the stock kernel's codes), and its own files (settings.conf, reports, Rec demo) in a Commander folder on the data card
 # when one is open, else on the games card (r3i6nos: each app's data on its card). With a data card the left panel opens on it and the right
 # on the games card; without one, the games card and the whole system ("/"). Select and Start held for 2 s end it if it hangs
 # (pockette-quit); Quit in its Start menu is the usual way out. Its output goes to commander.log in the unit's folder.
@@ -10,7 +10,6 @@
 BIN=${POCKETTE_COMMANDER:-/usr/bin/commander}
 [ -x "$BIN" ] || { echo "pockette-run-commander: Commander is not in this image" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
-export R3I6NOS_PAD_LAYOUT=mainline
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
 USE=${DC:-$ROMS}/Commander

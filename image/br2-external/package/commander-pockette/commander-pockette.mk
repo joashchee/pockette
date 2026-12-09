@@ -2,7 +2,7 @@
 # Commander, r3i6nos's two-panel file manager (decided by the maintainer 2026-12-09: "port Commander"; docs/COMMANDER.md). Built from r3i6nos's
 # public source (MIT) at a pinned commit, never copied into this repository: apps/commander-native/commander.c against r3i6nos's C theme (theme/,
 # MIT, with ANSIapps Mono's tables, MIT), as r3i6nos's scripts/build_native_app.sh builds it (gnu11, -O2, SDL2, libm), for the Cortex-A35 with
-# Buildroot's flags (never -march=native). 0001 is Pockette's one change: the mainline pad's button numbers (R3I6NOS_PAD_LAYOUT=mainline).
+# Buildroot's flags (never -march=native). Unchanged: since 2026-12-09 our pad has the stock codes, so r3i6nos's raw button numbers are right.
 # What its viewer runs, when the image has it: nttplay (MIDI, tracker music), ffmpeg (video, sound, WebP, TIFF, PSD), bsdtar (7-Zip, RAR ...).
 ################################################################################
 

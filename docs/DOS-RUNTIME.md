@@ -9,10 +9,11 @@ DOSBox Staging **0.81.2** (commit `10de14255b48900d631985d7ffaf33ad7a9f707b`, GP
 - UltraSound, Sound Blaster 16, OPL3 (classic DOSBox's lighter DBOPL via `r3_fast_opl`), and an 8-bit DAC on the printer port (`lpt_dac = covox`);
 - only the rows of the picture that changed are uploaded (`r3_partial_upload`), through SDL2's OpenGL ES renderer on KMS;
 - long file names (INT 21h AH=71h) and the pad as keys and a mouse.
-Nothing from r3i6nos's repository is edited: the patch files are **copies** (`r3/`, `0001-r3i6nos.patch`), recorded in `NOTICE`. Pockette's one change: `r3_pad.cpp` translates the mainline gamepad's button numbers (below).
+Nothing from r3i6nos's repository is edited: the patch files are **copies** (`r3/`, `0001-r3i6nos.patch`), recorded in `NOTICE`. Pockette's one change: `r3_pad.cpp` can translate the mainline gamepad's button numbers (below; unused since 2026-12-09).
 
 ## The pad on Pockette's kernel
-r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 4.4 kernel. The mainline `r36s_Gamepad` driver numbers buttons by ascending evdev code instead. From the codes measured on this unit
+**Since 2026-12-09 our pad has the stock kernel's codes (`RUNTIMES.md`, "The pad"), so the stock numbers apply, `pockette-run-dos` no longer sets `R3I6NOS_PAD_LAYOUT` and the translation below is unused.** What follows is the layout before that.
+r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 4.4 kernel. The mainline `r36s_Gamepad` driver numbered buttons by ascending evdev code instead. From the codes measured on this unit
 (`SPIKE-RESULTS.md`), SDL's indexes are: 0 B (`BTN_SOUTH`), 1 A (`BTN_EAST`), 2 X (`BTN_NORTH`), 3 Y (`BTN_WEST`), 4 L1, 5 R1, 6 L2, 7 R2, 8 Select, 9 Start, 10 Fn (`BTN_MODE`), 11 L3, 12 R3, 13 to 16 D-pad up, down, left, right
 (the D-pad is four buttons there too). `R3I6NOS_PAD_LAYOUT=mainline` (set by `pockette-run-dos`) selects this; without it the stock numbers are used. **Both the codes and this arithmetic are untested on a running DOSBox**
 (SDL's numbering rule is read from its source, not observed); the sticks are assumed to be axes 0 to 3 as on the stock kernel.

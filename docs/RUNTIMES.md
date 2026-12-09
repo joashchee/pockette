@@ -74,20 +74,19 @@ light userdata pointer" panic r3i6nos saw with PortMaster's older LuaJIT does no
 - **Each runtime's own command** is r3i6nos's with Pockette's paths: `pockette-run-love 115|120`, `pockette-run-pyxel`, `-renpy`,
   `-solarus`, `-ags` (software renderer unless `--gfxdriver` is given), `-godot` (`--video-driver GLES2` unless given), `-dos`.
 
-## The pad (r3i6nos's input mapping on the mainline kernel)
+## The pad (the stock kernel's button numbers, since 2026-12-09)
 
 r3i6nos's mapping gives the roles: **A accepts, B goes back**, X and Y, L1 R1 L2 R2, Select, Start, Fn (SDL's `guide`), L3 and R3, the D-pad
-as four buttons, the left stick and the right stick. r3i6nos hands SDL a mapping measured on the stock 4.4 kernel; **the mainline driver
-numbers the buttons differently** (by evdev code: B 0, A 1, X 2, Y 3, L1 to R2 4 to 7, Select 8, Start 9, Fn 10, L3 11, R3 12, D-pad 13 to
-16), so `pockette-games --pad` works SDL's numbers out from the pad's own capability bitmaps in sysfs, the way SDL counts them, and
-`pockette-run-game` gives the result as `SDL_GAMECONTROLLERCONFIG` (GUID with a zero CRC, which SDL 2 and 3 fall back to). Games that use
-SDL's gamepad API (most LÖVE, Godot, Ren'Py and Pyxel games) get the right buttons. Tested against a fake mainline pad; **not yet seen
-in a running game on a unit.**
-
-**Gap: r3i6nos's own LÖVE apps read raw button numbers** (the theme's `T.PAD` and `r3i6nos_input.lua`: D-pad 9 to 12, Select 13, Start 14,
-the stock numbering), so on Pockette their D-pad, Select, Start, Fn, L3 and R3 are wrong (buttons 1 to 8 match). The fix belongs in the
-theme, which Pockette never edits: read `R3I6NOS_PAD_LAYOUT=mainline` (already set by `pockette-run-game`, as r3i6nos's DOSBox pad code
-does) and use the mainline numbers. Asked of r3i6nos; a roadmap blocker.
+as four buttons, the left stick and the right stick. SDL and LÖVE number a pad's buttons by ascending evdev code, and r3i6nos's apps,
+samples and `run_app.sh` mapping use the numbers the stock 4.4 kernel gives: B 0, A 1, X 2, Y 3, L1 to R2 4 to 7, D-pad 8 to 11, Select 12,
+Start 13, L3 14, R3 15, Fn 16 (SDL's count; LÖVE's is one more). The stock dtb gets that order by giving Select, Start, L3, R3 and Fn the
+codes `BTN_TRIGGER_HAPPY1` to `5` (704 to 708). TreeOS's dts, which our kernel started from, gave them `BTN_SELECT` to `BTN_THUMBR` (314
+to 318), which sort before the D-pad, so every number after R2 moved and r3i6nos's `Hello_Love` saw D-pad up as Start (on the unit,
+2026-12-09). **Our dts (patch 0004) now gives them the stock codes**, so every r3i6nos app and every game with the stock numbers built in
+works unchanged; the translation layer Pockette had (`R3I6NOS_PAD_LAYOUT=mainline`, Commander's pad patch) is gone. `pockette-games --pad`
+still works SDL's mapping out from the pad's own capability bitmaps and `pockette-run-game` passes it as `SDL_GAMECONTROLLERCONFIG` (GUID
+with a zero CRC, which SDL 2 and 3 fall back to): it now equals r3i6nos's. TreeOS moved away from these codes because RetroArch's and
+SDL's automatic mappings do not know them; Pockette ships no RetroArch and always hands SDL its mapping. **Not yet run on a unit.**
 
 ## The benchmark games
 

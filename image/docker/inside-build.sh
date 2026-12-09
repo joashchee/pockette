@@ -24,6 +24,12 @@ if [ -n "$KPT" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux/patches" -type 
   echo "kernel patches changed since the kernel was patched: linux-dirclean"; make -C /build/src O=$OUTD linux-dirclean
   grep -q '^BR2_PACKAGE_MALI_KBASE_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD mali-kbase-pockette-dirclean
 fi
+# nor a package whose global patches (board/r36s/patches/<package>/, not the kernel's) changed since it was patched (SDL2's, 2026-12-09)
+for d in "$BR2_EXTERNAL"/board/r36s/patches/*/; do
+  p=$(basename "$d"); [ "$p" = linux ] && continue
+  st=$(ls -d $OUTD/build/$p-[0-9]*/.stamp_patched 2>/dev/null | head -n 1 || true)
+  if [ -n "$st" ] && [ -n "$(find "$d" -type f -newer "$st" 2>/dev/null)" ]; then echo "patches for $p changed: $p-dirclean"; make -C /build/src O=$OUTD $p-dirclean; fi
+done
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
 if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then

@@ -17,7 +17,8 @@ echo "123.45 100.00" > "$R/proc/uptime"; echo "0.0.8 (dos)" > "$R/etc/pockette-v
 printf 'I: Bus=0019 Vendor=484b Product=1100 Version=0100\nN: Name="r36s_Gamepad"\nH: Handlers=event3 js0\n\n' > "$R/proc/bus/input/devices"
 D=$R/sys/class/input/event3/device
 echo 0019 > "$D/id/bustype"; echo 484b > "$D/id/vendor"; echo 1100 > "$D/id/product"; echo 0100 > "$D/id/version"; echo r36s_Gamepad > "$D/name"
-# the mainline driver's keys: BTN_SOUTH..BTN_THUMBR (304, 305, 307, 308, 310-318) and BTN_DPAD_UP..RIGHT (544-547); axes X, Y, RX, RY
+# our pad's keys (the stock codes since 2026-12-09): BTN_SOUTH..BTN_TR2 (304, 305, 307, 308, 310-313), BTN_DPAD_UP..RIGHT (544-547) and
+# Select, Start, L3, R3, Fn as BTN_TRIGGER_HAPPY1-5 (704-708); axes X, Y, RX, RY
 python3 - "$D/capabilities" <<'EOF'
 import sys
 def bitmap(codes):
@@ -26,7 +27,7 @@ def bitmap(codes):
     words = []
     while v: words.append(v & (2**64 - 1)); v >>= 64
     return " ".join("%x" % w for w in reversed(words))
-open(sys.argv[1] + "/key", "w").write(bitmap([304, 305, 307, 308] + list(range(310, 319)) + [544, 545, 546, 547]) + "\n")
+open(sys.argv[1] + "/key", "w").write(bitmap([304, 305, 307, 308] + list(range(310, 314)) + [544, 545, 546, 547] + list(range(704, 709))) + "\n")
 open(sys.argv[1] + "/abs", "w").write(bitmap([0, 1, 3, 4]) + "\n")
 EOF
 export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_ROMS=$R/roms PK_BUILTIN_GAMES=$W/builtin
@@ -55,18 +56,18 @@ echo "# the pad for SDL"
 M=$($SH "$B/pockette-games" --pad)
 chk "GUID from the pad's ids, CRC zeroed" "case \"\$M\" in 190000004b4800000011000000010000,r36s_Gamepad,*) true;; *) false;; esac"
 chk "A accepts, B goes back (r3i6nos's roles) on the mainline numbers" "case \"\$M\" in *a:b1,b:b0,x:b2,y:b3,*) true;; *) false;; esac"
-chk "Select, Start, Fn, L3, R3 and the D-pad buttons come after R2" "case \"\$M\" in *back:b8,start:b9,guide:b10,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,*) true;; *) false;; esac"
+chk "the D-pad after R2, then Select, Start, L3, R3, Fn: the stock numbers, as r3i6nos's run_app.sh gives them" "case \"\$M\" in *back:b12,start:b13,guide:b16,leftstick:b14,rightstick:b15,dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,*) true;; *) false;; esac"
 chk "sticks: left a0/a1, right a2/a3" "case \"\$M\" in *leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,) true;; *) false;; esac"
 
 echo "# Select+Start"
 setsid sleep 30 & SP=$!   # its own group, as pockette-run-game starts a game
 sleep 0.2
-printf 'Event: time 1, type 1 (EV_KEY), code 314 (BTN_SELECT), value 1\nEvent: time 1, type 1 (EV_KEY), code 315 (BTN_START), value 1\nt+150\nt+60\n' > "$W/q1"
+printf 'Event: time 1, type 1 (EV_KEY), code 704 (BTN_TRIGGER_HAPPY1), value 1\nEvent: time 1, type 1 (EV_KEY), code 705 (BTN_TRIGGER_HAPPY2), value 1\nt+150\nt+60\n' > "$W/q1"
 POCKETTE_QUIT_INPUT=$W/q1 POCKETTE_QUIT_GRACE=50 $SH "$B/pockette-quit" "$SP" 2> "$W/q1.err"
 sleep 0.3
 chk "held 2.1 s: the game's group is ended" "! kill -0 $SP 2>/dev/null && grep -q 'ending the game' $W/q1.err" || cat $W/q1.err
 setsid sleep 30 & SP=$!; sleep 0.2
-printf 'Event: time 1, type 1 (EV_KEY), code 314 (BTN_SELECT), value 1\nEvent: time 1, type 1 (EV_KEY), code 315 (BTN_START), value 1\nt+150\nEvent: time 1, type 1 (EV_KEY), code 315 (BTN_START), value 0\nt+100\n' > "$W/q2"
+printf 'Event: time 1, type 1 (EV_KEY), code 704 (BTN_TRIGGER_HAPPY1), value 1\nEvent: time 1, type 1 (EV_KEY), code 705 (BTN_TRIGGER_HAPPY2), value 1\nt+150\nEvent: time 1, type 1 (EV_KEY), code 705 (BTN_TRIGGER_HAPPY2), value 0\nt+100\n' > "$W/q2"
 POCKETTE_QUIT_INPUT=$W/q2 $SH "$B/pockette-quit" "$SP" 2>/dev/null
 chk "let go after 1.5 s: the game keeps running" "kill -0 $SP 2>/dev/null"
 kill "$SP" 2>/dev/null
@@ -75,7 +76,7 @@ echo "# pockette-run-game"
 cat > "$B/pockette-run-love" <<'EOF'
 #!/bin/sh
 # a fake LÖVE: says what it was given and writes a bench file as the benchmark game does
-echo "fake love $1 $2 SDL=$SDL_VIDEODRIVER theme=$R3I6NOS_THEME layout=$R3I6NOS_PAD_LAYOUT home=$HOME"
+echo "fake love $1 $2 SDL=$SDL_VIDEODRIVER theme=$R3I6NOS_THEME layout=${R3I6NOS_PAD_LAYOUT:-stock} home=$HOME"
 echo "cache=$XDG_CACHE_HOME"
 printf '# pockette runtime bench 1\nruntime: LOVE fake\nended: done\nphase objects=0 frames=60 seconds=1.00 fps=60.0\nend\n' > "$POCKETTE_BENCH_OUT"
 EOF
@@ -92,7 +93,7 @@ chmod +x "$B"/pockette-run-*
 U=$R/boot/pockette-units/u-test
 $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > "$W/rg.out" 2>&1; rc=$?
 chk "a LÖVE game runs through pockette-run-love 115, exit 0" "[ $rc -eq 0 ] && grep -q 'fake love 115 $G/Love 11.5/My_Game' $U/runtime-love115.log"
-chk "SDL on KMS, r3i6nos's theme, the mainline layout, saves on the card" "grep -q 'SDL=kmsdrm theme=/usr/share/pockette/theme layout=mainline home=$G/pockette/saves/love115' $U/runtime-love115.log"
+chk "SDL on KMS, r3i6nos's theme, the stock layout, saves on the card" "grep -q 'SDL=kmsdrm theme=/usr/share/pockette/theme layout=stock home=$G/pockette/saves/love115' $U/runtime-love115.log"
 chk "the log has the command, the pad mapping and the exit" "grep -q '^cmd: pockette-run-love 115' $U/runtime-love115.log && grep -q '^pad: 1900' $U/runtime-love115.log && grep -q '^== exit 0' $U/runtime-love115.log"
 chk "the bench file gets the system section" "grep -q '^== system (pockette-run-game)' $U/bench-love115-1.txt && grep -q '^image: 0.0.8 (dos)' $U/bench-love115-1.txt && grep -q '^samples: ' $U/bench-love115-1.txt && [ \"\$(tail -n 1 $U/bench-love115-1.txt)\" = end ]"
 mkdir -p "$R/sys/devices/system/cpu/cpu0/cpufreq"; echo schedutil > "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"

@@ -334,12 +334,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the GPU's low entries at 1.1 V); 0013 the PX30S refusal without the vendor cpuinfo driver. `ARM_PX30_DMC_DEVFREQ=y`; compiles with `W=1`, the dtb
   builds. memtester in the graphics image; *Memory check* (`pockette-mem-check`: the DDR clock, a copy speed, memtester 128 MB) and the report's
   `ddr clock` line. `tests/test_mem_check.sh` (9, dash and bash). **Not built into an image yet** (after the 1512 test image), **not run on a unit.**
-- [ ] [S] On the unit: the image with the DDR clock (first: Settings > CPU speed for games back to 1416, since 1512 is gone). Device report `ddr clock` (528, or why not: TreeOS's loader's BL31 may lack
-  the interface); *Memory check* (memtester PASS, the copy speed); the Clock check against `dos-check-4`; the Runtime check (Panfrost with its new
-  voltage floor); idle power against 1.26 W.
-- [ ] [M] If TreeOS's BL31 lacks the DDR interface: the DDR clock waits on our own loader (stage 2b, BL31 v1.37).
-- [ ] [S] A way to turn the DDR clock off without reflashing (a kernel argument or a second dtb), in case a unit shows memory errors.
+- [x] **On the unit: the memory clock** (2026-12-09, boot 8 and before): TreeOS's loader's BL31 answers (`BL31 DDR interface 0x106`), the DDR goes
+  from 332 to **528 MHz**, Device report `ddr clock: 528 MHz`, *Memory check* PASS (the maintainer; its file was not on BOOT). The dark boot that
+  day was not the memory clock (below, the second slot): with it off the kernel still stopped, with it on and the second slot off it booted.
+- [ ] [S] On the unit: the Clock check against `dos-check-4` and the Runtime check at 528 MHz; idle power against 1.26 W (the report said 2.60 W
+  with a USB hub, keyboard and stick in: measure with the adapter out).
+- [ ] [S] A way to turn the DDR clock off without reflashing (a kernel argument or a second dtb), in case a unit shows memory errors. (The dtb's `dmc`
+  status set to `fail` by hand worked on the unit, 2026-12-09.)
 - [ ] [S] 666 MHz (Arch R's cap, `px30_dmc.max_mhz=666`): only after 528 passes memtester and the long runs on the unit.
+- [ ] [S] 1512 MHz again, with vdd_logic raised: stock ArkOS runs 1512 at 1.35 V but also lifts vdd_logic to 1.00 V whenever the CPU's PLL is
+  at 1512 (its `bus-apll` node; its floor is 1.00 V), which mainline never does (ours: 0.95 V, nothing raises it). Both our 1512 tries froze at
+  the switch. Test: vdd_logic's minimum 1.00 V in the dtb, then the 1512 opt-in at 1.35 V; idle power against the 0.95 V figure.
 - [x] **A data partition for the unit's own state, image side** (2026-12-08, `docs/DATA-PARTITION.md`): `S04data` makes it at the first boot in the boot
   card's largest free region only (table saved to BOOT first; `sfdisk --append`, `partx`, `mkfs.ext4`; up to 2 GB, none under 256 MB; nothing if a
   fourth partition that is not ours exists; finishes a partition made but not formatted), checks and mounts it at `/data` on every boot;
@@ -347,8 +352,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   util-linux (basic set, partx) and e2fsprogs in the graphics image. `tests/test_data_partition.sh` (14, real sfdisk on MBR and GPT images, in the
   build container), `test_runtimes.sh` (the cache). **Built 2026-12-08** (graphics image 474 MB of its 480 MB budget: the budget is close; kept in
   `build-out/test-data/`). **Not run on a unit.**
-- [ ] [S] On the unit, after the memory clock: the image with the data partition. Its first boot (the screen's line, `pockette/data-partition.log`,
-  the time it adds), `/data` mounted on the next boot, a game twice (Mesa's cache kept), a restart (`/data/log/dmesg-*.txt`).
+- [x] **On the unit: the data partition** (2026-12-09): made on the first boot (2 GB, `/dev/mmcblk0p4`, 8 s, the log on BOOT; on TreeOS's kernel,
+  since ours had not booted), found and checked clean on every boot since, `S04data` 0.4 s, 117 files after a few games (Mesa's cache). macOS's
+  `diskutil list` showed the new partition as free space until the card was put in again; `fdisk -d` showed it.
+- [ ] [S] On the unit: a restart leaves `/data/log/dmesg-*.txt` (needs a restart that comes back: below).
+- [ ] [M] **Restart hangs on a black screen with the power LED on** (2026-12-09, with the memory clock and the second slot both off, so neither):
+  TreeOS's own notes say its U-Boot can stall on a warm reboot. Our loader (stage 2b) is the real fix; before it, try a restart through the RK817
+  (a full power cycle) instead of PSCI's reset. Power off and on works.
 - [ ] [M] The installer makes the same data partition on the cards it writes.
 - [ ] [S] Ren'Py's compiled scripts on the data partition (a read-only game runs from a copy there), so it stops recompiling at every start.
 - [ ] [S] Keep a crashed boot's log: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog); `/sys/fs/pstore` copied to the unit's
@@ -358,17 +368,23 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   plans for its own; measured with the DOS check.
 - [ ] [M] A setting in the menu for the game clock (today a file on BOOT), once a default is chosen; and whether the menu itself should ever leave 1296.
 - [x] **Commander** (2026-12-09, `docs/COMMANDER.md`): r3i6nos's file manager built from r3i6nos's source at a pinned commit (never copied), with
-  Pockette's one patch for the mainline pad's button numbers (`R3I6NOS_PAD_LAYOUT=mainline`); what it runs: nttplay and nttview as r3i6nos's
+  (Pockette's pad patch dropped 2026-12-09, when the pad took the stock codes); what it runs: nttplay and nttview as r3i6nos's
   binaries put in at build time (`image/build.sh --ntt`), r3i6nos's ffmpeg-min cross-built, bsdtar; its data on the data card. The menu's
   *Commander*. Budget raised to 510 MB. **Built 2026-12-09** (graphics image 478.7 MB; in the built root Commander's Info reads a MIDI file, nttplay
   reads it, ffmpeg has its h264 decoder and libx264, bsdtar runs; its `--selftest` needs SDL's dummy driver, not in the image). **Not run on a unit.**
-- [ ] [S] On the unit: Commander starts, draws, takes the pad (every button: the patch's translation), opens a picture, plays a MIDI file
-  (nttplay) and a video (ffmpeg), lists a 7-Zip archive (bsdtar); `commander.log` in the unit's folder.
-- [ ] [S] Offer the pad patch to r3i6nos (its C theme and LÖVE theme both read the stock numbers); drop it here once r3i6nos carries it.
+- [x] **On the unit: Commander** (2026-12-09): starts, finds nttplay, ffmpeg and bsdtar (`commander.log`), opens the test corpus's files without
+  errors, its device report runs (the maintainer). The corpus: `tools/make-commander-corpus.sh` makes 23 original files (pictures, ANSI art, MIDI,
+  a ProTracker module, five sound formats, three videos, five archive formats, text); copied to `pockette/testcorpus` on the games card.
+- [ ] [S] On the unit: Commander's pad with the stock codes (every button), each corpus file played or viewed to the end (MIDI, the module, the
+  720p video's speed).
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**
-- [ ] [S] On the unit: the DOS item with a USB keyboard: the prompt, C: and D:, a program from DOSBOOT, EXIT and Select+Start back to the menu.
+- [x] **A USB keyboard reached no SDL program** (the DOS prompt on the unit, 2026-12-09: the kernel saw it, DOSBox did not): SDL2 built without
+  libudev never looks for keyboards or mice on KMSDRM. Pockette's SDL2 patch (`board/r36s/patches/sdl2/0001`, zlib) scans `/dev/input` at start
+  and follows it with inotify; no udev added. `inside-build.sh` cleans a package whose global patches changed. **Built 2026-12-09** (graphics image `875b17dd…`, kernel `42a76fd7…`, dtb `b8688da0…`); **not run on a unit.**
+- [ ] [S] On the unit: the DOS item with a USB keyboard plugged in before and after it starts: the prompt, C: and D:, a program from DOSBOOT, EXIT
+  and Select+Start back to the menu. The DOS prompt ran (2026-12-09) and Select+Start ended it.
 - [ ] [M] An on-screen keyboard for the DOS prompt (the pad has no letters; today a USB keyboard types), e.g. r3i6nos's `r3i6nos_osk.h` in the pad patch.
 - [ ] [M] Sleep (suspend to RAM): Gizlet OS shows `deep` through PSCI works on mainline with `vcc_sd` kept on (now in our tree); the power key, the
   menu's item, what the hot-plug watcher and the games do across it.
@@ -383,7 +399,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   is opened (r3i6nos asks for a restart) and one pulled out while open is an error toast; Settings > Data card (status, eject, format as exFAT or
   ext4, the boot card never a target); games listed from both cards (`D`), saves on the game's card; the device report lists both slots.
   `tests/test_cards.sh` (32 checks, sh, dash, bash). Built 2026-12-09 (the dtb has `mmc1` at ff380000). **Not run on a unit.**
-- [ ] [S] On the unit: a card in TF2 with the image built with patch 0014: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
+- [ ] [M] **The second slot stopped our kernel before `init`** (2026-12-09: dark panel, no network; the same kernel with only `sdio` set to `fail`
+  booted). Stock ArkOS has the same nodes (shared `vccio_sd`, UHS) and works; on mainline the likely cause is TF2's power-up setting `vccio_sd`
+  to 3.3 V under the boot card's SDR104 at 1.8 V. 0014 ships disabled. First test: `build-out/bisect/tf2-own-3v3.dtb` (TF2 on, reading a
+  fixed 3.3 V supply, so it never switches the shared one); if it boots, make that the fix and check a card in TF2 still works.
+- [ ] [S] On the unit, once the slot boots: a card in TF2: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
   toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
 - [ ] [S] Tidy at boot: run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
 - [ ] [M] The data card's id (`.r3i6nos-card`) and moving an app's data between cards, as r3i6nos-appdata does. Waits on the maintainer's choice.
@@ -399,9 +419,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   same build is r3i6nos's: told through the maintainer. Its log now goes with the saves (`renpy-logs/`), so a unit run says why.
 - [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
   worked on TreeOS's kernel. Find whether the key events reach `event0` on our kernel (Kernel log, Jack watch), then fix.
-- [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad, sound, Select+Start back to the menu, the saves.
-- [ ] [S] r3i6nos's theme reads `R3I6NOS_PAD_LAYOUT=mainline` for its raw button numbers (D-pad, Select, Start, Fn, L3, R3 are wrong on
-  mainline). **Blocked on r3i6nos** (asked of it, 2026-12-08); the theme is never edited here. Then sync it again.
+- [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad (up is up, not Start), sound, Select+Start back to the
+  menu, the saves; the menu's own keys and Pong (every button) with the new codes.
+- [x] **The pad has the stock kernel's codes** (2026-12-09, maintainer's choice, `docs/RUNTIMES.md` "The pad"): on the unit `Hello_Love` saw D-pad
+  up as Start, because TreeOS's dts gave Select, Start, L3, R3 and Fn `BTN_SELECT`..`BTN_THUMBR` (314-318), sorting them before the D-pad. The
+  stock dtb gives them `BTN_TRIGGER_HAPPY1`-`5` (704-708); our 0004 now does too, so every r3i6nos app and game gets the stock numbers unchanged.
+  The menu's keys, the quit chord, Pong and the SDL mapping follow; `R3I6NOS_PAD_LAYOUT` is no longer set and Commander's pad patch is gone; the
+  ask to r3i6nos is dropped. Tests updated (`test_runtimes.sh` expects r3i6nos's own mapping). **Built 2026-12-09** (graphics image `875b17dd…`, kernel `42a76fd7…`, dtb `b8688da0…`); **not run on a unit.**
 - [ ] [S] The maintainer's shared test corpus gets one working game a runtime (the benchmark games and r3i6nos's samples, from
   `tools/runtimes/games/`). **Blocked on the project that writes the corpus** (asked, 2026-12-08); Pockette only reads it.
 - [x] **An AGS test game: AGS's own `auto-test`** (2026-12-08, `docs/RUNTIMES.md`): the 3.6.3 edition (`ags3-auto-test.zip`, v0.5.15, MIT,

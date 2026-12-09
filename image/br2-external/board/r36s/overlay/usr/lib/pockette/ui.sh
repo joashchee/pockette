@@ -21,7 +21,7 @@ keys_start() {
       case $l in
         *BTN_DPAD_UP*) k=up ;; *BTN_DPAD_DOWN*) k=down ;; *BTN_DPAD_LEFT*) k=left ;; *BTN_DPAD_RIGHT*) k=right ;;
         *BTN_EAST*) k=a ;; *BTN_SOUTH*) k=b ;; *BTN_NORTH*) k=x ;; *BTN_WEST*) k=y ;;
-        *BTN_START*) k=start ;; *BTN_SELECT*) k=select ;; *BTN_TL\)*) k=l1 ;; *BTN_TR\)*) k=r1 ;;
+        *BTN_TRIGGER_HAPPY2\)*) k=start ;; *BTN_TRIGGER_HAPPY1\)*) k=select ;; *BTN_TL\)*) k=l1 ;; *BTN_TR\)*) k=r1 ;;
         *) continue ;;
       esac
       printf '%s\n' "$k" >&4

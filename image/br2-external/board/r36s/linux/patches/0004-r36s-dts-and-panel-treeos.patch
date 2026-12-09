@@ -126,8 +126,8 @@ index 0000000..b4f0515
 +/* ---------------------------------------------------------------- 按键 */
 +/*
 + * 与 go3 的差别（全部来自厂商 dtb）：
-+ *   - Select / Start 用标准 BTN_SELECT/BTN_START（厂商 dtb 用的是 TRIGGER_HAPPY，
-+ *     但 RA/SDL 的自动映射不认那套码，2026-11-16 改为标准码）
++ *   - Pockette (2026-12-09): Select, Start, L3, R3, Fn back on the vendor dtb's BTN_TRIGGER_HAPPY1-5, so SDL and LÖVE
++ *     number the buttons as the stock kernel does (r3i6nos's apps and games read those numbers; docs/RUNTIMES.md)
 + *   - GPIO2_PA2/PA3 = 右/左摇杆按下（706/707），GPIO2_PA4 = 第 5 个功能键（708）
 + *   - GPIO2_PA5 空
 + */
@@ -137,18 +137,18 @@ index 0000000..b4f0515
 +/delete-node/ &btn_f2;		/* GPIO2_PA1 = 音量- */
 +
 +&btn_f3 {			/* GPIO2_PA2 = 左摇杆按下（ES 实测） */
-+	label = "BTN_THUMBL";
-+	linux,code = <BTN_THUMBL>;
++	label = "L3";
++	linux,code = <BTN_TRIGGER_HAPPY3>;
 +};
 +
 +&btn_f4 {			/* GPIO2_PA3 */
-+	label = "BTN_THUMBR";
-+	linux,code = <BTN_THUMBR>;
++	label = "R3";
++	linux,code = <BTN_TRIGGER_HAPPY4>;
 +};
 +
 +&btn_f5 {			/* GPIO2_PA4 = FN，作手柄 MODE 键 */
-+	label = "BTN_MODE";
-+	linux,code = <BTN_MODE>;
++	label = "FN";
++	linux,code = <BTN_TRIGGER_HAPPY5>;
 +};
 +
 +/delete-node/ &btn_f6;		/* GPIO2_PA5 未使用 */
@@ -196,7 +196,7 @@ index 0000000..b4f0515
 +	button-sw19 {
 +		gpios = <&gpio3 RK_PB1 GPIO_ACTIVE_LOW>;
 +		label = "SELECT";
-+		linux,code = <BTN_SELECT>;
++		linux,code = <BTN_TRIGGER_HAPPY1>;
 +	};
 +	/* TR2 / TL2 在这块板子上和 go3 一样是反的 */
 +	button-sw20 {
@@ -212,7 +212,7 @@ index 0000000..b4f0515
 +	button-sw22 {
 +		gpios = <&gpio3 RK_PB4 GPIO_ACTIVE_LOW>;
 +		label = "START";
-+		linux,code = <BTN_START>;
++		linux,code = <BTN_TRIGGER_HAPPY2>;
 +	};
 +};
 +

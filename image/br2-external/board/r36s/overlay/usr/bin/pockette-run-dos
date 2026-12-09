@@ -124,7 +124,7 @@ if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); f
 conf+=(-conf "$work/start.conf")
 # the GPU driver that runs (docs/GPU-SWITCH.md): under Arm's Mali driver, SDL loads libmali from the card instead of Mesa
 if command -v pockette-gpu >/dev/null 2>&1; then eval "$(pockette-gpu env)"; echo "pockette-run-dos: GPU driver ${POCKETTE_GPU:-?}"; fi
-export R3I6NOS_PAD=1 R3I6NOS_PAD_LAYOUT=mainline   # the mainline r36s_Gamepad numbers its buttons differently from the stock kernel (r3_pad.cpp, translate)
+export R3I6NOS_PAD=1   # the pad has the stock kernel's codes (since 2026-12-09), so r3_pad.cpp's layout is the identity
 if [ -f "$dir/r3i6nos-pad.txt" ]; then export R3I6NOS_PAD_MAP="$dir/r3i6nos-pad.txt"; fi
 export XDG_CONFIG_HOME="${POCKETTE_DOS_CONFIG:-/tmp/dos-config}"   # the root is read-only
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/dos-cache}"           # Mesa's shader cache (it tried //.cache on the read-only root)

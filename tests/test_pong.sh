@@ -20,7 +20,7 @@ def ev(t, typ, code, val):
 EV_KEY, EV_ABS = 1, 3
 pad = []
 t = 0.5
-for code in (544, 545, 546, 547, 305, 304, 307, 308, 310, 311, 312, 313, 314):   # D-pad, A B X Y, L1 R1 L2 R2, select
+for code in (544, 545, 546, 547, 305, 304, 307, 308, 310, 311, 312, 313, 704):   # D-pad, A B X Y, L1 R1 L2 R2, select
     pad += [ev(t, EV_KEY, code, 1), ev(t + 0.2, EV_KEY, code, 0)]; t += 0.3
 pad += [ev(t, EV_KEY, 999, 1), ev(t + 0.1, EV_KEY, 999, 0)]; t += 0.3       # a code the table does not know
 for v in range(0, 1801, 300): pad.append(ev(t, EV_ABS, 0, v)); t += 0.02    # left stick X right, then left

@@ -13,7 +13,7 @@ piece as the maintainer decides (`CLAUDE.md`).
 | `r3i6nos.patch`: `r3_linecache`, `r3_partial_upload` (changed rows only: the change that made IO Checker keep real time on the unit) | `0001-r3i6nos.patch`, byte for byte | carried |
 | `import-dbopl.py`: classic DBOPL as `r3_fast_opl` (FM about 250 ms of a core lighter at 18 channels) | the same script, DOSBox 0.74-3's source pinned | carried |
 | `lfn.patch`, `r3_lfn.*`: long file names (45 calls as DOSBox-X answers them) | byte for byte | carried |
-| `pad.patch`, `r3_pad.*`: the pad as keys and mouse, Select+Start to leave | the same, plus `translate()` for the mainline pad's button numbers (`R3I6NOS_PAD_LAYOUT=mainline`) | adapted |
+| `pad.patch`, `r3_pad.*`: the pad as keys and mouse, Select+Start to leave | the same; `translate()` for the old mainline numbers is unused since our pad took the stock codes (2026-12-09) | carried |
 | meson options: no OpenGL, FluidSynth, MT-32, slirp, SDL_net, ALSA, zlib-ng; `-mcpu=cortex-a35`, never native | the same options; the Cortex-A35 flags from Buildroot's toolchain (`BR2_cortex_a35`) | carried |
 | The runtime's settings (svga_s3, 16 MB, dynamic core, 8000 cycles, texturenb with opengles2, partial upload, LFN, SB16 with fast OPL, GUS, `lpt_dac = covox`) | `pockette-run-dos`, identical (`diff`, 2026-12-08), including r3i6nos's last change (covox, `f3c83d3`) | carried |
 | `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in a program's folder; `--noprimaryconf --nolocalconf`; started from a work folder | the same | carried |
@@ -57,7 +57,7 @@ numbers on mainline (blocked on r3i6nos).
 | Set the date once a card, keep it across restarts (RK817's RTC) | not in the image | open (below) |
 | Battery history | not in the image | open (below) |
 | Two TF slots, the data card | the second slot in our kernel (patch 0014), cards mounted by role, put in and taken out while on, Settings > Data card (status, eject, format), games and saves on both cards (2026-12-09, `DATA-CARD.md`, its parity table) | carried; tidy at boot, the card id and moving data between cards open |
-| Commander, with nttplay, ffmpeg-min and bsdtar | built from r3i6nos's source at a pinned commit, the pad patched for mainline; nttplay and nttview as r3i6nos's binaries at build time (2026-12-09, `COMMANDER.md`) | adapted |
+| Commander, with nttplay, ffmpeg-min and bsdtar | built unchanged from r3i6nos's source at a pinned commit; nttplay and nttview as r3i6nos's binaries at build time (2026-12-09, `COMMANDER.md`) | carried |
 | PortMaster and its ports | ports one at a time after the first slice (roadmap 5) | open |
 | Stock 4.4 only: `Playback Path` values, the BSP's RGA and VPU services, the 1512 MHz table | | not applicable |
 

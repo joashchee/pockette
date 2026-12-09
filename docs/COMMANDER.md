@@ -10,11 +10,9 @@ else Commander needs"). It is the menu's **Commander** item (graphics image only
 - From **r3i6nos's public source at a pinned commit** (`b16ba6a`, downloaded at build time and checked by SHA-256), never copied into this
   repository: `apps/commander-native/commander.c` against r3i6nos's C theme (`theme/`, with ANSIapps Mono's tables), as r3i6nos's
   `scripts/build_native_app.sh` builds it (gnu11, `-O2`, SDL2, libm), with Buildroot's Cortex-A35 flags (never `-march=native`).
-- **One change, `0001-mainline-pad-layout.patch` (Pockette's, MIT):** r3i6nos's C theme reads the pad by the stock 4.4 kernel's raw button
-  numbers (D-pad 8 to 11, Select 12, Start 13, L3 14, R3 15, Fn 16). Our mainline `r36s_Gamepad` numbers them by evdev code (Select 8, Start 9,
-  Fn 10, L3 11, R3 12, D-pad 13 to 16), so without it the D-pad, Select, Start, Fn and the stick clicks would do the wrong things.
-  `r3_pad_raw()` translates them when `R3I6NOS_PAD_LAYOUT=mainline` (the launcher sets it), as the DOS runtime's pad already does. It is
-  offered to r3i6nos, whose LÖVE theme has the same gap; once r3i6nos carries it, the patch goes.
+- **Unchanged.** r3i6nos's C theme reads the pad by the stock 4.4 kernel's raw button numbers (D-pad 8 to 11, Select 12, Start 13, L3 14,
+  R3 15, Fn 16). Since 2026-12-09 our pad has the stock kernel's codes (`RUNTIMES.md`, "The pad"), so those numbers are right and the pad
+  patch Pockette first carried (`0001-mainline-pad-layout.patch`) is gone.
 
 ## What it runs, and what the image carries for it
 
@@ -32,7 +30,7 @@ Info only for video; without bsdtar it lists only the archives it reads natively
 
 ## Running it
 
-`pockette-run-commander` (the menu's Commander) sets SDL on KMS/DRM, the GPU driver, `R3I6NOS_PAD_LAYOUT=mainline`, the data folder, and the
+`pockette-run-commander` (the menu's Commander) sets SDL on KMS/DRM, the GPU driver, the data folder, and the
 start folders: with a data card the left panel opens on it and the right on the games card (r3i6nos's rule); without one, the games card and
 the whole system (`/`). Quit from its Start menu; Select and Start held for 2 seconds end it if it hangs (`pockette-quit`, as for games). Its
 output and which of nttplay, ffmpeg and bsdtar it found go to `commander.log` in the unit's folder on BOOT.

@@ -4,7 +4,12 @@ The R36S has two microSD slots. The boot card (TF1) holds BOOT, the system and t
 **data card**: what is added day to day goes there, so the boot card rarely has to come out. Asked by the maintainer 2026-12-09: parity with
 r3i6nos on everything that touches the second slot. Not the same as the **data partition** (`DATA-PARTITION.md`, ext4 `/data` on the boot card).
 
-## The hardware (copied from the ansiapps R36S notes, 2026-12-09; untested on a unit)
+**Off in the image for now (2026-12-09):** with 0014 on, our kernel stopped before `init` on the unit (dark panel, no network); with only
+the second slot turned off it booted to the menu. The boot card runs SDR104 at 1.8 V on the `vccio_sd` both slots share, and the likely cause is
+the second slot's power-up setting that rail to 3.3 V under it. Stock ArkOS's tree has the same two nodes and works, so the difference is in
+mainline. 0014 ships with `status = "disabled"` until a fix boots on a unit (the first to try: the second slot on its own fixed 3.3 V supply).
+
+## The hardware (copied from the ansiapps R36S notes, 2026-12-09; see above for the unit)
 
 - TF2 is the RK3326's **SDIO controller** (`mmc@ff380000`), card detect **GPIO3_B6** active low, the same supplies as TF1 (`vcc_sd`, `vccio_sd`),
   as ROCKNIX's R36S tree (`rk3326-gameconsole-r3xs.dtsi`, commit `da68568`) and Gizlet OS (github.com/gizlet/os, a V30) describe it.

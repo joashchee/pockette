@@ -80,7 +80,10 @@ for m in /boot /roms; do grep -q " $m " "$R/proc/mounts" 2>/dev/null && E PASS "
 # the two slots (docs/DATA-CARD.md): every mmc disk the kernel has, what pockette-cards found, and each card's free space
 for b in "$R"/sys/block/mmcblk*; do [ -e "$b" ] || continue; case ${b##*/} in *boot[0-9]|*rpmb) continue;; esac
   E INFO "disk ${b##*/}" "$(( $(cat "$b/size" 2>/dev/null || echo 0) / 2048 )) MB, $(ls "$b" | grep -c "^${b##*/}p") partitions"; done
-grep -q 'mmc@ff380000' "$R/proc/device-tree/aliases/mmc1" 2>/dev/null && E PASS "second slot" "described (mmc1, ff380000)" || E INFO "second slot" "not in this kernel's tree"
+if grep -q 'mmc@ff380000' "$R/proc/device-tree/aliases/mmc1" 2>/dev/null; then
+  st=$(tr -d '\0' < "$R/proc/device-tree/mmc@ff380000/status" 2>/dev/null)
+  case ${st:-okay} in okay|ok) E PASS "second slot" "on (mmc1, ff380000)" ;; *) E INFO "second slot" "described but off in this kernel's tree (status $st)" ;; esac
+else E INFO "second slot" "not in this kernel's tree"; fi
 if [ -r "$RUN/cards" ]; then while IFS='=' read -r k v; do E INFO "cards $k" "${v:--}"; done < "$RUN/cards"
   for m in $(sed -n 's/^\(SYSTEM_AT\|DATA_AT\)=\(.\)/\2/p' "$RUN/cards"); do df -k "$R$m" 2>/dev/null | awk -v m="$m" 'NR==2 { printf "%s\t%d MB free of %d\n", m, $4/1024, $2/1024 }'; done \
     | while IFS="$TAB" read -r m f; do E INFO "free $m" "$f"; done
