@@ -8,8 +8,8 @@ use ansiapps_card::SECTOR;
 use pockette_fetch::release::{self, LIST, SIGNATURE};
 use serde::Serialize;
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 /// What the page shows about the chosen image.
@@ -68,6 +68,13 @@ pub fn inspect(path: &Path, public_key: Option<&str>) -> Result<ImageInfo, Strin
     Ok(ImageInfo { path: path.to_string_lossy().into_owned(), name, size_bytes: len, release })
 }
 
+/// What the page shows about an image unpacked from a release's `.xz`: the `.xz` was checked against the signed list when it was
+/// downloaded (`release_download`), so the unpacked file carries that release's comment. Still must be a card image.
+pub fn inspect_unpacked(path: &Path, release_comment: String) -> Result<ImageInfo, String> {
+    let (_, len) = table_of(path)?;
+    Ok(ImageInfo { path: path.to_string_lossy().into_owned(), name: file_name(path), size_bytes: len, release: Some(release_comment) })
+}
+
 /// Writes the image to `dev`: its table goes last, everything after sector 0 is one region, read back in full.
 pub fn write_image<D: Disk>(
     dev: &mut D,
@@ -95,6 +102,68 @@ pub fn write_image<D: Disk>(
         write::WriteError::Cancelled => "Stopped. The card holds an empty partition table now; write it again before using it.".into(),
         e => format!("Writing the card failed: {e}."),
     })
+}
+
+/// Unpacks a release's `NAME.img.xz` to `NAME.img` beside it (the signed list names the `.xz`; its hash was checked when it was
+/// downloaded). Written as `.part` and renamed, so a stop or a full disk leaves no half image under the real name. `progress` gets
+/// the compressed bytes read of the file's size. An existing unpacked file is kept only if it is newer than the archive.
+pub fn unpack_xz(xz: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(u64, u64)) -> Result<PathBuf, String> {
+    let name = file_name(xz);
+    let stem = name.strip_suffix(".xz").ok_or_else(|| format!("{name} is not a .xz file."))?;
+    let out = xz.with_file_name(stem);
+    let part = xz.with_file_name(format!("{stem}.part"));
+    let total = std::fs::metadata(xz).map_err(|e| format!("Could not read {name}: {e}."))?.len();
+    let newer = |a: &Path, b: &Path| match (a.metadata().and_then(|m| m.modified()), b.metadata().and_then(|m| m.modified())) {
+        (Ok(x), Ok(y)) => x >= y,
+        _ => false,
+    };
+    if out.exists() && newer(&out, xz) {
+        progress(total, total);
+        return Ok(out);
+    }
+    let result = (|| -> Result<(), String> {
+        let src = File::open(xz).map_err(|e| format!("Could not open {name}: {e}."))?;
+        let seen = std::rc::Rc::new(std::cell::Cell::new(0u64));
+        let mut dec = xz2::read::XzDecoder::new(Counting { inner: src, seen: seen.clone() });
+        let mut dst = File::create(&part).map_err(|e| format!("Could not make {stem}: {e}. Is there room for the unpacked image?"))?;
+        let mut buf = vec![0u8; 1 << 20];
+        loop {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err("Stopped.".into());
+            }
+            let n = dec.read(&mut buf).map_err(|e| format!("{name} could not be unpacked: {e}."))?;
+            if n == 0 {
+                break;
+            }
+            dst.write_all(&buf[..n]).map_err(|e| format!("Could not write {stem}: {e}. Is there room for the unpacked image?"))?;
+            progress(seen.get().min(total), total);
+        }
+        dst.sync_all().map_err(|e| format!("Could not write {stem}: {e}."))
+    })();
+    match result {
+        Ok(()) => {
+            std::fs::rename(&part, &out).map_err(|e| format!("Could not finish {stem}: {e}."))?;
+            progress(total, total);
+            Ok(out)
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&part);
+            Err(e)
+        }
+    }
+}
+
+/// Counts the bytes read through it (the unpack's progress is in compressed bytes).
+struct Counting<R> {
+    inner: R,
+    seen: std::rc::Rc<std::cell::Cell<u64>>,
+}
+impl<R: Read> Read for Counting<R> {
+    fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(b)?;
+        self.seen.set(self.seen.get() + n as u64);
+        Ok(n)
+    }
 }
 
 /// `62.7 GB`, as the Finder counts (powers of 1000).
@@ -251,6 +320,33 @@ mod tests {
         sign(&d, &format!("{}  pockette-test.img\n", sha(&img)));
         let other = minisign::KeyPair::generate_unencrypted_keypair().unwrap().pk.to_base64();
         assert!(inspect(&p, Some(&other)).unwrap_err().contains("does not check out"));
+    }
+
+    #[test]
+    fn an_xz_image_is_unpacked_to_the_same_bytes_and_a_stop_leaves_nothing() {
+        let d = dir("xz");
+        let (img, bytes) = image(&d);
+        let xz = d.join("pockette-test.img.xz");
+        let mut enc = xz2::write::XzEncoder::new(File::create(&xz).unwrap(), 1);
+        enc.write_all(&bytes).unwrap();
+        enc.finish().unwrap();
+        std::fs::remove_file(&img).unwrap();
+        let cancel = AtomicBool::new(false);
+        let mut last = (0, 0);
+        let out = unpack_xz(&xz, &cancel, &mut |a, b| last = (a, b)).unwrap();
+        assert_eq!(out, img);
+        assert_eq!(std::fs::read(&out).unwrap(), bytes);
+        assert_eq!(last.0, last.1);
+        assert!(inspect_unpacked(&out, "pockette test".into()).unwrap().release.is_some());
+        std::fs::remove_file(&out).unwrap();
+        cancel.store(true, Ordering::Relaxed);
+        assert_eq!(unpack_xz(&xz, &cancel, &mut |_, _| {}).unwrap_err(), "Stopped.");
+        assert!(!out.exists() && !d.join("pockette-test.img.part").exists());
+        let bad = d.join("bad.img.xz");
+        std::fs::write(&bad, b"not xz at all").unwrap();
+        cancel.store(false, Ordering::Relaxed);
+        assert!(unpack_xz(&bad, &cancel, &mut |_, _| {}).unwrap_err().contains("could not be unpacked"));
+        assert!(!d.join("bad.img").exists() && !d.join("bad.img.part").exists());
     }
 
     #[test]

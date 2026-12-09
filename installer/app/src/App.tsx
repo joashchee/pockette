@@ -166,7 +166,7 @@ export default function App() {
     if (!newest?.image) return;
     runActivity(`Downloading ${newest.image}…`, async (update) => {
       try {
-        setImage(await releaseDownload(newest, (value) => update({ value })));
+        setImage(await releaseDownload(newest, (value) => update({ value }), (label) => update({ label })));
         say(`${newest.version} is downloaded and checked.`);
       } catch (e) {
         reportError(e);

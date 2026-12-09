@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The installer takes a release's `.img.xz`.** It downloads the compressed image, checks it against the signed list, unpacks it to the download folder (one bar for both) and writes it. Unit tests pass on a computer; not tried against a real release or card.
+
 - **Housekeeping and card speeds.** At every boot `pockette-cards tidy` runs beside the menu at `nice 19` and removes what a computer left on the cards (checked by content). The device report
   writes 16 MB to each open card and reads it back (`speed /roms ...`). strace is out of the graphics image. Tests pass on a computer; not run on a unit.
 

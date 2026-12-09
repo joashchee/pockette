@@ -22,6 +22,8 @@ tauri-plugin-dialog = "2"
 pockette-fetch = { path = "../../fetch" }
 # card safety, listing and raw writing: a granted, committed copy (vendor/card, never edited here; ansiapps-packages.lock.json at the repo root)
 ansiapps-card = { path = "vendor/card" }
+# releases carry the card image as .img.xz: unpacked to the download folder before it is written (liblzma built in, no system library needed)
+xz2 = { version = "0.1", features = ["static"] }
 
 [dev-dependencies]
 # throwaway keys and hashes in the flow tests; never used outside them

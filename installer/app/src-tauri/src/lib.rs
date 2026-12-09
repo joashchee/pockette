@@ -159,7 +159,7 @@ struct NewestRelease {
     tag: String,
     /// The signed comment, e.g. "pockette 0.1.0".
     version: String,
-    /// The card image in it (a raw `.img`), if it has one this installer can write.
+    /// The card image in it (a raw `.img`, or `.img.xz`, which is unpacked after the download), if it has one this installer can write.
     image: Option<String>,
 }
 
@@ -186,7 +186,7 @@ async fn release_newest(app: AppHandle) -> Result<NewestRelease, String> {
         for f in [pockette_fetch::release::LIST, pockette_fetch::release::SIGNATURE] {
             std::fs::rename(probe.join(f), dir.join(f)).map_err(|e| format!("Could not keep the release's list: {e}."))?;
         }
-        let image = n.release.files.iter().map(|e| e.name.clone()).find(|f| f.ends_with(".img"));
+        let image = n.release.files.iter().map(|e| e.name.clone()).find(|f| f.ends_with(".img") || f.ends_with(".img.xz"));
         Ok(NewestRelease { tag: n.tag, version: n.release.comment, image })
     })
     .await
@@ -203,15 +203,29 @@ async fn release_download(app: AppHandle, tag: String, image: String) -> Result<
         CANCEL.store(false, Ordering::Relaxed);
         let key = pockette_fetch::release::RELEASE_PUBLIC_KEY.ok_or("This installer has no release key, so it does not download releases.")?;
         let rel = check(key, &dir.join(LIST), &dir.join(SIGNATURE)).map_err(|e| e.to_string())?;
-        let mut last = 0u64;
+        let packed = image.ends_with(".xz");
+        // one bar for both steps when the image is packed: the download is the first half, the unpacking the second
+        let (mut last, part) = (0u64, if packed { 2 } else { 1 });
         let mut progress = |done: u64, total: u64| {
             if done == total || done >= last + total / 200 {
                 last = done;
-                let _ = handle.emit("release-progress", Progress { done, total });
+                let _ = handle.emit("release-progress", Progress { done, total: total * part });
             }
         };
         let path = fetch_file(&rel, &format!("{RELEASES}/download/{tag}"), &image, &dir, &mut progress, &CANCEL).map_err(|e| e.to_string())?;
-        flow::inspect(&path, Some(key))
+        if !packed {
+            return flow::inspect(&path, Some(key));
+        }
+        let _ = handle.emit("release-phase", "Unpacking the image…");
+        let mut last = 0u64;
+        let mut unpack_progress = |done: u64, total: u64| {
+            if done == total || done >= last + total / 200 {
+                last = done;
+                let _ = handle.emit("release-progress", Progress { done: total + done, total: total * 2 });
+            }
+        };
+        let img = flow::unpack_xz(&path, &CANCEL, &mut unpack_progress)?;
+        flow::inspect_unpacked(&img, rel.comment)
     })
     .await
     .map_err(|e| e.to_string())?

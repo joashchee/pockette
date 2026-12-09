@@ -93,14 +93,16 @@ export interface NewestRelease {
 }
 export const releaseNewest = () => invoke<NewestRelease>("release_newest");
 /** Downloads the release's image, checked against its signed list; resolves to what the image step shows. */
-export async function releaseDownload(r: NewestRelease, onProgress: (share: number) => void): Promise<ImageInfo> {
+export async function releaseDownload(r: NewestRelease, onProgress: (share: number) => void, onPhase?: (label: string) => void): Promise<ImageInfo> {
   const stop = await listen<{ done: number; total: number }>("release-progress", (e) => {
     if (e.payload.total > 0) onProgress(e.payload.done / e.payload.total);
   });
+  const stopPhase = await listen<string>("release-phase", (e) => onPhase?.(e.payload));
   try {
     return await invoke<ImageInfo>("release_download", { tag: r.tag, image: r.image });
   } finally {
     stop();
+    stopPhase();
   }
 }
 /** Stops a download (Arm's driver or a release). */
