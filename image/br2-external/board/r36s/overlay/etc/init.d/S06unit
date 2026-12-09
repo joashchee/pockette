@@ -2,4 +2,15 @@
 # Which R36S this is (docs/UNITS.md): the unit ID from the SoC's OTP, its folder and the card's index on BOOT. Takes a few milliseconds.
 case "$1" in stop) exit 0;; esac
 pockette-unit register >/dev/null 2>&1
+# what the last boot left in pstore (a crashed boot's kernel log, once the kernel reserves ramoops: ROADMAP.md): copied to the unit's folder on BOOT,
+# then cleared, so the next crash has room. Nothing to do on a clean boot (an empty folder). PK_PSTORE is for the test.
+PS=${PK_PSTORE:-/sys/fs/pstore}
+[ -d "$PS" ] && [ -z "${PK_PSTORE:-}" ] && ! grep -q " $PS pstore " /proc/mounts 2>/dev/null && mount -t pstore pstore "$PS" 2>/dev/null
+if [ -d "$PS" ] && [ -n "$(ls -A "$PS" 2>/dev/null)" ]; then
+  D=$(pockette-unit dir 2>/dev/null)
+  if [ -n "$D" ]; then
+    n=1; while [ -e "$D/pstore-$n" ]; do n=$((n+1)); done
+    mkdir -p "$D/pstore-$n" && cp "$PS"/* "$D/pstore-$n"/ 2>/dev/null && rm -f "$PS"/* 2>/dev/null
+  fi
+fi
 exit 0

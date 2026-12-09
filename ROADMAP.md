@@ -342,8 +342,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   day was not the memory clock (below, the second slot): with it off the kernel still stopped, with it on and the second slot off it booted.
 - [ ] [S] On the unit: the Clock check against `dos-check-4` and the Runtime check at 528 MHz; idle power against 1.26 W (the report said 2.60 W
   with a USB hub, keyboard and stick in: measure with the adapter out).
-- [ ] [S] A way to turn the DDR clock off without reflashing (a kernel argument or a second dtb), in case a unit shows memory errors. (The dtb's `dmc`
-  status set to `fail` by hand worked on the unit, 2026-12-09.)
+- [x] A way to turn the DDR clock off without reflashing (2026-12-09): the build writes a second dtb with `dmc` set to `fail` (`rk3326-r36s-dos-nodmc.dtb`),
+  `reflash.sh --no-dmc` puts it on BOOT (`docs/MEMORY-CLOCK.md`). Untested: the dtc step in the build and the unit (the hand edit worked on the unit, 2026-12-09).
 - [ ] [S] 666 MHz (Arch R's cap, `px30_dmc.max_mhz=666`): only after 528 passes memtester and the long runs on the unit.
 - [ ] [S] 1512 MHz again, with vdd_logic raised: stock ArkOS runs 1512 at 1.35 V but also lifts vdd_logic to 1.00 V whenever the CPU's PLL is
   at 1512 (its `bus-apll` node; its floor is 1.00 V), which mainline never does (ours: 0.95 V, nothing raises it). Both our 1512 tries froze at
@@ -364,8 +364,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (a full power cycle) instead of PSCI's reset. Power off and on works.
 - [ ] [M] The installer makes the same data partition on the cards it writes.
 - [ ] [S] Ren'Py's compiled scripts on the data partition (a read-only game runs from a copy there), so it stops recompiling at every start.
-- [ ] [S] Keep a crashed boot's log: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog); `/sys/fs/pstore` copied to the unit's
-  folder at the next boot. The 1512 freeze left no kernel log.
+- [x] Keep a crashed boot's log, the userspace half (2026-12-09): `S06unit` copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder and clears it; tested with a fake pstore.
+- [ ] [S] Keep a crashed boot's log, the kernel half: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog; `CONFIG_PSTORE_RAM=m` is
+  in the config already). Waits on fetching that patch and a unit to check the region is free. The 1512 freeze left no kernel log.
 - [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.
 - [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
   plans for its own; measured with the DOS check.

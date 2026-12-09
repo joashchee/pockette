@@ -48,6 +48,9 @@ Memory check is tested against a fake memtester (`tests/test_mem_check.sh`).
 
 ## Not done yet
 
-- A way to turn it off without reflashing (the driver switches at boot; a kernel argument or a second dtb), if a unit shows errors.
 - 666 MHz: only after 528 is proven on the unit, and with Arch R's cap.
 - `ramoops` (Arch R's 047), so a crash leaves its log (`ROADMAP.md`).
+
+## Turning it off
+
+The build also writes `rk3326-r36s-dos-nodmc.dtb` beside the usual dtb: the same tree with the `dmc` node's status set to `fail`, so the driver never probes and the DDR stays at the loader's 333 MHz. `image/reflash.sh /dev/diskN --dos --no-dmc` puts that one on BOOT; or copy the file over `rk3326-r36s-treeos.dtb` on BOOT by hand (only the dtb changes, no reflash of the root file system). Untested: the build step (the dtc round trip) and the unit.

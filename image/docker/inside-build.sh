@@ -52,6 +52,14 @@ cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
 if [ -f $OUTD/images/Image ]; then
   cp $OUTD/images/Image /artifacts/Image$SUF; cp $OUTD/images/rk3326-r36s.dtb /artifacts/rk3326-r36s$SUF.dtb
   ( cd /artifacts && sha256sum Image$SUF rk3326-r36s$SUF.dtb > kernel$SUF.sha256 )
+  # the same tree with the DDR clock driver off (docs/MEMORY-CLOCK.md), for a unit that shows memory errors: `reflash.sh --no-dmc`, or copy it over the dtb on BOOT
+  DTC=$(ls $OUTD/build/linux-[0-9]*/scripts/dtc/dtc $OUTD/host/bin/dtc 2>/dev/null | head -n 1 || true)
+  if [ -n "$DTC" ] && "$DTC" -I dtb -O dts -o $OUTD/nodmc.dts $OUTD/images/rk3326-r36s.dtb 2>/dev/null \
+     && awk '{print} /compatible = "rockchip,px30-dmc";/ {print "\t\tstatus = \"fail\";"}' $OUTD/nodmc.dts > $OUTD/nodmc2.dts \
+     && [ "$(grep -c 'status = "fail";' $OUTD/nodmc2.dts)" -gt "$(grep -c 'status = "fail";' $OUTD/nodmc.dts)" ] \
+     && "$DTC" -I dts -O dtb -o /artifacts/rk3326-r36s$SUF-nodmc.dtb $OUTD/nodmc2.dts 2>/dev/null; then
+    ( cd /artifacts && sha256sum rk3326-r36s$SUF-nodmc.dtb >> kernel$SUF.sha256 )
+  else echo "no-DDR-clock dtb not made (no dtc, or no dmc node)"; fi
 fi
 # our loader (stage 2b): u-boot-rockchip.bin goes at sector 64; built here, never written to a card by these scripts yet
 if [ -f $OUTD/images/u-boot-rockchip.bin ]; then
