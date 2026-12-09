@@ -427,9 +427,16 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the stock numbering (and ours) D-pad right quits and the D-pad only recolours (the maintainer, 2026-12-09, "mapping messed up"). The fix is
   r3i6nos's sample (Start is raw 13, the D-pad raw 8-11); asked of r3i6nos, then copy it again. It also "closed with an error": read its
   `runtime-solarus.log` (the known exit 139, or new).
-- [ ] [S] `Hello_Renpy` on the unit (2026-12-09): a long start (the known recompile on a read-only image), then "Narrator" and no response to
-  the pad; Select+Start ends it with an exception. Read `runtime-renpy.log` and `renpy-logs/` (with the saves): is the pad seen through the
-  mapping (Ren'Py uses SDL's gamepad API, so probably the same GUID lookup as Godot, fixed in `c52a79a7`), and what the exception is.
+- [ ] [M] **Ren'Py ignores the pad** (unit, 2026-12-09, both pad mappings right; Godot, LÖVE and Pyxel work): PortMaster's Ren'Py build has
+  `renpy/display/controller.py` stubbed to "no-op: we are not using controller input", so no SDL gamepad or joystick event reaches the game;
+  only the keyboard works. PortMaster's ports pair it with `gptokeyb` (a uinput daemon turning the pad into keys). Options: ship PortMaster's
+  gptokeyb (r3i6nos has it staged; check its licence and our uinput, `CONFIG_INPUT_UINPUT=y` is on) started by `pockette-run-renpy` with a
+  keys file (A Enter, B Escape, D-pad arrows, Start the menu), or a small uinput helper of our own in C (about 100 lines, no new package).
+- [ ] [S] Ren'Py: Select+Start (SIGTERM) ends it through its quit-confirm screen, which raises `AttributeError: 'Layout' object has no
+  attribute 'yesno_prompt'` (the stripped PortMaster build); harmless but shown as an exception. Let the launcher end it with SIGKILL after a
+  second, or set `config.quit_action` to `Quit(confirm=False)` in a launcher-written `00pockette.rpy`.
+- [ ] [S] Ren'Py's start takes 25 s because it recompiles `script.rpy` on every start (`OSError: Read-only file system` writing the `.rpyc`;
+  `runtime-renpy.log`): ship the compiled `.rpyc` (the item above), or compile once into `/data` (the data partition item).
 - [ ] [M] Solarus 1.6 reads raw joystick buttons, hats and axes, never SDL's gamepad mapping, so a quest's default controls (directions on axis 0/1
   or a hat) ignore our D-pad, which is four buttons (on the stock kernel too). A Pockette patch to `solarus-pockette` that opens the pad as an
   SDL game controller and reports the D-pad as hat 0 (as Solarus 2 does) would make every quest's D-pad work.
