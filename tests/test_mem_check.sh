@@ -9,7 +9,7 @@ W=$(mktemp -d "${TMPDIR:-/tmp}/pk-mem.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXI
 fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 R=$W/root; B=$W/bin; mkdir -p "$R/boot" "$R/run" "$R/proc" "$R/etc" "$B" "$W/out" "$R/sys/class/devfreq/dmc" "$R/sys/class/thermal/thermal_zone0"
-echo "100.00 50.00" > "$R/proc/uptime"; echo "0.0.10 (dos)" > "$R/etc/pockette-version"; echo 45000 > "$R/sys/class/thermal/thermal_zone0/temp"
+echo "100.00 50.00" > "$R/proc/uptime"; echo "0.0.11 (dos)" > "$R/etc/pockette-version"; echo 45000 > "$R/sys/class/thermal/thermal_zone0/temp"
 printf 'MemTotal:         919232 kB\nMemAvailable:     800000 kB\n' > "$R/proc/meminfo"
 D=$R/sys/class/devfreq/dmc; echo 528000000 > "$D/cur_freq"; echo performance > "$D/governor"; echo "528000000 666000000" > "$D/available_frequencies"; echo 528000000 > "$D/max_freq"; echo dmc > "$D/name"
 cat > "$B/memtester" <<EOF

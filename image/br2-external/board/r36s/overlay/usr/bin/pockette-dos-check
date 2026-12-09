@@ -153,7 +153,7 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
   # ping meanwhile (pockette-cue), and a ping playing now is let finish first
   STEP=$((STEP+1)); printf '%s %s %s 175 IO Checker on %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$L" > "$RUN/dos-check.progress"
   : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
-  POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
+  POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
   rm -f "$RUN/sound-held"
   t1=$(cut -d' ' -f1 "$R/proc/uptime")
   kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null

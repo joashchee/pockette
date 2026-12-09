@@ -127,6 +127,18 @@ figures below).
 runs it once a clock, lowest first, cooling down between them, each run labelled `panfrost@1416` and so on, with a narrow table for the menu's
 *Clock check*. Without `--mhz` it runs at the game clock (`pockette/game-mhz.txt`), as games do. Not yet run on a unit.
 
+## DOSBox runs flat out (decided by the maintainer 2026-12-10)
+
+`pockette-run-dos` (so the DOS prompt, every program from the DOS list and the manual IO Checker) does three things before DOSBox starts and
+undoes them when it ends: **Panfrost** (`pockette-gpu use panfrost` if Arm's driver ran; the caller's libmali library path is dropped); the **performance
+governor at the top CPU clock** the kernel offers and allows (`pk_clock_top`: 1416 MHz with boost; the *CPU speed for games* setting does not
+apply to DOS, `POCKETTE_DOS_MHZ` names another); and the **DDR at the top of its table** within the driver's cap (`pk_ddr_top`: 528 MHz; the
+governor is already performance, `min_freq` is raised too; 666 MHz stays behind the cap until 528 is proven on a unit, `MEMORY-CLOCK.md`). Without a
+memory clock driver it says so and the DDR stays as the loader set it. `POCKETTE_DOS_PERF=keep` leaves all three: `pockette-dos-check` sets
+the clock and the driver for each of its runs itself. `tests/test_dos_check.sh` covers it with a fake cpufreq, devfreq and driver. **Not run on a unit.**
+
+Nothing here starts a test: the menu's checks start on A, and *IO Checker (manual)* opens IO Checker without its self-run.
+
 ## The DOS item: a DOS prompt (written 2026-12-09, asked by the maintainer)
 
 The menu's **DOS** opens a DOS prompt with **every setting the DOS IO Check runs with**, by the same path: `pockette-dos-shell` runs

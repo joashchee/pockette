@@ -200,6 +200,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The DOS check** (2026-12-07, `docs/DOS-RUNTIME.md`): `pockette-dos-check` and the menu's *DOS IO Check* run IO Checker for DOS's self-run
   (`IOCHECK /A`) through the DOS launcher on Panfrost and on Arm's driver, and log per driver the kept-up sound loads, clock and frames, run time,
   thread CPU, memory, draw and underruns; `pockette-run-dos` takes a program line with arguments. `tests/test_dos_check.sh` (18 checks, fake DOSBox).
+- [x] **DOSBox runs flat out** (decided 2026-12-10, `docs/DOS-RUNTIME.md`): Panfrost, performance governor at the top CPU clock (1416 MHz) and the DDR floor at
+  the top of its table (528 MHz), put back afterwards; *IO Checker (manual)* in the menu opens IO Checker with nothing running. Tests with fakes pass.
+- [ ] [S] On the unit: DOSBox at 1416 MHz and 528 MHz, on Panfrost, in the DOS prompt and the manual IO Checker: the log lines say what was set and what was put back
+  (the Clock check and `mem-check` prove the clocks; this proves the launcher).
+- [x] **Sound-load page** (asked 2026-12-10, built in IO Checker by ansiapps-dos, committed there, not released): checkboxes for UltraSound 14/24/32, FM 9/18, PCM, speaker, LPT 8/16,
+  Start by hand, bouncing bars and clock %. The menu's *IO Checker (manual)* opens it with `IOCHECK /S`.
+- [ ] [S] Put the new IOCHECK build (its folder) on the games card and try the page on the unit; older builds ignore `/S` and open at the start.
 - [x] **On the unit: *DOS IO Check*** (`dos-check-1` to `-3`, 2026-12-08): DOSBox runs on our kernel on both drivers, the pad and Select+Start work;
   none of nine loads kept up at 1296 MHz (62-96 %) against r3i6nos's seven at 1512 on the stock kernel (`docs/DOS-RUNTIME.md`). Was "never yet".
 - [x] **`mali_kbase` for our kernel, built** (2026-12-07, `docs/GPU-SWITCH.md`): ROCKNIX's `mali_kbase` at `39da994b` (r54p2-02eac0) as our package

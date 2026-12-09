@@ -165,5 +165,29 @@ POCKETTE_DOSBOX="$W/dosbox.shell" bash "$OV/usr/bin/pockette-run-dos" --shell "$
 chk "DOS prompt: DOSBOOT's r3i6nos-dos.conf is read after the runtime's" "grep -q 'cycles = 12000' $W/shell.confs"
 chk "DOS prompt: a missing D: folder is refused" "! POCKETTE_DOSBOX=$W/dosbox.shell bash $OV/usr/bin/pockette-run-dos --shell $W/C $W/nope 2>/dev/null"
 
+# DOSBox runs flat out (2026-12-10): Panfrost, the performance governor at the top CPU clock, the DDR at the top of its table; all put back after
+echo "1296000 1416000" > "$C/scaling_boost_frequencies"; echo "600000 816000 1008000 1200000 1296000" > "$C/scaling_available_frequencies"
+echo 0 > "$BST"; echo schedutil > "$C/scaling_governor"; echo 1296000 > "$C/scaling_max_freq"
+DM=$R/sys/class/devfreq/dmc; mkdir -p "$DM"; echo "332000000 528000000" > "$DM/available_frequencies"; echo 528000000 > "$DM/max_freq"
+echo 332000000 > "$DM/min_freq"; echo 528000000 > "$DM/cur_freq"; echo performance > "$DM/governor"
+cat > "$W/dosbox.perf" <<EOF
+#!/bin/sh
+[ "\$1" = --version ] && { echo v; exit 0; }
+echo "\$(cat $C/scaling_governor) \$(cat $C/scaling_max_freq) \$(cat $BST) \$(cat $DM/min_freq 2>/dev/null)" > "$W/perf.during"
+$SH "$OV/usr/bin/pockette-gpu" status 2>/dev/null | sed -n 's/^driver: //p' >> "$W/perf.during"
+EOF
+chmod +x "$W/dosbox.perf"
+: > "$LM/SOURCE.txt"; $SH "$OV/usr/bin/pockette-gpu" use mali >/dev/null 2>&1
+POCKETTE_DOSBOX="$W/dosbox.perf" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > "$W/perf.out" 2>&1
+chk "DOS runs at the top: performance governor, 1416 MHz with boost on, DDR min raised to 528, on Panfrost" "[ \"\$(head -n 1 $W/perf.during)\" = 'performance 1416000 1 528000000' ] && [ \"\$(tail -n 1 $W/perf.during)\" = panfrost ]"
+chk "and afterwards: governor, cap, boost, DDR min and the Mali driver are back" "[ \"\$(cat $C/scaling_governor)\" = schedutil ] && [ \"\$(cat $C/scaling_max_freq)\" = 1296000 ] && [ \"\$(cat $BST)\" = 0 ] && [ \"\$(cat $DM/min_freq)\" = 332000000 ] && [ \"\$(drv)\" = mali ]"
+chk "it says what it set" "grep -q 'switched to Panfrost' $W/perf.out && grep -q 'memory clock 528 MHz' $W/perf.out && grep -q '1416 MHz at most' $W/perf.out"
+POCKETTE_DOS_PERF=keep POCKETTE_DOSBOX="$W/dosbox.perf" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > /dev/null 2>&1
+chk "POCKETTE_DOS_PERF=keep (the DOS check's own runs) leaves governor, clock and driver alone" "[ \"\$(head -n 1 $W/perf.during | cut -d' ' -f1-3)\" = 'schedutil 1296000 0' ] && [ \"\$(tail -n 1 $W/perf.during)\" = mali ]"
+rm -rf "$DM"
+POCKETTE_DOSBOX="$W/dosbox.perf" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > "$W/perf.out" 2>&1
+chk "no DDR clock driver: it says so and carries on" "grep -q 'no memory clock driver' $W/perf.out && [ \"\$(head -n 1 $W/perf.during | cut -d' ' -f1-2)\" = 'performance 1416000' ]"
+$SH "$OV/usr/bin/pockette-gpu" use panfrost >/dev/null 2>&1
+
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

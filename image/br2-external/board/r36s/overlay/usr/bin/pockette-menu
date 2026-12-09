@@ -16,7 +16,7 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|Commander|DOS|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Clock check|Memory check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|IO Checker (manual)|Clock check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
@@ -308,6 +308,18 @@ run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the
   cls; echo "Starting DOS..."
   run_program DOS "$RUN/dos-shell.log" pockette-dos-shell
 }
+run_iochecker() {   # IO Checker for DOS opened by hand: nothing runs until the person starts it inside (no self-run); the DOS runtime's top clocks and Panfrost
+  have pockette-run-game && have pockette-run-dos || { cls; echo "IO Checker: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  ioc=; for d in "$R/roms/DOS/IOCHECK" "$R/roms2/DOS/IOCHECK" "$R/boot/pockette/dos/IOCHECK"; do [ -f "$d/IOCHECK.EXE" ] && { ioc=$d; break; }; done
+  [ -n "$ioc" ] || { cls; echo "IO Checker for DOS is not on this card."; echo; echo "Copy its IOCHECK folder to DOS/ on the games card."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "IO Checker (manual)"; echo
+  echo "Opens IO Checker for DOS on its Sound load page (a build"; echo "from 2026-12-10 on; older ones open at the start). Tick"; echo "the loads and press Start there: nothing plays before."; echo "DOSBox runs at the top CPU and memory clock, on Panfrost."
+  echo "Hold Select and Start for 2 seconds to come back."
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "Starting IO Checker..."
+  POCKETTE_DOS_PROGRAM="IOCHECK /S" run_program "IO Checker" "$RUN/iochecker.log" pockette-run-game dos "$ioc"
+}
 card_status() {   # what pockette-cards found, in words
   { if [ ! -r "$RUN/cards" ]; then echo "The cards have not been looked at (pockette-cards is not in this image)."
     else
@@ -397,6 +409,7 @@ do_item() {   # do_item NAME: what each item does
     "Graphics driver") run_gpu_switch ;;
     "Graphics compare") run_gpu_compare ;;
     "DOS IO Check") run_dos_check ;;
+    "IO Checker (manual)") run_iochecker ;;
     "Clock check") run_dos_check clock ;;
     "Memory check") run_mem_check ;;
     "CPU speed for games") run_cpu_speed ;;

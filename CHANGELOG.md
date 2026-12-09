@@ -5,6 +5,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+(0.0.11 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)
+
+- **DOSBox runs flat out, and IO Checker can be opened by hand.** Every DOSBox start (the menu's DOS item, games from the DOS list, the manual IO Checker) now switches to Panfrost, holds the CPU on the performance governor at the top clock the kernel offers (1416 MHz; 1512 only with the over-volt opt-in, which the kernel does not offer), and raises the DDR's floor to the top of its table (528 MHz; 666 stays behind the driver's cap), then puts the driver, governor, cap, boost and DDR floor back when it ends. The *Settings > CPU speed for games* choice no longer applies to DOS (`POCKETTE_DOS_MHZ` names another clock). The DOS IO Check and Clock check set their own clock and driver as before. New menu item *Checks and reports > IO Checker (manual)* opens IO Checker for DOS with nothing running: no self-run, every test starts only when the person starts it. Tests pass with a fake DOSBox, cpufreq, devfreq and driver; not run on a unit.
+
 - **The graphics image has no LLVM.** Mesa's Panfrost shader compilers are built on the build machine only; the image's Mesa is built without LLVM, so about 240 MB less (the root tree is 231 MB, was 479 MB). Built and checked for leftovers; Panfrost with this Mesa has not run on a unit.
 
 - **The installer takes a release's `.img.xz`.** It downloads the compressed image, checks it against the signed list, unpacks it to the download folder (one bar for both) and writes it. Unit tests pass on a computer; not tried against a real release or card.

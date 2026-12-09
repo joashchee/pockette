@@ -17,7 +17,7 @@ shift what another does. B goes back up a level; the top level has no B.
 | **Commander** | r3i6nos's two-panel file manager (`COMMANDER.md`; graphics image) |
 | **DOS** | a DOS prompt with the DOS IO Check's settings, C: `DOS/DOSBOOT`, D: `DOS/DOSDATA`, on the data card if one is in (`DOS-RUNTIME.md`) |
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
-| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check, Clock check (`CLOCK.md`) |
+| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check, IO Checker (manual: IO Checker for DOS opened with nothing running), Clock check (`CLOCK.md`) |
 | **Graphics >** | Graphics driver, Graphics compare |
 | **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`) |
 | **Restart**, **Power off** | |

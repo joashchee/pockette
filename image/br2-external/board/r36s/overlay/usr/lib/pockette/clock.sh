@@ -85,3 +85,30 @@ pk_clock_now() {
   case $(_ck_rd "$PK_BOOST") in 1) _b=on;; 0) _b=off;; *) _b='not offered';; esac
   printf '%s, %s MHz at most, boost %s' "$(_ck_rd "$PK_CPUF/scaling_governor" | grep . || echo ?)" "$([ -n "$_mx" ] && echo $((_mx / 1000)) || echo ?)" "$_b"
 }
+
+# ---- the highest clocks, for DOS (decided by the maintainer 2026-12-10: DOSBox runs at the top CPU clock and the top memory clock, on Panfrost)
+# pk_clock_top: the highest CPU clock the kernel offers that is allowed (1416 MHz; 1512 only with the over-volt opt-in, and the kernel offers none)
+pk_clock_top() { pk_clock_tops | sort -n | tail -n 1; }
+# The memory clock: the PX30 DMC driver's devfreq device (kernel patches 0008 to 0013; none when the loader's BL31 lacks the DDR interface).
+# pk_ddr_dev prints its folder; pk_ddr_mhz its clock now; pk_ddr_top holds it at the top of its table within max_freq (the driver is on the
+# performance governor already; min_freq is raised too so that nothing can pick lower). 666 MHz stays behind the driver's cap (px30_dmc.max_mhz,
+# docs/MEMORY-CLOCK.md): this never lifts it. pk_ddr_restore puts min_freq back.
+pk_ddr_dev() { for _dd in "$R"/sys/class/devfreq/*; do case ${_dd##*/} in *dmc*) echo "$_dd"; return 0;; esac; done; return 1; }
+pk_ddr_mhz() { _dv=$(pk_ddr_dev) || return 1; _df=$(_ck_rd "$_dv/cur_freq"); [ -n "$_df" ] && echo $((_df / 1000000)); }
+pk_ddr_top() {
+  _dv=$(pk_ddr_dev) || return 1
+  DDR_MIN0=$(_ck_rd "$_dv/min_freq"); DDR_GOV0=$(_ck_rd "$_dv/governor")
+  _dmax=$(_ck_rd "$_dv/max_freq")
+  _dtop=$(tr ' ' '\n' < "$_dv/available_frequencies" 2>/dev/null | grep -E '^[0-9]+$' | awk -v m="${_dmax:-0}" 'm == 0 || $1 <= m' | sort -n | tail -n 1)
+  [ -n "$_dtop" ] || return 1
+  [ "$DDR_GOV0" = performance ] || echo performance > "$_dv/governor" 2>/dev/null
+  echo "$_dtop" > "$_dv/min_freq" 2>/dev/null
+  DDR_SET=$_dv
+}
+pk_ddr_restore() {
+  [ -n "${DDR_SET:-}" ] || return 0
+  [ -n "$DDR_MIN0" ] && echo "$DDR_MIN0" > "$DDR_SET/min_freq" 2>/dev/null
+  [ -n "$DDR_GOV0" ] && [ "$DDR_GOV0" != performance ] && echo "$DDR_GOV0" > "$DDR_SET/governor" 2>/dev/null
+  DDR_SET=
+  return 0
+}
