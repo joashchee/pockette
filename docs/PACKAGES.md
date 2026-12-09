@@ -19,6 +19,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_DROPBEAR` | all | SSH, started only by the development switch (`ssh-on` on BOOT); off by default |
 | `BR2_PACKAGE_KMOD` | all | loads the listed modules by name at boot (`modules.allow`; stage 1 borrows TreeOS's kernel and modules) |
 | `BR2_PACKAGE_POCKETTE_PONG` | stage1, stage2 | the pad test and performance log in the menu (`pockette-pong`, one 30 kB binary on the framebuffer, no library; `docs/PONG.md`) |
+| `BR2_PACKAGE_POCKETTE_PADKEYS` | dos | the pad as a virtual keyboard for Ren'Py, whose PortMaster build has its controller module off (`pockette-padkeys`, one small binary, no library; `docs/RUNTIMES.md`) |
 | `BR2_PACKAGE_POCKETTE_RKBIN` | stage2 | Rockchip's RK3326 DDR init v2.12 and BL31 v1.37 for our U-Boot (stage 2b); boot binaries only, on BOOT's loader sectors, never in the root |
 | `BR2_PACKAGE_LIBDRM` | dos | KMS for SDL2 and Mesa |
 | `BR2_PACKAGE_MESA3D` | dos | Panfrost, the open GPU driver (GLES only) |

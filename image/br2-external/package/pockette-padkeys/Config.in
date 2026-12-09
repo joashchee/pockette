@@ -1,0 +1,7 @@
+config BR2_PACKAGE_POCKETTE_PADKEYS
+	bool "pockette-padkeys"
+	help
+	  Turns the R36S pad into a virtual USB-style keyboard (through
+	  /dev/uinput) for a game that reads only keys: Ren'Py, whose
+	  PortMaster build has its controller module switched off.
+	  Pockette's own code, MIT. docs/RUNTIMES.md.

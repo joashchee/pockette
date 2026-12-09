@@ -427,11 +427,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the stock numbering (and ours) D-pad right quits and the D-pad only recolours (the maintainer, 2026-12-09, "mapping messed up"). The fix is
   r3i6nos's sample (Start is raw 13, the D-pad raw 8-11); asked of r3i6nos, then copy it again. It also "closed with an error": read its
   `runtime-solarus.log` (the known exit 139, or new).
-- [ ] [M] **Ren'Py ignores the pad** (unit, 2026-12-09, both pad mappings right; Godot, LÖVE and Pyxel work): PortMaster's Ren'Py build has
-  `renpy/display/controller.py` stubbed to "no-op: we are not using controller input", so no SDL gamepad or joystick event reaches the game;
-  only the keyboard works. PortMaster's ports pair it with `gptokeyb` (a uinput daemon turning the pad into keys). Options: ship PortMaster's
-  gptokeyb (r3i6nos has it staged; check its licence and our uinput, `CONFIG_INPUT_UINPUT=y` is on) started by `pockette-run-renpy` with a
-  keys file (A Enter, B Escape, D-pad arrows, Start the menu), or a small uinput helper of our own in C (about 100 lines, no new package).
+- [x] **Ren'Py ignores the pad** (unit, 2026-12-09; both pad mappings right, Godot, LÖVE and Pyxel work): PortMaster's Ren'Py build has its
+  controller module stubbed, so only keys reach it. Fixed with `pockette-padkeys` (`package/pockette-padkeys`, MIT, 130 lines): the pad as a
+  virtual keyboard through uinput, started by `pockette-run-game` for Ren'Py (A Enter, B Escape, D-pad and stick arrows, ...: `docs/RUNTIMES.md`
+  "Ren'Py and the pad"); PortMaster's gptokeyb is GPL-2.0 binary and was not taken. `tests/test_padkeys.sh` passes. **Built 2026-12-09 (graphics image `9a7da78e…`, the helper 10 kB); not run on a unit.**
+- [ ] [S] On the unit: Hello_Renpy advances with A, B opens the menu and goes back, the D-pad chooses in a menu.
 - [ ] [S] Ren'Py: Select+Start (SIGTERM) ends it through its quit-confirm screen, which raises `AttributeError: 'Layout' object has no
   attribute 'yesno_prompt'` (the stripped PortMaster build); harmless but shown as an exception. Let the launcher end it with SIGKILL after a
   second, or set `config.quit_action` to `Quit(confirm=False)` in a launcher-written `00pockette.rpy`.

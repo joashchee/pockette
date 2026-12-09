@@ -89,6 +89,9 @@ if [ "$SDL_AUDIODRIVER" != dummy ]; then
   HELD=$RUN/sound-held; : > "$HELD" 2>/dev/null
   i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
 fi
+# Ren'Py's PortMaster build has its controller module switched off (no gamepad event reaches it): the pad is made a keyboard for it
+KP=
+if [ "$TYPE" = renpy ] && have pockette-padkeys; then pockette-padkeys >> "$LOG" 2>&1 < /dev/null & KP=$!; fi
 setsid "$CMD" "$@" >> "$LOG" 2>&1 < /dev/null &
 GP=$!
 pockette-quit "$GP" >> "$LOG" 2>&1 &
@@ -118,7 +121,7 @@ wait "$GP"; rc=$?
 [ -n "$HELD" ] && rm -f "$HELD"
 echo "== exit $rc after $(( ($(pk_cs) - began) / 100 )) s" >> "$LOG"
 pk_clock_restore
-kill "$QP" "$WP" 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null
+kill "$QP" "$WP" $KP 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null; [ -n "$KP" ] && wait "$KP" 2>/dev/null
 # a DOS program's BENCH.TXT (it cannot see the environment) becomes the bench file
 if [ "$TYPE" = dos ] && [ ! -s "$POCKETTE_BENCH_OUT" ] && [ -d "$TARGET" ]; then
   for b in "$TARGET"/BENCH.TXT "$TARGET"/bench.txt; do [ -f "$b" ] && { tr -d '\r' < "$b" > "$POCKETTE_BENCH_OUT" 2>/dev/null; break; }; done

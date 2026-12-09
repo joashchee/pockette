@@ -88,6 +88,17 @@ still works SDL's mapping out from the pad's own capability bitmaps and `pockett
 with a zero CRC, which SDL 2 and 3 fall back to): it now equals r3i6nos's. TreeOS moved away from these codes because RetroArch's and
 SDL's automatic mappings do not know them; Pockette ships no RetroArch and always hands SDL its mapping. **Not yet run on a unit.**
 
+### Ren'Py and the pad
+
+PortMaster's Ren'Py build has its controller module switched off (`renpy/display/controller.py` is a set of no-op functions), so no gamepad
+event reaches a Ren'Py game whatever SDL's mapping says (seen on the unit, 2026-12-09: the game started, showed "Narrator" and ignored every
+press). `pockette-run-game` starts **`pockette-padkeys`** beside a Ren'Py game: a small program of Pockette's own (MIT, `package/pockette-padkeys`,
+no library) that reads the pad and makes a virtual keyboard through `/dev/uinput`: A Enter (advance), B Escape (menu, back), X H (hide the
+window), Y Tab (skip on and off), L1 Page Up (roll back), R1 Left Ctrl (skip while held), Select Page Down, Start Escape, the D-pad and the left
+stick the arrows. SDL finds the new keyboard through the SDL2 patch (no udev). It stops with the game. PortMaster's own `gptokeyb` does the
+same job but is GPL-2.0 binary-only here (source and its offer to chase), so it is not used. `tests/test_padkeys.sh` (in the build container,
+against a recorded pad). **Not run on a unit.**
+
 ## The benchmark games
 
 Every runtime has a test game that runs by itself and writes a benchmark log: **`Pockette_Bench`**, in `tools/runtimes/games/` laid out as
