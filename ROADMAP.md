@@ -320,8 +320,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   20 minutes of heat), and a DOS game for 30 minutes at 1416.
 - [ ] [S] **Decide** (maintainer) the default game clock: 1296 or 1416 (the figures point to 1416: +4 DOS loads for +4 % draw, no throttling);
   written in `docs/CLOCK.md` and the README's Performance row. Waits on the long run above.
-- [ ] [S] The DOS check's per-thread CPU says `not seen` in every run on the unit (`pgrep -x dosbox` finds nothing there; the launcher's figures
-  in `pockette-run-game` do see it): find DOSBox's process name on the unit and fix the sampler.
+- [x] The DOS check's per-thread CPU (2026-12-09): the sampler falls back to reading `/proc/*/comm` for a name starting `dosbox` when `pgrep -x` finds nothing. Whether that
+  fixes it is for the next DOS check on a unit (the real process name is still unknown: the report should name it if it fails again).
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
   patch 0007 has 1512 at 1.40 V with `vdd_arm`'s ceiling at 1.40 V (Arch R allows 1.45); `clock.sh` refuses clocks above 1416 without
   `pockette/cpu-overvolt.txt`; *Settings > CPU speed for games* (1296, 1416, 1512) writes the game clock and, for 1512, the opt-in after a warning
@@ -511,7 +511,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   committed, `build-out/` ignored, no `rkbin`, Mali, nttplay or nttview binary tracked. Two old commits (`562a580`, `d3ade5c`)
   still show folder names of the maintainer's machine; the maintainer accepted that rather than rewrite history.
 - [x] Repository made public on GitHub by the maintainer (2026-12-07, `gh repo edit --visibility public`); the page loads signed out.
-- [ ] [M] Rest of the public-readiness audit: licence and source recorded for every vendored piece, GPL source offer in place,
 - [x] **Rest of the public-readiness audit** (2026-12-07, `docs/PUBLIC-AUDIT.md`): every tracked file checked; `NOTICE` completed (UI kit,
   font, icons, kernel patches and config); the GPL source offer (`docs/SOURCE-OFFER.md`) enforced by the release script. Two upstream
   fixes left, below. Stage 1's root file system holds TreeOS kernel modules, so it is not released without TreeOS's kernel source.

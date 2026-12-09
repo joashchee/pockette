@@ -46,6 +46,7 @@ Vendored in the repository (copies, with their licences):
     commit d954189 (see the lock file), every file's hash in installer/app/ansiapps-ui.lock.json. Never edited here.
   - installer/app/public/fonts/ansiapps/ : ANSIapps Mono, by ANSI Apps, same maintainer; MIT (LICENSE-MIT and NOTICE with them),
     from github.com/joashchee/ansiapps-mono-font fonts/ at commit 18e6f8d5f77432e87d4c6c7c11485e014724c2f7, unmodified.
+  - installer/app/src-tauri/Cargo.toml : the `xz2` crate (MIT or Apache-2.0) with `lzma-sys`, which builds liblzma from XZ Utils (0BSD and public domain) into the installer, to unpack a release's `.img.xz`; fetched by Cargo at build time, not in this repository.
   - installer/app/src-tauri/icons/ : original art drawn by installer/app/scripts/build-icons.mjs, MIT with the app.
   - installer/fetch fetches Arm's Mali-G31 userspace driver and its EULA (LES-PRE-20769) to the user's card at their request; neither is in this repository or the image.
   - mali_kbase (Arm's Mali Bifrost kernel driver r54p2-02eac0, ROCKNIX's fork github.com/rocknix/mali_kbase commit 39da994bb6fc8819e5e8c1873907dd21d17e53c1,
