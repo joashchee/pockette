@@ -52,3 +52,22 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   # Commander's licences (r3i6nos, MIT; ANSIapps Mono, MIT) and ffmpeg-min's GPL notice, kept where the trim above leaves them
   [ -d "$T/usr/share/commander" ] && mkdir -p "$L/commander" && cp "$T/usr/share/commander/"LICENSE* "$L/commander/" 2>/dev/null || true
 fi
+# PlayFont (ansiapps' SoundFont and synth host; closed source and sold): only as the PlayFont.deb its own build makes, never in this
+# repository. PK_PLAYFONT_DIR (image/build.sh --playfont DIR) holds PlayFont.deb; its program, its screen code and its notices are unpacked
+# into the graphics image (docs/PLAYFONT.md). It needs SDL2, libm and libgcc, which the image has.
+if [ -d "$T/usr/lib/pockette-runtimes" ]; then
+  rm -f "$T/usr/bin/playfont"; rm -rf "$T/usr/share/playfont" "$T/usr/share/pockette/licences/playfont"
+  PFD=${PK_PLAYFONT_DIR:-}
+  if [ -n "$PFD" ] && [ -f "$PFD/PlayFont.deb" ]; then
+    W=$(mktemp -d); ( cd "$W" && ar x "$PFD/PlayFont.deb" && tar xf data.tar.* ) || { echo "post-build: PlayFont.deb cannot be unpacked" >&2; exit 1; }
+    b=$W/usr/games/playfont
+    if [ -f "$b" ] && [ -f "$W/usr/share/playfont/app.js" ] && od -A n -t x1 -j 18 -N 2 "$b" | grep -q 'b7 00'; then   # ELF machine 0xb7: aarch64
+      install -m 0755 "$b" "$T/usr/bin/playfont"   # app.js is found at ../share/playfont/app.js from the program
+      mkdir -p "$T/usr/share/playfont" "$T/usr/share/pockette/licences/playfont"
+      install -m 0644 "$W/usr/share/playfont/app.js" "$T/usr/share/playfont/app.js"
+      for n in NOTICE copyright ANSIapps-Mono-OFL.txt; do [ -f "$W/usr/share/doc/playfont/$n" ] && install -m 0644 "$W/usr/share/doc/playfont/$n" "$T/usr/share/pockette/licences/playfont/$n"; done
+      echo "post-build: PlayFont $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from PlayFont.deb"
+    else echo "post-build: PlayFont.deb has no arm64 playfont or no app.js: the image has no PlayFont"; fi
+    rm -rf "$W"
+  else echo "post-build: no PK_PLAYFONT_DIR with PlayFont.deb: no PlayFont (the menu says so)"; fi
+fi

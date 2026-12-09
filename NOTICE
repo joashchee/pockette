@@ -84,6 +84,8 @@ Vendored in the repository (copies, with their licences):
   - image/br2-external/package/commander-pockette/ : Commander, r3i6nos's file manager (apps/commander-native/) and r3i6nos's C theme (theme/, with ANSIapps
     Mono's tables; MIT, same maintainer), downloaded at build time from github.com/joashchee/r3i6nos at commit b16ba6ad7ca9e36a0b07f54cdcd3039c30cb318a
     (archive SHA-256 2d2ce48f3efa9f7fa0de2d212d9db92d2456f5af6525854f2554bea17bce02b9), never kept here. Built unchanged.
+  - PlayFont (ansiapps' own, proprietary, sold): never in this repository. The graphics image installs it only when built with `image/build.sh --playfont DIR`, from the
+    `PlayFont.deb` its own build makes (its notices go to /usr/share/pockette/licences/playfont/); a release that carries it is the maintainer's decision.
   - image/br2-external/package/ffmpeg-min-pockette/ : r3i6nos's ffmpeg-min (tools/ffmpeg-min/build.sh, MIT): its pins and component lists, cross-built here.
     ffmpeg 5.1.6 (ffmpeg.org, SHA-256 f4fa066278f7a47feab316fef905f4db0d5e9b589451949740f83972b30901bd) and x264 at
     baee400fa9ced6f5481a728138fed6e867b0ff7f (code.videolan.org, SHA-256 ce6623b8b289765daee04a297c2fd1a293cb2565a1749c76d66c8d72c7ddc1ab), downloaded at

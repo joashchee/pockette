@@ -14,7 +14,7 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|Commander|DOS|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
+TOP="Games|Commander|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|IO Checker (manual)|Clock check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
@@ -300,6 +300,11 @@ run_commander() {   # r3i6nos's two-panel file manager (docs/COMMANDER.md); it o
   cls; echo "Starting Commander..."; echo; echo "Leave it from its Start menu (Quit), or hold Select and Start."
   run_program Commander "$RUN/commander.log" pockette-run-commander
 }
+run_playfont() {   # PlayFont, the SoundFont and synth host (docs/PLAYFONT.md); its files go on the data card when one is in
+  have pockette-run-playfont || { cls; echo "PlayFont: not in this image (a build with PlayFont.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Starting PlayFont..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit), or hold Select and Start."
+  run_program PlayFont "$RUN/playfont.log" pockette-run-playfont
+}
 run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the data card if one is in (docs/DOS-RUNTIME.md)
   have pockette-dos-shell || { cls; echo "DOS: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "DOS"; echo; pockette-dos-shell --where 2>/dev/null | sed 's/^/  /'
@@ -416,6 +421,7 @@ do_item() {   # do_item NAME: what each item does
     "CPU speed for games") run_cpu_speed ;;
     "Commander") run_commander ;;
     "DOS") run_dos_shell ;;
+    "PlayFont") run_playfont ;;
     "Data card >") sub_menu "Data card" "$DATACARD" ;;
     "Data card status") card_status ;;
     "Eject data card") card_eject ;;

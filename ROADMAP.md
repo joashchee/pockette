@@ -388,6 +388,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   a ProTracker module, five sound formats, three videos, five archive formats, text); copied to `pockette/testcorpus` on the games card.
 - [ ] [S] On the unit: Commander's pad with the stock codes (every button), each corpus file played or viewed to the end (MIDI, the module, the
   720p video's speed).
+- [x] **PlayFont** (2026-12-10, `docs/PLAYFONT.md`): ansiapps' SoundFont and synth host (proprietary, sold) as the `PlayFont.deb` its own build makes,
+  put in at build time with `image/build.sh --playfont DIR`, never in this repository; the menu's *PlayFont* item, `pockette-run-playfont` (data on the
+  data card or the games card), `tests/test_playfont.sh`. The post-build unpack was checked against the real 0.3.5 package; **the image has not been
+  rebuilt with it, and it has never run on our kernel.**
+- [ ] [S] Rebuild the graphics image with `--playfont`, check the size against the budget, and run `playfont --selftest` with SDL's dummy driver in the built root.
+- [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
+- [ ] [M] On the unit: a USB MIDI keyboard on the OTG port (unanswered even on the stock kernel), a USB sound card, idle power on our kernel.
+- [ ] [S] Decide with the maintainer whether a release image carries PlayFont (it is a sold app).
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**

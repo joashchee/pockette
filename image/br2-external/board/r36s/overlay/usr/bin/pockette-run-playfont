@@ -1,0 +1,29 @@
+#!/bin/sh
+# pockette-run-playfont [playfont's own arguments]: starts PlayFont, ansiapps' SoundFont and synth host (docs/PLAYFONT.md), the way the
+# menu starts Commander: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, and its own files (setup, SoundFonts, recordings) in a
+# PlayFont folder on the data card when one is open, else on the games card. The folder is settled here, so PlayFont never asks where its
+# data is. Quit from its main menu (L1 + R1, then Quit); Select and Start held for 2 s end it if it hangs (pockette-quit). Its output goes
+# to playfont.log in the unit's folder.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+BIN=${POCKETTE_PLAYFONT:-/usr/bin/playfont}
+[ -x "$BIN" ] || { echo "pockette-run-playfont: PlayFont is not in this image" >&2; exit 1; }
+export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
+if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
+DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
+USE=${DC:-$ROMS}/PlayFont
+mkdir -p "$USE" 2>/dev/null && pk_writable "$USE" || USE=/tmp/pockette-playfont
+mkdir -p "$USE"
+export HOME="$USE" TMPDIR=${TMPDIR:-/tmp}
+LOG=$(pk_unit_dir 2>/dev/null)/playfont.log; { : > "$LOG"; } 2>/dev/null || LOG=/tmp/playfont.log
+{ echo "== $(date '+%Y-%m-%d %H:%M:%S') playfont $*"; echo "data: $USE (data card: ${DC:-none})"; echo "gpu: ${POCKETTE_GPU:-?}"; } >> "$LOG"
+# an explicit --data (or a report run) from the caller wins; otherwise the folder above
+case " $* " in *" --data "*) ;; *) set -- --data "$USE" "$@" ;; esac
+setsid "$BIN" "$@" >> "$LOG" 2>&1 < /dev/null &
+GP=$!
+have pockette-quit && { pockette-quit "$GP" >> "$LOG" 2>&1 & QP=$!; }
+trap 'kill -TERM "-$GP" 2>/dev/null' TERM INT
+wait "$GP"; rc=$?
+[ -n "${QP:-}" ] && kill "$QP" 2>/dev/null
+echo "== exit $rc" >> "$LOG"; sync
+exit "$rc"
