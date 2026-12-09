@@ -431,12 +431,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   controller module stubbed, so only keys reach it. Fixed with `pockette-padkeys` (`package/pockette-padkeys`, MIT, 130 lines): the pad as a
   virtual keyboard through uinput, started by `pockette-run-game` for Ren'Py (A Enter, B Escape, D-pad and stick arrows, ...: `docs/RUNTIMES.md`
   "Ren'Py and the pad"); PortMaster's gptokeyb is GPL-2.0 binary and was not taken. `tests/test_padkeys.sh` passes. **Built 2026-12-09 (graphics image `9a7da78e…`, the helper 10 kB); not run on a unit.**
-- [ ] [S] On the unit: Hello_Renpy advances with A, B opens the menu and goes back, the D-pad chooses in a menu.
-- [ ] [S] Ren'Py: Select+Start (SIGTERM) ends it through its quit-confirm screen, which raises `AttributeError: 'Layout' object has no
-  attribute 'yesno_prompt'` (the stripped PortMaster build); harmless but shown as an exception. Let the launcher end it with SIGKILL after a
-  second, or set `config.quit_action` to `Quit(confirm=False)` in a launcher-written `00pockette.rpy`.
-- [ ] [S] Ren'Py's start takes 25 s because it recompiles `script.rpy` on every start (`OSError: Read-only file system` writing the `.rpyc`;
-  `runtime-renpy.log`): ship the compiled `.rpyc` (the item above), or compile once into `/data` (the data partition item).
+- [ ] [S] On the unit: Hello_Renpy advances with A, B opens the menu and goes back, the D-pad chooses in a menu; the first start compiles (about 25 s), the second is quick; Select+Start leaves with no exception.
+- [x] **Ren'Py's quit and start** (2026-12-09): Select+Start ended it with SIGTERM, which opens Ren'Py's quit-confirm screen, missing from the
+  stripped PortMaster build (`AttributeError: 'Layout' object has no attribute 'yesno_prompt'`): `pockette-quit` takes `POCKETTE_QUIT_SIGNAL`,
+  and Ren'Py gets SIGKILL first (its saves are written when it saves, not at quit). The 25 s start was a recompile of `script.rpy` at every start
+  (the built-in game's folder is read only, so the `.rpyc` could not be kept): a read-only game now runs from a copy in the cache (the data
+  partition's `cache/renpy-games/`, made once per image version), so only the first start compiles. Card games already kept theirs beside them.
+  Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `6a076fb8…`); not run on a unit.**
 - [ ] [M] Solarus 1.6 reads raw joystick buttons, hats and axes, never SDL's gamepad mapping, so a quest's default controls (directions on axis 0/1
   or a hat) ignore our D-pad, which is four buttons (on the stock kernel too). A Pockette patch to `solarus-pockette` that opens the pad as an
   SDL game controller and reports the D-pad as hat 0 (as Solarus 2 does) would make every quest's D-pad work.

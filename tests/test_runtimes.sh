@@ -73,6 +73,22 @@ printf 'Event: time 1, type 1 (EV_KEY), code 704 (BTN_TRIGGER_HAPPY1), value 1\n
 POCKETTE_QUIT_INPUT=$W/q2 $SH "$B/pockette-quit" "$SP" 2>/dev/null
 chk "let go after 1.5 s: the game keeps running" "kill -0 $SP 2>/dev/null"
 kill "$SP" 2>/dev/null
+# a game that traps SIGTERM (Ren'Py's quit confirm) is ended at once by the first signal when it is KILL
+setsid sleep 30 & SP=$!; sleep 0.2
+POCKETTE_QUIT_SIGNAL=KILL POCKETTE_QUIT_INPUT=$W/q1 POCKETTE_QUIT_GRACE=500 $SH "$B/pockette-quit" "$SP" 2> "$W/q3.err"
+chk "POCKETTE_QUIT_SIGNAL=KILL: the first signal is SIGKILL (no grace wait, no 'still running')" "! kill -0 $SP 2>/dev/null && ! grep -q 'still running' $W/q3.err"
+echo "# Ren'Py: a read-only game runs from a copy in the cache, made once per image version"
+RO=$W/renro; mkdir -p "$RO/Hello/game" "$W/fakert" "$W/cache" "$W/etc"; echo "label start:" > "$RO/Hello/game/script.rpy"
+printf '#!/bin/sh\necho "ran in $1" >> "%s/ran.txt"; touch "$1/game/script.rpyc"\n' "$W" > "$W/fakert/startRENPY"; chmod +x "$W/fakert/startRENPY"
+chmod 555 "$RO/Hello/game"   # not writable (a read-only mount on the unit; root in a container would write, so the test runs as the caller)
+if ( : > "$RO/Hello/game/.t" ) 2>/dev/null; then rm -f "$RO/Hello/game/.t"; echo "skip  (running as a user that can write to a mode 555 folder)"
+else
+  POCKETTE_RENPY_DIR=$W/fakert XDG_CACHE_HOME=$W/cache HOME=$W/home sh "$OV/usr/bin/pockette-run-renpy" "$RO/Hello" >/dev/null 2>&1
+  chk "the game ran from the cache copy" "grep -q 'ran in $W/cache/renpy-games/Hello' $W/ran.txt && [ -f $W/cache/renpy-games/Hello/game/script.rpyc ]"
+  POCKETTE_RENPY_DIR=$W/fakert XDG_CACHE_HOME=$W/cache HOME=$W/home sh "$OV/usr/bin/pockette-run-renpy" "$RO/Hello" >/dev/null 2>&1
+  chk "the second start keeps the compiled file (not copied again)" "[ \$(grep -c 'ran in' $W/ran.txt) -eq 2 ] && [ -f $W/cache/renpy-games/Hello/game/script.rpyc ]"
+  chmod 755 "$RO/Hello/game"
+fi
 
 echo "# pockette-run-game"
 cat > "$B/pockette-run-love" <<'EOF'

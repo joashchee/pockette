@@ -94,7 +94,7 @@ KP=
 if [ "$TYPE" = renpy ] && have pockette-padkeys; then pockette-padkeys >> "$LOG" 2>&1 < /dev/null & KP=$!; fi
 setsid "$CMD" "$@" >> "$LOG" 2>&1 < /dev/null &
 GP=$!
-pockette-quit "$GP" >> "$LOG" 2>&1 &
+if [ "$TYPE" = renpy ]; then POCKETTE_QUIT_SIGNAL=KILL pockette-quit "$GP" >> "$LOG" 2>&1 & else pockette-quit "$GP" >> "$LOG" 2>&1 & fi
 QP=$!
 ( i=0
   while kill -0 "$GP" 2>/dev/null; do

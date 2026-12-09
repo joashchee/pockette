@@ -3,6 +3,7 @@
 # A third-party game keeps Select and Start held together for 2 seconds as its exit (docs/r3i6nos-mapping.md: it never sees r3i6nos's map).
 # Watches the pad and then ends the game's process group: SIGTERM, then SIGKILL after 2 s. Exits when the group is gone. Never fails a launch:
 # a problem is one line on stderr.
+# POCKETTE_QUIT_SIGNAL names the first signal (default TERM; Ren'Py gets KILL: on TERM its stripped build opens a quit-confirm screen that raises an exception).
 # Tests: POCKETTE_QUIT_INPUT is a file of evtest lines ("t+N" moves the clock N hundredths); POCKETTE_QUIT_HOLD and _GRACE in hundredths.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
@@ -14,7 +15,7 @@ NOW=0
 clock() { if [ -n "${POCKETTE_QUIT_INPUT:-}" ]; then echo "$NOW"; else pk_cs; fi; }
 end_group() {
   say "Select+Start held: ending the game"
-  kill -TERM "-$PG" 2>/dev/null
+  kill -"${POCKETTE_QUIT_SIGNAL:-TERM}" "-$PG" 2>/dev/null
   t=0; while alive && [ "$t" -lt "$GRACE" ]; do sleep 0.1; t=$((t+10)); done
   alive && { say "still running: SIGKILL"; kill -KILL "-$PG" 2>/dev/null; }
   exit 0

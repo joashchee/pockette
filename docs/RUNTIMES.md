@@ -99,6 +99,8 @@ stick the arrows. SDL finds the new keyboard through the SDL2 patch (no udev). I
 same job but is GPL-2.0 binary-only here (source and its offer to chase), so it is not used. `tests/test_padkeys.sh` (in the build container,
 against a recorded pad). **Not run on a unit.**
 
+**Leaving and starting.** Select+Start ends Ren'Py with SIGKILL straight away (`POCKETTE_QUIT_SIGNAL`): on SIGTERM its stripped build opens a quit-confirm screen it lacks a piece of, and shows an exception. It compiles a game's `.rpy` files into `.rpyc` beside them, which takes 25 s and fails where the folder is read only (the built-in games); `pockette-run-renpy` then runs the game from a copy in the cache (the data partition when mounted, else `/tmp`), made once per image version, so only the first start is slow.
+
 ## The benchmark games
 
 Every runtime has a test game that runs by itself and writes a benchmark log: **`Pockette_Bench`**, in `tools/runtimes/games/` laid out as
