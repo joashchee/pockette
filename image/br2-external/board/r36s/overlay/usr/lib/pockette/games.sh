@@ -101,14 +101,26 @@ pk_runtime_cmd() {
 # they are still worked out from the pad's own capability bitmaps, so a different pad or GUID gets a right mapping too. The roles are r3i6nos's (docs/r3i6nos-mapping.md): A accepts (SDL's "a"),
 # B goes back ("b"), Select is "back", Start "start", Fn "guide"; the D-pad is four buttons; left stick a0/a1, right stick the next two.
 pk_pad_event() { pk_input_by_name 'Gamepad|joypad|GO-Super'; }
-pk_pad_sdl_mapping() {   # [eventN]: prints GUID,name,mapping (the CRC part of the GUID is 0000: SDL falls back to that when its own does not match)
+# SDL's CRC-16 (CRC-16/ARC) of a pad's name, which SDL 2.26 and later put in bytes 2-3 of the GUID: the stock pad's "GO-Super Gamepad" gives
+# 3ebb (its GUID 1900bb3e..., r3i6nos's notes)
+pk_crc16() {
+  _c=0
+  for _b in $(printf '%s' "$1" | od -An -v -tu1); do
+    _c=$(( _c ^ _b )); _i=0
+    while [ $_i -lt 8 ]; do if [ $(( _c & 1 )) -eq 1 ]; then _c=$(( (_c >> 1) ^ 40961 )); else _c=$(( _c >> 1 )); fi; _i=$(( _i + 1 )); done
+  done
+  printf '%04x' "$_c"
+}
+pk_pad_sdl_mapping() {   # [eventN]: prints GUID,name,mapping twice: with the CRC part 0000 (SDL falls back to that) and with SDL's CRC of the
+                         # name (Godot's FRT takes SDL's GUID string and looks it up itself, exactly: on the unit, 2026-12-09, it ran unmapped)
   _e=${1:-$(pk_pad_event)}; [ -n "$_e" ] || return 1
   _s=$R/sys/class/input/$_e/device
   [ -r "$_s/capabilities/key" ] || return 1
   _le() { printf '%04x' "0x${1:-0}" | sed 's/\(..\)\(..\)/\2\1/'; }
   _guid=$(_le "$(cat "$_s/id/bustype" 2>/dev/null)")0000$(_le "$(cat "$_s/id/vendor" 2>/dev/null)")0000$(_le "$(cat "$_s/id/product" 2>/dev/null)")0000$(_le "$(cat "$_s/id/version" 2>/dev/null)")0000
-  _name=$(cat "$_s/name" 2>/dev/null | tr -d ',')
-  awk -v keys="$(cat "$_s/capabilities/key")" -v abs="$(cat "$_s/capabilities/abs" 2>/dev/null)" -v guid="$_guid" -v name="${_name:-R36S pad}" '
+  _raw=$(cat "$_s/name" 2>/dev/null); _name=$(printf '%s' "$_raw" | tr -d ',')
+  _guid2=$(printf '%s' "$_guid" | cut -c1-4)$(_le "$(pk_crc16 "$_raw")")$(printf '%s' "$_guid" | cut -c9-)
+  awk -v keys="$(cat "$_s/capabilities/key")" -v abs="$(cat "$_s/capabilities/abs" 2>/dev/null)" -v guid="$_guid" -v guid2="$_guid2" -v name="${_name:-R36S pad}" '
     function hexval(c) { return index("0123456789abcdef", tolower(c)) - 1 }
     function bits(str, out,   n, w, i, j, k, d, b, word) {   # set out[code]=1 for every bit of a sysfs bitmap (64-bit words, most significant first)
       n = split(str, w, " ")
@@ -140,5 +152,6 @@ pk_pad_sdl_mapping() {   # [eventN]: prints GUID,name,mapping (the CRC part of t
       if (4 in ax) m = m "righty:a" ax[4] ","; else if (5 in ax) m = m "righty:a" ax[5] ","
       if (nb == 0) exit 1
       printf "%s,%s,%splatform:Linux,\n", guid, name, m
+      if (guid2 != guid) printf "%s,%s,%splatform:Linux,\n", guid2, name, m
     }'
 }

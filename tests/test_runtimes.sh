@@ -55,6 +55,8 @@ chk "sorted by title, case ignored" "[ \"\$(printf '%s\n' \"\$L\" | cut -f2 | he
 echo "# the pad for SDL"
 M=$($SH "$B/pockette-games" --pad)
 chk "GUID from the pad's ids, CRC zeroed" "case \"\$M\" in 190000004b4800000011000000010000,r36s_Gamepad,*) true;; *) false;; esac"
+chk "a second line with SDL's CRC of the name in the GUID (Godot looks the GUID up exactly), the same mapping" "[ \$(printf '%s\\n' \"\$M\" | wc -l) -eq 2 ] && [ \"\$(printf '%s\\n' \"\$M\" | sed -n 2p)\" = \"\$(printf '%s\\n' \"\$M\" | sed -n 1p | sed 's/^19000000/19003982/')\" ]"
+chk "SDL's CRC: the stock pad's name gives the stock GUID's 3ebb" "[ \"\$(. $OV/usr/lib/pockette/common.sh; . $OV/usr/lib/pockette/games.sh; pk_crc16 'GO-Super Gamepad')\" = 3ebb ]"
 chk "A accepts, B goes back (r3i6nos's roles) on the mainline numbers" "case \"\$M\" in *a:b1,b:b0,x:b2,y:b3,*) true;; *) false;; esac"
 chk "the D-pad after R2, then Select, Start, L3, R3, Fn: the stock numbers, as r3i6nos's run_app.sh gives them" "case \"\$M\" in *back:b12,start:b13,guide:b16,leftstick:b14,rightstick:b15,dpup:b8,dpdown:b9,dpleft:b10,dpright:b11,*) true;; *) false;; esac"
 chk "sticks: left a0/a1, right a2/a3" "case \"\$M\" in *leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,) true;; *) false;; esac"

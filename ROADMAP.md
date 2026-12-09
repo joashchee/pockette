@@ -419,6 +419,20 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   same build is r3i6nos's: told through the maintainer. Its log now goes with the saves (`renpy-logs/`), so a unit run says why.
 - [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
   worked on TreeOS's kernel. Find whether the key events reach `event0` on our kernel (Kernel log, Jack watch), then fix.
+- [x] **Godot ran the pad unmapped** (on the unit, 2026-12-09: Start moved down, Select up, A quit): FRT takes SDL 2.32's GUID string, which
+  carries a CRC of the pad's name, and looks it up in `SDL_GAMECONTROLLERCONFIG` exactly; ours had the CRC zeroed (SDL falls back to that,
+  Godot does not). `pk_pad_sdl_mapping` now gives both GUIDs (`pk_crc16`, checked against the stock pad's known GUID). LÖVE and Pyxel were
+  right already (the maintainer). Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `c52a79a7…`); not run on a unit.**
+- [ ] [S] `Hello_Solarus` (r3i6nos's sample, our copy in `tools/runtimes/games/`): it quits on raw button 11 or 7 and moves only on a hat, so on
+  the stock numbering (and ours) D-pad right quits and the D-pad only recolours (the maintainer, 2026-12-09, "mapping messed up"). The fix is
+  r3i6nos's sample (Start is raw 13, the D-pad raw 8-11); asked of r3i6nos, then copy it again. It also "closed with an error": read its
+  `runtime-solarus.log` (the known exit 139, or new).
+- [ ] [S] `Hello_Renpy` on the unit (2026-12-09): a long start (the known recompile on a read-only image), then "Narrator" and no response to
+  the pad; Select+Start ends it with an exception. Read `runtime-renpy.log` and `renpy-logs/` (with the saves): is the pad seen through the
+  mapping (Ren'Py uses SDL's gamepad API, so probably the same GUID lookup as Godot, fixed in `c52a79a7`), and what the exception is.
+- [ ] [M] Solarus 1.6 reads raw joystick buttons, hats and axes, never SDL's gamepad mapping, so a quest's default controls (directions on axis 0/1
+  or a hat) ignore our D-pad, which is four buttons (on the stock kernel too). A Pockette patch to `solarus-pockette` that opens the pad as an
+  SDL game controller and reports the D-pad as hat 0 (as Solarus 2 does) would make every quest's D-pad work.
 - [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad (up is up, not Start), sound, Select+Start back to the
   menu, the saves; the menu's own keys and Pong (every button) with the new codes.
 - [x] **The pad has the stock kernel's codes** (2026-12-09, maintainer's choice, `docs/RUNTIMES.md` "The pad"): on the unit `Hello_Love` saw D-pad
