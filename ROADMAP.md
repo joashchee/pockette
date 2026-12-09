@@ -484,7 +484,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   and CPU from the launcher (`game_rss_kb_max`, `game_cpu_s`). Busybox's `date` gets nanoseconds (`CONFIG_FEATURE_DATE_NANO`) for its
   first-frame time. The Runtime check runs it as `AGS` and `AGS GL`. Graphics image 452.3 MB; `tests/test_runtimes_image.sh` finds both
   games in it and `date` giving nanoseconds. **Not run on a unit.**
-- [ ] [S] Ren'Py's source archive (8.3.4 and renpy-build) added to a release that carries the graphics image (`docs/SOURCE-OFFER.md`).
+- [x] Ren'Py's source archives fetched, pinned by SHA-256 (2026-12-09, `tools/fetch-renpy-source.sh`, tag 8.3.4.24120703 of `renpy` and `renpy-build`; hashes taken from a real download).
+  Left for the release: pass both to `image/release.sh --extra` (`docs/SOURCE-OFFER.md`); not proven that PortMaster built that exact tag.
 - [ ] [S] Real-time priority for the runtimes' sound threads, as the DOS launcher does; underruns measured first.
 - [x] **AGS 3.6.3.17 built from source** (2026-12-08, `docs/RUNTIMES.md`): AGS's release source tarball, Buildroot's compiler for the
   Cortex-A35 with `-O2` and LTO, the image's SDL2, Ogg, Vorbis and Theora, SDL_sound pinned, AGS's bundled libraries linked in, OpenGL ES 2
