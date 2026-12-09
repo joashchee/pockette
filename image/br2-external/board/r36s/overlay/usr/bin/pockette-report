@@ -85,8 +85,21 @@ if grep -q 'mmc@ff380000' "$R/proc/device-tree/aliases/mmc1" 2>/dev/null; then
   case ${st:-okay} in okay|ok) E PASS "second slot" "on (mmc1, ff380000)" ;; *) E INFO "second slot" "described but off in this kernel's tree (status $st)" ;; esac
 else E INFO "second slot" "not in this kernel's tree"; fi
 if [ -r "$RUN/cards" ]; then while IFS='=' read -r k v; do E INFO "cards $k" "${v:--}"; done < "$RUN/cards"
-  for m in $(sed -n 's/^\(SYSTEM_AT\|DATA_AT\)=\(.\)/\2/p' "$RUN/cards"); do df -k "$R$m" 2>/dev/null | awk -v m="$m" 'NR==2 { printf "%s\t%d MB free of %d\n", m, $4/1024, $2/1024 }'; done \
+  for m in $(grep -E '^(SYSTEM|DATA)_AT=.' "$RUN/cards" | cut -d= -f2); do df -k "$R$m" 2>/dev/null | awk -v m="$m" 'NR==2 { printf "%s\t%d MB free of %d\n", m, $4/1024, $2/1024 }'; done \
     | while IFS="$TAB" read -r m f; do E INFO "free $m" "$f"; done
 else E SKIP cards "pockette-cards has not run"; fi
+# card speeds: 16 MB written (synced) and read back from each open card, as r3i6nos's report does; skipped under 64 MB free or with PK_NO_SPEED
+cs() { read -r u _ < "$R/proc/uptime"; echo "${u%.*}${u#*.}"; }   # centiseconds
+if [ -r "$RUN/cards" ] && [ -z "${PK_NO_SPEED:-}" ]; then
+  for m in $(grep -E '^(SYSTEM|DATA)_AT=.' "$RUN/cards" | cut -d= -f2); do
+    fr=$(df -k "$R$m" 2>/dev/null | awk 'NR==2 {print int($4/1024)}'); t="$R$m/.pockette-speed"
+    if [ "${fr:-0}" -lt 64 ]; then E SKIP "speed $m" "under 64 MB free"; continue; fi
+    t0=$(cs); dd if=/dev/zero of="$t" bs=1M count=16 conv=fsync 2>/dev/null; t1=$(cs)
+    echo 3 > "$R/proc/sys/vm/drop_caches" 2>/dev/null
+    dd if="$t" of=/dev/null bs=1M 2>/dev/null; t2=$(cs); rm -f "$t"
+    w=$((t1-t0)); r=$((t2-t1)); [ $w -gt 0 ] || w=1; [ $r -gt 0 ] || r=1
+    E INFO "speed $m" "write $((1600/w)) MB/s, read $((1600/r)) MB/s (16 MB; the read may come from the cache if drop_caches was refused)"
+  done
+fi
 echo end
 if [ $SAVE = 1 ]; then exec 1>&3 3>&-; cat "$F"; fi

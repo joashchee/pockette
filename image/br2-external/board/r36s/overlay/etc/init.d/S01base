@@ -12,6 +12,8 @@ mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
 # (the data card) at /roms2; a card that comes up later, or is put in while the unit is on, is opened by pockette-hotplug
 mkdir -p /roms /roms2
 if [ -x /usr/bin/pockette-cards ]; then /usr/bin/pockette-cards mount >/dev/null 2>&1; else mount -t exfat -o noatime /dev/mmcblk0p3 /roms 2>/dev/null; fi
+# housekeeping beside the menu, at the lowest priority: what a computer left on the cards (._ files, .DS_Store, Thumbs.db ...), by content (docs/DATA-CARD.md)
+if [ -x /usr/bin/pockette-cards ]; then ( nice -n 19 /usr/bin/pockette-cards tidy >/dev/null 2>&1 & ); fi
 echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
 # same backlight as the TreeOS measurements (105 of 160) so power figures compare; a setting in the menu later
 echo "${POCKETTE_BACKLIGHT:-105}" > /sys/class/backlight/backlight/brightness 2>/dev/null

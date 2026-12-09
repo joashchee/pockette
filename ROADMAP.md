@@ -224,7 +224,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   driver about twice as fast on GPU-heavy work (shader +101 %, msaa4 +123 % at 0.9 W less), Panfrost ahead on tiny frames (smooth -72 %,
   textured -50 %; kbase stayed at 200 MHz), both 78.2 fps on the panel (Arm +0.4 W). No hook needed. `docs/GPU-SWITCH.md`.
 - [ ] [S] Repeat the compare (three runs, cool unit, charger out) so the figures have a spread.
-- [ ] [S] Take strace out of the graphics image (it was for this diagnosis; `docs/PACKAGES.md` says so), unless another diagnosis needs it.
+- [x] Take strace out of the graphics image (2026-12-09: out of the defconfig and `docs/PACKAGES.md`; `pockette-gpu` runs its trace only when strace is there). Untested: an image build.
 - [ ] [M] kbase's power bug: `unbalanced disables for vdd_logic` at every GPU suspend (kbase disables the shared logic rail without enabling it;
   the regulator core refuses, so nothing turns off). Fix in kbase's devicetree platform (a patch to our package) before Arm's driver is offered
   to anyone.
@@ -419,9 +419,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   fixed 3.3 V supply, so it never switches the shared one); if it boots, make that the fix and check a card in TF2 still works.
 - [ ] [S] On the unit, once the slot boots: a card in TF2: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
   toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
-- [ ] [S] Tidy at boot: run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
+- [x] Tidy at boot (2026-12-09, `S01base`, `nice 19`, untested on a unit): run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
 - [ ] [M] The data card's id (`.r3i6nos-card`) and moving an app's data between cards, as r3i6nos-appdata does. Waits on the maintainer's choice.
-- [ ] [S] Card speeds in the device report (16 MB written and read on each card, as r3i6nos's report does).
+- [x] Card speeds in the device report (2026-12-09, `pockette-report`; fake-root test only, no unit) (16 MB written and read on each card, as r3i6nos's report does).
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
   core or `strace` on the unit), likely on quitting.

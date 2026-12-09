@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Housekeeping and card speeds.** At every boot `pockette-cards tidy` runs beside the menu at `nice 19` and removes what a computer left on the cards (checked by content). The device report
+  writes 16 MB to each open card and reads it back (`speed /roms ...`). strace is out of the graphics image. Tests pass on a computer; not run on a unit.
+
 - **USB headphones.** Plug a USB headset or sound card into the OTG port and sound plays there (stereo), the volume keys move its own volume (capped at 75 percent of its
   range, a first level of about half of that, kept separately from the speaker's), and unplugging puts sound back on the speaker; a toast says "USB audio connected" or "removed". `pockette-sound usb off`
   keeps sound on the board. A game already running keeps the speaker until it is started again. Tests with a fake USB card pass; not yet run on a unit.
