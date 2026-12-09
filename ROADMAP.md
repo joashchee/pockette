@@ -450,8 +450,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **A bar and the ping while Ren'Py compiles** (2026-12-09, maintainer's rule: whenever the user waits, audio and visual progress; now in
   `CLAUDE.md`): `pockette-renpy-prepare` (the cache copy and `compile`, a progress file) run by the menu before the game, then the done cue.
   Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `bb40698c…`); not seen or heard on a unit.**
-- [ ] [S] Audit every other wait for a bar and the ping: Format and Eject of the data card (ping only), the games' own long starts, the first
-  boot's data partition (a screen line, no ping), the mount of a big card.
+- [x] Format and Eject of the data card show a count of seconds and ping every 4 s (2026-12-09, `watch_job` in `pockette-menu`; not seen on a unit).
+- [ ] [S] Audit the remaining waits for a bar and the ping: the first boot's data partition (`S04data` runs before `S10sound`, so no ping can play there: either start the
+  sound earlier or show the count only), the games' own long starts, the mount of a big card (`S01base`, before the menu).
 - [ ] [S] On the unit: Hello_Renpy advances with A, B opens the menu and goes back, the D-pad chooses in a menu; the first start compiles (about 25 s), the second is quick; Select+Start leaves with no exception.
 - [x] **Ren'Py's quit and start** (2026-12-09): Select+Start ended it with SIGTERM, which opens Ren'Py's quit-confirm screen, missing from the
   stripped PortMaster build (`AttributeError: 'Layout' object has no attribute 'yesno_prompt'`): `pockette-quit` takes `POCKETTE_QUIT_SIGNAL`,

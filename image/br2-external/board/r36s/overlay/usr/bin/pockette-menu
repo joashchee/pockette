@@ -327,7 +327,11 @@ card_status() {   # what pockette-cards found, in words
 }
 card_eject() {
   cls; echo "Eject data card"; echo
-  if pockette-cards eject > "$RUN/card-eject.txt" 2>&1; then pockette-cue 'done'; else pockette-cue error; fi
+  echo "Writing what is waiting to the card..."
+  pockette-cards eject > "$RUN/card-eject.txt" 2>&1 & ep=$!
+  watch_job "$ep" 6 prog_read "$RUN/no-progress"   # no steps to count: the bar stays empty, the text counts seconds, the ping every 4 s
+  if wait "$ep"; then pockette-cue 'done'; else pockette-cue error; fi
+  cls; echo "Eject data card"; echo
   sed 's/^pockette-cards: //' "$RUN/card-eject.txt"; echo; echo "Press a button."; wait_key
 }
 card_format() {   # card_format exfat|ext4: erase the data card, after saying what is erased; the answer starts on No
@@ -343,7 +347,7 @@ card_format() {   # card_format exfat|ext4: erase the data card, after saying wh
   confirm "Erase the data card ($sz GB) now" || return 0
   cls; echo "Formatting the data card as $1..."; echo "Leave the card in until it says it is done."
   pockette-cards format "$1" --yes > "$RUN/card-format.txt" 2>&1 & fp=$!
-  while kill -0 "$fp" 2>/dev/null; do pockette-cue working; nap 4; done
+  watch_job "$fp" 6 prog_read "$RUN/no-progress"   # a count of seconds and the ping every 4 s (the format has no steps to measure)
   wait "$fp"; rc=$?
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   cls; sed 's/^pockette-cards: //' "$RUN/card-format.txt"; echo; echo "Press a button."; wait_key
