@@ -31,6 +31,12 @@ for d in "$BR2_EXTERNAL"/board/r36s/patches/*/; do
   st=$(ls -d $OUTD/build/$p-[0-9]*/.stamp_patched 2>/dev/null | head -n 1 || true)
   if [ -n "$st" ] && [ -n "$(find "$d" -type f -newer "$st" 2>/dev/null)" ]; then echo "patches for $p changed: $p-dirclean"; make -C /build/src O=$OUTD $p-dirclean; fi
 done
+# DOSBox is patched from this package's own folder (r3/: pad.patch and the r3_* files copied in by a post-patch hook): Buildroot does not patch a patched tree
+# again, so a change there (the on-screen keyboard and keymaps, 2026-12-09, were not in the first build after it) means a clean DOSBox
+DB=$(ls -d $OUTD/build/dosbox-staging-pockette-[0-9a-f]*/.stamp_patched 2>/dev/null | head -n 1 || true)
+if [ -n "$DB" ] && [ -n "$(find "$BR2_EXTERNAL/package/dosbox-staging-pockette" -type f -newer "$DB" 2>/dev/null)" ]; then
+  echo "DOSBox's package files changed since it was patched: dosbox-staging-pockette-dirclean"; make -C /build/src O=$OUTD dosbox-staging-pockette-dirclean
+fi
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
 if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then

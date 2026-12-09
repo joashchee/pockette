@@ -4,6 +4,7 @@
 #   pockette-sound pump          only the charge pump (a cue calls this before it plays)
 #   pockette-sound volume up|down|get|save    step the volume by 5 percent, print the percent
 #   pockette-sound status        "key: value" lines for the device report and the sound check
+#   pockette-sound usb [auto|off]  sound on a USB card (headphones) while one is plugged in: auto (default) or off; the volume keys then move its volume
 # WHY it follows the jack (learned from r3i6nos, whose stock kernel needed the same): a route set once at boot is wrong the moment
 # headphones go in or out. r3i6nos's own first image gave no sound with headphones in at boot until something set the path again, so
 # its sound helper re-sets it on EVERY jack event; and mainline's Playback Mux is ONE switch (HP or SPK), with the speaker's charge
@@ -21,6 +22,39 @@ vol_set() { amixer -q -c "$CARD" cset name='Master Playback Volume' "$1,$1" 2>/d
 vol_saved() { v=; [ -r "$SAVE" ] && read -r v < "$SAVE"; case $v in ''|*[!0-9]*) echo "$VOL_DEFAULT";; *) [ "$v" -gt "$VOL_MAX" ] && v=$VOL_MAX; echo "$v";; esac; }
 pct() { echo $(( $1 * 100 / VOL_MAX )); }
 
+# USB headphones and sound cards (docs/R36S-AUDIO.md, "USB audio"): while a USB card that can play is plugged in, the default ALSA device goes to it, as
+# stereo (the mono mix is for the board's left-only speaker), and the volume keys move ITS playback volume, not the codec's. The keys stop at USB_CAP percent
+# of the device's own range, as the speaker's cap is 190 of 255, and a level is shown as a percent of that cap. A USB card with no volume control keeps whatever
+# level it has (its own buttons). The board's own output is set as usual, so it is ready when the USB card goes.
+USB_CAP=75
+USB_DEFAULT=50
+USB_STEP=4   # percent of the device's own range (3.75 dB on the speaker is about this); whole device percents, so a level read back is the one set
+USBSAVE=$R/boot/pockette-volume-usb
+usb_ctl() { amixer -c "$1" controls 2>/dev/null | sed -n "s/.*name='\(.*Playback Volume\)'.*/\1/p" | head -n 1; }
+usb_dev_get() {   # <card> <control>: the device's level in percent of its range
+  _o=$(amixer -c "$1" cget "name=$2" 2>/dev/null) || return 1
+  _mn=$(printf '%s\n' "$_o" | sed -n 's/.*min=\(-\{0,1\}[0-9]*\).*/\1/p' | head -n 1)
+  _mx=$(printf '%s\n' "$_o" | sed -n 's/.*max=\(-\{0,1\}[0-9]*\).*/\1/p' | head -n 1)
+  _v=$(printf '%s\n' "$_o" | sed -n 's/^ *: values=\(-\{0,1\}[0-9]*\).*/\1/p' | head -n 1)
+  [ -n "$_mn" ] && [ -n "$_mx" ] && [ -n "$_v" ] && [ "$_mx" -gt "$_mn" ] || return 1
+  echo $(( (_v - _mn) * 100 / (_mx - _mn) ))
+}
+usb_dev_set() { amixer -q -c "$1" cset "name=$2" "$3%" 2>/dev/null; }   # <card> <control> <percent of the range>
+usb_level() { _l=$(( ($1 * 100 + USB_CAP / 2) / USB_CAP )); [ "$_l" -gt 100 ] && _l=100; echo "$_l"; }   # device percent -> shown level, of the cap, rounded
+usb_saved() { _l=$USB_DEFAULT; [ -r "$USBSAVE" ] && read -r _l < "$USBSAVE"; case $_l in ''|*[!0-9]*) _l=$USB_DEFAULT;; esac; [ "$_l" -gt 100 ] && _l=100; echo "$_l"; }
+usb_volume() {    # <up|down|get|save> <card>: the shown level (percent of the cap), or n/a with no volume control
+  _c=$2; _ctl=$(usb_ctl "$_c"); [ -n "$_ctl" ] || { echo n/a; return 1; }
+  _d=$(usb_dev_get "$_c" "$_ctl") || { echo n/a; return 1; }
+  case $1 in
+    up)   _d=$(( _d + USB_STEP )); [ "$_d" -gt "$USB_CAP" ] && _d=$USB_CAP; usb_dev_set "$_c" "$_ctl" "$_d" ;;
+    down) _d=$(( _d - USB_STEP )); [ "$_d" -lt 0 ] && _d=0; usb_dev_set "$_c" "$_ctl" "$_d" ;;
+    save) usb_level "$_d" > "$USBSAVE" 2>/dev/null; return 0 ;;
+    get|'') ;;
+    *) echo "usage: pockette-sound volume up|down|get|save" >&2; return 2 ;;
+  esac
+  usb_level "$_d"
+}
+
 pump_on() { pk_pump_on "$1"; }   # found 2026-12-06, docs/R36S-AUDIO.md
 pump() {   # sets it if needed; prints "<before> <after>" ("n/a n/a" with no I2C tool or no answer); returns 0 when on, 2 when it cannot be told
   have i2cget || { echo "n/a n/a"; return 2; }
@@ -33,6 +67,7 @@ pump() {   # sets it if needed; prints "<before> <after>" ("n/a n/a" with no I2C
 
 cmd_apply() {
   write_out_conf "$(cmd_mode)"
+  usb=$(pk_usb_card || true)
   wait_card || { echo "pockette-sound: no sound card"; return 0; }
   jack=$(pk_jack)
   want=$(pk_want_route "$jack")
@@ -49,12 +84,19 @@ cmd_apply() {
     set -- $(pump); p="$1 -> $2"
     [ "$2" = "n/a" ] || pump_on "$2" || { ok=0; why="$why; charge pump still off ($2)"; }
   else p=$(pk_reg 0x3f); p=${p:-n/a}; fi
-  printf 'route=%s\njack=%s\nmux=%s\nvol=%s\npump=%s\nok=%s\nforced=%s\n' "$want" "$jack" "$mux" "$vol" "$p" "$ok" "${FORCE:-no}" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
-  echo "pockette-sound: $want at $vol, jack $jack, pump $p$([ "$ok" = 1 ] || echo "; DID NOT STICK: $why")"
+  out=builtin; uvol=
+  if [ -n "$usb" ]; then   # the USB card's volume: the saved level, or a soft one the first time
+    set -- $usb; out="usb:$2"; uc=$(usb_ctl "$1")
+    if [ -n "$uc" ]; then ud=$(( ($(usb_saved) * USB_CAP + 50) / 100 )); usb_dev_set "$1" "$uc" "$ud"; uvol=$(usb_level "$ud"); else uvol=none; fi
+  fi
+  printf 'route=%s\njack=%s\nmux=%s\nvol=%s\npump=%s\nok=%s\nforced=%s\nout=%s\nusbvol=%s\n' "$want" "$jack" "$mux" "$vol" "$p" "$ok" "${FORCE:-no}" "$out" "$uvol" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+  echo "pockette-sound: $want at $vol, jack $jack, pump $p, output $out$([ -z "$uvol" ] || echo " at level $uvol")$([ "$ok" = 1 ] || echo "; DID NOT STICK: $why")"
   [ "$ok" = 1 ]
 }
 
 cmd_volume() {
+  usb=$(pk_usb_card || true)
+  if [ -n "$usb" ]; then usb_volume "${1:-get}" "${usb%% *}"; return; fi
   raw=$(vol_raw); [ -n "$raw" ] || { echo "n/a"; return 1; }
   case $1 in
     up)   new=$(( raw + VOL_STEP )); [ "$new" -gt "$VOL_MAX" ] && new=$VOL_MAX; vol_set "$new"; raw=$new ;;
@@ -69,6 +111,9 @@ cmd_volume() {
 cmd_status() {
   [ -d "$R/sys/kernel/debug/regmap" ] || mount -t debugfs none "$R/sys/kernel/debug" 2>/dev/null
   echo "card: $( [ -e "$R/proc/asound/card$CARD" ] && echo present || echo MISSING)"
+  usb=$(pk_usb_card || true)
+  if [ -n "$usb" ]; then set -- $usb; echo "usb audio: card $1 ($2), device $3, volume control '$(usb_ctl "$1")', level $(usb_volume get "$1") (sound plays there)"
+  else echo "usb audio: none (policy $(pk_usb_policy))"; fi
   echo "cards: $(tr '\n' '|' < "$R/proc/asound/cards" 2>/dev/null)"
   jc=$(pk_jack); ji=$(pk_jack_input); jd=$(pk_jack_device)
   echo "jack control: $jc"
@@ -94,8 +139,21 @@ cmd_mode() {
     *) echo "usage: pockette-sound mode [mono|stereo]" >&2; return 2 ;;
   esac
 }
-write_out_conf() {   # whole file by a rename, so alsa-lib never reads half of it
-  printf 'pcm.!pockette_out "pockette_%s"\n' "$1" > "$RUN/asound-out.conf.tmp" && mv "$RUN/asound-out.conf.tmp" "$RUN/asound-out.conf"
+write_out_conf() {   # whole file by a rename, so alsa-lib never reads half of it. A USB card that can play takes the default device, straight to hw: (one plug only, at the top)
+  if pk_usb_scan; then
+    set -- $PK_USB
+    printf 'pcm.pockette_usb "hw:CARD=%s,DEV=%s"\npcm.!pockette_out "pockette_usb"\n' "$2" "$3" > "$RUN/asound-out.conf.tmp"
+  else
+    printf 'pcm.!pockette_out "pockette_%s"\n' "$1" > "$RUN/asound-out.conf.tmp"
+  fi
+  mv "$RUN/asound-out.conf.tmp" "$RUN/asound-out.conf"
+}
+cmd_usb() {   # pockette-sound usb [auto|off]: sound on a USB card when one is plugged in (auto, the default), or never (off); kept on the boot drive
+  case ${1:-} in
+    auto|off) printf '%s\n' "$1" > "$R/boot/pockette-usb-audio" 2>/dev/null; cmd_apply ;;
+    '') pk_usb_policy ;;
+    *) echo "usage: pockette-sound usb [auto|off]" >&2; return 2 ;;
+  esac
 }
 case ${1:-set} in
   set|apply|start) cmd_apply ;;
@@ -105,5 +163,6 @@ case ${1:-set} in
   raw) n=${2:-}; case $n in ''|*[!0-9]*) echo "usage: pockette-sound raw 0..215" >&2; exit 2;; esac; [ "$n" -gt 215 ] && n=215; vol_set "$n"; echo "$n" ;;   # exact Master value, for the output test only; never saved
   volume) shift; cmd_volume "$@" ;;
   status) cmd_status ;;
-  *) echo "usage: pockette-sound [set|apply|pump|force HP|SPK|auto|raw N|volume up|down|get|save|status]" >&2; exit 2 ;;
+  usb) shift; cmd_usb "$@" ;;
+  *) echo "usage: pockette-sound [set|apply|pump|force HP|SPK|auto|raw N|volume up|down|get|save|status|usb auto|off]" >&2; exit 2 ;;
 esac

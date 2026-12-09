@@ -15,7 +15,7 @@ if [ "${1:-}" = --where ]; then
   [ -d "$C" ] || echo "(made when DOS starts)"
   exit 0
 fi
-mkdir -p "$C" "$D" 2>/dev/null && pk_writable "$C" && pk_writable "$D" \
+mkdir -p "$C" "$D" "$D/KEYMAPS" 2>/dev/null && pk_writable "$C" && pk_writable "$D" \
   || { echo "pockette-dos-shell: cannot make or write $C and $D (no card open?)" >&2; exit 1; }
 echo "pockette-dos-shell: C: $C, D: $D ($card)"
 exec pockette-run-game dosshell "$C" "$D"

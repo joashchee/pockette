@@ -146,7 +146,7 @@ cmd_format() {   # format FS --yes
   sync
   cmd_mount >/dev/null; read_state
   [ "$DATA_STATE" = open ] || { say "formatted, but the card did not open: restart"; return 3; }
-  for f in DOS DOS/DOSBOOT DOS/DOSDATA "Love 11.5" "Love 12.0" Pyxel Renpy Solarus AGS Godot; do mkdir -p "$R$DATA_AT/$f" 2>/dev/null; done
+  for f in DOS DOS/DOSBOOT DOS/DOSDATA DOS/DOSDATA/KEYMAPS "Love 11.5" "Love 12.0" Pyxel Renpy Solarus AGS Godot; do mkdir -p "$R$DATA_AT/$f" 2>/dev/null; done
   sync; say "the data card is ready ($fs, $DATA_AT)"
 }
 

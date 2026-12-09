@@ -83,6 +83,25 @@ Controls: `Headphones Jack` (a **CARD**-level boolean, read with `amixer cget if
 - Check the jack **two ways** (the ALSA control and the input switch) and say when they differ: the detect polarity is the first thing that changes between device trees (stock active low, ROCKNIX active high).
 - A sound check that only asks "did you hear it" cannot tell a wrong route from a missing pump from a muted level; the menu's sound check logs the route, the pump and the codec registers at every step.
 
+## USB audio (written 2026-12-09, asked by the maintainer; **not run on a unit**)
+
+USB headphones and sound cards need our 6.12 kernel (`snd-usb-audio`, a module on the load list; TreeOS's kernel has none). With it:
+
+- **A USB card that can play takes the default sound device while it is plugged in.** `pockette-sound` finds it with no tool: `/proc/asound/cardN/usbid` exists only for a USB card and `pcmDp` only
+  for a playback device (a microphone alone is not an output). It writes `pcm.pockette_usb "hw:CARD=<id>,DEV=<n>"` and `pcm.!pockette_out "pockette_usb"` into `/run/pockette/asound-out.conf`
+  (by card id, so a different card number does not matter), straight to `hw:` under the default plug (alsa-lib aborts on a plug inside a plug inside a plug). It is **stereo**: the mono mix is for the
+  board's left-only speaker. A program that already has the sound device open keeps it until it opens it again (a running game stays on the speaker until restarted).
+- **`pockette-hotplug` follows plug and unplug** (`usb_watch`: a glob and a few reads every second, no process, announced after two looks agree): it runs `pockette-sound apply` and toasts "USB audio connected (<id>)" or
+  "USB audio removed". A card present at boot is routed by the boot's apply, without a toast. Two cards: the first.
+- **The volume keys move the USB card's own playback volume**, not the codec's, in steps of 4 percent of its range, **capped at 75 percent of its range** (the speaker's cap is 190 of 255, also 75 percent): earphones
+  sit in the ears. A level is shown as a percent of that cap. The first time a USB card is used it starts at about half the cap; the level is kept apart from the speaker's in `pockette-volume-usb` on the boot drive
+  and comes back at the next boot. A card with **no volume control** keeps whatever level it has (its own buttons); the keys then toast that, instead of a level.
+- The board's own output is set as usual, so it is ready when the USB card is unplugged. **Off switch:** `pockette-sound usb off` (a one-line file `pockette-usb-audio` on the boot drive; `auto` is the default) keeps sound on the board whatever is plugged in.
+- `pockette-sound status` and the device report say which output plays and the card, its volume control and its level. `tests/test_menu_sound.sh` (a fake USB card in sh, dash and bash) checks the routing, the levels, the cap, the
+  saved level, a microphone-only card, no volume control, the off switch and the toasts.
+- **Untested on a unit:** that the OTG port runs a USB audio device (a USB keyboard enumerates and types there on our kernel, 2026-12-09, so host mode works; power for earphones and a hub with a keyboard are untested), that `hw:CARD=...` opens at the device's own rate and format through the plug, that the cap leaves enough
+  level for a given pair, and the first time a card's controls are read (names other than `... Playback Volume`).
+
 ## How this was found (so it can be repeated on another unit or board)
 1. Boot a card whose speaker works (here r3i6nos's stock kernel) and the mainline system; on each, set the speaker route, play a steady tone (`tools/spike/codec-dump.sh`) and dump the codec's registers from regmap debugfs (`/sys/kernel/debug/regmap/0-0020*/registers`).
 2. Compare them register by register, named from the kernel's `include/linux/mfd/rk808.h` (`tools/spike/regdiff.py`): seven codec registers differed.

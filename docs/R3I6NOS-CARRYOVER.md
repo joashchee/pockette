@@ -34,7 +34,7 @@ piece as the maintainer decides (`CLAUDE.md`).
 | Levels saved at shutdown | saved on the boot drive once the keys rest | adapted |
 | Volume keys step the volume | the same keys; **they do nothing on our kernel yet** (roadmap, 5c) | open |
 | `LimitRTPRIO=20` for sound threads of every app | not needed (root); DOS asks for it; the other runtimes' sound threads | open (roadmap, 5c) |
-| USB headphones and sound cards follow plug and unplug | the image has no USB audio | open (below) |
+| USB headphones and sound cards follow plug and unplug | `pockette-hotplug` and `pockette-sound` (`R36S-AUDIO.md`, "USB audio"); written 2026-12-09, not run on a unit | adapted |
 | A mixer screen with test sounds above 340 Hz | the sound check, with codec registers at every step; cues at 880 Hz and above | adapted |
 | The device report names the route | `pockette-report`: route follows the jack, charge pump, jack readings agree | adapted |
 

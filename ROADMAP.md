@@ -236,8 +236,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default: `pockette-gpu compare` gives the
   synthetic side, the DOS IO Check and the Runtime check (every runtime, both drivers, side by side) the real programs; ports as they come.
   Waits on the Runtime check's run on the unit (section 5c).
-- [ ] [S] USB headphones: route to the USB card as r3i6nos does, now that our kernel has `snd-usb-audio` (stage 2a); was [L] for the
-  kernel part.
+- [x] **USB headphones** (2026-12-09, `docs/R36S-AUDIO.md`, "USB audio"): a plugged-in USB sound card takes the default device (stereo, straight to `hw:`) and the volume keys (its own playback
+  volume, capped at 75 percent of its range, its level kept apart on the boot drive); `pockette-hotplug` follows plug and unplug with a toast; `pockette-sound usb off` is the off switch. Tests with a fake USB card pass
+  in sh, dash and bash; **not run on a unit** (needs the new image: `pockette-sound` and `pockette-hotplug` are in the overlay).
+- [ ] [S] On the unit: USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
+  on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
 - [ ] [S] The toast's status glyph and the other hot-plug events (USB, Wi-Fi, card in and out) once the image has them.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
@@ -387,12 +390,21 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: the DOS prompt** (2026-12-09, the maintainer): the USB keyboard types when plugged in before and during the session, C: and D:
   are mounted, a program from Z: ran, `EXIT` leaves cleanly, Select+Start ends it.
 - [ ] [S] The DOS prompt: a program from DOSBOOT on C: (Z: is DOSBox's own drive) and a file written to D:.
-- [ ] [M] An on-screen keyboard for the DOS prompt (the pad has no letters; today a USB keyboard types), e.g. r3i6nos's `r3i6nos_osk.h` in the pad patch.
+- [x] **An on-screen keyboard for the DOS prompt** (2026-12-09, `docs/DOS-RUNTIME.md`, "The pad and the on-screen keyboard"): R3 toggles it, drawn over the picture; the
+  pad needs no USB device. `r3_osk.h` logic passes `tests/test_dos_osk.sh`; both files compile with the image's cross compiler. **Not in an image yet (needs
+  `image/build.sh --config dos`); not run in DOSBox or on a unit.**
+- [x] **Menu and keymaps for DOS** (2026-12-09, `docs/DOS-RUNTIME.md`, "The menu and the keymaps"): L1 + R1 opens a menu with Keymap, Send F10, On-screen keyboard, Resume;
+  the Keymap page remaps ten buttons for the running program, choosing keys with the on-screen keyboard, and keeps them in `DOS/DOSDATA/KEYMAPS/`, one file for each program, which
+  names the program by the host path of its executable (`program = ...`, so 8-character names cannot collide), read when the program starts; the built-in map is r3i6nos's mapping. Tests pass, both compile; **not in an image, not run on a unit.**
+- [ ] [S] On the unit: the menu and the Keymap page (L1 + R1; a button remapped for KEEN1 and for Doom stays after a restart and does not touch the prompt; X and Y reset; a
+  read-only card says NOT SAVED; the program path DOSBox gives for a game started from the Games list, from a batch file and at the prompt; two programs with one name get two files).
+- [ ] [S] On the unit: the on-screen keyboard (R3 opens and closes; D-pad and stick move, A types, X, Y, Start, Select, B; it shows over the prompt, a game and a
+  mode change; L2 + a letter types a capital; the legibility of the 8x8 font at 640x480; Ctl/Alt/Sft for the next key only; C:\KEEN1 typed with the pad alone).
 - [ ] [M] Sleep (suspend to RAM): Gizlet OS shows `deep` through PSCI works on mainline with `vcc_sd` kept on (now in our tree); the power key, the
   menu's item, what the hot-plug watcher and the games do across it.
 - [ ] [S] The fingerprint report reads the board-revision ADC (SARADC channel 0; Gizlet OS's U-Boot picks the tree from it) and the PCB's revision
   (`R36S-V21`, `V30`) is asked in the tester sheet.
-- [ ] [M] USB sound cards follow plug and unplug, as r3i6nos's do (`docs/R3I6NOS-CARRYOVER.md`). Waits on the maintainer's choice to reuse it.
+- [x] USB sound cards follow plug and unplug (2026-12-09): written for Pockette (`pockette-hotplug`'s `usb_watch`), after r3i6nos's behaviour, nothing of its code taken. See above.
 - [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
 - [ ] [M] Battery history, as r3i6nos's `docs/BATTERY.md`. Waits on the maintainer's choice.
 - [x] **The second card slot, the data card, parity with r3i6nos** (2026-12-09, `docs/DATA-CARD.md` with its parity table): kernel patch 0014 turns on

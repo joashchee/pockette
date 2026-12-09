@@ -38,6 +38,9 @@ if grep -q " $R/data " "$R/proc/mounts" 2>/dev/null || grep -q ' /data ' "$R/pro
 export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/tmp/pockette-cache}
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" 2>/dev/null
 
+# a DOS program's keymaps (the menu's Keymap page): DOS/DOSDATA/KEYMAPS on the data card when one is open, else the games card, as the DOS prompt's D: is
+if [ "$TYPE" = dos ] && [ -z "${POCKETTE_DOS_KEYMAPS:-}" ]; then export POCKETTE_DOS_KEYMAPS="$(pk_card_pref)/DOS/DOSDATA/KEYMAPS"; fi
+
 # a DOS program writes in its own folder (its C:): one in the read-only image (the built-in benchmark games) runs from a copy in /tmp
 if [ "$TYPE" = dos ] && [ -d "$TARGET" ] && ! pk_writable "$TARGET"; then
   TD=${TMPDIR:-/tmp}/pockette-dos

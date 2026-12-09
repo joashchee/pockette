@@ -125,6 +125,10 @@ conf+=(-conf "$work/start.conf")
 # the GPU driver that runs (docs/GPU-SWITCH.md): under Arm's Mali driver, SDL loads libmali from the card instead of Mesa
 if command -v pockette-gpu >/dev/null 2>&1; then eval "$(pockette-gpu env)"; echo "pockette-run-dos: GPU driver ${POCKETTE_GPU:-?}"; fi
 export R3I6NOS_PAD=1   # the pad has the stock kernel's codes (since 2026-12-09), so r3_pad.cpp's layout is the identity
+# the person's own keymaps, one file for each program (DOSDATA/KEYMAPS/<PROGRAM>.TXT, made by the menu's Keymap page): the prompt's D: has the folder;
+# a program started from the Games list gets it from pockette-run-game (POCKETTE_DOS_KEYMAPS)
+if [ "$shell" = 1 ]; then POCKETTE_DOS_KEYMAPS="$ddir/KEYMAPS"; fi
+if [ -n "${POCKETTE_DOS_KEYMAPS:-}" ]; then mkdir -p "$POCKETTE_DOS_KEYMAPS" 2>/dev/null; export R3I6NOS_KEYMAPS="$POCKETTE_DOS_KEYMAPS"; fi
 if [ -f "$dir/r3i6nos-pad.txt" ]; then export R3I6NOS_PAD_MAP="$dir/r3i6nos-pad.txt"; fi
 export XDG_CONFIG_HOME="${POCKETTE_DOS_CONFIG:-/tmp/dos-config}"   # the root is read-only
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/dos-cache}"           # Mesa's shader cache (it tried //.cache on the read-only root)

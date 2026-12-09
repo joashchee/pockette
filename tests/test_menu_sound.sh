@@ -32,14 +32,23 @@ B: EV=21
 B: SW=4
 EOT
 echo SPK_DEFAULTS > /dev/null
-echo off > "$D/jack"; echo 0 > "$D/jack_in"; echo HP > "$D/mux"; echo 125 > "$D/vol"; echo 0x09 > "$D/reg3f"
+echo off > "$D/jack"; echo 0 > "$D/jack_in"; echo HP > "$D/mux"; echo 125 > "$D/vol"; echo 0x09 > "$D/reg3f"; echo 60 > "$D/usbvol"
 mkdir -p "$R/sys/class/power_supply/battery"; echo Battery > "$R/sys/class/power_supply/battery/type"; echo 83 > "$R/sys/class/power_supply/battery/capacity"; echo Discharging > "$R/sys/class/power_supply/battery/status"
 : > "$D/ev.event0"; : > "$D/ev.event1"; : > "$D/ev.event2"
 
 cat > "$B/amixer" <<'EOT'
 #!/bin/sh
 D=$FAKE
-while [ "${1#-}" != "$1" ]; do [ "$1" = -c ] && shift; shift; done
+C=0
+while [ "${1#-}" != "$1" ]; do if [ "$1" = -c ]; then C=$2; shift; fi; shift; done
+if [ "$C" = 1 ]; then   # the fake USB card: a playback volume 0..200 (set in percent), unless usb_novol
+  case $1 in
+    controls) echo "numid=2,iface=MIXER,name='PCM Playback Switch'"; [ -e $D/usb_novol ] || echo "numid=3,iface=MIXER,name='PCM Playback Volume'" ;;
+    cget) echo "numid=3,iface=MIXER,name='PCM Playback Volume'"; echo "  ; type=INTEGER,access=rw---R--,values=2,min=0,max=200,step=0"; echo "  : values=$(cat $D/usbvol),$(cat $D/usbvol)" ;;
+    cset) p=${3%\%}; echo $((p * 2)) > $D/usbvol ;;
+  esac
+  exit 0
+fi
 case $1 in
   scontrols) echo "Simple mixer control 'Master',0" ;;
   cget) case $2 in
@@ -82,7 +91,7 @@ EOT
 printf '#!/bin/sh\nexit 0\n' > "$B/pockette-cue"
 chmod +x "$B"/*
 for f in pockette-sound pockette-hotplug pockette-menu pockette-sound-check pockette-report; do cp "$OV/usr/bin/$f" "$B/$f"; chmod +x "$B/$f"; done
-export POCKETTE_ROUTE=jack POCKETTE_VOLUME=170 FAKE=$D PATH="$B:$PATH" PK_ROOT=$R PK_LIB="$OV/usr/lib/pockette" PK_NAP=0 PK_SETTLE=0.01 PK_WAIT=1 PK_CUES="$W/cues" PK_BOUNCE=0.05 PK_POLL=1
+export POCKETTE_ROUTE=jack POCKETTE_VOLUME=170 FAKE=$D PATH="$B:$PATH" PK_ROOT=$R PK_LIB="$OV/usr/lib/pockette" PK_NAP=0 PK_SETTLE=0.01 PK_WAIT=1 PK_CUES="$W/cues" PK_BOUNCE=0.05 PK_POLL=1 PK_USBPOLL=0.3
 python3 "$OV/../gen-cues.py" "$W/cues" >/dev/null 2>&1
 
 # ---------------------------------------------------------------- pockette-sound
@@ -174,6 +183,22 @@ chk "battery low is told once" "[ \"\$(grep -c 'Battery low' $EVF)\" = 1 ]"
 echo 4 > "$R/sys/class/power_supply/battery/capacity"; sleep 3
 chk "battery critical is an error event" "grep -q 'error.Battery critically low' $EVF"
 chk "the events file has tab-separated rising numbers" "awk -F'\t' 'NF==3 && \$1+0 >= p {p=\$1+0; next} {exit 1}' $EVF"
+echo "# USB headphones, plugged and unplugged while pockette-hotplug runs"
+rm -f "$D/usb_novol"; rm -rf "$R/proc/asound/card1"; sleep 1
+mkdir -p "$R/proc/asound/card1/pcm0p"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"; sleep 2
+chk "hotplug: plugging in is a toast and the route follows" "grep -q 'info.USB audio connected (Headset)' $EVF && grep -q pockette_usb $R/run/pockette/asound-out.conf"
+touch "$D/usb_novol"; echo 170 > "$D/vol"
+evline event0 1 EV_KEY 115 KEY_VOLUMEUP 1; for _i in 1 2 3 4 5 6 7 8 9 10 11 12; do grep -q "no volume control" "$EVF" && break; sleep 1; done
+chk "hotplug: a volume key on a USB card with no volume control says so" "grep -q 'info.These USB headphones have no volume control' $EVF && [ \"\$(cat $D/vol)\" = 170 ]"
+rm -f "$D/usb_novol"
+rm -rf "$R/proc/asound/card1"; sleep 2
+chk "hotplug: unplugging is a toast and the route goes back" "grep -q 'info.USB audio removed' $EVF && grep -q pockette_mono $R/run/pockette/asound-out.conf"
+n=$(grep -c 'USB audio' "$EVF"); sleep 1.5
+chk "hotplug: nothing changing says nothing" "[ \"\$(grep -c 'USB audio' $EVF)\" = $n ]"
+mkdir -p "$R/proc/asound/card1/pcm0p"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"; rm -rf "$R/proc/asound/card1"; sleep 1.5
+chk "hotplug: a card that comes and goes within a look is not announced twice" "[ \"\$(grep -c 'USB audio' $EVF)\" -le $((n + 2)) ]"
+$SH "$B/pockette-hotplug" status 2>/dev/null | grep -q '^usb audio: none' && ok "hotplug status names the USB state" || bad "hotplug status usb line"
+rm -rf "$R/proc/asound/card1"
 chk "hotplug status runs" "$SH $B/pockette-hotplug status | grep -q '^jack: card'"
 kill $HP 2>/dev/null; pkill -f "$W/bin/" 2>/dev/null; pkill -f "tail -f -n 0 $W" 2>/dev/null; sleep 0.3
 
@@ -365,6 +390,46 @@ $SH "$B/pockette-sound" apply >/dev/null 2>&1
 chk "boot writes the ALSA override for the mode" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf"
 $SH "$B/pockette-sound" mode stereo; chk "mode stereo: saved on the boot drive and the override rewritten" "[ \"\$(cat $R/boot/pockette-output)\" = stereo ] && grep -q 'pockette_stereo' $R/run/pockette/asound-out.conf && [ \"\$($SH $B/pockette-sound mode)\" = stereo ]"
 $SH "$B/pockette-sound" mode mono >/dev/null; rm -f "$R/boot/pockette-output"
+echo "# USB headphones (a USB sound card that can play takes the default device and the volume keys)"
+rm -f "$R/boot/pockette-usb-audio" "$R/boot/pockette-volume-usb"; echo 125 > "$D/vol"; echo off > "$D/jack"; echo 0 > "$D/jack_in"
+$SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "no USB card: the board's own output (mono mix), status says none" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf && ! grep -q pockette_usb $R/run/pockette/asound-out.conf && $SH $B/pockette-sound status | grep -q '^usb audio: none (policy auto)'"
+mkdir -p "$R/proc/asound/card2/pcm0c"; echo "046d:0a03" > "$R/proc/asound/card2/usbid"; echo Mic > "$R/proc/asound/card2/id"
+$SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "a USB card with only a microphone is not an output" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf && ! grep -q pockette_usb $R/run/pockette/asound-out.conf"
+rm -rf "$R/proc/asound/card2"
+mkdir -p "$R/proc/asound/card1/pcm0p" "$R/proc/asound/card1/pcm0c"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"
+$SH "$B/pockette-sound" apply > "$W/o.txt" 2>&1; rc=$?
+chk "plugged in: the default device goes to the USB card (hw:CARD=Headset,DEV=0), no second plug" "[ $rc -eq 0 ] && grep -q 'pcm.pockette_usb \"hw:CARD=Headset,DEV=0\"' $R/run/pockette/asound-out.conf && grep -q 'pcm.!pockette_out \"pockette_usb\"' $R/run/pockette/asound-out.conf && ! grep -q plug $R/run/pockette/asound-out.conf"
+chk "plugged in: the soft first level (about half the cap: 38 percent of the device, shown as 51)" "[ \"\$(cat $D/usbvol)\" = 76 ] && grep -q '^out=usb:Headset' $R/run/pockette/sound-state && grep -q '^usbvol=51' $R/run/pockette/sound-state && grep -q 'output usb:Headset at level 51' $W/o.txt"
+chk "plugged in: the board's own codec volume is not touched by the USB level" "[ \"\$(cat $D/vol)\" = 125 ] || [ \"\$(cat $D/vol)\" = 170 ]"
+$SH "$B/pockette-sound" status > "$W/s.txt" 2>&1
+chk "status: names the USB card, its control and its level" "grep -q \"^usb audio: card 1 (Headset), device 0, volume control 'PCM Playback Volume', level 51\" $W/s.txt"
+p=$($SH "$B/pockette-sound" volume up); chk "USB volume up: one step (4 percent of the device: 42, shown as level 56)" "[ '$p' = 56 ] && [ \"\$(cat $D/usbvol)\" = 84 ]"
+p=$($SH "$B/pockette-sound" volume get); chk "USB volume get reads back the same level" "[ '$p' = 56 ]"
+for i in 1 2 3 4 5 6 7 8 9 10; do p=$($SH "$B/pockette-sound" volume up); done
+chk "USB volume stops at the cap: level 100 is 75 percent of the device (150 of 200)" "[ '$p' = 100 ] && [ \"\$(cat $D/usbvol)\" = 150 ]"
+for i in $(seq 1 25); do p=$($SH "$B/pockette-sound" volume down); done
+chk "USB volume floors at 0" "[ '$p' = 0 ] && [ \"\$(cat $D/usbvol)\" = 0 ]"
+$SH "$B/pockette-sound" volume up >/dev/null; $SH "$B/pockette-sound" volume up >/dev/null; $SH "$B/pockette-sound" volume save
+chk "USB level saved on the boot drive, apart from the speaker's" "[ \"\$(cat $R/boot/pockette-volume-usb)\" = 11 ] && [ ! -e $R/boot/pockette-volume ]"
+echo 0 > "$D/usbvol"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "the saved USB level comes back at boot (11 is 8 percent of the device: 16)" "[ \"\$(cat $D/usbvol)\" = 16 ]"
+echo 4000 > "$R/boot/pockette-volume-usb"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "a saved level beyond the cap is held at the cap" "[ \"\$(cat $D/usbvol)\" = 150 ]"
+echo none > "$R/boot/pockette-volume-usb"; rm -f "$R/boot/pockette-volume-usb"
+echo off > "$R/boot/pockette-usb-audio"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "policy off (pockette-usb-audio): sound stays on the board with a USB card plugged in" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf && ! grep -q pockette_usb $R/run/pockette/asound-out.conf && [ \"\$($SH $B/pockette-sound usb)\" = off ]"
+$SH "$B/pockette-sound" usb auto >/dev/null 2>&1
+chk "usb auto: back on the USB card at once" "grep -q pockette_usb $R/run/pockette/asound-out.conf && [ \"\$(cat $R/boot/pockette-usb-audio)\" = auto ]"
+rm -f "$R/boot/pockette-usb-audio"
+touch "$D/usb_novol"; $SH "$B/pockette-sound" volume up > "$W/o.txt" 2>&1; rc=$?
+chk "a USB card with no volume control: n/a, not a guess" "[ $rc -eq 1 ] && grep -q 'n/a' $W/o.txt"
+$SH "$B/pockette-sound" apply >/dev/null 2>&1; chk "... and the route still goes there, level none" "grep -q pockette_usb $R/run/pockette/asound-out.conf && grep -q '^usbvol=none' $R/run/pockette/sound-state"
+rm -f "$D/usb_novol"
+rm -rf "$R/proc/asound/card1"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "unplugged: back to the board's output (the saved mode)" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf && ! grep -q pockette_usb $R/run/pockette/asound-out.conf && grep -q '^out=builtin' $R/run/pockette/sound-state"
+p=$($SH "$B/pockette-sound" volume get); chk "unplugged: the volume keys are the codec's again ($(cat $D/vol) of 190)" "[ '$p' = $(( $(cat $D/vol) * 100 / 190 )) ]"
 echo "# report"
 $SH "$B/pockette-report" > "$W/rep.out" 2>&1
 chk "report: sections and the end line" "grep -q '^== sound ==' $W/rep.out && grep -q '^== plugged ==' $W/rep.out && [ \"\$(tail -n 1 $W/rep.out)\" = end ]"

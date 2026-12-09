@@ -34,3 +34,92 @@ index 53fcef3..a0f6c6b 100644
  #if C_DEBUG
  		if (is_debugger_event(event)) {
  			pdc_event_queue.push(event);
+diff --git a/src/gui/sdlmain.cpp b/src/gui/sdlmain.cpp
+--- a/src/gui/sdlmain.cpp
++++ b/src/gui/sdlmain.cpp
+@@ -2777,12 +2777,25 @@
+ 			}
+ 		}
+ 
++		r3_osk_draw(sdl.renderer); // r3i6nos
+ 		SDL_RenderPresent(sdl.renderer);
+ 	}
+ 	render_pacer->Checkpoint();
+ 	return is_presenting;
+ }
+ 
++// r3i6nos: show the last picture again with the on-screen keyboard as it is now (the picture itself is not changing)
++void r3_repaint()
++{
++	if (!sdl.renderer || !sdl.texture.texture) {
++		return;
++	}
++	SDL_RenderClear(sdl.renderer);
++	SDL_RenderCopy(sdl.renderer, sdl.texture.texture, nullptr, nullptr);
++	r3_osk_draw(sdl.renderer);
++	SDL_RenderPresent(sdl.renderer);
++}
++
+ // OpenGL frame-based update and presentation
+ // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ #if C_OPENGL
+diff --git a/src/dos/dos_execute.cpp b/src/dos/dos_execute.cpp
+--- a/src/dos/dos_execute.cpp
++++ b/src/dos/dos_execute.cpp
+@@ -26,6 +26,7 @@
+ #include "cpu.h"
+ #include "debug.h"
+ #include "dos_inc.h"
++#include "drives.h" // r3i6nos
+ #include "mem.h"
+ #include "program_setver.h"
+ #include "programs.h"
+@@ -34,6 +35,10 @@
+ 
+ const char * RunningProgram="DOSBOX";
+ 
++// r3i6nos: which program is running, for its keymap (src/gui/r3_pad.cpp): its host path, since 8-character names collide
++extern void r3_pad_program_start(const char* path);
++extern void r3_pad_program_end();
++
+ #ifdef _MSC_VER
+ #pragma pack(1)
+ #endif
+@@ -84,6 +89,7 @@
+ }
+ 
+ void DOS_Terminate(uint16_t pspseg,bool tsr,uint8_t exitcode) {
++	r3_pad_program_end(); // r3i6nos
+ 
+ 	dos.return_code=exitcode;
+ 	dos.return_mode=(tsr)?(uint8_t)RETURN_TSR:(uint8_t)RETURN_EXIT;
+@@ -250,6 +256,21 @@
+ 	DOS_ParamBlock block(block_pt);
+ 
+ 	block.LoadData();
++	// r3i6nos: the program's identity for its keymap: the host path of its file (a drive that is not a folder: its DOS path)
++	char r3_identity[CROSS_LEN + 16] = "";
++	{
++		char r3_full[DOS_PATHLENGTH + 16];
++		uint8_t r3_drive = 0;
++		if (DOS_MakeName(name, r3_full, &r3_drive) && r3_drive < DOS_DRIVES && Drives[r3_drive]) {
++			if (auto* local = dynamic_cast<localDrive*>(Drives[r3_drive])) {
++				char sys[CROSS_LEN] = "";
++				local->GetSystemFilename(sys, r3_full);
++				safe_sprintf(r3_identity, "%s", sys);
++			} else {
++				safe_sprintf(r3_identity, "%c:\\%s", 'A' + r3_drive, r3_full);
++			}
++		}
++	}
+ 	//Remove the loadhigh flag for the moment!
+ 	if(flags&0x80) LOG(LOG_EXEC,LOG_ERROR)("using loadhigh flag!!!!!. dropping it");
+ 	flags &= 0x7f;
+@@ -485,6 +506,7 @@
+ 	}
+ 
+ 	if (flags==LOADNGO) {
++		r3_pad_program_start(r3_identity); // r3i6nos
+ 		if ((reg_sp>0xfffe) || (reg_sp<18)) LOG(LOG_EXEC,LOG_ERROR)("stack underflow/wrap at EXEC");
+ 		/* Set the stack for new program */
+ 		SegSet16(ss,RealSegment(sssp));reg_sp=RealOffset(sssp);

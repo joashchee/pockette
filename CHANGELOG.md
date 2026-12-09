@@ -5,6 +5,21 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **USB headphones.** Plug a USB headset or sound card into the OTG port and sound plays there (stereo), the volume keys move its own volume (capped at 75 percent of its
+  range, a first level of about half of that, kept separately from the speaker's), and unplugging puts sound back on the speaker; a toast says "USB audio connected" or "removed". `pockette-sound usb off`
+  keeps sound on the board. A game already running keeps the speaker until it is started again. Tests with a fake USB card pass; not yet run on a unit.
+
+- **A menu and per-program keymaps for DOS.** L1 + R1 opens a menu over the picture (Keymap, Send F10, On-screen keyboard, Resume; L1 + R1 no longer sends F10). The
+  Keymap page changes what the pad's ten one-touch buttons send for the program that is running, choosing each key on the on-screen keyboard (or a mouse button, or nothing),
+  and keeps it on the card in `DOS/DOSDATA/KEYMAPS/`, one file for each program, read by itself when that program starts. A file names its program by the
+  path of its executable, not DOS's 8-character name, so two programs called `START.EXE` never share or overwrite a keymap. The built-in map is r3i6nos's input mapping; a game folder's
+  `r3i6nos-pad.txt` still counts under yours. Format makes the folder. Tests pass; not yet seen on the screen or run on a unit.
+
+- **The DOS prompt and DOS programs can be typed into with the pad alone.** R3 (the right stick's press) opens an on-screen keyboard drawn over the
+  picture: letters, digits and the path characters, capitals, symbols, F1 to F12, the arrows, and Esc, Tab, Ctrl, Alt, Shift, Space, Backspace and Enter;
+  D-pad or right stick to move, A to type, Start for Enter. No USB keyboard needed (one still works). Tests pass for its logic; it is compiled but has not
+  been seen on the screen: not yet run on a unit.
+
 - **The pad numbers its buttons as the stock firmware does.** On the unit, r3i6nos's LÖVE sample took D-pad up for Start: the device tree we
   started from gave Select, Start, L3, R3 and Fn different codes from the stock firmware's, which moved every button number after R2. They now
   have the stock codes, so r3i6nos's apps and games built for the stock numbers work unchanged, and Pockette's own translation for them is gone.

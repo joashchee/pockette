@@ -36,7 +36,7 @@ Vendored in the repository (copies, with their licences):
   - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256
     378346e2ab8fe3eab9aebf98008077af670f702170abccfbadd085a2baa61287; Pockette's changes are in pockette.fragment beside it.
   - image/br2-external/package/dosbox-staging-pockette/ : r3i6nos's changes to DOSBox Staging 0.81.2 (0001-r3i6nos.patch, r3/lfn.patch, r3/pad.patch, r3/import-dbopl.py, r3/r3_lfn.*, r3/r3_pad.*),
-    GPL-2.0-or-later like the files they change, from github.com/ansiapps r3i6nos tools/dos-runtime/patches (checkpoint 0.3.0), by the same maintainer; Pockette's own changes are the button translation in r3/r3_pad.cpp and 0002-pockette-cross-speexdsp.patch (cross build).
+    GPL-2.0-or-later like the files they change, from github.com/ansiapps r3i6nos tools/dos-runtime/patches (checkpoint 0.3.0), by the same maintainer; Pockette's own changes are the button translation and the on-screen keyboard (r3/r3_osk.h, the keymaps in r3/r3_keymap.h, the menu and drawing in r3/r3_pad.cpp, GPL-2.0-or-later like the file they join) in r3/r3_pad.cpp and 0002-pockette-cross-speexdsp.patch (cross build).
     DOSBox Staging itself (commit 10de14255b48900d631985d7ffaf33ad7a9f707b, GPL-2.0-or-later) and DOSBox 0.74-3's DBOPL (Debian's pinned source, GPL-2.0-or-later) are downloaded at build time, never kept here.
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-run-dos : adapted from r3i6nos's tools/dos-runtime/run (MIT, same maintainer).
   - iir1 1.9.3 (MIT), downloaded at build time.

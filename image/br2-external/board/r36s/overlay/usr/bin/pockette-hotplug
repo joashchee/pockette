@@ -7,6 +7,8 @@
 #   volume     the volume keys (KEY_VOLUMEUP/DOWN): steps the volume and says "Volume NN%" once the keys rest for a second
 #   power      /sys/class/power_supply, every PK_POLL seconds (default 4): "DC power connected", "USB power disconnected", ...
 #   battery    low (15 percent, not charging), critical (5, an error), full
+#   USB audio  a USB sound card that can play (headphones) plugged in or out, looked for every PK_USBPOLL seconds (default 1; globs and reads only, no process) and
+#              announced after two looks agree: pockette-sound apply routes sound there (or back), "USB audio connected (<id>)" / "removed"
 #   data card  the second slot (docs/DATA-CARD.md): on the same poll, a glob of /sys/block (no process) and pockette-cards only when the set
 #              of cards changed: a card put in is opened at /roms2 ("Data card in"); one taken out while open is an error (files being
 #              written may be lost: Settings > Data card > Eject first), r3i6nos's two toasts. Unlike r3i6nos, no restart is needed.
@@ -53,7 +55,22 @@ vol_watch() {
       *) continue ;;
     esac
     p=$("$SOUND" volume "$d"); g=$((g+1)); echo "$g" > "$RUN/volgen"
-    ( sleep "${PK_VOLREST:-1}"; read -r now < "$RUN/volgen"; [ "$now" = "$g" ] && { q info "Volume $p%"; "$SOUND" volume save; } ) &
+    ( sleep "${PK_VOLREST:-1}"; read -r now < "$RUN/volgen"; [ "$now" = "$g" ] && { if [ "$p" = n/a ]; then q info "These USB headphones have no volume control here: use their own buttons"; else q info "Volume $p%"; "$SOUND" volume save; fi; } ) &
+  done
+}
+
+usb_watch() {
+  pk_usb_scan; old=$PK_USB; pend=$PK_USB    # what is plugged in at the start is the boot's apply, not a toast
+  while :; do
+    sleep "${PK_USBPOLL:-1}"
+    pk_usb_scan
+    if [ "$PK_USB" != "$old" ] && [ "$PK_USB" = "$pend" ]; then
+      old=$PK_USB
+      out=$("$SOUND" apply 2>&1); rc=$?
+      if [ -n "$PK_USB" ]; then set -- $PK_USB; q info "USB audio connected ($2): sound plays there now"; else q info "USB audio removed: sound is back on the board's output"; fi
+      [ $rc -eq 0 ] || q error "Sound route did not stick (${out##*DID NOT STICK: }). Press a key"
+    fi
+    pend=$PK_USB
   done
 }
 
@@ -103,6 +120,7 @@ poll_watch() {
 
 cmd_status() {
   echo "jack: card $(pk_jack), input $(pk_jack_input)"
+  pk_usb_scan; echo "usb audio: ${PK_USB:-none} (policy $(pk_usb_policy))"
   echo "watching: $(pgrep -f 'pockette-hotplug' >/dev/null 2>&1 && echo yes || echo no)"
   [ -r "$RUN/events" ] && tail -n 10 "$RUN/events" | while IFS="$TAB" read -r ns lv tx; do echo "event $ns $lv: $tx"; done
   [ -r "$RUN/cards" ] && sed 's/^/cards: /' "$RUN/cards"
@@ -116,8 +134,9 @@ cmd_run() {
   jack_watch & PIDS="$!"
   vol_watch & PIDS="$PIDS $!"
   poll_watch & PIDS="$PIDS $!"
+  usb_watch & PIDS="$PIDS $!"
   trap 'kill $PIDS 2>/dev/null; exit 0' TERM INT
-  echo "pockette-hotplug: watching jack, volume keys, power and the data card"
+  echo "pockette-hotplug: watching jack, volume keys, USB audio, power and the data card"
   while read -r line <&3; do pk_append_event "${line%%|*}" "${line#*|}"; done
 }
 

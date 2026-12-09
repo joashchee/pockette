@@ -18,6 +18,79 @@ r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 
 (the D-pad is four buttons there too). `R3I6NOS_PAD_LAYOUT=mainline` (set by `pockette-run-dos`) selects this; without it the stock numbers are used. **Both the codes and this arithmetic are untested on a running DOSBox**
 (SDL's numbering rule is read from its source, not observed); the sticks are assumed to be axes 0 to 3 as on the stock kernel.
 
+## The pad and the on-screen keyboard (written 2026-12-09, asked by the maintainer: everything works with no USB device)
+
+The pad follows the r3i6nos input mapping where a DOS program allows (`r3_pad.cpp`; r3i6nos's `DOS-APPS.md` has the table). What is different on Pockette: **R3 toggles
+the on-screen keyboard**, as the mapping says (it was Space), and it is drawn **over the DOS picture** at the bottom (Select: the top), so it works in
+the prompt, in a game and in a program's own screens alike.
+
+| While the keyboard shows | Does |
+|---|---|
+| D-pad, right stick | move over the keys (they wrap); with **R1** held: Up and Down the first and last row, Left and Right the first and last key of the row |
+| **A** | types the key under the cursor |
+| **X** | Backspace |
+| **Y** | next layer: `abc`, `ABC`, `#+=`, `fn` (F1 to F12, Insert, Delete, Home, End, Page up and down, the arrows) |
+| **Start** | Enter |
+| **Select** | moves the keyboard to the top or the bottom of the screen (so the prompt's cursor is not under it) |
+| **B**, **R3** | close it |
+| L1, L2, R2, R1 | still Alt, Shift, Ctrl and "increase", so L2 held types a capital; **L1 + R1** closes it (and opens the menu when nothing shows, below) |
+| left stick | paused (the pointer stays where it was) |
+
+The last row is the same in every layer: Esc, Tab, Ctl, Alt, Sft, Space, Space, Bks, Ent, Ent (**B closes the keyboard, so Esc is a key on it**). Ctl, Alt and Sft
+are pressed with A and stay down **for the next key only** (shown green); pressing one again lets it go. `\`, `:` and the other DOS path characters are on the
+`abc` layer. Select and Start held 2 s still end the session, as before.
+
+Differences from r3i6nos's mapping: B closes the keyboard rather than being Esc; Start is Enter and Select moves the keyboard (the mapping's Wi-Fi password
+entry uses Select to show the text and Start to accept, which a DOS program has no use for); L3 is still the left mouse button (the mouse is always on).
+`r3i6nos-pad.txt` can name `osk` for any button. **L1 + R1 is no longer F10** (see the next section: the menu has "Send F10 to the program"). The keyboard's logic is `r3_osk.h` (no SDL; `tests/test_dos_osk.sh`, 43 checks, passes on the host); the drawing
+uses DOSBox's own 8x8 font and sits in `r3_pad.cpp`, called just before each frame is shown and, when only the keyboard changed, by `r3_repaint` in `sdlmain.cpp`
+(`pad.patch`). **Compiled 2026-12-09 with the image's cross compiler (both files, no warnings); not run in DOSBox or on a unit, so how it looks on the 640x480
+panel and how it feels are untested.**
+
+## The menu and the keymaps (written 2026-12-09, asked by the maintainer)
+
+**L1 + R1 opens a menu over the picture**, in any program and at the prompt (r3i6nos's mapping: the main menu; here a short one, since a DOS program is not an
+r3i6nos app and has no About, theme or reports): **Keymap**, **Send F10 to the program** (what L1 + R1 used to send, for ansiapps' programs whose menu is F10),
+**On-screen keyboard**, **Resume**. D-pad or right stick and A choose, B or L1 + R1 close. Select + Start held 2 s still leave.
+
+**The Keymap page** lists the ten remappable buttons (Up, Down, Left, Right, A, B, X, Y, Select, Start) and what each sends **for the program that is running**.
+A on a row opens the on-screen keyboard to **choose its key** (A picks the cell, B cancels; the `fn` layer also has the mouse's three buttons and "Nothing"). **X** puts
+the row back, **Y twice** (asked first) puts every row back, **B** goes back to the menu. A row you changed has a `*`. The system's buttons (L1, R1, L2, R2, L3, R3, Fn) are
+not listed: they are the mapping's modifiers, toggles and chords. A key chosen with Shift on the keyboard (`:`) binds the key only (`;`), as a button sends one key.
+
+**Where it is kept, and how a program is told from another.** `DOS/DOSDATA/KEYMAPS/` (D:\KEYMAPS from the prompt) on the data card when one is open, else the games card;
+made by Format, by the DOS item and by the launchers. DOS's 8-character names collide (two games with a `START.EXE`; two long names with one short name), so **a keymap is
+tied to the host path of the program, not its name**: DOSBox gives the path of the file it really runs (`DOS_Execute`, through the drive's own mapping, long names included), with the
+card's mount point taken off so the program is the same on either card (`/DOS/GAMES/DOOM/START.EXE`; a drive that is not a folder, such as Z:, keeps its DOS path; the prompt itself is
+`shell`). Each file holds **one program and says which in a line `program = <that path>`**:
+
+```
+# Pockette keymap: ... for the one program named here.
+program = /DOS/GAMES/DOOM/START.EXE
+a = lctrl
+select = mouse-middle
+```
+
+- **Found by what it says, never by its name.** DOSBox reads the `program =` lines of the folder's `.TXT` files (case of the path ignored, as the cards do) when a program starts, and
+  takes the one that names it. A file with **no `program` line belongs to no program** and is never loaded or written over; a file for another program is never touched.
+- **Its name is only for people:** up to 8 letters of the program's name and 8 hex digits of its path's hash, `START-3F9A2C1B.TXT`; if that name is taken by a file for another
+  program (or none), the next free one is used (`START-3F9A2C1B-2.TXT`). You may rename a file or write one by hand from a Mac: only the `program =` line counts.
+- **Only what you changed** is in it (`button = key`, the words of `r3i6nos-pad.txt`: `a-z 0-9 f1-f12 esc enter space tab backspace up down left right home end pgup pgdn insert
+  delete lshift lctrl lalt minus equals comma period slash backslash semicolon quote lbracket rbracket grave`, `mouse-left`, `mouse-right`, `mouse-middle`, `none`; `#` starts a comment),
+  so a later release's better defaults reach the rest. Put every row back and the file is deleted (it was found by its own program line, so it is this program's).
+- **Started and ended, in order.** The program in front is the last one started and not ended, so a game started by a batch file, or from another program, has its own keymap and the
+  one that started it has its own again when it ends. Read when the program starts, written at once with each change.
+- **Three layers, the last winning:** the built-in map (r3i6nos's mapping, the table above), **a program folder's `r3i6nos-pad.txt`** (its author's request) and **your file**. If the
+  folder cannot be written (no card open, read-only), the page says **NOT SAVED** rather than keeping the change silently. The Keymap page names the program's path.
+- **What would still mix two programs:** the same file at the same path, replaced by a different program (a game updated in place keeps its keymap, which is usually what you want), and
+  a program that DOSBox runs from a folder through two different mounts (the host path is the same, so it is one program).
+
+Code: `r3_keymap.h` (the buttons, the files, the layers), `r3_osk.h` (the grid and pick mode) and `r3_pad.cpp` (the menu, the page, the drawing), `pad.patch` (the
+program's path from `DOS_Execute` and its end from `DOS_Terminate` in `dos_execute.cpp`; the frame hook in `sdlmain.cpp`); the launchers pass `R3I6NOS_KEYMAPS`. `tests/test_dos_osk.sh` (98 checks: the keymap layers, saving and reading
+back, reset, names, which file belongs to which program, collisions of names and of paths, the keyboard's pick mode) and `tests/test_dos_check.sh` and `tests/test_cards.sh` (the folder) pass. **Compiled 2026-12-09 with the image's cross compiler, no warnings;
+not run in DOSBox or on a unit: the drawing, the menu's feel, that `DOS_Execute`'s path is the host path described above for a game started from the Games list, from a batch file and at the prompt (and that no
+started program is left without its end), and that the card takes the writes are all untested.**
+
 ## Cross-build changes (r3i6nos built DOSBox natively on arm64; Pockette cross-compiles)
 - `-Dpagesize=4096`: DOSBox's Meson file runs a program to read the page size, which a cross build cannot; 4 KB is the arm64 kernels' page size.
 - `0002-pockette-cross-speexdsp.patch`: DOSBox trusts the system speexdsp only after running a test; in a cross build it trusts Buildroot's
@@ -66,8 +139,8 @@ after; the GPU driver chosen; Select and Start held 2 s to leave; a log, `runtim
   Both are made if missing. The menu says which card before it starts.
 - `C:\AUTOEXEC.BAT` is run if there, so DOSBOOT behaves like a boot drive; a `r3i6nos-dos.conf` there replaces runtime settings (`[cpu] cycles`)
   and a `r3i6nos-pad.txt` remaps the pad, as in a program's folder. `EXIT` at the prompt leaves.
-- Typing needs a **USB keyboard** on the OTG port; the pad's buttons are keys (Enter, Esc, arrows, ...) and its left stick the mouse. An
-  on-screen keyboard for the prompt is a roadmap item.
+- **No USB keyboard is needed:** the pad's buttons are keys (Enter, Esc, arrows, ...), its left stick the mouse, and **R3** (the right stick's press)
+  opens the on-screen keyboard (next section). A USB keyboard on the OTG port still types.
 
 `tests/test_dos_check.sh` checks the configuration DOSBox is given (C: and D:, AUTOEXEC.BAT, no `exit`, the runtime's settings, DOSBOOT's own
 conf after them) with a fake DOSBox; `tests/test_cards.sh` checks which card the folders go on. **Not run on a unit.**

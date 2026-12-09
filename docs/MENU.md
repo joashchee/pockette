@@ -98,7 +98,7 @@ Two sound checks on the unit: nothing heard, the 3.5 mm jack never reported a ch
 - The Master register `0x31` is the **inverse** of the mixer value (`0x55` at 170, `0x7d` at 130), so the volume path works.
 - The check tone (0.10 of full scale at Master 170) is about 29 dB below the one speaker sound ever heard on this board (a half-scale square at Master 215): **it may simply be inaudible**. The pump, route and level checks cannot say.
 - The headphone-detect pin read `gpio-86 in hi, active low` with nothing plugged in; no reading with headphones in exists yet.
-- TreeOS's kernel has no `snd-usb-audio`: **USB headphones cannot play** on this image whatever the menu does (the console's USB lines are enumeration only).
+- TreeOS's kernel has no `snd-usb-audio`, so USB headphones cannot play on a TreeOS kernel. **Our own kernel has it, and `pockette-sound` routes sound and the volume keys to a plugged-in USB card** (`R36S-AUDIO.md`, "USB audio"; not run on a unit).
 
 New menu items for the next run: **Speaker loud test** and **Headphone test (forced)** (a rising 1 kHz tone at a forced route, jack ignored: Master 170 to 215 for the speaker, 130 to 190 for headphones, A when heard; the volume is put back), **Jack watch** (a line for every change of the pin, the card's jack control, the input switch, the route and the pump; X forces headphones, Y speaker, A back to the jack; saved as `jack-watch-N.txt`), **Kernel log**. The sound check now also saves the last 25 audio, jack and USB kernel lines.
 
@@ -110,6 +110,6 @@ New menu items for the next run: **Speaker loud test** and **Headphone test (for
 
 - Nothing has run on a unit: the pad's evtest lines, `read -t` in BusyBox ash (the fragment now asks for it), the `evtest --query` exit code, whether `Headphones Jack` is the control's name on the unit's tree, whether the menu fits the panel's console, the I2C writes. Tested here only against fakes.
 - The route is chosen from the jack alone; there is no manual override or "force speaker" setting.
-- The toast has no status glyph (r3i6nos draws ANSIapps Mono glyphs); no USB, Wi-Fi or card toasts (the image has no USB audio, Wi-Fi or card handling yet).
+- The toast has no status glyph (r3i6nos draws ANSIapps Mono glyphs); a USB audio toast since 2026-12-09, a data card toast; no Wi-Fi toast (the image has no Wi-Fi handling yet).
 - Ports and runtimes do not show the toast: only the menu and the sound check do. A port would need to read `/run/pockette/events` the same way.
 - The proper fix is still the codec driver patch (`docs/R36S-AUDIO.md`); this is the userland workaround plus the instruments to prove or disprove it.

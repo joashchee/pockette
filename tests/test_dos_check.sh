@@ -150,10 +150,15 @@ cat > "$W/dosbox.shell" <<EOF
 #!/bin/sh
 [ "\$1" = --version ] && { echo v; exit 0; }
 for a; do case \$a in *.conf) cat "\$a" >> "$W/shell.confs";; esac; done
+echo "keymaps: \${R3I6NOS_KEYMAPS:-none} pad: \${R3I6NOS_PAD:-}" >> "$W/shell.env"
 EOF
 chmod +x "$W/dosbox.shell"; mkdir -p "$W/C" "$W/D"; : > "$W/shell.confs"
 POCKETTE_DOSBOX="$W/dosbox.shell" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > "$W/shell.out" 2>&1
 chk "DOS prompt: C: and D: mounted, C:\\AUTOEXEC.BAT called, no exit" "grep -q 'mount c \"$W/C\"' $W/shell.confs && grep -q 'mount d \"$W/D\"' $W/shell.confs && grep -q 'call c:.autoexec.bat' $W/shell.confs && ! grep -q '^exit' $W/shell.confs"
+chk "DOS prompt: the person's keymaps are D:\\KEYMAPS (made), handed to DOSBox as R3I6NOS_KEYMAPS" "[ -d $W/D/KEYMAPS ] && grep -q 'keymaps: $W/D/KEYMAPS pad: 1' $W/shell.env"
+mkdir -p "$W/G"; printf 'GAME.EXE\n' > "$W/G/r3i6nos-run.txt"; : > "$W/G/GAME.EXE"; : > "$W/shell.env"
+POCKETTE_DOS_KEYMAPS="$W/KM" POCKETTE_DOSBOX="$W/dosbox.shell" bash "$OV/usr/bin/pockette-run-dos" "$W/G" > /dev/null 2>&1
+chk "a DOS program: its keymaps folder comes from pockette-run-game (POCKETTE_DOS_KEYMAPS), made if missing" "[ -d $W/KM ] && grep -q 'keymaps: $W/KM pad: 1' $W/shell.env"
 chk "DOS prompt: the DOS check's runtime settings (S3, 16 MB, dynamic, 8000 cycles, SB16 fast OPL, GUS, covox, LFN, partial upload)" "grep -q 'machine = svga_s3' $W/shell.confs && grep -q 'memsize = 16' $W/shell.confs && grep -q 'core = dynamic' $W/shell.confs && grep -q 'cycles = 8000' $W/shell.confs && grep -q 'r3_fast_opl = true' $W/shell.confs && grep -q 'gus = true' $W/shell.confs && grep -q 'lpt_dac = covox' $W/shell.confs && grep -q 'r3_lfn = true' $W/shell.confs && grep -q 'r3_partial_upload = true' $W/shell.confs"
 printf '[cpu]\ncycles = 12000\n' > "$W/C/r3i6nos-dos.conf"; : > "$W/shell.confs"
 POCKETTE_DOSBOX="$W/dosbox.shell" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > /dev/null 2>&1

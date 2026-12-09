@@ -93,7 +93,7 @@ c format exfat > "$W/f.txt"; [ $? -eq 2 ] && ! grep -q sfdisk "$R/log" && ok "fo
 c format exfat --yes > "$W/f.txt"; rc=$?
 [ "$rc" -eq 0 ] && grep -q "sfdisk mmcblk1" "$R/log" && grep -q "mkfs.exfat -L POCKDATA $R/dev/mmcblk1p1" "$R/log" && [ "$(st DATA_AT)" = /roms2 ] \
   && grep -q 'type=7' "$R/sfdisk.in" && grep -q 'start=8192' "$R/sfdisk.in" && ok "format exfat: one partition from 4 MiB, exFAT, opened at /roms2" || bad "format ($rc): $(cat "$W/f.txt") / $(cat "$R/log")"
-[ -d "$R/roms2/DOS/DOSBOOT" ] && [ -d "$R/roms2/DOS/DOSDATA" ] && [ -d "$R/roms2/Love 11.5" ] && ok "format makes the folders (DOS/DOSBOOT, DOS/DOSDATA, the runtimes')" || bad "format folders"
+[ -d "$R/roms2/DOS/DOSBOOT" ] && [ -d "$R/roms2/DOS/DOSDATA" ] && [ -d "$R/roms2/DOS/DOSDATA/KEYMAPS" ] && [ -d "$R/roms2/Love 11.5" ] && ok "format makes the folders (DOS/DOSBOOT, DOS/DOSDATA, DOS/DOSDATA/KEYMAPS, the runtimes')" || bad "format folders"
 grep -q "sfdisk mmcblk0\|mkfs.* $R/dev/mmcblk0" "$R/log" && bad "the boot card was written" || ok "the boot card is never written"
 c format ext4 --yes > /dev/null && grep -q "mkfs.ext4 -q -F -L POCKDATA -m 0 $R/dev/mmcblk1p1" "$R/log" && grep -q 'type=83' "$R/sfdisk.in" && ok "format ext4" || bad "format ext4"
 : > "$R/busy"; c format exfat --yes > "$W/f.txt"; [ $? -ne 0 ] && grep -q "in use" "$W/f.txt" && ok "format: a busy card is not touched" || bad "format busy: $(cat "$W/f.txt")"; rm -f "$R/busy"
