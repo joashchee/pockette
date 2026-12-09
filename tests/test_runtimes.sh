@@ -96,6 +96,12 @@ else
   chk "it remembers how long the compile took (the next bar's expected time)" "[ \$(cat $W/cache/renpy-games/Hello/.pockette-compile-s) -ge 1 ]"
   sh "$OV/usr/bin/pockette-run-renpy" "$RO/Hello" >/dev/null 2>&1
   chk "the start then runs from the cache without compiling again" "grep -q 'ran in $W/cache/renpy-games/Hello' $W/ran.txt && [ \$(grep -c '^compile' $W/ran.txt) -eq 1 ]"
+  # with the data partition mounted and no cache variable (the menu's call), the copy goes where pockette-run-game looks: /data/cache
+  unset XDG_CACHE_HOME; mkdir -p "$RO/Two/game" "$W/dr/proc" "$W/dr/data"; echo "label start:" > "$RO/Two/game/script.rpy"; chmod 555 "$RO/Two/game"
+  echo "x $W/dr/data ext4 rw 0 0" > "$W/dr/proc/mounts"
+  PK_ROOT=$W/dr sh "$B/pockette-renpy-prepare" "$RO/Two" > "$W/prep2.out" 2>/dev/null
+  chk "prepare puts a copy on the data partition's cache when it is mounted" "[ \"\$(tail -n 1 $W/prep2.out)\" = $W/dr/data/cache/renpy-games/Two ]"
+  chmod 755 "$RO/Two/game"
   unset POCKETTE_RENPY_DIR XDG_CACHE_HOME PK_RENPY_PROGRESS
   chmod 755 "$RO/Hello/game"
 fi

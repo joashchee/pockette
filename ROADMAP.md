@@ -363,7 +363,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   TreeOS's own notes say its U-Boot can stall on a warm reboot. Our loader (stage 2b) is the real fix; before it, try a restart through the RK817
   (a full power cycle) instead of PSCI's reset. Power off and on works.
 - [ ] [M] The installer makes the same data partition on the cards it writes.
-- [ ] [S] Ren'Py's compiled scripts on the data partition (a read-only game runs from a copy there), so it stops recompiling at every start.
+- [x] Ren'Py's compiled scripts on the data partition (2026-12-09): the menu's `pockette-renpy-prepare` used `/tmp` while the start used `/data/cache`, so the game was copied and
+  compiled twice; it now picks `/data/cache` itself when `/data` is mounted (`tests/test_runtimes.sh`). Untested on a unit.
 - [x] Keep a crashed boot's log, the userspace half (2026-12-09): `S06unit` copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder and clears it; tested with a fake pstore.
 - [ ] [S] Keep a crashed boot's log, the kernel half: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog; `CONFIG_PSTORE_RAM=m` is
   in the config already). Waits on fetching that patch and a unit to check the region is free. The 1512 freeze left no kernel log.
@@ -426,7 +427,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
   core or `strace` on the unit), likely on quitting.
-- [ ] [S] Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
+- [x] (done by the cached copy and `pockette-renpy-prepare` above, which compile before the game starts so the in-game first-frame time no longer includes it; to see on the unit) Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
 - [ ] [M] **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
   3000): PortMaster's build has GL switched off (`gl_enable = False` in its `renpy/config.py`) and lacks its GL renderers' settings, so turning

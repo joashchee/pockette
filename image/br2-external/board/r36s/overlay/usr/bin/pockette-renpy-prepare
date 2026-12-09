@@ -12,6 +12,8 @@ game=${1:?usage: pockette-renpy-prepare <folder that holds game/>}
 dir=$(cd "$game" && pwd) || { echo "$game"; exit 0; }
 [ -d "$dir/game" ] || { echo "$dir"; exit 0; }
 if ! pk_writable "$dir/game"; then
+  # the same place pockette-run-game picks (the data partition when mounted), so the menu's compile is the copy the game then runs from
+  if [ -z "${XDG_CACHE_HOME:-}" ] && grep -q " $R/data " "$R/proc/mounts" 2>/dev/null; then XDG_CACHE_HOME=$R/data/cache; fi
   CACHE=${XDG_CACHE_HOME:-/tmp/pockette-cache}/renpy-games/${dir##*/}
   VER=$(cat "$R/etc/pockette-version" 2>/dev/null || echo 0)
   if [ "$(cat "$CACHE/.pockette-version" 2>/dev/null)" != "$VER" ]; then
