@@ -11,18 +11,9 @@ game=$1; shift
 # PortMaster's Ren'Py draws in software only: its renpy/config.py has gl_enable = False and lacks the settings its GL renderers need
 # (config.mipmap; turning GL on crashes them, found in Docker 2026-12-08), so on the unit it fell from 96 frames a second to 5 with 200 moving images (runtime check 2, 0.0.8).
 dir=$(cd "$game" && pwd)
-# Ren'Py compiles game/*.rpy into .rpyc files beside them (25 s for one line on this unit) and cannot where the folder is read only (the
-# built-in games: "OSError: Read-only file system", so it recompiled at every start). Such a game runs from a copy in the cache (the data
-# partition when it is mounted), made once per image version, so only the first start compiles.
-wt=$dir/game/.pockette-w.$$
-if ! ( : > "$wt" ) 2>/dev/null; then
-  CACHE=${XDG_CACHE_HOME:-/tmp/pockette-cache}/renpy-games/${dir##*/}
-  VER=$(cat /etc/pockette-version 2>/dev/null || echo 0)
-  if [ "$(cat "$CACHE/.pockette-version" 2>/dev/null)" != "$VER" ]; then
-    rm -rf "$CACHE"; mkdir -p "$CACHE" && cp -R "$dir/." "$CACHE/" && chmod -R u+w "$CACHE" && echo "$VER" > "$CACHE/.pockette-version" || { echo "pockette-run-renpy: no copy of $dir in $CACHE" >&2; rm -rf "$CACHE"; CACHE=; }
-  fi
-  [ -n "$CACHE" ] && dir=$CACHE
-else rm -f "$wt"; fi
+# a read-only game runs from a cached copy and unfinished scripts are compiled first, with a progress file (pockette-renpy-prepare; the menu
+# runs it before the game to show a bar and ping, so by now this is a no-op)
+dir=$(pockette-renpy-prepare "$dir" 2>/dev/null | tail -n 1); [ -d "$dir/game" ] || dir=$(cd "$game" && pwd)
 export RENPY_LOG_BASE=${RENPY_LOG_BASE:-${HOME:-/tmp}/renpy-logs/${dir##*/}}
 mkdir -p "$RENPY_LOG_BASE" 2>/dev/null
 exec "$RT/startRENPY" "$dir" "$@"

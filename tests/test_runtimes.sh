@@ -31,7 +31,7 @@ open(sys.argv[1] + "/key", "w").write(bitmap([304, 305, 307, 308] + list(range(3
 open(sys.argv[1] + "/abs", "w").write(bitmap([0, 1, 3, 4]) + "\n")
 EOF
 export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_ROMS=$R/roms PK_BUILTIN_GAMES=$W/builtin
-B=$W/bin; mkdir -p "$B"; for f in "$OV"/usr/bin/pockette-games "$OV"/usr/bin/pockette-quit "$OV"/usr/bin/pockette-run-game "$OV"/usr/bin/pockette-runtime-check; do cp "$f" "$B/"; done
+B=$W/bin; mkdir -p "$B"; for f in "$OV"/usr/bin/pockette-games "$OV"/usr/bin/pockette-quit "$OV"/usr/bin/pockette-renpy-prepare "$OV"/usr/bin/pockette-run-game "$OV"/usr/bin/pockette-runtime-check; do cp "$f" "$B/"; done
 export PATH="$B:$PATH"
 # macOS has no setsid (busybox has, on the image): the same thing in perl, for these tests only
 command -v setsid >/dev/null 2>&1 || { printf '#!/bin/sh\nexec perl -MPOSIX -e "POSIX::setsid(); exec @ARGV or die" -- "$@"\n' > "$B/setsid"; chmod +x "$B/setsid"; }
@@ -77,16 +77,26 @@ kill "$SP" 2>/dev/null
 setsid sleep 30 & SP=$!; sleep 0.2
 POCKETTE_QUIT_SIGNAL=KILL POCKETTE_QUIT_INPUT=$W/q1 POCKETTE_QUIT_GRACE=500 $SH "$B/pockette-quit" "$SP" 2> "$W/q3.err"
 chk "POCKETTE_QUIT_SIGNAL=KILL: the first signal is SIGKILL (no grace wait, no 'still running')" "! kill -0 $SP 2>/dev/null && ! grep -q 'still running' $W/q3.err"
-echo "# Ren'Py: a read-only game runs from a copy in the cache, made once per image version"
-RO=$W/renro; mkdir -p "$RO/Hello/game" "$W/fakert" "$W/cache" "$W/etc"; echo "label start:" > "$RO/Hello/game/script.rpy"
-printf '#!/bin/sh\necho "ran in $1" >> "%s/ran.txt"; touch "$1/game/script.rpyc"\n' "$W" > "$W/fakert/startRENPY"; chmod +x "$W/fakert/startRENPY"
+echo "# Ren'Py: a read-only game runs from a copy in the cache, its scripts compiled first with a progress file, once"
+RO=$W/renro; mkdir -p "$RO/Hello/game" "$W/fakert" "$W/cache"; echo "label start:" > "$RO/Hello/game/script.rpy"
+cat > "$W/fakert/startRENPY" <<EOT
+#!/bin/sh
+case "\$2" in compile) echo "compile \$1" >> "$W/ran.txt"; sleep 1; touch "\$1/game/script.rpyc";; *) echo "ran in \$1" >> "$W/ran.txt";; esac
+EOT
+chmod +x "$W/fakert/startRENPY"
 chmod 555 "$RO/Hello/game"   # not writable (a read-only mount on the unit; root in a container would write, so the test runs as the caller)
 if ( : > "$RO/Hello/game/.t" ) 2>/dev/null; then rm -f "$RO/Hello/game/.t"; echo "skip  (running as a user that can write to a mode 555 folder)"
 else
-  POCKETTE_RENPY_DIR=$W/fakert XDG_CACHE_HOME=$W/cache HOME=$W/home sh "$OV/usr/bin/pockette-run-renpy" "$RO/Hello" >/dev/null 2>&1
-  chk "the game ran from the cache copy" "grep -q 'ran in $W/cache/renpy-games/Hello' $W/ran.txt && [ -f $W/cache/renpy-games/Hello/game/script.rpyc ]"
-  POCKETTE_RENPY_DIR=$W/fakert XDG_CACHE_HOME=$W/cache HOME=$W/home sh "$OV/usr/bin/pockette-run-renpy" "$RO/Hello" >/dev/null 2>&1
-  chk "the second start keeps the compiled file (not copied again)" "[ \$(grep -c 'ran in' $W/ran.txt) -eq 2 ] && [ -f $W/cache/renpy-games/Hello/game/script.rpyc ]"
+  export POCKETTE_RENPY_DIR=$W/fakert XDG_CACHE_HOME=$W/cache HOME=$W/home PK_RENPY_PROGRESS=$W/prog
+  sh "$B/pockette-renpy-prepare" "$RO/Hello" > "$W/prep.out" 2>/dev/null & PP=$!
+  sleep 0.4
+  chk "while it compiles: a progress file 'STEP OF START EXPECTED text' for the menu's bar" "grep -Eq '^1 1 [0-9]+ [0-9]+ compiling' $W/prog"
+  wait $PP
+  chk "prepare printed the cache copy, compiled there once, and removed the progress file" "[ \"\$(tail -n 1 $W/prep.out)\" = $W/cache/renpy-games/Hello ] && [ \$(grep -c '^compile' $W/ran.txt) -eq 1 ] && [ ! -e $W/prog ] && [ -f $W/cache/renpy-games/Hello/game/script.rpyc ]"
+  chk "it remembers how long the compile took (the next bar's expected time)" "[ \$(cat $W/cache/renpy-games/Hello/.pockette-compile-s) -ge 1 ]"
+  sh "$OV/usr/bin/pockette-run-renpy" "$RO/Hello" >/dev/null 2>&1
+  chk "the start then runs from the cache without compiling again" "grep -q 'ran in $W/cache/renpy-games/Hello' $W/ran.txt && [ \$(grep -c '^compile' $W/ran.txt) -eq 1 ]"
+  unset POCKETTE_RENPY_DIR XDG_CACHE_HOME PK_RENPY_PROGRESS
   chmod 755 "$RO/Hello/game"
 fi
 

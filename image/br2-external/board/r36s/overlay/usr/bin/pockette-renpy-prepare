@@ -1,0 +1,35 @@
+#!/bin/sh
+# pockette-renpy-prepare GAME_FOLDER: makes a Ren'Py game ready to start and prints the folder to run (the last line of its output).
+# Ren'Py compiles game/*.rpy into .rpyc files beside them: 25 s for one line on this unit, and impossible where the folder is read only (the
+# built-in games). So a read-only game gets a copy in the cache (the data partition when mounted), made once per image version, and a game
+# with scripts not yet compiled is compiled here with Ren'Py's own `compile` command (no window, no sound), writing a progress file the menu
+# draws as a bar while it pings (docs/MENU.md): "STEP OF START_CS EXPECTED_S TEXT", the expected time from the last compile of the game.
+# Nothing to compile: it returns at once. The menu runs this before the game; pockette-run-renpy runs it again (a no-op by then).
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+RT=${POCKETTE_RENPY_DIR:-/usr/lib/pockette-runtimes/renpy}
+PROG=${PK_RENPY_PROGRESS:-$RUN/renpy-prepare.progress}
+game=${1:?usage: pockette-renpy-prepare <folder that holds game/>}
+dir=$(cd "$game" && pwd) || { echo "$game"; exit 0; }
+[ -d "$dir/game" ] || { echo "$dir"; exit 0; }
+if ! pk_writable "$dir/game"; then
+  CACHE=${XDG_CACHE_HOME:-/tmp/pockette-cache}/renpy-games/${dir##*/}
+  VER=$(cat "$R/etc/pockette-version" 2>/dev/null || echo 0)
+  if [ "$(cat "$CACHE/.pockette-version" 2>/dev/null)" != "$VER" ]; then
+    rm -rf "$CACHE"; mkdir -p "$CACHE" && cp -R "$dir/." "$CACHE/" && chmod -R u+w "$CACHE" && echo "$VER" > "$CACHE/.pockette-version" \
+      || { echo "pockette-renpy-prepare: no copy of $dir in $CACHE" >&2; rm -rf "$CACHE"; echo "$dir"; exit 0; }
+  fi
+  dir=$CACHE
+fi
+# any script without its compiled file?
+todo=$(find "$dir/game" -name '*.rpy' 2>/dev/null | while IFS= read -r f; do [ -f "${f}c" ] || { echo 1; break; }; done)
+if [ -n "$todo" ] && [ -x "$RT/startRENPY" ]; then
+  exp=$(cat "$dir/.pockette-compile-s" 2>/dev/null); case $exp in ''|*[!0-9]*) exp=30;; esac
+  t0=$(pk_cs)
+  echo "1 1 $t0 $exp compiling the game's scripts (first start only)" > "$PROG" 2>/dev/null
+  export RENPY_LOG_BASE=${RENPY_LOG_BASE:-${HOME:-/tmp}/renpy-logs/${dir##*/}}; mkdir -p "$RENPY_LOG_BASE" 2>/dev/null
+  SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy "$RT/startRENPY" "$dir" compile >&2 2>/dev/null < /dev/null \
+    || echo "pockette-renpy-prepare: compile exited $? (the game compiles at its own start)" >&2
+  echo $(( ($(pk_cs) - t0) / 100 + 1 )) > "$dir/.pockette-compile-s" 2>/dev/null
+  rm -f "$PROG"
+fi
+echo "$dir"

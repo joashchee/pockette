@@ -27,6 +27,8 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   free and public. Licence and source of every vendored piece recorded; shared ansiapps packages come in only as granted,
   committed copies, never by path and never hand-copied.
 - **Bare bones** (decided 2026-12-06, `docs/BARE-BONES.md`): nothing in the image unless the menu, a port or the boot needs it; nothing uses CPU when idle; the targets to beat are r3i6nos's idle 1.3 W and, against TreeOS's 12.4 s, a menu in under 5 s from the kernel. A package or service is added only with a one-line reason.
+- **Whenever the user has to wait, give audio and visual progress** (decided 2026-12-09): a bar or a count on the screen and the soft ping every
+  4 s, then the done or error cue, as the long checks do (`docs/MENU.md`); a wait with neither is a bug. Ren'Py's first compile has both.
 - **Sound is a report channel:** a long job pings softly, an error or the end of a routine has its own cue; volume capped and ramped; never the only report (`docs/FIRST-RUN.md`).
 - **Only genuine RK3326 R36S boards.** A wrong image can damage some clones (speaker over-drive reported by other firmwares).
 - **The user's data is theirs:** an installer erases only the card the user chose and confirmed, after saying what is erased.

@@ -216,6 +216,15 @@ game_more() {   # Y: what the selection is and where its runtime writes
 game_start() {
   t=$(game_field "$GSEL" 1); n=$(game_field "$GSEL" 2); p=$(game_field "$GSEL" 3)
   cls; echo "Starting $n"; echo "with $(pk_runtime_name "$t")..."; echo; echo "Hold Select and Start for 2 seconds to leave."   # the splash, at once
+  if [ "$t" = renpy ] && have pockette-renpy-prepare; then   # unfinished scripts compile first (25 s on the unit): a bar and the heartbeat ping
+    rm -f "$RUN/renpy-prepare.progress"
+    pockette-renpy-prepare "$p" > "$RUN/renpy-prepare.out" 2> "$RUN/renpy-prepare.log" & rp=$!
+    sleep 0.3; if kill -0 "$rp" 2>/dev/null; then
+      at 8 1; printf 'Getting the game ready: its scripts are compiled once.\033[K'
+      watch_job "$rp" 10 prog_read "$RUN/renpy-prepare.progress"; wait "$rp"; pockette-cue 'done'
+    else wait "$rp"; fi
+    drop_keys
+  fi
   pockette-run-game "$t" "$p" > "$RUN/game.out" 2>&1; rc=$?
   [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done   # the game's pad presses queued for the menu: drop them
   ui_start

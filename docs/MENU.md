@@ -86,6 +86,11 @@ on the unit because nothing showed it was still alive (the AGS test game, 6 minu
 - **The bar is drawn on the console**, so it is not seen while a game holds the screen (the benchmark games show their own phase); it
   costs one console write every 4 s. Keys are not read meanwhile and are dropped after (Select+Start is the games' own way out).
 - `tests/test_heartbeat.sh`; on the unit (2026-12-08, the Runtime and DOS checks) the ping was heard and the bar seen.
+- **A Ren'Py game's first start (2026-12-09)** compiles its scripts (25 s on the unit). The menu runs `pockette-renpy-prepare` before the game:
+  it makes the read-only game's cached copy and runs Ren'Py's own `compile` command (no window, no sound; checked on the built root: it exits 0
+  and writes the `.rpyc`) while the bar and the ping run, then the done cue; the game starts when it ends. The expected time is the last compile's.
+  Nothing to compile: no wait, no bar. Not seen or heard on a unit yet. The rule behind it (`CLAUDE.md`): whenever the user waits, a bar and the ping.
+  Formatting and ejecting the data card ping but show no bar (a text line only): to do.
 
 ## First unit run (2026-12-07) and what it added
 

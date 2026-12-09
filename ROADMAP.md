@@ -431,6 +431,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   controller module stubbed, so only keys reach it. Fixed with `pockette-padkeys` (`package/pockette-padkeys`, MIT, 130 lines): the pad as a
   virtual keyboard through uinput, started by `pockette-run-game` for Ren'Py (A Enter, B Escape, D-pad and stick arrows, ...: `docs/RUNTIMES.md`
   "Ren'Py and the pad"); PortMaster's gptokeyb is GPL-2.0 binary and was not taken. `tests/test_padkeys.sh` passes. **Built 2026-12-09 (graphics image `9a7da78e…`, the helper 10 kB); not run on a unit.**
+- [x] **A bar and the ping while Ren'Py compiles** (2026-12-09, maintainer's rule: whenever the user waits, audio and visual progress; now in
+  `CLAUDE.md`): `pockette-renpy-prepare` (the cache copy and `compile`, a progress file) run by the menu before the game, then the done cue.
+  Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `bb40698c…`); not seen or heard on a unit.**
+- [ ] [S] Audit every other wait for a bar and the ping: Format and Eject of the data card (ping only), the games' own long starts, the first
+  boot's data partition (a screen line, no ping), the mount of a big card.
 - [ ] [S] On the unit: Hello_Renpy advances with A, B opens the menu and goes back, the D-pad chooses in a menu; the first start compiles (about 25 s), the second is quick; Select+Start leaves with no exception.
 - [x] **Ren'Py's quit and start** (2026-12-09): Select+Start ended it with SIGTERM, which opens Ren'Py's quit-confirm screen, missing from the
   stripped PortMaster build (`AttributeError: 'Layout' object has no attribute 'yesno_prompt'`): `pockette-quit` takes `POCKETTE_QUIT_SIGNAL`,
