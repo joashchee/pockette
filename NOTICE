@@ -66,12 +66,14 @@ Vendored in the repository (copies, with their licences):
     github.com/adventuregamestudio/ags-test-games release v0.5.15, ags3-auto-test.zip, SHA-256 000bd37f669c6b6c2bad32a18c6c93231a44a21a7376ec1210a154ac57df9f35;
     its LICENSE in package/ags-pockette/auto-test-LICENSE.txt and installed with it).
     Prebuilt by PortMaster (PortsMaster/PortMaster-New commit 16a1a4b7d3712ec59558d3281c0108abf370c24b, runtimes/), the same files and hashes r3i6nos takes, unpacked:
-      frt_3.6.aarch64.squashfs 0907fdda3d78bad97b69ad9fe5084d016a8525a778bd382dd9a9db0f873e493e: the Godot 3.6 player (FRT), MIT, source github.com/efornara/frt and
-        github.com/godotengine/godot 3.6-stable (LICENSE and COPYRIGHT kept in package/godot-frt-pockette/licences/);
       renpy_8.3.4.aarch64.squashfs d4f7263971c1565382b0fce031a628a9bc0de702076ee6f95efd1130ee144f2d: Ren'Py 8.3.4, MIT with LGPL-2.1+ and Zlib parts (renpy/LICENSE.txt in it),
         source github.com/renpy/renpy tag 8.3.4 and github.com/renpy/renpy-build;
-      pyxel_2.2.8_python_3.11_aarch64.squashfs 9d17666211dbfcc73338f0d89e7cdcadda01eaabbd7c06af91df261f50d91210: the Pyxel 2.2.8 wheel only, MIT, source github.com/kitao/pyxel.
-    Each prebuilt runtime's folder in the image has a NOTICE.pockette with the same.
+    Built from source here since 2026-12-10: the Godot 3.6.3 player (FRT 3.6.3-1; MIT): github.com/efornara/godot3 commit e6522ac5aa6fb6f2c974ac0aa599e47e5e3f4b65
+    (SHA-256 bc2829421add82bd807714393cf0db3e3221f2307a5e5117c107845c8884117d) with github.com/efornara/frt tag 3.6.3-1 (SHA-256 5fb2941cfacdcdbe7a0e7f9b842549b64980c14d4ca7a16f28702285622c4611),
+    Godot's bundled thirdparty libraries under their own licences (COPYRIGHT.godot kept in package/godot-frt-pockette/licences/); and Pyxel 2.2.8 (MIT): github.com/kitao/pyxel tag v2.2.8
+    (SHA-256 62cd38ee06468e798d1c8f09a7df3d88d573d85eb8cfd20aca6e363b6e2bb7d6), its Rust crates pinned by package/pyxel-pockette/Cargo.lock (each under its own licence, listed in
+    the runtime's NOTICE.pockette).
+    Each runtime's folder in the image has a NOTICE.pockette with the same.
   - image/br2-external/package/pockette-theme/theme/ : r3i6nos's LOVE theme (theme/*.lua, MIT) and ANSIapps Mono's Lua tables (theme/font/ansiapps-mono/*.lua; the font is MIT,
     LICENSE-MIT and NOTICE with it), same maintainer, copied by tools/sync-r3i6nos-theme.sh at r3i6nos commit 4f6547aa45472d832646a0af74a06dd001e4c21a; every file's SHA-256 in its SOURCE.txt. Never edited here.
   - tools/runtimes/games/ : the benchmark games (Pockette_Bench, original, CC0) and r3i6nos's sample games (Hello_*, CC0; DOS/Pad_Test/PADTEST.COM made by r3i6nos's

@@ -1,8 +1,8 @@
 config BR2_PACKAGE_PYXEL_POCKETTE
-	bool "pyxel 2.2.8 (the wheel from PortMaster's runtime)"
+	bool "pyxel 2.2.8 (built from source)"
 	depends on BR2_PACKAGE_SDL2
 	depends on BR2_PACKAGE_PYTHON3
 	help
-	  Pyxel 2.2.8 (MIT), the retro game engine for Python, as r3i6nos
-	  takes it: only the wheel from PortMaster's pinned runtime, run by
-	  the image's own Python 3. docs/RUNTIMES.md.
+	  Pyxel 2.2.8 (MIT), the retro game engine for Python, built
+	  from kitao/pyxel's source with Rust and maturin and run by the
+	  image's own Python 3. docs/RUNTIMES.md.

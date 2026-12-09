@@ -49,6 +49,12 @@ for d in "$BR2_EXTERNAL"/board/r36s/patches/*/; do
   st=$(ls -d $OUTD/build/$p-[0-9]*/.stamp_patched 2>/dev/null | head -n 1 || true)
   if [ -n "$st" ] && [ -n "$(find "$d" -type f -newer "$st" 2>/dev/null)" ]; then echo "patches for $p changed: $p-dirclean"; make -C /build/src O=$OUTD $p-dirclean; fi
 done
+# a package whose own files (its .mk, hash, patches, Cargo.lock) are newer than its last install is built again: Buildroot keeps a build whose
+# version name did not change (Pyxel and Godot went from PortMaster's binaries to source at the same version, 2026-12-09)
+for p in pyxel-pockette godot-frt-pockette; do
+  st=$(ls -d $OUTD/build/$p-[0-9]*/.stamp_extracted 2>/dev/null | head -n 1 || true)
+  if [ -n "$st" ] && [ -n "$(find "$BR2_EXTERNAL/package/$p" -type f -newer "$st" 2>/dev/null)" ]; then echo "package files of $p changed: $p-dirclean"; make -C /build/src O=$OUTD $p-dirclean; fi
+done
 # DOSBox is patched from this package's own folder (r3/: pad.patch and the r3_* files copied in by a post-patch hook): Buildroot does not patch a patched tree
 # again, so a change there (the on-screen keyboard and keymaps, 2026-12-09, were not in the first build after it) means a clean DOSBox
 DB=$(ls -d $OUTD/build/dosbox-staging-pockette-[0-9a-f]*/.stamp_patched 2>/dev/null | head -n 1 || true)

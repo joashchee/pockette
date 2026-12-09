@@ -506,8 +506,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **AGS on the unit and its default renderer** (`runtime-check-3.txt`): **software stays the default.** AGS's benchmark at 0, 200, 1000
   and 3000 overlays: software 60/60/34/14 against OpenGL ES 60/51/15/6 on Panfrost (Arm's driver alike); each overlay is a draw call on GL.
   The auto-test passes 2245 of 2245 on both renderers.
-- [ ] [M] Pyxel built from source (Rust through maturin in Buildroot).
-- [ ] [L] The Godot 3.6 player (FRT) built from source (SCons cross build).
+- [x] **Pyxel 2.2.8 and the Godot 3.6.3 player (FRT) built from source** (2026-12-10): Pyxel with Rust and maturin (crates pinned by `Cargo.lock`, vendored in the build;
+  bindgen on the image's SDL2), Godot from efornara's Godot 3 and FRT 3.6.3-1 with SCons and `-mcpu=cortex-a35`. Graphics image built (245.5 of 260 MB);
+  `tests/test_runtimes_image.sh` passes (Pyxel 2.2.8 on Python 3.14.5, Godot 3.6.3). **Not run on a unit**; the benchmark games ran only against the old binaries (Docker).
+- [ ] [S] On the unit: the Runtime check with the new Godot and Pyxel (frame rates against the PortMaster builds' 73/78/60/25 and 60); the FRT commit was taken as the head of
+  efornara's `frt` branch, not proven to be what 3.6.3-1 shipped with.
 - [ ] [XL] Ren'Py built from source (renpy-build), or kept as PortMaster's build with its source archive. Now also the way to GL drawing
   (PortMaster's has GL off, above).
 

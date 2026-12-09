@@ -1,8 +1,8 @@
 config BR2_PACKAGE_GODOT_FRT_POCKETTE
-	bool "godot 3.6 player (FRT, PortMaster's aarch64 build)"
+	bool "godot 3.6.3 player (FRT, built from source)"
 	depends on BR2_PACKAGE_SDL2
 	select BR2_PACKAGE_ZLIB
 	help
-	  The Godot 3.6 player for exported .pck games (FRT, MIT; Godot MIT),
-	  as r3i6nos takes it: PortMaster's pinned aarch64 build. OpenGL ES 2.
+	  The Godot 3.6 player for exported .pck games (FRT, MIT; Godot
+	  MIT), built from efornara's Godot 3 and FRT sources. OpenGL ES 2.
 	  docs/RUNTIMES.md.

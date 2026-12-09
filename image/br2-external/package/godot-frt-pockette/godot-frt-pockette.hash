@@ -1,2 +1,3 @@
-# the hash r3i6nos's tools/runtimes/godot/runtime.conf checks
-sha256  0907fdda3d78bad97b69ad9fe5084d016a8525a778bd382dd9a9db0f873e493e  frt_3.6.aarch64.squashfs
+# efornara/godot3 at the commit of its frt branch and efornara/frt's tag 3.6.3-1 (fetched 2026-12-09)
+sha256  bc2829421add82bd807714393cf0db3e3221f2307a5e5117c107845c8884117d  e6522ac5aa6fb6f2c974ac0aa599e47e5e3f4b65.tar.gz
+sha256  5fb2941cfacdcdbe7a0e7f9b842549b64980c14d4ca7a16f28702285622c4611  3.6.3-1.tar.gz
