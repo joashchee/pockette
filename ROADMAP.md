@@ -411,8 +411,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   mode change; L2 + a letter types a capital; the legibility of the 8x8 font at 640x480; Ctl/Alt/Sft for the next key only; C:\KEEN1 typed with the pad alone).
 - [ ] [M] Sleep (suspend to RAM): Gizlet OS shows `deep` through PSCI works on mainline with `vcc_sd` kept on (now in our tree); the power key, the
   menu's item, what the hot-plug watcher and the games do across it.
-- [ ] [S] The fingerprint report reads the board-revision ADC (SARADC channel 0; Gizlet OS's U-Boot picks the tree from it) and the PCB's revision
-  (`R36S-V21`, `V30`) is asked in the tester sheet.
+- [x] The fingerprint report reads the board-revision ADC (2026-12-09: SARADC channel 0 through iio, `fp board-revision adc`, not in the model hash; the tester sheet
+  already asks for the PCB label); tested against a fake iio device in dash and bash.
+- [ ] [S] On the unit: does `fp board-revision adc` show a value, and does it differ between a V21 and a V30 once a second board reports?
 - [x] USB sound cards follow plug and unplug (2026-12-09): written for Pockette (`pockette-hotplug`'s `usb_watch`), after r3i6nos's behaviour, nothing of its code taken. See above.
 - [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
 - [ ] [M] Battery history, as r3i6nos's `docs/BATTERY.md`. Waits on the maintainer's choice.

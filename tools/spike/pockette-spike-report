@@ -182,6 +182,12 @@ if have evtest && have timeout; then
   done
 fi
 emit INFO "fp pad axes at rest" "${_axes:-not read (needs evtest, timeout and a gamepad device)}"
+# the board-revision ADC: Gizlet OS's U-Boot picks the tree from SARADC channel 0 (docs/UNITS.md); read here so a tester's V21 and V30 can be told
+# apart by the figure. Not in the model hash (an ADC value moves a little).
+_adc=""; for _i in "$ROOT"/sys/bus/iio/devices/iio:device*; do
+  case "$(rd "$_i/name")" in *saradc*) [ -r "$_i/in_voltage0_raw" ] && { _adc="$(rd "$_i/in_voltage0_raw") raw on $(rd "$_i/name") ch0"; break; };; esac
+done
+if [ -n "$_adc" ]; then emit INFO "fp board-revision adc" "$_adc"; else emit SKIP "fp board-revision adc" "no SARADC in iio (the kernel has not bound it, or no in_voltage0_raw)"; fi
 # the battery's design and learned capacity
 for _b in "$ROOT"/sys/class/power_supply/*; do [ "$(rd "$_b/type")" = Battery ] || continue
   emit INFO "fp battery" "design $(rd "$_b/charge_full_design") uAh, full $(rd "$_b/charge_full") uAh"; break; done

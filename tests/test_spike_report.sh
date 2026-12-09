@@ -29,6 +29,7 @@ printf '12: 03\n2f: 0f\n3d: e0\n4f: 00\n50: 11\ned: 81\nee: 70\n' > "$R/sys/kern
 printf 'gpiochip2: GPIOs 64-95, parent: platform/ff260000.gpio:\n gpio-86  (                    |Headphone detection ) in  hi IRQ ACTIVE LOW\n gpio-87  (                    ) in  lo\n' > "$R/sys/kernel/debug/gpio"
 echo connected > "$R/sys/class/drm/card0-DSI-1/status"; echo 640x480 > "$R/sys/class/drm/card0-DSI-1/modes"
 echo 4000000 > "$R/sys/class/power_supply/rk817-battery/charge_full_design"; echo 3380000 > "$R/sys/class/power_supply/rk817-battery/charge_full"
+mkdir -p "$R/sys/bus/iio/devices/iio:device0"; echo ff288000.saradc > "$R/sys/bus/iio/devices/iio:device0/name"; echo 612 > "$R/sys/bus/iio/devices/iio:device0/in_voltage0_raw"
 PK_DMESG="$W/dmesg" PK_NAP=0 PK_ROOT="$R" sh "$TOOL" --no-cue >/dev/null 2>&1
 F="$R/flash/pockette-spike/report-boot1.txt"
 [ -s "$F" ] && ok "report written to the boot partition" || bad "no report at $F"
@@ -48,6 +49,7 @@ D=$R/flash/pockette-spike
 [ "$(wc -l < "$D/codec-boot1.txt")" -eq 4 ] && ok "fp: codec registers 0x12-0x4f saved, nothing outside" || bad "fp codec file: $(cat "$D/codec-boot1.txt")"
 cmp -s "$D/gpio-boot1.txt" "$R/sys/kernel/debug/gpio" && grep -q '^INFO fp gpio: 2 lines, 1 claimed' "$F" && ok "fp: gpio snapshot" || bad "fp gpio"
 grep -q '^INFO fp sdio (wi-fi):  none' "$F" && ok "fp: no sdio" || bad "fp sdio"
+grep -q '^INFO fp board-revision adc: 612 raw on ff288000.saradc ch0' "$F" && ok "fp: board-revision ADC" || bad "fp adc ($(grep 'fp board' "$F"))"
 grep -q '^INFO fp battery: design 4000000 uAh, full 3380000 uAh' "$F" && ok "fp: battery" || bad "fp battery"
 h=$(sed -n 's/^INFO fp model hash: \(fp-[0-9a-f]\{8\}\) .*/\1/p' "$F")
 [ -n "$h" ] && grep -q "^fingerprint: $h$" "$D/fingerprint.txt" && grep -q '^panel-id: da=38' "$D/fingerprint.txt" && grep -q '^genuine: yes' "$D/fingerprint.txt" && ok "fp: model hash and fingerprint.txt" || bad "fp hash or fingerprint.txt"
