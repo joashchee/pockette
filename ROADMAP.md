@@ -328,6 +328,15 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Default game clock 1416** (decided by the maintainer, 2026-12-09; `docs/CLOCK.md`, README Performance row): no `game-mhz.txt` means 1416 where the kernel offers it; the menu writes `keep` for 1296. `tests/test_clock.sh` covers it.
 - [x] The DOS check's per-thread CPU (2026-12-09): the sampler falls back to reading `/proc/*/comm` for a name starting `dosbox` when `pgrep -x` finds nothing. Whether that
   fixes it is for the next DOS check on a unit (the real process name is still unknown: the report should name it if it fails again).
+- [x] **The DOS check's CPU and memory figures were wrong, fixed** (2026-12-10): the sampler read system time without user time, and never found
+  peak memory (a tab after `VmHWM:`). `tests/test_dos_check.sh` now feeds it a `/proc` as the kernel writes it. No published figure used them.
+- [x] **The DOS IO Check runs DOSBox Staging and mididos side by side** (2026-12-10, `docs/DOS-RUNTIME.md`, "Two engines"): mididos (DOSBox Pure,
+  its own repository) as a second engine, given the same emulated machine; `pockette-dos-check --engine`, cooling between; package
+  `mididos-pockette`, in the image with `image/build.sh --mididos DIR`. Tests pass with fakes; both real engines ran through the check in a
+  Debian container (9 of 9 loads each: a Mac's CPU, no guide to the unit); the package cross-builds. **No image built with it, nothing on a unit.**
+- [ ] [S] On the unit: build the graphics image with `--mididos`, run *DOS IO Check* (about 10 minutes), listen to both. Needs the unit.
+- [ ] [S] Take mididos from a pinned commit of its repository, so its GPL source is part of a release. Blocked on that repository being
+  published; no release may carry mididos before this.
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
   patch 0007 has 1512 at 1.40 V with `vdd_arm`'s ceiling at 1.40 V (Arch R allows 1.45); `clock.sh` refuses clocks above 1416 without
   `pockette/cpu-overvolt.txt`; *Settings > CPU speed for games* (1296, 1416, 1512) writes the game clock and, for 1512, the opt-in after a warning

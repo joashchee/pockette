@@ -51,6 +51,8 @@ BR2_PACKAGE_SPEEXDSP=y
 BR2_PACKAGE_ZLIB=y
 BR2_PACKAGE_IIR1=y
 BR2_PACKAGE_DOSBOX_STAGING_POCKETTE=y
+# mididos (DOSBox Pure), the DOS check's second engine; installed only with image/build.sh --mididos DIR
+BR2_PACKAGE_MIDIDOS_POCKETTE=y
 BR2_PACKAGE_BUSYBOX_SHOW_OTHERS=y
 BR2_PACKAGE_BASH=y
 # --- our kernel, the same as stage 2 (so this root carries its modules), and the GPU switch (docs/GPU-SWITCH.md)

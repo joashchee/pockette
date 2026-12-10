@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs inside the container as `builder`. Env: BR_VERSION, BR_SHA256, CONFIG, JOBS (0: CPUs + 1). Mounts: /repo (read only), /build and /dl (volumes), /artifacts, /modules.tgz, /ntt and /playfont (optional).
+# Runs inside the container as `builder`. Env: BR_VERSION, BR_SHA256, CONFIG, JOBS (0: CPUs + 1). Mounts: /repo (read only), /build and /dl (volumes), /artifacts, /modules.tgz, /ntt, /playfont and /mididos (optional).
 set -euo pipefail
 : "${BR_VERSION:?}" "${BR_SHA256:?}"
 TAR=/dl/buildroot-$BR_VERSION.tar.xz
@@ -19,6 +19,7 @@ PSTAMP=/build/src/.pockette-patched-$CONFIG
 [ -f /modules.tgz ] && export PK_MODULES_TAR=/modules.tgz
 [ -d /ntt ] && export PK_NTT_DIR=/ntt
 [ -d /playfont ] && export PK_PLAYFONT_DIR=/playfont
+[ -d /mididos ] && export PK_MIDIDOS_DIR=/mididos
 CONFIG=${CONFIG:-stage1}
 OUTD=/build/out; [ "$CONFIG" = stage1 ] || OUTD=/build/out-$CONFIG
 SUF=""; [ "$CONFIG" = stage1 ] || SUF=-$CONFIG
@@ -61,6 +62,15 @@ done
 DB=$(ls -d $OUTD/build/dosbox-staging-pockette-[0-9a-f]*/.stamp_patched 2>/dev/null | head -n 1 || true)
 if [ -n "$DB" ] && [ -n "$(find "$BR2_EXTERNAL/package/dosbox-staging-pockette" -type f -newer "$DB" 2>/dev/null)" ]; then
   echo "DOSBox's package files changed since it was patched: dosbox-staging-pockette-dirclean"; make -C /build/src O=$OUTD dosbox-staging-pockette-dirclean
+fi
+# mididos comes from outside this tree: build it again when its sources, our package files or whether it was given have changed
+if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
+  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; [ -d /mididos ] && cat /mididos/VERSION /mididos/Makefile /mididos/core/PIN /mididos/host/linux/*; } | sha256sum | cut -d' ' -f1)
+  if [ "$(cat $OUTD/.pockette-mididos 2>/dev/null)" != "$MSUM" ]; then
+    make -C /build/src O=$OUTD mididos-pockette-dirclean
+    rm -rf $OUTD/target/usr/bin/mididos $OUTD/target/usr/lib/mididos $OUTD/target/usr/share/pockette/licences/mididos
+    mkdir -p $OUTD && echo "$MSUM" > $OUTD/.pockette-mididos
+  fi
 fi
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)

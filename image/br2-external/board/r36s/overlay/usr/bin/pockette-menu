@@ -110,7 +110,8 @@ run_gpu_compare() {   # the same kmscube runs on both drivers; figures in gpu-co
   { echo "Saved: $f"; sed -n '/^arm driver:/p; /^== summary/,$p' "$f"; } > "$RUN/gpu-compare.txt"
   pager "$RUN/gpu-compare.txt"
 }
-run_dos_check() {   # run_dos_check [clock]: the DOS runtime with IO Checker's self-run on each GPU driver (docs/DOS-RUNTIME.md); "clock":
+run_dos_check() {   # run_dos_check [clock]: IO Checker's self-run with DOSBox Staging and with mididos, on Panfrost (an image without
+  # mididos: DOSBox Staging on each GPU driver) (docs/DOS-RUNTIME.md); "clock":
   # the Clock check, on Panfrost at 1296 MHz and each boost clock the kernel offers (docs/CLOCK.md)
   T="DOS IO Check"; [ "${1:-}" = clock ] && T="Clock check"
   have pockette-dos-check && have pockette-run-dos || { cls; echo "$T: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
@@ -127,6 +128,9 @@ run_dos_check() {   # run_dos_check [clock]: the DOS runtime with IO Checker's s
     fi
     echo "Runs IO Checker for DOS by itself (IOCHECK /A) at the"; echo "CPU speeds not yet proven on this unit: $todo MHz"; echo "(memory clock $ddr; proven: ${known:-none})."
     echo "About 3 minutes each, cooling down between them. It plays"; echo "loud sound tests: headphones or a low volume. Unplug the"; echo "charger, and start with the unit cool."
+  elif [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ]; then
+    set -- --driver panfrost --engine both
+    echo "Runs IO Checker for DOS by itself (IOCHECK /A) with DOSBox"; echo "Staging, then with mididos, to compare their sound loads:"; echo "about 5 minutes each, cooling down between. It plays loud"; echo "sound tests: headphones or a low volume. Unplug the charger."
   else
     set --
     echo "Runs IO Checker for DOS by itself (IOCHECK /A) on Panfrost,"; echo "then on Arm's Mali driver if it is on the card:"; echo "about 5 minutes each. It plays loud sound tests: headphones"; echo "or a low volume. Unplug the charger for the power figures."
@@ -143,6 +147,7 @@ run_dos_check() {   # run_dos_check [clock]: the DOS runtime with IO Checker's s
   if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "$T stopped with an error:"; tail -n 5 "$RUN/dos-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
   pockette-cue 'done'
   if [ "$T" = "Clock check" ]; then { echo "Saved: $f"; sed -n '/^== clocks/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
+  elif grep -q '^== compare' "$f"; then { echo "Saved: $f"; sed -n '/^== compare/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
   else { echo "Saved: $f"; sed -n '/^drivers:/p; /^== sound loads/,$p' "$f"; } > "$RUN/dos-check.txt"; fi
   pager "$RUN/dos-check.txt"
 }

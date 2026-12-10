@@ -5,6 +5,11 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The DOS IO Check compares two engines** (`docs/DOS-RUNTIME.md`): DOSBox Staging and mididos (DOSBox Pure), same emulated machine, one after the
+  other, with a side-by-side table. mididos is in the graphics image only with `image/build.sh --mididos DIR`. The package cross-builds and both engines
+  ran through the check in a container; no image built with it, nothing run on a unit.
+- **Fixed: the DOS check's CPU figures counted system time only, and its peak memory was never read.**
+
 (0.0.11 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)
 
 - **PlayFont** (`docs/PLAYFONT.md`): ansiapps' SoundFont and synth host is a menu item (graphics image). It is a sold app and comes in only as the `PlayFont.deb` its own build makes, with `image/build.sh --playfont DIR`; without it the item says it is not in this image. Its files go on the data card, else the games card. The launcher is tested against a fake program; the image has not been rebuilt with it and it has not run on a unit.

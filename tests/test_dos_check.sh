@@ -52,6 +52,7 @@ chmod +x "$B"/* "$W/dosbox"
 printf 'fake IO Checker\n' > "$R/roms/DOS/IOCHECK/IOCHECK.EXE"; printf 'ansiapps IO Checker for DOS\n' > "$R/roms/DOS/IOCHECK/README.TXT"
 LM=$R/boot/pockette/libmali; mkdir -p "$LM"; printf 'not really libmali\n' > "$LM/libmali-bifrost-g31-g29p1.so"; : > "$LM/SOURCE.txt"
 FS=$(wc -c < "$LM/libmali-bifrost-g31-g29p1.so" | tr -d ' '); FH=$( (sha256sum "$LM/libmali-bifrost-g31-g29p1.so" 2>/dev/null || shasum -a 256 "$LM/libmali-bifrost-g31-g29p1.so") | cut -d' ' -f1)
+export POCKETTE_MIDIDOS="$W/no-mididos"   # an image without mididos, until the tests at the end
 export PATH="$OV/usr/bin:$B:$PATH" PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" PK_GPU_NAP=0.01 PK_DOS_SAMPLE=0.2 PK_GPU_PIN="$FS $FH" POCKETTE_DOSBOX="$W/dosbox" TMPDIR="$W"
 dc() { $SH "$OV/usr/bin/pockette-dos-check" "$@"; }
 drv() { $SH "$OV/usr/bin/pockette-gpu" status 2>/dev/null | sed -n 's/^driver: //p'; }
@@ -188,6 +189,69 @@ rm -rf "$DM"
 POCKETTE_DOSBOX="$W/dosbox.perf" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > "$W/perf.out" 2>&1
 chk "no DDR clock driver: it says so and carries on" "grep -q 'no memory clock driver' $W/perf.out && [ \"\$(head -n 1 $W/perf.during | cut -d' ' -f1-2)\" = 'performance 1416000' ]"
 $SH "$OV/usr/bin/pockette-gpu" use panfrost >/dev/null 2>&1
+
+# mididos beside DOSBox Staging (--engine): its fake keeps up on every load, Staging's does not, so the two columns differ
+cat > "$W/mididos" <<'EOF'
+#!/bin/sh
+[ "$1" = --version ] && { echo "mididos 0.1.0 (fake)"; exit 0; }
+[ $# -eq 1 ] || { echo "mididos takes one conf file" >&2; exit 2; }
+cp "$1" "$FAKE/mididos.conf.seen"; echo mididos >> "$FAKE/engine.calls"
+c=$(sed -n 's/^mount c "\(.*\)"$/\1/p' "$1")
+echo "mididos: renderer opengles2 (SDL video driver kmsdrm)" >&2
+echo "mididos: sound underrun 1" >&2; echo "mididos: sound underrun 2" >&2
+echo "mididos: ended after 1 s: 70 frames, 2 sound underruns, 0 samples dropped" >&2
+cat > "$c/IOCHECK.TXT" <<T
+level                    voices timbres card_Hz moving clock frames  verdict
+UltraSound 14                14      14   44100  14/14  100%     70  kept up
+US 32 + FM 18 + PCM          51      51   19293  32/32   99%     55  kept up
+T
+EOF
+cat > "$W/dosbox.eng" <<'EOF'
+#!/bin/sh
+[ "$1" = --version ] && { echo "dosbox-staging 0.81.2 (fake)"; exit 0; }
+echo staging >> "$FAKE/engine.calls"
+for a; do case $a in */runtime.conf) cp "$a" "$FAKE/staging.conf.seen";; */start.conf) c=$(sed -n 's/^mount c "\(.*\)"$/\1/p' "$a");; esac; done
+cat > "$c/IOCHECK.TXT" <<T
+level                    voices timbres card_Hz moving clock frames  verdict
+UltraSound 14                14      14   44100  14/14  100%     70  kept up
+US 32 + FM 18 + PCM          51      51   19293  32/32   91%     55  too slow
+T
+EOF
+chmod +x "$W/mididos" "$W/dosbox.eng"; mkdir -p "$R/roms/DOS/IOCHECK"; printf x > "$R/roms/DOS/IOCHECK/IOCHECK.EXE"; : > "$W/engine.calls"
+export FAKE="$W"
+fe=$(POCKETTE_MIDIDOS="$W/mididos" POCKETTE_DOSBOX="$W/dosbox.eng" PK_DOS_COOL=0 dc --out "$W/oute" --driver panfrost 2>"$W/eng.log")
+chk "with mididos in the image the check runs both, Staging first" "[ \"\$(tr '\n' ' ' < $W/engine.calls)\" = 'staging mididos ' ]"
+chk "each engine's run passed, with its own IOCHECK.TXT" "grep -q '^staging	run	PASS' $fe && grep -q '^mididos	run	PASS' $fe && [ -r $W/oute/dos-check-1/staging-IOCHECK.TXT ] && [ -r $W/oute/dos-check-1/mididos-IOCHECK.TXT ]"
+chk "the table puts them side by side" "grep -q '^load  *staging  *mididos' $fe && grep -q '^US 32 + FM 18 + PCM .*91% .*LATE .*99% .*kept' $fe && grep -q '^staging: 1 of 2 loads kept up' $fe && grep -q '^mididos: 2 of 2 loads kept up' $fe"
+chk "the narrow table for the menu" "grep -q '^== compare' $fe && grep -q '^run  *staging  *mididos\$' $fe && grep -q '^US 32 + FM 18 + P  *91\*  *99 \$' $fe && grep -q '^kept up  *1/2  *2/2\$' $fe"
+chk "the narrow table fits the menu's 48 columns" "[ \$(sed -n '/^== compare/,/^(\*/p' $fe | sed '1d' | awk '{ if (length > m) m = length } END { print m }') -le 48 ]"
+chk "mididos's underruns are its own lines, not its summary" "grep -q '^mididos	underruns	INFO	2\$' $fe"
+chk "both versions named, and what is and is not the same" "grep -q '^mididos: mididos 0.1.0' $fe && grep -q '^dosbox: dosbox-staging' $fe && grep -q '^the same for both: ' $fe && grep -q '^not the same: ' $fe"
+val() { sed -n "s/^$2 *= *//p" "$1" | head -n 1; }
+same=1; for k in machine memsize core sbtype sbbase irq dma hdma oplmode gus gusbase gusirq gusdma ultradir; do
+  if [ -z "$(val "$W/staging.conf.seen" $k)" ] || [ "$(val "$W/staging.conf.seen" $k)" != "$(val "$W/mididos.conf.seen" $k)" ]; then same=0; echo "     differs: $k"; fi
+done
+chk "both engines are given the same emulated machine" "[ $same = 1 ]"
+chk "8000 cycles each, DBOPL and the printer-port DAC in each one's words" "grep -q '^cycles = 8000\$' $W/staging.conf.seen && grep -q '^cycles = fixed 8000\$' $W/mididos.conf.seen && grep -q '^r3_fast_opl = true' $W/staging.conf.seen && grep -q '^oplemu = default' $W/mididos.conf.seen && grep -q '^disney = true' $W/mididos.conf.seen"
+chk "mididos gets one file ending in the self-run and exit" "grep -q '^IOCHECK /A\$' $W/mididos.conf.seen && grep -q '^exit\$' $W/mididos.conf.seen"
+# the sampler against a /proc as the kernel writes it: a stat line (user 400 and system 100 ticks gained over a 10 s run, and a large
+# child time that must not count) and a status with a tab after VmHWM:
+mkdir -p "$R/proc/4242/task/4242"; echo mididos > "$R/proc/4242/comm"; printf 'Name:\tmididos\nVmHWM:\t   54321 kB\n' > "$R/proc/4242/status"
+cat > "$W/mididos.busy" <<'EOF'
+#!/bin/sh
+[ "$1" = --version ] && { echo v; exit 0; }
+st() { echo "4242 (mididos) S 1 1 1 0 -1 4194304 10 0 0 0 $1 $2 9999 9999 20 0 1 0 100 0 0" > "$PK_ROOT/proc/4242/task/4242/stat"; }
+echo "100.00 50.00" > "$PK_ROOT/proc/uptime"; st 1000 200; sleep 1.5; st 1400 300; sleep 1.5; echo "110.00 50.00" > "$PK_ROOT/proc/uptime"
+EOF
+chmod +x "$W/mididos.busy"; st0="4242 (mididos) S 1 1 1 0 -1 4194304 10 0 0 0 1000 200 9999 9999 20 0 1 0 100 0 0"; echo "$st0" > "$R/proc/4242/task/4242/stat"
+fb=$(POCKETTE_MIDIDOS="$W/mididos.busy" dc --out "$W/outb" --driver panfrost --engine mididos 2>/dev/null)
+chk "CPU is user plus system time: 500 ticks in 10 s is 50 % of one core" "grep -q '^mididos	cpu total	INFO	50% of one core, all threads' $fb && grep -q '^mididos	cpu	INFO	mididos 50%' $fb"
+chk "peak memory is read past the tab" "grep -q '^mididos	memory peak	INFO	54321 kB' $fb"
+rm -rf "$R/proc/4242"; echo "100.00 50.00" > "$R/proc/uptime"
+: > "$W/engine.calls"; fm=$(POCKETTE_MIDIDOS="$W/mididos" PK_DOS_COOL=0 dc --out "$W/oute" --driver panfrost --engine mididos 2>/dev/null)
+chk "--engine mididos runs it alone" "[ \"\$(cat $W/engine.calls)\" = mididos ] && grep -q '^mididos	run	PASS' $fm"
+chk "--engine mididos without it in the image is refused" "! dc --out $W/oute --engine mididos 2>$W/e5 && grep -q 'mididos is not in this image' $W/e5"
+chk "--mhz untested stays DOSBox Staging's" "! POCKETTE_MIDIDOS=$W/mididos dc --out $W/oute --mhz untested --engine both 2>$W/e6 && grep -q 'for DOSBox Staging only' $W/e6"
 
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

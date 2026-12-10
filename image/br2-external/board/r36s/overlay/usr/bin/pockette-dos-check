@@ -2,7 +2,11 @@
 # pockette-dos-check: the DOS runtime with IO Checker for DOS's self-run (IOCHECK /A), once on each GPU driver (Panfrost, then Arm's Mali
 # driver when it is on the card), and the figures side by side in dos-check-N.txt in the unit's folder. docs/DOS-RUNTIME.md.
 #
-#   pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--limit SECONDS] [--mhz "1296 1416 ..."|tops|untested] [--plan]
+#   pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--engine staging|mididos|both] [--limit SECONDS]
+#                      [--mhz "1296 1416 ..."|tops|untested] [--plan]
+#
+# --engine both (the default when the image has mididos, except with --mhz): each run is done with DOSBox Staging and then with mididos
+# (DOSBox Pure), same emulated machine, cycles, clock and driver, letting the unit cool between them, so their sound loads compare.
 #
 # --mhz untested (the menu's Clock check, asked by the maintainer 2026-12-08): the tops not yet proven on this unit at the memory clock it
 # runs at now. A combination (driver, CPU clock, DDR clock) is proven by any earlier run of it that finished (run PASS in a dos-check-N/
@@ -22,13 +26,25 @@ say() { printf 'pockette-dos-check: %s\n' "$*" >&2; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
 KEPT=97   # percent: IO Checker's clock against real time at or above which the emulator kept up (as r3i6nos's spikes read it)
 
-out=; which=both; limit=600; mhzs=; plan=0
+out=; which=both; limit=600; mhzs=; plan=0; engine=
 while [ $# -gt 0 ]; do
-  case $1 in --out) shift; out=$1;; --driver) shift; which=$1;; --limit) shift; limit=$1;; --mhz) shift; mhzs=$1;; --plan) plan=1;;
-    *) say "usage: pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--limit SECONDS] [--mhz \"1296 1416 ...\"|tops|untested] [--plan]"; exit 2;; esac
+  case $1 in --out) shift; out=$1;; --driver) shift; which=$1;; --engine) shift; engine=$1;; --limit) shift; limit=$1;; --mhz) shift; mhzs=$1;; --plan) plan=1;;
+    *) say "usage: pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--engine staging|mididos|both] [--limit SECONDS] [--mhz \"1296 1416 ...\"|tops|untested] [--plan]"; exit 2;; esac
   shift
 done
 [ -n "$out" ] || out=$(pk_unit_dir)
+has_mididos() { [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ]; }
+[ -n "$engine" ] || { if [ -z "$mhzs" ] && has_mididos; then engine=both; else engine=staging; fi; }
+case $engine in
+  staging) engines=staging ;;
+  mididos) engines=mididos ;;
+  both) engines="staging mididos" ;;
+  *) say "no such DOS engine: $engine (staging, mididos or both)"; exit 2 ;;
+esac
+[ "$engines" = staging ] || has_mididos || { say "mididos is not in this image"; exit 1; }
+# the proven clocks (--mhz untested) are DOSBox Staging's
+[ "$mhzs" != untested ] || [ "$engines" = staging ] || { say "--mhz untested is for DOSBox Staging only"; exit 2; }
+NE=$(echo $engines | wc -w | tr -d ' ')
 # the memory clock now: the DMC driver's devfreq device, or the loader's (no driver)
 ddr_now() { for _d in "$R"/sys/class/devfreq/*; do case ${_d##*/} in *dmc*) _f=$(rd "$_d/cur_freq"); [ -n "$_f" ] && { echo "$((_f / 1000000))"; return; };; esac; done; echo loader; }
 DDR=$(ddr_now)
@@ -94,24 +110,25 @@ pk_clock_save; GOV0=$CK_GOV0; pk_clock_set "$GOVW" ""; GOVNOW=$(rd "$PK_CPUF/sca
 trap 'pk_clock_restore; exit 130' INT TERM
 battery() { for _b in "$R"/sys/class/power_supply/*; do [ "$(rd "$_b/type")" = Battery ] && { echo "$_b"; return; }; done; }
 BAT=$(battery)
-# once a second while DOSBox runs: battery microwatts, the GPU clock, and each DOSBox thread's CPU ticks (name and utime+stime)
-sampler() {
+# once a second while the emulator runs: battery microwatts, the GPU clock, and each of its threads' CPU ticks (name and utime+stime)
+sampler() {   # sampler FILE PROCESS_NAME
   while :; do
     i=; v=; if [ -n "$BAT" ]; then i=$(rd "$BAT/current_now"); [ -n "$i" ] || i=$(rd "$BAT/current_avg"); v=$(rd "$BAT/voltage_now"); [ -n "$v" ] || v=$(rd "$BAT/voltage_avg"); fi
     f=; for x in "$R"/sys/class/devfreq/*gpu*/cur_freq; do [ -r "$x" ] && f=$(rd "$x"); done
     # "-" for a reading that is not there, so the columns stay put
     c=$(rd "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"); h=$(rd "$R/sys/class/thermal/thermal_zone0/temp")
     echo "P ${i:--} ${v:--} ${f:--} ${c:--} ${h:--}" >> "$1"
-    p=$(pgrep -x dosbox 2>/dev/null | head -n 1)
-    # pgrep found nothing on the unit (2026-12-09, in every run): read /proc itself, any process whose name starts with dosbox
-    if [ -z "$p" ]; then for d in "$R"/proc/[0-9]*; do read -r c < "$d/comm" 2>/dev/null || continue; case $c in dosbox*) p=${d##*/}; break;; esac; done; fi
+    p=$(pgrep -x "$2" 2>/dev/null | head -n 1)
+    # pgrep found nothing on the unit (2026-12-09, in every run): read /proc itself, any process whose name starts with the emulator's
+    if [ -z "$p" ]; then for d in "$R"/proc/[0-9]*; do read -r c < "$d/comm" 2>/dev/null || continue; case $c in "$2"*) p=${d##*/}; break;; esac; done; fi
     if [ -n "$p" ]; then
       for t in "$R"/proc/"$p"/task/*; do
         [ -r "$t/stat" ] || continue
-        # comm can hold spaces: take what is between the brackets, then fields 14 and 15 after them
-        sed 's/^[0-9]* (\(.*\)) [A-Z] \(.*\)$/\1|\2/' "$t/stat" 2>/dev/null | awk -F'|' -v tid="${t##*/}" '{n=split($2,a," "); gsub(/ /,"_",$1); print "T", tid, $1, a[12]+a[13]}' >> "$1"
+        # comm can hold spaces: take what is between the brackets; what follows the state starts at field 4, so utime and stime
+        # (fields 14 and 15) are its 11th and 12th (until 2026-12-10 the 12th and 13th were read: system time without user time)
+        sed 's/^[0-9]* (\(.*\)) [A-Z] \(.*\)$/\1|\2/' "$t/stat" 2>/dev/null | awk -F'|' -v tid="${t##*/}" '{n=split($2,a," "); gsub(/ /,"_",$1); print "T", tid, $1, a[11]+a[12]}' >> "$1"
       done
-      echo "M $(sed -n 's/^VmHWM: *\([0-9]*\).*/\1/p' "$R/proc/$p/status" 2>/dev/null)" >> "$1"
+      echo "M $(sed -n 's/^VmHWM:[^0-9]*\([0-9]*\).*/\1/p' "$R/proc/$p/status" 2>/dev/null)" >> "$1"
     fi
     sleep "${PK_DOS_SAMPLE:-1}"
   done
@@ -136,8 +153,16 @@ cool() {
   echo "$1	cooled	INFO	waited ${_w} s, $((_c0 / 1000)) C to $(($(temp) / 1000)) C (first run started at $((T0 / 1000)) C)"
 }
 
-one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, or DRIVER@MHZ when several clocks run), kept in $LOGS
-  d=$1; mz=${2:-}; L=$d; { [ "$clocks" -gt 1 ] || [ "$clockmode" = 1 ]; } && L=$d@$mz
+label() {   # label DRIVER MHZ ENGINE: the driver; with another engine than Staging alone, the engine (DRIVER+ENGINE with two drivers);
+  # @MHZ when several clocks run
+  _l=$1
+  if [ "$engines" != staging ]; then if [ "$(echo $drivers | wc -w)" -gt 1 ]; then _l=$1+$3; else _l=$3; fi; fi
+  { [ "$clocks" -gt 1 ] || [ "$clockmode" = 1 ]; } && _l=$_l@$2
+  echo "$_l"
+}
+one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's name, kept in $LOGS
+  d=$1; mz=${2:-}; e=$3; L=$(label "$d" "$mz" "$e")
+  pn=dosbox; [ "$e" = mididos ] && pn=mididos
   S=$W/samples-$L; : > "$S"
   if ! pockette-gpu use "$d" > "$W/use-$d.txt" 2>&1; then echo "$L	switch	FAIL	$(tr '\n' ' ' < "$W/use-$d.txt")"; return; fi
   [ -n "$mz" ] && step "$L: setting $mz MHz"
@@ -145,15 +170,16 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
   step "$L: $(pk_clock_now); starting IO Checker"
   echo "$L	clock	INFO	$(pk_clock_now)"
   echo "$L	ddr	INFO	$DDR"
+  [ "$engines" = staging ] || echo "$L	engine	INFO	$e on $d"
   echo "$L	heat	INFO	start $(($(temp | grep . || echo 0) / 1000)) C"
   rm -f "$IOC/IOCHECK.TXT" "$IOC/BENCH.TXT"
-  sampler "$S" & sp=$!
+  sampler "$S" "$pn" & sp=$!
   t0=$(cut -d' ' -f1 "$R/proc/uptime")
   # progress for the menu's bar ("STEP OF START_CS EXPECTED_S TEXT"; about 170 s a driver on the unit); the card is DOSBox's: no heartbeat
   # ping meanwhile (pockette-cue), and a ping playing now is let finish first
   STEP=$((STEP+1)); printf '%s %s %s 175 IO Checker on %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$L" > "$RUN/dos-check.progress"
   : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
-  POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
+  POCKETTE_DOS_ENGINE=$e POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
   rm -f "$RUN/sound-held"
   t1=$(cut -d' ' -f1 "$R/proc/uptime")
   kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
@@ -166,12 +192,16 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
   awk -v wall="$wall" '$1=="T" {t[$2]=$4; nm[$2]=$3; if (!(($2) in f)) f[$2]=$4}
     END {for (k in t) {u=(t[k]-f[k])/100/(wall>0?wall:1)*100; if (u>=1) printf "%.0f %s\n", u, nm[k]}}' "$S" | sort -rn | head -n 4 |
     awk -v d="$L" 'BEGIN{s=""} {s=s (s==""?"":", ") $2 " " $1 "%"} END{print d "\tcpu\tINFO\t" (s==""?"not seen":s)}'
+  # every thread together: mididos draws and mixes beside its emulation thread, so one thread's share does not compare
+  echo "$L	cpu total	INFO	$(awk -v wall="$wall" '$1=="T" {t[$2]=$4; if (!(($2) in f)) f[$2]=$4; n++}
+    END {if (!n) {print "not seen"; exit} for (k in t) s+=t[k]-f[k]; printf "%.0f%% of one core, all threads\n", s/(wall>0?wall:1)}' "$S")"
   echo "$L	memory peak	INFO	$(awk '$1=="M" && $2>m {m=$2} END{print (m?m " kB":"not seen")}' "$S")"
   echo "$L	battery	INFO	$(awk '$1=="P" && $2!="-" && $3!="-" {i=$2; if (i<0) i=-i; s+=i*$3/1e12; n++} END{if (n) printf "%.2f W mean over %d readings", s/n, n; else print "no reading (charger in?)"}' "$S")"
   echo "$L	gpu clock	INFO	$(awk '$1=="P" && $4!="-" {s+=$4; n++} END{if (n) printf "%.0f MHz mean", s/n/1e6; else print "not seen"}' "$S")"
   echo "$L	cpu clock	INFO	$(awk '$1=="P" && $5!="-" {s+=$5; n++; if (!lo || $5<lo) lo=$5} END{if (n) printf "%.0f MHz mean, %.0f lowest", s/n/1000, lo/1000; else print "not seen"}' "$S")"
   echo "$L	heat	INFO	$(awk '$1=="P" && $6!="-" {if ($6>m) m=$6; s+=$6; n++} END{if (n) printf "peak %.0f C, mean %.0f C", m/1000, s/n/1000; else print "not seen"}' "$S")"
-  echo "$L	underruns	INFO	$(grep -c -i 'underrun' "$LOGS/$L-dosbox.log")"
+  ur='underrun'; [ "$e" = mididos ] && ur='^mididos: sound underrun '
+  echo "$L	underruns	INFO	$(grep -c -i "$ur" "$LOGS/$L-dosbox.log")"
   echo "$L	renderer	INFO	$(grep -i -m 1 -E 'renderer|opengl|gles' "$LOGS/$L-dosbox.log" | tr '\t' ' ' | head -c 160)"
   [ -n "$res" ] || return
   # the sound loads: level, voices ... clock% frames verdict (IO Checker's table)
@@ -182,15 +212,19 @@ one_run() {   # one_run DRIVER [MHZ]: a block of result lines (labelled DRIVER, 
   grep -E '^(Processor, |Memory copy|640x480 8-bit |Mixing in software|mixing by the program|most kept up)' "$res" | while IFS= read -r l; do echo "$L	iocheck	INFO	$l"; done
 }
 
-: > "$W/results"; STEP=0; STEPS=$(( $(echo $drivers | wc -w) * (clocks > 0 ? clocks : 1) ))
+: > "$W/results"; STEP=0; STEPS=$(( $(echo $drivers | wc -w) * (clocks > 0 ? clocks : 1) * NE ))
 T0=$(temp); first=1
 for d in $drivers; do
-  if [ "$clocks" -eq 0 ]; then
-    echo "== $d: IO Checker's self-run (up to $limit s) ==" >&2; one_run "$d" >> "$W/results"; cp "$W/results" "$LOGS/results.txt"; sync
-  else for m in $mhzs; do
-    [ "$first" = 1 ] || { [ "$clocks" -gt 1 ] && cool "$d@$m" >> "$W/results"; }; first=0
-    echo "== $d at $m MHz: IO Checker's self-run (up to $limit s) ==" >&2; one_run "$d" "$m" >> "$W/results"; cp "$W/results" "$LOGS/results.txt"; sync
-  done; fi
+  for m in ${mhzs:-0}; do
+    [ "$m" = 0 ] && m=
+    for e in $engines; do
+      L=$(label "$d" "$m" "$e")
+      # cool between clocks and between engines, so that none starts hotter than another
+      [ "$first" = 1 ] || { { [ "$clocks" -gt 1 ] || [ "$NE" -gt 1 ]; } && cool "$L" >> "$W/results"; }; first=0
+      echo "== $e on $d${m:+ at $m MHz}: IO Checker's self-run (up to $limit s) ==" >&2
+      one_run "$d" "$m" "$e" >> "$W/results"; cp "$W/results" "$LOGS/results.txt"; sync
+    done
+  done
 done
 [ -n "$orig" ] && [ "$orig" != none ] && [ "$orig" != "$(pockette-gpu status 2>/dev/null | sed -n 's/^driver: //p')" ] && pockette-gpu use "$orig" >/dev/null 2>&1
 pk_clock_restore; trap - INT TERM; step "done; $(pk_clock_now)"
@@ -201,6 +235,13 @@ rm -f "$RUN/dos-check.progress"
   echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
   echo "io checker: $IOC ($(head -c 64 "$IOC/README.TXT" 2>/dev/null | head -n 1))"
   echo "dosbox: $(pockette-run-dos --version 2>/dev/null | head -n 1)"
+  if [ "$engines" != staging ]; then
+    echo "mididos: $(POCKETTE_DOS_ENGINE=mididos pockette-run-dos --version 2>/dev/null | head -n 1)"
+    echo "engines: $engines"
+    echo "the same for both: S3 SVGA, 16 MB, ARM64 recompiler, 8000 cycles fixed, SB16, DBOPL, UltraSound, printer-port DAC, 48 kHz, changed rows only"
+    echo "not the same: DOSBox Staging 0.81.2 against DOSBox Pure (older DOSBox base, own mixer and drawing; emulates on one thread and shows on"
+    echo "another); underruns are each program's own count and do not compare"
+  fi
   echo "drivers: $drivers$([ "$st" = checked ] || echo " (Arm's driver: $st)")"
   echo "battery: ${BAT##*/} ($(rd "$BAT/status"))"
   C0=$R/sys/devices/system/cpu/cpu0/cpufreq
@@ -224,24 +265,27 @@ rm -f "$RUN/dos-check.progress"
         print line }
       for (j=1; j<=nr; j++) { dr=runs[j]; m=0; t=0; for (i=1; i<=n; i++) { k=order[i]; if ((dr SUBSEP k) in c) { t++; if (c[dr SUBSEP k]>=kept) m++ } }
         printf "%s: %d of %d loads kept up\n", dr, m, t } }' "$W/results"
-  if [ "$clocks" -gt 1 ] || [ "$clockmode" = 1 ]; then
+  if [ "$clocks" -gt 1 ] || [ "$clockmode" = 1 ] || [ "$NE" -gt 1 ]; then
     echo
-    echo "== clocks: IO Checker's clock % of real time per load, then heat and draw (narrow, for the menu) =="
+    what=clocks; head=MHz; [ "$NE" -gt 1 ] && { what=compare; head=run; }
+    echo "== $what: IO Checker's clock % of real time per load, then heat and draw (narrow, for the menu) =="
     [ -n "${KNOWN:-}" ] && echo "proven before, not run again: ${KNOWN}MHz (DDR $DDR)"
-    awk -F'\t' -v kept="$KEPT" '$2=="clock" && !($1 in d) {d[$1]=1; runs[++nr]=$1}
+    awk -F'\t' -v kept="$KEPT" -v head="$head" '$2=="clock" && !($1 in d) {d[$1]=1; runs[++nr]=$1}
       $2=="load" {k=$3; if (!(k in seen)) {seen[k]=1; order[++n]=k} c[$1 SUBSEP k]=$4}
       $2=="heat" && $4 ~ /^peak/ {split($4, a, " "); pk[$1]=a[2]}
       $2=="battery" && $4 ~ /W mean/ {split($4, a, " "); w[$1]=a[1]}
       $2=="cpu clock" && $4 ~ /lowest/ {split($4, a, " "); lo[$1]=a[4]}
+      $2=="cpu total" && $4 ~ /core/ {split($4, a, " "); cpu[$1]=a[1]}
       END {
-        line=sprintf("%-17s", "MHz"); for (j=1; j<=nr; j++) { r=runs[j]; sub(/^.*@/, "", r); line=line sprintf(" %6s", r) }; print line
+        line=sprintf("%-17s", head); for (j=1; j<=nr; j++) { r=runs[j]; if (head=="MHz") sub(/^.*@/, "", r); line=line sprintf(" %7s", substr(r, 1, 7)) }; print line
         for (i=1; i<=n; i++) { k=order[i]; line=sprintf("%-17s", substr(k, 1, 17))
-          for (j=1; j<=nr; j++) { v=c[runs[j] SUBSEP k]; line=line sprintf(" %5s%s", (v==""?"-":v), (v=="" ? " " : (v>=kept?" ":"*"))) }
+          for (j=1; j<=nr; j++) { v=c[runs[j] SUBSEP k]; line=line sprintf(" %6s%s", (v==""?"-":v), (v=="" ? " " : (v>=kept?" ":"*"))) }
           print line }
-        line=sprintf("%-17s", "kept up"); for (j=1; j<=nr; j++) { m=0; for (i=1; i<=n; i++) if (c[runs[j] SUBSEP order[i]] >= kept && c[runs[j] SUBSEP order[i]] != "") m++; line=line sprintf(" %6s", m "/" n) }; print line
-        line=sprintf("%-17s", "lowest MHz"); for (j=1; j<=nr; j++) line=line sprintf(" %6s", (lo[runs[j]]==""?"-":lo[runs[j]])); print line
-        line=sprintf("%-17s", "peak C"); for (j=1; j<=nr; j++) line=line sprintf(" %6s", (pk[runs[j]]==""?"-":pk[runs[j]])); print line
-        line=sprintf("%-17s", "watts"); for (j=1; j<=nr; j++) line=line sprintf(" %6s", (w[runs[j]]==""?"-":w[runs[j]])); print line
+        line=sprintf("%-17s", "kept up"); for (j=1; j<=nr; j++) { m=0; for (i=1; i<=n; i++) if (c[runs[j] SUBSEP order[i]] >= kept && c[runs[j] SUBSEP order[i]] != "") m++; line=line sprintf(" %7s", m "/" n) }; print line
+        line=sprintf("%-17s", "lowest MHz"); for (j=1; j<=nr; j++) line=line sprintf(" %7s", (lo[runs[j]]==""?"-":lo[runs[j]])); print line
+        line=sprintf("%-17s", "peak C"); for (j=1; j<=nr; j++) line=line sprintf(" %7s", (pk[runs[j]]==""?"-":pk[runs[j]])); print line
+        line=sprintf("%-17s", "watts"); for (j=1; j<=nr; j++) line=line sprintf(" %7s", (w[runs[j]]==""?"-":w[runs[j]])); print line
+        if (head=="run") { line=sprintf("%-17s", "CPU, one core=100"); for (j=1; j<=nr; j++) line=line sprintf(" %7s", (cpu[runs[j]]==""?"-":cpu[runs[j]])); print line }
         print "(* late: under " kept " %)" }' "$W/results"
   fi
   echo

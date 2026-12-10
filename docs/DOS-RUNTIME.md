@@ -111,7 +111,7 @@ sound loads, no input needed) through `pockette-run-dos`, once on Panfrost and o
 (`GPU-SWITCH.md`), then puts back the driver that ran before. Figures go to `dos-check-N.txt` in the unit's folder, with each run's
 `IOCHECK.TXT` and DOSBox log in `dos-check-N/`:
 
-- for each driver: finished or not and how long (each run stopped at 600 s), the busiest threads' share of a core, peak memory, the battery's
+- for each driver: finished or not and how long (each run stopped at 600 s), the busiest threads' share of a core and the whole process's, peak memory (both wrong in every report before 2026-12-10: system time only, and "not seen"), the battery's
   mean draw, the GPU clock, the CPU clock (mean and lowest: lower than asked means it throttled), the heat at the start and its peak, sound
   underruns in DOSBox's log, the renderer line;
 - for each sound load: IO Checker's clock against real time and its frames a second, **kept** at 97 % or more (r3i6nos's reading), and how
@@ -126,6 +126,29 @@ figures below).
 **At each CPU top clock** (2026-12-08, `CLOCK.md`): `--mhz "1296 1416 1512"` (or `--mhz tops`, every clock from 1296 up that the kernel offers)
 runs it once a clock, lowest first, cooling down between them, each run labelled `panfrost@1416` and so on, with a narrow table for the menu's
 *Clock check*. Without `--mhz` it runs at the game clock (`pockette/game-mhz.txt`), as games do. Not yet run on a unit.
+
+## Two engines: DOSBox Staging and mididos (written 2026-12-10, asked by the maintainer)
+
+**mididos** is a second DOS engine: the [DOSBox Pure](https://codeberg.org/schelling/dosbox-pure) core under a small host of its own
+(GPL-2.0-or-later, its own repository). It is in the graphics image only when built with `image/build.sh --config dos --mididos DIR` (a mididos
+checkout; package `mididos-pockette`, DOSBox Pure downloaded at its pinned commit, about 3 MB). It is for comparing: games, the DOS prompt and the
+manual IO Checker still use DOSBox Staging.
+
+With it in the image, *DOS IO Check* runs IO Checker's self-run **with DOSBox Staging and then with mididos**, on Panfrost, letting the unit cool
+between, and shows the two side by side (about 10 minutes). Without it the check is as before. By hand:
+`pockette-dos-check --engine staging|mididos|both [--driver ...] [--mhz ...]`; `POCKETTE_DOS_ENGINE=mididos pockette-run-dos <folder>` runs any program.
+
+**The same for both** (one launcher, `pockette-run-dos`; the test compares the two configurations): S3 SVGA, 16 MB, the ARM64 recompiler, 8000
+cycles fixed, SB16 at 220/7/1/5, FM by DBOPL, UltraSound at 240/5/3, a printer-port DAC, 48 kHz, only changed rows uploaded, SDL2 on OpenGL ES,
+the sound thread at real-time priority, the governor, clock and GPU driver.
+
+**Not the same:** the emulators (DOSBox Pure grew from DOSBox SVN, with its own mixer and drawing); Pure emulates on one thread while the host
+draws and mixes on another, so compare **"CPU, one core=100"** (the whole process), not the busiest thread; underruns are counted differently and
+do not compare; mididos has no long file names, on-screen keyboard or keymap menu.
+
+**Not run on a unit.** In a Debian container on a Mac (virtual display, no sound card) both kept all nine loads and IO Checker measured the same
+machine on each (59 redraws a second at 640x480, 24 voices mixable in software). The package cross-builds with the image's toolchain; no image has
+been built with it.
 
 ## DOSBox runs flat out (decided by the maintainer 2026-12-10)
 

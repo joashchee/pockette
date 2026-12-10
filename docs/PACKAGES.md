@@ -37,6 +37,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_ZLIB` | dos | DOSBox Staging and libpng |
 | `BR2_PACKAGE_IIR1` | dos | DOSBox Staging's audio filters (our package, MIT) |
 | `BR2_PACKAGE_DOSBOX_STAGING_POCKETTE` | dos | the DOS runtime itself, with r3i6nos's patches (`DOS-RUNTIME.md`) |
+| `BR2_PACKAGE_MIDIDOS_POCKETTE` | dos | mididos (DOSBox Pure), the second DOS engine the DOS IO Check compares sound loads on (`DOS-RUNTIME.md`); about 3 MB; installed only with `image/build.sh --mididos` |
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
 | `BR2_PACKAGE_MEMTESTER` | dos | proof (2026-12-08): the menu's *Memory check* runs it after the DDR clock moves to 528 MHz (`MEMORY-CLOCK.md`); a faster DDR clock that corrupts memory does so silently. A few tens of kB |
 | `BR2_PACKAGE_COMMANDER_POCKETTE` | dos | Commander, r3i6nos's file manager (the maintainer, 2026-12-09: "port Commander"; `COMMANDER.md`); 1.0 MB |

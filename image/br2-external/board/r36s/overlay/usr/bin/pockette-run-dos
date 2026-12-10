@@ -9,13 +9,20 @@
 # else the only .EXE; else RUN.BAT, START.BAT or GO.BAT; else the only program there. A folder may also hold r3i6nos-dos.conf (DOSBox
 # settings that replace the runtime's, e.g. [cpu] cycles) and r3i6nos-pad.txt (pad buttons as other keys). The program writes where it
 # is, on the card. Select and Start held for two seconds leave.
+# POCKETTE_DOS_ENGINE=mididos runs it under mididos (DOSBox Pure) instead of DOSBox Staging, when the image has it: the same emulated
+# machine in its setting names, and everything else here the same, so pockette-dos-check can compare them (docs/DOS-RUNTIME.md).
 # --shell gives a DOS prompt instead, with the same settings: C_FOLDER as C: (its AUTOEXEC.BAT is run if there; its r3i6nos-dos.conf and
 # r3i6nos-pad.txt count as a program folder's do) and D_FOLDER as D:. EXIT at the prompt leaves.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/clock.sh"
 set -u
 die() { echo "pockette-run-dos: $*" >&2; exit 2; }
-DOSBOX="${POCKETTE_DOSBOX:-/usr/bin/dosbox}"
+ENGINE="${POCKETTE_DOS_ENGINE:-staging}"
+case $ENGINE in
+    staging) DOSBOX="${POCKETTE_DOSBOX:-/usr/bin/dosbox}" ;;
+    mididos) DOSBOX="${POCKETTE_MIDIDOS:-/usr/bin/mididos}"; [ -x "$DOSBOX" ] || die "mididos is not in this image" ;;
+    *) die "no such DOS engine: $ENGINE (staging or mididos)" ;;
+esac
 if [ "${1:-}" = "--version" ]; then exec "$DOSBOX" --version; fi
 [ -n "${1:-}" ] || die "usage: pockette-run-dos <program folder | program.exe | program.com | program.bat> | --shell C_FOLDER D_FOLDER"
 shell=0; ddir=
@@ -79,6 +86,7 @@ case "$dir$ddir" in *\"*) die "the folder's name has a quote in it" ;; esac
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/r3i6nos-dos.XXXXXX")" || die "no temporary folder"
 trap 'rm -rf "$work"' EXIT
+if [ "$ENGINE" = staging ]; then
 # the runtime's settings: measured on the unit (docs/DOS-APPS.md)
 cat > "$work/runtime.conf" <<'CONF'
 [sdl]
@@ -115,6 +123,41 @@ mouse_capture = onstart
 [joystick]
 joysticktype = disabled
 CONF
+else
+# the same machine in DOSBox Pure's setting names (mididos's config/r36s.conf). Its changed-rows upload is the host's own; it has no
+# long file names. oplemu = default is DBOPL, as r3_fast_opl above; disney = true takes the plain 8-bit writes covox does above.
+cat > "$work/runtime.conf" <<'CONF'
+[dosbox]
+machine = svga_s3
+memsize = 16
+[cpu]
+core = dynamic
+cycles = fixed 8000
+[mixer]
+rate = 48000
+[midi]
+mididevice = none
+[sblaster]
+sbtype = sb16
+sbbase = 220
+irq = 7
+dma = 1
+hdma = 5
+oplmode = auto
+oplemu = default
+[gus]
+gus = true
+gusbase = 240
+gusirq = 5
+gusdma = 3
+ultradir = C:\ULTRASND
+[speaker]
+pcspeaker = true
+disney = true
+[joystick]
+joysticktype = none
+CONF
+fi
 if [ "$shell" = 1 ]; then
     # the prompt: C: and D: mounted, C:\AUTOEXEC.BAT run if there, and no EXIT, so the prompt stays until the person types it
     printf '[autoexec]\n@echo off\nmount c "%s"\nmount d "%s"\nc:\nif exist c:\\autoexec.bat call c:\\autoexec.bat\n@echo on\n' "$dir" "$ddir" > "$work/start.conf"
@@ -159,7 +202,14 @@ if [ "$shell" = 1 ]; then echo "pockette-run-dos: a DOS prompt, C: $dir, D: $ddi
 
 # DOSBox is started from the work folder, so that a dosbox.conf in the program's folder (made for other hosts) is not picked up
 cd "$work" || { dos_restore; die "cannot enter $work"; }
-"$DOSBOX" --noprimaryconf --nolocalconf "${conf[@]}" &
+if [ "$ENGINE" = staging ]; then
+    "$DOSBOX" --noprimaryconf --nolocalconf "${conf[@]}" &
+else
+    # one file: the runtime's settings, the folder's own over them, then the autoexec
+    : > "$work/mididos.conf"
+    for f in "${conf[@]}"; do [ "$f" = -conf ] || { cat "$f"; echo; } >> "$work/mididos.conf"; done
+    "$DOSBOX" "$work/mididos.conf" &
+fi
 child=$!
 trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT
 # real-time priority for the sound thread only (docs/SOUND.md; a refusal is normal): the menu's programs are allowed up to 20
