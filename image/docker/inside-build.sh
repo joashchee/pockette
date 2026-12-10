@@ -65,7 +65,7 @@ if [ -n "$DB" ] && [ -n "$(find "$BR2_EXTERNAL/package/dosbox-staging-pockette" 
 fi
 # mididos comes from outside this tree: build it again when its sources, our package files or whether it was given have changed
 if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
-  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; [ -d /mididos ] && cat /mididos/VERSION /mididos/Makefile /mididos/core/PIN /mididos/host/linux/*; } | sha256sum | cut -d' ' -f1)
+  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; [ -d /mididos ] && cat /mididos/VERSION /mididos/Makefile /mididos/core/* /mididos/host/linux/*; } | sha256sum | cut -d' ' -f1)
   if [ "$(cat $OUTD/.pockette-mididos 2>/dev/null)" != "$MSUM" ]; then
     make -C /build/src O=$OUTD mididos-pockette-dirclean
     rm -rf $OUTD/target/usr/bin/mididos $OUTD/target/usr/lib/mididos $OUTD/target/usr/share/pockette/licences/mididos

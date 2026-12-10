@@ -16,7 +16,8 @@
 # letting the unit cool between them, and puts the runs side by side: the Clock check. Without it the clock is pockette/game-mhz.txt's, as
 # for games.
 #
-# IO Checker for DOS is not in the image (closed source, free): copy its folder IOCHECK (from IOCHECK-0.4.1-dosbox.zip) to DOS/ on the games
+# IO Checker for DOS is not in the image (closed source, free): copy its folder IOCHECK (0.6.0 or later, whose
+# sound loads play one chord; 0.4.1's sound like noise) to DOS/ on the games
 # card (/roms/DOS/IOCHECK), or to pockette/dos/ on the boot drive. Each run is stopped after --limit seconds (default 600). It plays IO
 # Checker's sound loads aloud. The driver that ran before is put back.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"

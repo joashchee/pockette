@@ -101,7 +101,7 @@ started program is left without its end), and that the card takes the writes are
 `pockette-run-dos <folder or program>` is r3i6nos's launcher with Pockette's paths (a bash script; the image has carried `bash` since 2026-12-07, before which the launcher could not start). The folder is the program's `C:`; `r3i6nos-run.txt`, `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in it work as in r3i6nos. DOS programs live on the games card, which the image mounts at `/roms`
 (exFAT, partition 3), in `/roms/DOS/`. Select and Start held for two seconds leave.
 
-**IO Checker for DOS** (ansiapps-dos, closed source and free; the released `IOCHECK-0.4.1-dosbox.zip`, or the local 0.6.0 build with the software MIDI mixer) is **not in the image**: copy its folder to `EASYROMS/DOS/IOCHECK/` on the games card from a Mac.
+**IO Checker for DOS** (ansiapps-dos, closed source and free; **0.6.0 or later**, see below) is **not in the image**: copy its folder to `EASYROMS/DOS/IOCHECK/` on the games card from a Mac.
 Its sound loads (UltraSound 14, 24 and 32 voices, FM 9 and 18, 32 + 18 together, plus PCM: 51 voices at most) report "kept up" or not; r3i6nos's figures on the unit are the baseline below.
 
 ## The DOS check: IO Checker's self-run on each GPU driver (written 2026-12-07)
@@ -117,7 +117,12 @@ sound loads, no input needed) through `pockette-run-dos`, once on Panfrost and o
 - for each sound load: IO Checker's clock against real time and its frames a second, **kept** at 97 % or more (r3i6nos's reading), and how
   many loads kept up on each driver.
 
-IO Checker is not in the image: copy the `IOCHECK` folder of `IOCHECK-0.4.1-dosbox.zip` to `DOS/` on the games card (or to `pockette/dos/` on
+**Use IO Checker 0.6.0 or later.** Its sound loads play one chord (A major, whole multiples of 110 Hz), so a fault can be heard against a clean
+sound; the released 0.4.1 plays every semitone at once, which sounds like noise by itself and hides crackles (the maintainer's ear on the unit,
+2026-12-06). 0.7.0 ran its self-run under mididos in a container (2026-12-10), same report format; the chord loads have been heard on an iPad,
+not yet on an R36S.
+
+IO Checker is not in the image: copy the `IOCHECK` folder of its `-dosbox.zip` to `DOS/` on the games card (or to `pockette/dos/` on
 BOOT). It plays its sound loads aloud. The DOSBox thread does the emulation on one core whichever driver runs; what the driver changes is the
 picture's upload and present, and with it the time left for the emulation. `tests/test_dos_check.sh` (18 checks, dash and bash) runs the real
 launcher and switch with a fake DOSBox (28 checks since the Clock check); the check itself has run on the unit three times (`dos-check-1` to `-3`,
