@@ -8,7 +8,7 @@
 # --engine both (the default when the image has mididos, except with --mhz): each run is done with DOSBox Staging and then with mididos
 # (DOSBox Pure), same emulated machine, cycles, clock and driver, letting the unit cool between them, so their sound loads compare.
 #
-# --mhz untested (the menu's Clock check, asked by the maintainer 2026-12-08): the tops not yet proven on this unit at the memory clock it
+# --mhz untested (was the menu's Clock check, asked by the maintainer 2026-12-08): the tops not yet proven on this unit at the memory clock it
 # runs at now. A combination (driver, CPU clock, DDR clock) is proven by any earlier run of it that finished (run PASS in a dos-check-N/
 # results.txt in the unit's folder; runs from before the DDR clock driver count as the loader's DDR clock). --plan prints what would run
 # and writes nothing.
@@ -235,7 +235,7 @@ rm -f "$RUN/dos-check.progress"
   echo "# pockette DOS check (IO Checker for DOS, self-run), $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
   echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
   echo "io checker: $IOC ($(head -c 64 "$IOC/README.TXT" 2>/dev/null | head -n 1))"
-  echo "dosbox: $(pockette-run-dos --version 2>/dev/null | head -n 1)"
+  echo "dosbox: $(POCKETTE_DOS_ENGINE=staging pockette-run-dos --version 2>/dev/null | head -n 1)"
   if [ "$engines" != staging ]; then
     echo "mididos: $(POCKETTE_DOS_ENGINE=mididos pockette-run-dos --version 2>/dev/null | head -n 1)"
     echo "engines: $engines"

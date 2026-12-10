@@ -42,9 +42,15 @@ starts limiting at 70 C and cools the CPU from 85 C (critical 115 C, `px30.dtsi`
   everything is put back when the game ends. The game's log says `clock: performance, 1416 MHz at most, boost on (1416 MHz asked)`.
 - The device report has a `cpu clocks` line: the clocks offered, the boost entries, the state now and the game clock.
 
+**The cap has to change, or the CPU does not move** (found 2026-12-10, `dos-check-7/`: asked 1416, every sample 1296). The kernel's CPU cooling
+device holds the frequency limit at the table's top from boot, and the user's own limit starts unlimited. So on the first request after a boot,
+switching boost on and writing 1416 leave the effective limit as it was, the governor is never told, and `scaling_max_freq` still reads 1416
+(read in 6.12.121's `cpufreq.c`, `cpufreq_cooling.c` and `qos.c`). It worked on 2026-12-08 because the table then topped at 1512, so writing 1416
+was a change. `pk_clock_set` now writes 1296 before a boost clock. It works on the unit (`dos-check-8/`, 2026-12-10: 1416 in every sample). Trust `scaling_cur_freq`, not the cap.
+
 ## The Clock check
 
-*Checks and reports > Clock check* in the menu (`pockette-dos-check --driver panfrost --mhz untested`) runs IO Checker for DOS's self-run
+It is no longer in the menu (taken out 2026-12-10, so there is one IO check there). From a shell, `pockette-dos-check --driver panfrost --mhz untested` runs IO Checker for DOS's self-run
 (`DOS-RUNTIME.md`) on Panfrost at **each CPU speed not yet proven on this unit at the memory clock it runs at now**, lowest first (asked by the
 maintainer 2026-12-08: test only what has not worked yet). A combination of driver, CPU clock and DDR clock is proven by any earlier run of it
 that finished (`run PASS` in a `dos-check-N/results.txt` in the unit's folder; runs from before the DDR clock driver count as the loader's

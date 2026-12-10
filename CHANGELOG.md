@@ -5,9 +5,16 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **mididos (DOSBox Pure) is the default DOS engine**, with the on-screen keyboard, menu and per-program keymaps DOSBox Staging has here (they
+  read the same keymap files). A `pockette-engine.txt` saying `staging` in a program's folder runs it under DOSBox Staging, which also remains the
+  engine of an image built without mididos. It has long file names too. Its keyboard, keymaps and long file names have not run on a unit.
+- **The menu has one IO check.** *IO Checker (manual)* and *Clock check* are gone; *DOS IO Check* always compares DOSBox Staging with mididos
+  and says so when the image has no mididos. `pockette-dos-check --mhz` still tests clocks from a shell.
 - **The DOS IO Check compares two engines** (`docs/DOS-RUNTIME.md`): DOSBox Staging and mididos (DOSBox Pure), same emulated machine, one after the
   other, with a side-by-side table. mididos is in the graphics image only with `image/build.sh --mididos DIR`. The package cross-builds and both engines
   ran through the check in a container; no image built with it, nothing run on a unit.
+- **Fixed: 1416 MHz did not take effect** on the first request after a boot: the CPU stayed at 1296 MHz while the logs said 1416. `clock.sh` now
+  caps at 1296 first so the kernel sees the limit change. Existing tests pass; the fix has not run on a unit.
 - **Fixed: the DOS check's CPU figures counted system time only, and its peak memory was never read.**
 
 (0.0.11 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)

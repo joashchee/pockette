@@ -252,6 +252,13 @@ rm -rf "$R/proc/4242"; echo "100.00 50.00" > "$R/proc/uptime"
 chk "--engine mididos runs it alone" "[ \"\$(cat $W/engine.calls)\" = mididos ] && grep -q '^mididos	run	PASS' $fm"
 chk "--engine mididos without it in the image is refused" "! dc --out $W/oute --engine mididos 2>$W/e5 && grep -q 'mididos is not in this image' $W/e5"
 chk "--mhz untested stays DOSBox Staging's" "! POCKETTE_MIDIDOS=$W/mididos dc --out $W/oute --mhz untested --engine both 2>$W/e6 && grep -q 'for DOSBox Staging only' $W/e6"
+# which engine a program gets when nobody names one
+printf '#!/bin/sh\necho staging-engine\n' > "$W/which.dosbox"; printf '#!/bin/sh\necho mididos-engine\n' > "$W/which.mididos"
+chmod +x "$W/which.dosbox" "$W/which.mididos"; mkdir -p "$W/P" "$W/Q"; : > "$W/P/RUN.BAT"; : > "$W/Q/RUN.BAT"; printf 'Staging\r\n' > "$W/Q/pockette-engine.txt"
+which_engine() { env -u POCKETTE_DOS_ENGINE POCKETTE_DOSBOX="$W/which.dosbox" POCKETTE_MIDIDOS="${2:-$W/which.mididos}" POCKETTE_DOS_PERF=keep bash "$OV/usr/bin/pockette-run-dos" "$1" 2>/dev/null | grep -- '-engine$'; }
+chk "mididos is the default when the image has it" "[ \"\$(which_engine $W/P)\" = mididos-engine ]"
+chk "a folder's pockette-engine.txt asks for Staging (DOS line ends, any case)" "[ \"\$(which_engine $W/Q)\" = staging-engine ]"
+chk "an image without mididos runs Staging" "[ \"\$(which_engine $W/P $W/no-mididos)\" = staging-engine ]"
 
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

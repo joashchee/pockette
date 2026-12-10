@@ -17,7 +17,7 @@ shift what another does. B goes back up a level; the top level has no B.
 | **Commander** | r3i6nos's two-panel file manager (`COMMANDER.md`; graphics image) |
 | **DOS** | a DOS prompt with the DOS IO Check's settings, C: `DOS/DOSBOOT`, D: `DOS/DOSDATA`, on the data card if one is in (`DOS-RUNTIME.md`) |
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
-| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (DOSBox Staging and, when the image has it, mididos side by side), IO Checker (manual: IO Checker for DOS opened with nothing running), Clock check (`CLOCK.md`) |
+| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (DOSBox Staging and mididos side by side) |
 | **Graphics >** | Graphics driver, Graphics compare |
 | **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`) |
 | **Restart**, **Power off** | |
@@ -72,7 +72,7 @@ The result is `/boot/pockette-spike/sound-check-N.txt` (device-report grammar, e
 
 ## Long checks: the heartbeat and the bar (2026-12-08)
 
-The Runtime check, the DOS IO Check and Clock check, the Graphics compare and the Full report run in the background while the menu **pings softly every
+The Runtime check, the DOS IO Check, the Graphics compare and the Full report run in the background while the menu **pings softly every
 4 seconds** (`pockette-cue working`) and redraws **a progress bar**: the step, its name, the time it has taken and about how long it takes
 (each check writes `STEP OF START_CS EXPECTED_S TEXT` to its progress file; the full report its `step S of N`). A Runtime check was stopped
 on the unit because nothing showed it was still alive (the AGS test game, 6 minutes, 2026-12-08).

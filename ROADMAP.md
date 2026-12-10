@@ -201,11 +201,22 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`IOCHECK /A`) through the DOS launcher on Panfrost and on Arm's driver, and log per driver the kept-up sound loads, clock and frames, run time,
   thread CPU, memory, draw and underruns; `pockette-run-dos` takes a program line with arguments. `tests/test_dos_check.sh` (18 checks, fake DOSBox).
 - [x] **DOSBox runs flat out** (decided 2026-12-10, `docs/DOS-RUNTIME.md`): Panfrost, performance governor at the top CPU clock (1416 MHz) and the DDR floor at
-  the top of its table (528 MHz), put back afterwards; *IO Checker (manual)* in the menu opens IO Checker with nothing running. Tests with fakes pass.
-- [ ] [S] On the unit: DOSBox at 1416 MHz and 528 MHz, on Panfrost, in the DOS prompt and the manual IO Checker: the log lines say what was set and what was put back
+  the top of its table (528 MHz), put back afterwards. Tests with fakes pass.
+- [x] **One IO check in the menu** (asked 2026-12-10): *DOS IO Check*, DOSBox Staging against mididos; *IO Checker (manual)* and *Clock check* taken out. Not run on a unit.
+- [x] **1416 MHz did not take effect** (found in `dos-check-7/`, fixed 2026-12-10, `docs/CLOCK.md`): the first request after a boot left the CPU at 1296.
+- [x] On the unit (`dos-check-8/`, 2026-12-10): the clock fix works, 1416 MHz in every sample. First DOSBox Staging against mididos: **4 of 9** loads
+  kept up against **9 of 9**; mididos drew 2.48 W against 2.34, peaked at 70 C against 60, and had 772 sound underruns (the report says 200: the log stops there).
+- [x] By ear on the unit (maintainer, 2026-12-10, `dos-check-8`'s run): mididos sounded great, much better than DOSBox Staging at first impression.
+- [x] **mididos is the default DOS engine** (maintainer, 2026-12-10), with the on-screen keyboard, menu and keymaps ported to it; `pockette-engine.txt`
+  in a folder asks for Staging (`docs/DOS-RUNTIME.md`).
+- [ ] [S] On the unit: in mididos, type at the DOS prompt with R3's keyboard; in a game, change a button on the Keymap page, leave, start it again.
+- [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
+- [x] Long file names in mididos (2026-12-10), as DOSBox Staging has them. Tested in a container, not on a unit.
+- [ ] [S] The DOS check's mididos underrun count: take it from the last log line, not the first 200 lines.
+- [ ] [S] On the unit: DOSBox at 1416 MHz and 528 MHz, on Panfrost, in the DOS prompt and a game: the log lines say what was set and what was put back
   (the Clock check and `mem-check` prove the clocks; this proves the launcher).
 - [x] **Sound-load page** (asked 2026-12-10, built in IO Checker by ansiapps-dos, committed there, not released): checkboxes for UltraSound 14/24/32, FM 9/18, PCM, speaker, LPT 8/16,
-  Start by hand, bouncing bars and clock %. The menu's *IO Checker (manual)* opens it with `IOCHECK /S`.
+  Start by hand, bouncing bars and clock %. From the DOS prompt: `IOCHECK /S`.
 - [ ] [S] Put the new IOCHECK build (its folder) on the games card and try the page on the unit; older builds ignore `/S` and open at the start.
 - [x] **On the unit: *DOS IO Check*** (`dos-check-1` to `-3`, 2026-12-08): DOSBox runs on our kernel on both drivers, the pad and Select+Start work;
   none of nine loads kept up at 1296 MHz (62-96 %) against r3i6nos's seven at 1512 on the stock kernel (`docs/DOS-RUNTIME.md`). Was "never yet".
@@ -355,7 +366,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: the memory clock** (2026-12-09, boot 8 and before): TreeOS's loader's BL31 answers (`BL31 DDR interface 0x106`), the DDR goes
   from 332 to **528 MHz**, Device report `ddr clock: 528 MHz`, *Memory check* PASS (the maintainer; its file was not on BOOT). The dark boot that
   day was not the memory clock (below, the second slot): with it off the kernel still stopped, with it on and the second slot off it booted.
-- [ ] [S] On the unit: the Clock check against `dos-check-4` and the Runtime check at 528 MHz; idle power against 1.26 W (the report said 2.60 W
+- [ ] [S] On the unit: `pockette-dos-check --mhz tops` against `dos-check-4` and the Runtime check at 528 MHz; idle power against 1.26 W (the report said 2.60 W
   with a USB hub, keyboard and stick in: measure with the adapter out).
 - [x] A way to turn the DDR clock off without reflashing (2026-12-09): the build writes a second dtb with `dmc` set to `fail` (`rk3326-r36s-dos-nodmc.dtb`),
   `reflash.sh --no-dmc` puts it on BOOT (`docs/MEMORY-CLOCK.md`). Untested: the dtc step in the build and the unit (the hand edit worked on the unit, 2026-12-09).

@@ -16,7 +16,7 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|Commander|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|IO Checker (manual)|Clock check|Memory check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
@@ -110,45 +110,23 @@ run_gpu_compare() {   # the same kmscube runs on both drivers; figures in gpu-co
   { echo "Saved: $f"; sed -n '/^arm driver:/p; /^== summary/,$p' "$f"; } > "$RUN/gpu-compare.txt"
   pager "$RUN/gpu-compare.txt"
 }
-run_dos_check() {   # run_dos_check [clock]: IO Checker's self-run with DOSBox Staging and with mididos, on Panfrost (an image without
-  # mididos: DOSBox Staging on each GPU driver) (docs/DOS-RUNTIME.md); "clock":
-  # the Clock check, on Panfrost at 1296 MHz and each boost clock the kernel offers (docs/CLOCK.md)
-  T="DOS IO Check"; [ "${1:-}" = clock ] && T="Clock check"
-  have pockette-dos-check && have pockette-run-dos || { cls; echo "$T: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+run_dos_check() {   # IO Checker's self-run with DOSBox Staging and then with mididos (DOSBox Pure), on Panfrost (docs/DOS-RUNTIME.md)
+  T="DOS IO Check"
+  have pockette-dos-check && have pockette-run-dos && [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ] || { cls; echo "$T: not in this image."; echo; echo "It compares DOSBox Staging with mididos, and needs both."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "$T"; echo
-  if [ "${1:-}" = clock ]; then
-    set -- --driver panfrost --mhz untested
-    pockette-dos-check --driver panfrost --mhz untested --plan > "$RUN/clock-plan.txt" 2>/dev/null
-    todo=$(sed -n 's/^to test: //p' "$RUN/clock-plan.txt"); known=$(sed -n 's/^proven: //p' "$RUN/clock-plan.txt"); ddr=$(sed -n 's/^ddr: //p' "$RUN/clock-plan.txt")
-    [ "$ddr" = loader ] && ddr="the loader's"
-    if [ -z "$todo" ] || [ "$todo" = none ]; then
-      echo "Every CPU speed offered has already passed on"; echo "this unit at this memory clock ($ddr):"; echo "${known:-none} MHz. Nothing to test."
-      [ -n "$(pk_clock_overvolted)" ] && ! pk_clock_optin && { echo; echo "1512 MHz is tested only after opting in:"; echo "Settings > CPU speed for games."; }
-      echo; echo "Press a button."; wait_key; return 0
-    fi
-    echo "Runs IO Checker for DOS by itself (IOCHECK /A) at the"; echo "CPU speeds not yet proven on this unit: $todo MHz"; echo "(memory clock $ddr; proven: ${known:-none})."
-    echo "About 3 minutes each, cooling down between them. It plays"; echo "loud sound tests: headphones or a low volume. Unplug the"; echo "charger, and start with the unit cool."
-  elif [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ]; then
-    set -- --driver panfrost --engine both
-    echo "Runs IO Checker for DOS by itself (IOCHECK /A) with DOSBox"; echo "Staging, then with mididos, to compare their sound loads:"; echo "about 5 minutes each, cooling down between. It plays loud"; echo "sound tests: headphones or a low volume. Unplug the charger."
-  else
-    set --
-    echo "Runs IO Checker for DOS by itself (IOCHECK /A) on Panfrost,"; echo "then on Arm's Mali driver if it is on the card:"; echo "about 5 minutes each. It plays loud sound tests: headphones"; echo "or a low volume. Unplug the charger for the power figures."
-  fi
+  echo "Runs IO Checker for DOS by itself (IOCHECK /A) with DOSBox"; echo "Staging, then with mididos, to compare their sound loads:"; echo "about 5 minutes each, cooling down between. It plays loud"; echo "sound tests: headphones or a low volume. Unplug the charger."
   echo; echo "IO Checker goes in DOS/IOCHECK on the games card."; echo "Saved: pockette-units/$(pk_unit_id)/dos-check-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   cls; echo "$T: running. Leave the unit alone."; echo "A soft ping every 4 s while it works (not while a game plays)."
-  rm -f "$RUN/dos-check.progress"; pockette-dos-check "$@" > "$RUN/dos-check.out" 2> "$RUN/dos-check.log" & dp=$!
+  rm -f "$RUN/dos-check.progress"; pockette-dos-check --driver panfrost --engine both > "$RUN/dos-check.out" 2> "$RUN/dos-check.log" & dp=$!
   watch_job "$dp" 6 prog_read "$RUN/dos-check.progress"; wait "$dp"; rc=$?
   # the pad presses made while DOSBox had the screen (Select+Start to leave) queued up for the menu: drop them
   drop_keys
   ui_start; f=$(cat "$RUN/dos-check.out" 2>/dev/null)
   if [ "$rc" -ne 0 ] || [ ! -r "$f" ]; then pockette-cue error; cls; echo "$T stopped with an error:"; tail -n 5 "$RUN/dos-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
   pockette-cue 'done'
-  if [ "$T" = "Clock check" ]; then { echo "Saved: $f"; sed -n '/^== clocks/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
-  elif grep -q '^== compare' "$f"; then { echo "Saved: $f"; sed -n '/^== compare/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
-  else { echo "Saved: $f"; sed -n '/^drivers:/p; /^== sound loads/,$p' "$f"; } > "$RUN/dos-check.txt"; fi
+  { echo "Saved: $f"; sed -n '/^== compare/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
   pager "$RUN/dos-check.txt"
 }
 run_mem_check() {   # the DDR clock, a copy speed and memtester (docs/MEMORY-CLOCK.md)
@@ -319,18 +297,6 @@ run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the
   cls; echo "Starting DOS..."
   run_program DOS "$RUN/dos-shell.log" pockette-dos-shell
 }
-run_iochecker() {   # IO Checker for DOS opened by hand: nothing runs until the person starts it inside (no self-run); the DOS runtime's top clocks and Panfrost
-  have pockette-run-game && have pockette-run-dos || { cls; echo "IO Checker: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
-  ioc=; for d in "$R/roms/DOS/IOCHECK" "$R/roms2/DOS/IOCHECK" "$R/boot/pockette/dos/IOCHECK"; do [ -f "$d/IOCHECK.EXE" ] && { ioc=$d; break; }; done
-  [ -n "$ioc" ] || { cls; echo "IO Checker for DOS is not on this card."; echo; echo "Copy its IOCHECK folder to DOS/ on the games card."; echo; echo "Press a button."; wait_key; return 0; }
-  cls; echo "IO Checker (manual)"; echo
-  echo "Opens IO Checker for DOS on its Sound load page (a build"; echo "from 2026-12-10 on; older ones open at the start). Tick"; echo "the loads and press Start there: nothing plays before."; echo "DOSBox runs at the top CPU and memory clock, on Panfrost."
-  echo "Hold Select and Start for 2 seconds to come back."
-  echo; echo "A = start     B = back"
-  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  cls; echo "Starting IO Checker..."
-  POCKETTE_DOS_PROGRAM="IOCHECK /S" run_program "IO Checker" "$RUN/iochecker.log" pockette-run-game dos "$ioc"
-}
 card_status() {   # what pockette-cards found, in words
   { if [ ! -r "$RUN/cards" ]; then echo "The cards have not been looked at (pockette-cards is not in this image)."
     else
@@ -420,8 +386,6 @@ do_item() {   # do_item NAME: what each item does
     "Graphics driver") run_gpu_switch ;;
     "Graphics compare") run_gpu_compare ;;
     "DOS IO Check") run_dos_check ;;
-    "IO Checker (manual)") run_iochecker ;;
-    "Clock check") run_dos_check clock ;;
     "Memory check") run_mem_check ;;
     "CPU speed for games") run_cpu_speed ;;
     "Commander") run_commander ;;

@@ -24,7 +24,7 @@ with its input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRYOVER.md
   saves on either. Settings > Data card shows, ejects and formats it.
 - **Commander** (`docs/COMMANDER.md`), r3i6nos's two-panel file manager and viewer, and **DOS**, a DOS prompt (`docs/DOS-RUNTIME.md`).
 - **Checks that write their figures to the boot drive**, in a folder per unit: the device report, the Runtime check (a benchmark game per
-  runtime, on Panfrost and on Arm's driver), the DOS IO Check, the Clock check, the Memory check, the Graphics compare.
+  runtime, on Panfrost and on Arm's driver), the DOS IO Check, the Memory check, the Graphics compare.
 - **Arm's Mali driver, optional:** the installer may fetch it to the user's card (opt-in, its licence shown); the image never ships it
   (`docs/GPU-SWITCH.md`).
 - **The installer** (`installer/`): a macOS app (Tauri) that finds the newest release, checks its signature, and writes a card the user

@@ -68,6 +68,10 @@ pk_clock_set() {
   elif [ "$(_ck_rd "$PK_BOOST")" = 1 ]; then
     echo 0 > "$PK_BOOST" 2>/dev/null
   fi
+  # A boost clock: cap at the plain top first, so that the cap really changes next. The thermal cooling device already holds the limit at the
+  # table's top, so on the first request after a boot neither boost nor writing that top changes the kernel's effective limit: it tells the
+  # governor nothing and the CPU stays at the plain top while scaling_max_freq reads the boost clock (6.12.121, docs/CLOCK.md).
+  [ "$_m" -gt "$(pk_clock_plain_max)" ] && echo "$(($(pk_clock_plain_max) * 1000))" > "$PK_CPUF/scaling_max_freq" 2>/dev/null
   echo "$((_m * 1000))" > "$PK_CPUF/scaling_max_freq" 2>/dev/null || { echo "clock: the cap could not be set to $_m MHz" >&2; _rc=1; }
   return $_rc
 }
