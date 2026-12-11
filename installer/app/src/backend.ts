@@ -35,6 +35,21 @@ export interface Card {
 }
 export const listCards = () => invoke<Card[]>("list_cards");
 
+/** What is on a card: the console's original firmware, Pockette, or something else. */
+export type CardKind = "stock" | "pockette" | "other";
+export const cardKind = (card: Card) => invoke<CardKind>("card_kind", { id: card.id });
+/** Copies the card to the file `dest`, checked by reading both again; `onProgress` gets 0 to 1. */
+export async function backupCard(card: Card, dest: string, onProgress: (share: number) => void): Promise<{ bytes: number; sha256: string }> {
+  const stop = await listen<{ done: number; total: number }>("backup-progress", (e) => {
+    if (e.payload.total > 0) onProgress(e.payload.done / e.payload.total);
+  });
+  try {
+    return await invoke("backup_card", { id: card.id, sizeBytes: card.size_bytes, dest });
+  } finally {
+    stop();
+  }
+}
+
 export interface ImageInfo {
   path: string;
   name: string;

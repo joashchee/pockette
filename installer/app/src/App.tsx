@@ -6,9 +6,11 @@ import { useActivities } from "./ui/progress/activity";
 import { ActivityStatus } from "./ui/progress/ActivityStatus";
 import { PALETTES } from "./ui/theme/palettes";
 import { theme } from "./theme";
-import { open as openFile } from "@tauri-apps/plugin-dialog";
+import { open as openFile, save as saveFile } from "@tauri-apps/plugin-dialog";
 import {
   appInfo,
+  backupCard,
+  cardKind,
   finishCard,
   inspectImage,
   libmaliCached,
@@ -27,6 +29,7 @@ import {
   writeCard,
   type AppInfo,
   type Card,
+  type CardKind,
   type ImageInfo,
   type WritePhase,
   type WrittenInfo,
@@ -54,6 +57,10 @@ export default function App() {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [cardId, setCardId] = useState<string | null>(null);
   const [image, setImage] = useState<ImageInfo | null>(null);
+  /** What the chosen card holds, once looked at. */
+  const [holds, setHolds] = useState<{ id: string; kind: CardKind } | null>(null);
+  /** Where the chosen card was backed up this run. */
+  const [backedUp, setBackedUp] = useState<{ id: string; path: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [panelList, setPanelList] = useState<[string, string][]>([]);
   const [panel, setPanel] = useState("panel4");
@@ -179,6 +186,46 @@ export default function App() {
 
   const boardNameOk = /^[\x20-\x7e]{0,64}$/.test(boardName);
 
+  const kind = card && holds?.id === card.id ? holds.kind : null;
+  const backup = card && backedUp?.id === card.id ? backedUp.path : null;
+
+  // look at what a card holds when it is chosen, so the original firmware is never erased without saying so
+  useEffect(() => {
+    setHolds(null);
+    if (!card) return;
+    const chosen = card;
+    runActivity("Looking at the card…", async () => {
+      try {
+        setHolds({ id: chosen.id, kind: await cardKind(chosen) });
+      } catch (e) {
+        reportError(e);
+      }
+    }, "look");
+  }, [card?.id, card?.size_bytes]);
+
+  const backUp = async () => {
+    if (!card) return;
+    const chosen = card;
+    let dest: string | null;
+    try {
+      dest = await saveFile({ defaultPath: "r36s-card-backup.img", filters: [{ name: "Card image", extensions: ["img"] }] });
+    } catch (e) {
+      reportError(e);
+      return;
+    }
+    if (!dest) return;
+    const path = dest;
+    await runActivity("Backing up the card (it is read twice)…", async (update) => {
+      try {
+        await backupCard(chosen, path, (value) => update({ value }));
+        setBackedUp({ id: chosen.id, path });
+        say("The card is backed up and checked.");
+      } catch (e) {
+        reportError(e);
+      }
+    }, "write");
+  };
+
   /** The BOOT files (board file, Arm's driver when chosen, the setup log), then eject. */
   const finish = async (job: { card: Card; image: ImageInfo; written: WrittenInfo }, update: (u: { label?: string }) => void) => {
     update({ label: "Adding the board file and setup log…" });
@@ -300,9 +347,22 @@ export default function App() {
                 ))}
               </ul>
             )}
+            {kind === "stock" && !backup && (
+              <p className="warn">
+                This card holds a console's original firmware. It is the only way back to it, so keep the card and use another one, or back it up
+                first.
+              </p>
+            )}
+            {kind === "pockette" && <p className="muted">This card already holds Pockette. Writing it again erases your games and saves on it.</p>}
+            {backup && <p className="good">Backed up and checked: {backup}</p>}
             <button className="secondary" onClick={lookForCards} disabled={isBusy("cards") || writing}>
               Look again
             </button>
+            {card && (
+              <button className="secondary" onClick={backUp} disabled={writing || isBusy("look")}>
+                Back up this card…
+              </button>
+            )}
           </li>
           <li className="step">
             <h2>Pockette</h2>
@@ -404,7 +464,7 @@ export default function App() {
                 the card.
               </p>
             )}
-            <button onClick={() => setConfirming(true)} disabled={!card || !image || tooSmall || writing || !boardNameOk || !panelList.length}>
+            <button onClick={() => setConfirming(true)} disabled={!card || !image || tooSmall || writing || isBusy("look") || !boardNameOk || !panelList.length}>
               Erase and write…
             </button>
             {unfinished && !writing && (
@@ -454,6 +514,11 @@ export default function App() {
               Everything on this card is erased: <strong>{card.name}, {sizeText(card.size_bytes)}</strong> ({card.id}). This cannot be undone. If
               anything on it matters, copy it off first.
             </p>
+            {kind === "stock" && !backup && (
+              <p className="warn">
+                <strong>This is a console's original firmware, and it is not backed up.</strong> Once erased, this installer cannot bring it back.
+              </p>
+            )}
             <p>Then {image.name} is written to it{image.release ? ` (${image.release})` : ", a file that is not a signed release"}.</p>
             <div className="dialog-buttons">
               <button className="secondary" autoFocus onClick={() => setConfirming(false)}>

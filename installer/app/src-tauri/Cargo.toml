@@ -24,8 +24,9 @@ pockette-fetch = { path = "../../fetch" }
 ansiapps-card = { path = "vendor/card" }
 # releases carry the card image as .img.xz: unpacked to the download folder before it is written (liblzma built in, no system library needed)
 xz2 = { version = "0.1", features = ["static"] }
+# the SHA-256 of a card backup
+sha2 = "0.10"
 
 [dev-dependencies]
 # throwaway keys and hashes in the flow tests; never used outside them
 minisign = "0.10"
-sha2 = "0.10"

@@ -15,6 +15,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - The image builds in r3i6nos's shared build image when it is there.
 - **A report writes itself on the first boot**: `first-boot.txt` in the unit's folder on BOOT, to send back.
 - **First start asks whether you can see the screen** and notes your answer (A, B, X or Y) on the card, with sounds in case you cannot.
+- **The installer says when a card holds a console's original firmware** and can back it up to a file, checked, before anything is erased.
+  Tested on files; not yet tried with a real card.
 - **A toast names USB devices** (a keyboard, an adapter, a stick) as they are plugged in and out.
 
 (0.0.13 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)

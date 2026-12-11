@@ -654,8 +654,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Board name step** (2026-12-07): the screen (Panel 4, the only one offered) and the board name from the back of the console,
   checked to plain ASCII, 64 characters at most.
 - [x] **Installer side of Arm's driver** (2026-12-07): a checkbox once it is downloaded and checked; written with its licence by the BOOT step.
-- [ ] [M] A card that holds a stock R36S layout: recognise it from its partition table and offer a backup to a file first
-  (read, verify), never erase it unasked. With the panel import route (`docs/PANELS.md`), the same step reads the stock panel DTB.
+- [x] A card that holds a stock R36S layout (2026-12-11): the installer looks at the chosen card's first drive (`boot.ini` beside a kernel), says so,
+  warns again at the erase if it is not backed up, and "Back up this card" saves it to the end of its last partition, read twice and compared with
+  the file (`stock.rs`, 5 tests on files). **Never run on a real card; the window not opened.** The panel import from it waits (`docs/PANELS.md`).
+- [ ] [S] On the Mac with a stock card: it is recognised, the backup runs (time it), and the saved image compares with the card.
 - [x] Compressed images (2026-12-09): the release script names `.img.xz`, so the installer takes both: it downloads the `.xz`, checks it against the signed list, unpacks it beside
   with one bar for both steps (`flow::unpack_xz`, `xz2` with liblzma built in), then writes the image. Test passes with a real xz round trip, a stop and a corrupt file (`cargo test`, 18 pass);
   the page and a real download not tried. A picked local `.xz` is still refused with a plain message.

@@ -3,6 +3,7 @@
 
 mod boot;
 mod flow;
+mod stock;
 
 use pockette_fetch::libmali::{fetch, is_verified, BLOB, EULA};
 use serde::Serialize;
@@ -134,6 +135,80 @@ async fn list_cards() -> Result<Vec<Card>, String> {
     #[cfg(not(target_os = "macos"))]
     {
         Err("Listing cards works only on macOS for now.".into())
+    }
+}
+
+/// What the card's first drive holds, so the page can offer a backup before the original firmware is erased.
+/// The drive is opened read-only; a card with no drive the computer can open is "other".
+#[tauri::command]
+async fn card_kind(id: String) -> Result<stock::Kind, String> {
+    #[cfg(target_os = "macos")]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            let now = ansiapps_card::macos::card_now(&id).map_err(|_| "The card is not there any more. Put it back and look again.".to_string())?;
+            ansiapps_card::card::readable(&now).map_err(|r| r.to_string())?;
+            Ok(mac_boot::first_drive(&id).map(|m| stock::kind_of(&m)).unwrap_or(stock::Kind::Other))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = id;
+        Err("Reading cards works only on macOS for now.".into())
+    }
+}
+
+#[derive(Serialize)]
+struct BackupDone {
+    bytes: u64,
+    sha256: String,
+}
+
+/// Copies the card (to the end of its last partition) to the file the user chose, checked by reading both again.
+/// The card is only read.
+#[tauri::command]
+async fn backup_card(app: AppHandle, id: String, size_bytes: u64, dest: String) -> Result<BackupDone, String> {
+    #[cfg(target_os = "macos")]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            let _busy = Busy::new();
+            WRITE_CANCEL.store(false, Ordering::Relaxed);
+            let now = ansiapps_card::macos::card_now(&id).map_err(|_| "The card is not there any more. Put it back and choose it again.".to_string())?;
+            ansiapps_card::card::readable(&now).map_err(|r| r.to_string())?;
+            if now.size_bytes != size_bytes {
+                return Err("That is not the card you chose any more. Look for cards again.".to_string());
+            }
+            ansiapps_card::macos::unmount_disk(&id).map_err(|e| format!("The card's drives could not be closed ({e}). Quit any app using the card and try again."))?;
+            let mut dev = ansiapps_card::rawdev::open_read(&id).map_err(|e| match e.kind() {
+                std::io::ErrorKind::PermissionDenied => "Reading the whole card needs your password, and it was not given.".to_string(),
+                _ => format!("The card could not be opened for reading ({e})."),
+            })?;
+            let bytes = stock::backup_len(&mut dev, now.size_bytes)?;
+            let dest = PathBuf::from(dest);
+            let folder = dest.parent().unwrap_or(std::path::Path::new("."));
+            if let Ok(free) = ansiapps_card::rawdev::free_bytes(folder) {
+                if free < bytes {
+                    return Err(format!("The backup needs {} and there is {} free there. Choose another disk.", flow::size_text(bytes), flow::size_text(free)));
+                }
+            }
+            let mut last = 0u64;
+            let mut progress = |done: u64, total: u64| {
+                if done == total || done >= last + total / 300 {
+                    last = done;
+                    let _ = app.emit("backup-progress", Progress { done, total });
+                }
+            };
+            let sha256 = stock::backup(&mut dev, bytes, &dest, &WRITE_CANCEL, &mut progress)?;
+            Ok(BackupDone { bytes, sha256 })
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, id, size_bytes, dest);
+        Err("Backing up cards works only on macOS for now.".into())
     }
 }
 
@@ -384,6 +459,14 @@ mod mac_boot {
         mount.map(PathBuf::from).ok_or_else(|| again.to_string())
     }
 
+    /// Where the card's first partition is mounted, opening it read-only if it is not.
+    pub fn first_drive(id: &str) -> Option<PathBuf> {
+        let part = format!("{id}s1");
+        let _ = diskutil(&["mount", "readOnly", &part]);
+        let info = diskutil(&["info", &part]).ok()?;
+        super::boot::volume_and_mount(&String::from_utf8_lossy(&info)).1.map(PathBuf::from)
+    }
+
     pub fn eject(id: &str) -> bool {
         diskutil(&["eject", id]).is_ok()
     }
@@ -394,7 +477,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             app_info, libmali_cached, libmali_licence, libmali_download, libmali_cancel, list_cards, inspect_image, write_card, write_cancel,
-            panels, finish_card, quit_now, release_newest, release_download
+            panels, finish_card, quit_now, card_kind, backup_card, release_newest, release_download
         ])
         .setup(|app| {
             // the window is made here, after the page's static splash is ready to paint (fast start)
