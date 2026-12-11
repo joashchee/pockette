@@ -165,11 +165,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   never `-march=native`.
 - [x] **Stage 2b's loader built** (2026-12-07, `docs/PINS.md`): U-Boot 2026.01 `odroid-go2_defconfig` with rkbin's DDR v2.12 and BL31
   v1.37 from our pinned `pockette-rkbin` package, as `u-boot-rockchip.bin` (9.5 MB, for sector 64). Built only; never written to a card.
-- [ ] [L] **Bootloader on a card (stage 2b)**: write `u-boot-rockchip.bin` at sector 64 of a spare card, BOOT with `extlinux/extlinux.conf`
-  (our `Image` and dtb), and see whether `odroid-go2`'s U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device
-  tree. Then a whole-card image (`genimage`) that needs no TreeOS card underneath. The boot script saves U-Boot's log on BOOT, as Gizlet OS does,
-  so a boot without serial says how far it got. Waits on stage 2a booting (so a dark screen is the
-  loader's fault, not the kernel's).
+- [ ] [M] **Bootloader on a card (stage 2b)**: the card image is made (2026-12-11, `image/make-card.sh`, `docs/CARD-IMAGE.md`): our U-Boot at sector
+  64, BOOT with `extlinux.conf`, the system, EASYROMS; `tests/test_card_image.sh`. Left: write it to a spare card and see whether `odroid-go2`'s
+  U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device tree; then U-Boot's log saved on BOOT. **Blocked: the unit.**
 - [x] **Graphics in the menu image** (ticked 2026-12-11; done by section 5c's work): the graphics image has Mesa Panfrost, SDL2 on KMS/DRM, the
   menu and the runtimes, and boots to the menu on the unit.
 - [x] Mesa for Panfrost without LLVM on the target (2026-12-09): `image/br2-external/buildroot-patches/0001-mesa3d-panfrost-without-target-llvm.patch` (applied to Buildroot's `mesa3d`
@@ -194,7 +192,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [ ] [S] On the unit: the carousel on a card with no `pockette/board.txt`: the cues, the text, the press, the file.
 - [ ] [M] Power, what is left: sleep (its own item in section 5c) and the figures measured on the unit. The battery and charger readings, the low and
   critical battery warnings, power plugged in and out, and the power key (a clean power off) are in the image.
-- [ ] [M] Self-contained image, `SHA256SUMS`, signature, first-boot setup log on BOOT (the release script exists: section 5b).
+- [x] Self-contained image (2026-12-11): `image/make-card.sh` makes it with its SHA-256 and `.xz`; signing and the release folder are
+  `image/release.sh` (section 5b), the first-boot log is `S95report`. Whether it boots is the stage 2b item.
 
 ## 5. Beyond the first slice
 
