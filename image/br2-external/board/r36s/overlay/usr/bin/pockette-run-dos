@@ -220,7 +220,20 @@ if [ "${POCKETTE_DOS_PERF:-}" != keep ]; then
     if pk_ddr_top; then echo "pockette-run-dos: memory clock $(pk_ddr_mhz) MHz (held at the top)"; else echo "pockette-run-dos: no memory clock driver, the DDR stays as the loader set it"; fi
     echo "pockette-run-dos: CPU: $(pk_clock_now)"
 fi
-dos_restore() { pk_ddr_restore; pk_clock_restore; [ -n "$gpu0" ] && pockette-gpu use "$gpu0" >/dev/null 2>&1; gpu0=; }
+# To try (off unless the file pockette/dos-pin-cores is on BOOT): the emulator on cores 1 to 3, interrupts on core 0, put back afterwards.
+# Whether it helps is for the DOS IO Check to say (docs/DOS-RUNTIME.md).
+pin=(); irqs=
+if [ -e "$R/boot/pockette/dos-pin-cores" ] && command -v taskset >/dev/null 2>&1; then
+    pin=(taskset 0xe)
+    for f in "$R"/proc/irq/[0-9]*/smp_affinity; do
+        [ -r "$f" ] || continue
+        old=$(cat "$f" 2>/dev/null)
+        if { echo 1 > "$f"; } 2>/dev/null; then irqs+="$f $old"$'\n'; fi   # a per-core interrupt refuses: left as it is
+    done
+    echo "pockette-run-dos: the emulator on cores 1-3, $(printf '%s' "$irqs" | grep -c .) interrupts moved to core 0"
+fi
+irq_restore() { local f old; while read -r f old; do [ -n "$f" ] && { echo "$old" > "$f"; } 2>/dev/null; done <<< "$irqs"; irqs=; }
+dos_restore() { irq_restore; pk_ddr_restore; pk_clock_restore; [ -n "$gpu0" ] && pockette-gpu use "$gpu0" >/dev/null 2>&1; gpu0=; }
 # the GPU driver that runs (docs/GPU-SWITCH.md): under Arm's Mali driver, SDL loads libmali from the card instead of Mesa
 if command -v pockette-gpu >/dev/null 2>&1; then eval "$(pockette-gpu env)"; echo "pockette-run-dos: GPU driver ${POCKETTE_GPU:-?}"; fi
 export R3I6NOS_PAD=1   # the pad has the stock kernel's codes (since 2026-12-09), so r3_pad.cpp's layout is the identity
@@ -244,12 +257,12 @@ if [ "$shell" = 1 ]; then echo "pockette-run-dos: a DOS prompt, C: $dir, D: $ddi
 # DOSBox is started from the work folder, so that a dosbox.conf in the program's folder (made for other hosts) is not picked up
 cd "$work" || { dos_restore; die "cannot enter $work"; }
 if [ "$ENGINE" = staging ]; then
-    "$DOSBOX" --noprimaryconf --nolocalconf "${conf[@]}" &
+    ${pin[@]+"${pin[@]}"} "$DOSBOX" --noprimaryconf --nolocalconf "${conf[@]}" &
 else
     # one file: the runtime's settings, the folder's own over them, then the autoexec
     : > "$work/mididos.conf"
     for f in "${conf[@]}"; do [ "$f" = -conf ] || { cat "$f"; echo; } >> "$work/mididos.conf"; done
-    "$DOSBOX" "$work/mididos.conf" &
+    ${pin[@]+"${pin[@]}"} "$DOSBOX" "$work/mididos.conf" &
 fi
 child=$!
 trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT

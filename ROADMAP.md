@@ -407,7 +407,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Keep a crashed boot's log, the userspace half (2026-12-09): `S06unit` copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder and clears it; tested with a fake pstore.
 - [ ] [S] Keep a crashed boot's log, the kernel half: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog; `CONFIG_PSTORE_RAM=m` is
   in the config already). Waits on fetching that patch and a unit to check the region is free. The 1512 freeze left no kernel log.
-- [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.
+- [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
+- [ ] [S] On the unit: *DOS IO Check* with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
 - [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
   plans for its own; measured with the DOS check.
 - [x] A setting in the menu for the game clock: *Settings > CPU speed for games* (2026-12-08, default 1416 since 2026-12-09). The menu itself stays on the

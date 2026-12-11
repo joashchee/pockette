@@ -202,3 +202,9 @@ Pockette uses Panfrost, not the blob, so the picture path and these figures can 
 - **Graphics stack:** SDL2 on KMS needs Mesa. Buildroot 2026.02.3's Mesa requires LLVM for Panfrost (a long host build and a large LLVM on the target), which is against the bare-bones rule; a Mesa without target LLVM is a follow-up (roadmap).
 - **Sound:** the speaker on this board needs the headphone charge pump (`R36S-AUDIO.md`); **the speaker was still silent for short sounds in the latest tests, so use headphones for the IO Check until that is solved.**
 - Licences: DOSBox Staging and DBOPL GPL-2.0-or-later; iir1 MIT; r3i6nos's launcher MIT; the libraries from Buildroot keep theirs (`make legal-info`).
+
+## Cores, to try (2026-12-11)
+
+With an empty file `pockette/dos-pin-cores` on BOOT, the emulator runs on cores 1 to 3 (`taskset`) and every interrupt that can move goes to
+core 0, put back when it ends. **Whether it helps has not been measured**: run *DOS IO Check* with and without the file and compare the
+loads kept up and the underruns. Off unless the file is there.

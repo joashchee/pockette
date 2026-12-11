@@ -18,3 +18,5 @@ CONFIG_GREP=y
 CONFIG_DIFF=y
 CONFIG_CMP=y
 CONFIG_FEATURE_DATE_NANO=y
+# the DOS launcher can pin the emulator to cores (an opt-in to measure, docs/DOS-RUNTIME.md)
+CONFIG_TASKSET=y

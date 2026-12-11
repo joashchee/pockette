@@ -190,6 +190,27 @@ POCKETTE_DOSBOX="$W/dosbox.perf" bash "$OV/usr/bin/pockette-run-dos" --shell "$W
 chk "no DDR clock driver: it says so and carries on" "grep -q 'no memory clock driver' $W/perf.out && [ \"\$(head -n 1 $W/perf.during | cut -d' ' -f1-2)\" = 'performance 1416000' ]"
 $SH "$OV/usr/bin/pockette-gpu" use panfrost >/dev/null 2>&1
 
+# cores to try (pockette/dos-pin-cores on BOOT): the emulator through taskset, interrupts on core 0, put back after
+mkdir -p "$R/proc/irq/30" "$R/proc/irq/31" "$R/boot/pockette"; echo f > "$R/proc/irq/30/smp_affinity"; echo f > "$R/proc/irq/31/smp_affinity"
+cat > "$B/taskset" <<EOF
+#!/bin/sh
+echo "taskset \$1" >> "$W/taskset.log"; shift; exec "\$@"
+EOF
+chmod +x "$B/taskset"; rm -f "$W/taskset.log"
+cat > "$W/dosbox.pin" <<EOF
+#!/bin/sh
+[ "\$1" = --version ] && { echo v; exit 0; }
+cat "$R/proc/irq/30/smp_affinity" > "$W/irq.during"
+EOF
+chmod +x "$W/dosbox.pin"
+POCKETTE_DOSBOX="$W/dosbox.pin" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > /dev/null 2>&1
+chk "without the file nothing is pinned" "[ ! -e $W/taskset.log ] && [ \"\$(cat $W/irq.during)\" = f ]"
+: > "$R/boot/pockette/dos-pin-cores"
+POCKETTE_DOSBOX="$W/dosbox.pin" bash "$OV/usr/bin/pockette-run-dos" --shell "$W/C" "$W/D" > "$W/pin.out" 2>&1
+chk "with it: the emulator on cores 1-3, the interrupts on core 0" "grep -q 'taskset 0xe' $W/taskset.log && [ \"\$(cat $W/irq.during)\" = 1 ] && grep -q '2 interrupts moved' $W/pin.out"
+chk "and the interrupts are put back" "[ \"\$(cat $R/proc/irq/30/smp_affinity)\" = f ] && [ \"\$(cat $R/proc/irq/31/smp_affinity)\" = f ]"
+rm -f "$R/boot/pockette/dos-pin-cores" "$B/taskset"
+
 # mididos beside DOSBox Staging (--engine): its fake keeps up on every load, Staging's does not, so the two columns differ
 cat > "$W/mididos" <<'EOF'
 #!/bin/sh
