@@ -2,7 +2,8 @@
 
 PlayFont is ansiapps' SoundFont and synth host: SoundFonts (`.sf2`, DLS) and Neumetik's built-in engines, played live from a MIDI
 keyboard, in the r3i6nos-ansiapps text-mode theme (setup, a monitor, keymap, MIDI learn, takes, a device report). It is a **proprietary,
-sold app**: it is not in this repository and not built here. The menu's **PlayFont** item starts it (graphics image only).
+sold app**: it is not in this repository and not built here. **Pockette's releases carry it** (decided by the maintainer 2026-12-12),
+as a binary with its notices, so a release image is built with `--playfont`. The menu's **PlayFont** item starts it (graphics image only).
 
 ## How it gets into the image
 

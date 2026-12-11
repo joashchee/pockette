@@ -19,7 +19,8 @@ TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Setting
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Boot card >"
+BATTERY="Battery status|Use by app|Battery history|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 
@@ -284,7 +285,9 @@ run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTI
 # ---- an SDL program in place of the menu (NTTFiles, the DOS shell): the splash at once, then its own screen; errors stay until a key
 run_program() {   # run_program NAME LOG CMD...: NAME's exit status, its output in LOG
   _pn=$1; _pl=$2; shift 2
+  have pockette-battery && pockette-battery sample app-start "$_pn"
   "$@" > "$_pl" 2>&1; _rc=$?
+  have pockette-battery && pockette-battery sample app-end "$_pn"
   drop_keys; ui_start
   case $_rc in
     0|137|143) ;;
@@ -428,16 +431,77 @@ do_restart() {   # restart. To try (the file pockette/restart-by-alarm on BOOT):
   fi
   reboot
 }
-do_sleep() {   # suspend to RAM; the power key wakes it. New and not yet tried on a unit
+do_sleep() {   # suspend to RAM (pockette-sleep); the power key wakes it. Not yet tried on a unit
   if ! grep -q -w mem "$R/sys/power/state" 2>/dev/null; then cls; echo "Sleep: this kernel cannot."; echo; echo "Press a button."; wait_key; return 0; fi
   cls; echo "Sleep"; echo; echo "The screen goes off and the unit waits, using little"; echo "power. Press the power key to wake it."; echo
-  echo "This is new and not yet tried: if it does not wake,"; echo "hold the power key until it turns off, then turn it on."; echo
+  echo "A short press of the power key does the same at any"; echo "time. Hold it for 2 seconds to turn the unit off."; echo
+  echo "If it does not wake, hold the power key until it"; echo "turns off, then turn it on."; echo
   echo "A = sleep     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  sync; : > "$RUN/sleep-guard"
-  if ! { echo mem > "$R/sys/power/state"; } 2>/dev/null; then rm -f "$RUN/sleep-guard"; pockette-cue error; cls; echo "The unit did not go to sleep (the kernel refused;"; echo "see Checks and reports > Kernel log)."; echo; echo "Press a button."; wait_key; return 0; fi
-  # awake again: the sound chip may have lost its settings; the key that woke it is not a choice in the menu
-  pockette-sound apply >/dev/null 2>&1; nap 2; rm -f "$RUN/sleep-guard"; drop_keys; ui_start; pockette-cue 'done'
+  pockette-sleep; _sr=$?
+  drop_keys; ui_start   # the key that woke it is not a choice in the menu
+  if [ "$_sr" -ne 0 ]; then cls; echo "The unit did not go to sleep (the kernel refused;"; echo "see Checks and reports > Kernel log)."; echo; echo "Press a button."; wait_key; fi
+}
+# ---- the date and time (docs/CLOCK-AND-BATTERY.md): asked once a card at the first start, and in Settings any time; r3i6nos's dialog:
+# Left/Right choose a field, Up/Down change it (wrapping), L1/R1 by ten, A sets, B leaves it as it is
+month_days() { case $2 in 2) if [ $(($1 % 4)) = 0 ] && { [ $(($1 % 100)) != 0 ] || [ $(($1 % 400)) = 0 ]; }; then echo 29; else echo 28; fi ;; 4|6|9|11) echo 30 ;; *) echo 31 ;; esac; }
+wrap() { _w=$1; _n=$(($3 - $2 + 1)); _w=$(( ((_w - $2) % _n + _n) % _n + $2 )); echo "$_w"; }   # wrap VALUE LOW HIGH
+date_field() {   # date_field N TEXT: highlighted when it is the one chosen
+  if [ "$F" = "$1" ]; then printf '\033[30;46m%s\033[0m' "$2"; else printf '%s' "$2"; fi
+}
+set_date() {   # set_date [first]
+  have pockette-clock || { cls; echo "Date and time: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  set -- $(date '+%Y %m %d %H %M' 2>/dev/null) "${1:-}"
+  Y=$1; MO=${2#0}; D=${3#0}; H=${4#0}; MI=${5#0}; _first=$6
+  case $Y in 20[2-9][0-9]) ;; *) Y=2026 ;; esac; [ "$Y" -ge 2024 ] || Y=2026
+  Z=0; [ -r "$R/boot/pockette/timezone" ] && read -r Z < "$R/boot/pockette/timezone"
+  F=1
+  while [ "$EOF_SEEN" = 0 ]; do
+    _max=$(month_days "$Y" "$MO"); [ "$D" -gt "$_max" ] && D=$_max
+    cls; echo "Set the date and time"; echo
+    printf '  '; date_field 1 "$Y"; printf ' - '; date_field 2 "$(printf '%02d' "$MO")"; printf ' - '; date_field 3 "$(printf '%02d' "$D")"
+    printf '    '; date_field 4 "$(printf '%02d' "$H")"; printf ' : '; date_field 5 "$(printf '%02d' "$MI")"; printf '\n\n'
+    printf '  Time zone: '; date_field 6 "UTC$([ "$Z" -ge 0 ] && echo +)$Z"; printf '\n\n'
+    echo "Left/Right choose, Up/Down change, L1/R1 by ten."; echo
+    if [ -n "$_first" ]; then echo "A = set it     B = not now"; echo; echo "(Later: Settings > Date and time.)"; else echo "A = set it     B = back"; fi
+    wait_key
+    _by=0
+    case $KEY in
+      left) F=$(wrap $((F - 1)) 1 6) ;;
+      right) F=$(wrap $((F + 1)) 1 6) ;;
+      up) _by=1 ;; down) _by=-1 ;; r1) _by=10 ;; l1) _by=-10 ;;
+      b) return 0 ;;
+      a) if pockette-clock set "$(printf '%04d-%02d-%02d %02d:%02d' "$Y" "$MO" "$D" "$H" "$MI")" "$Z" > "$RUN/clock-set.txt" 2>&1; then
+           [ -r "$R/boot/pockette/timezone" ] && . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+           pockette-cue 'done'
+         else pockette-cue error; cls; echo "The date and time were not set:"; echo; sed 's/^pockette-clock: //' "$RUN/clock-set.txt"; echo; echo "Press a button."; wait_key; fi
+         return 0 ;;
+    esac
+    [ "$_by" = 0 ] && continue
+    case $F in
+      1) Y=$(wrap $((Y + _by)) 2024 2099) ;;
+      2) MO=$(wrap $((MO + _by)) 1 12) ;;
+      3) D=$(wrap $((D + _by)) 1 "$_max") ;;
+      4) H=$(wrap $((H + _by)) 0 23) ;;
+      5) MI=$(wrap $((MI + _by)) 0 59) ;;
+      6) Z=$(wrap $((Z + _by)) -12 14) ;;
+    esac
+  done
+}
+first_boot_date() {   # once a card; either answer is remembered
+  have pockette-clock || return 0
+  [ -e "$R/boot/pockette/clock-asked" ] && return 0
+  set_date first
+  [ "$EOF_SEEN" = 1 ] && [ -z "${PK_KEYFILE:-}" ] && return 0
+  mkdir -p "$R/boot/pockette" 2>/dev/null; { : > "$R/boot/pockette/clock-asked"; } 2>/dev/null
+}
+battery_view() {   # battery_view status|apps|history
+  have pockette-battery || { cls; echo "Battery: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  pockette-battery "$1" > "$RUN/battery.txt" 2>&1; pager "$RUN/battery.txt"
+}
+battery_clear() {
+  confirm "Delete the battery history" || return 0
+  pockette-battery clear; cls; echo "The battery history is empty."; echo; echo "Press a button."; wait_key
 }
 confirm() {  # confirm WHAT: A yes, B no
   cls; echo "$1?"; echo; echo "A = yes     B = no"
@@ -498,6 +562,12 @@ do_item() {   # do_item NAME: what each item does
     "Format as ext4") card_format ext4 ;;
     "Restart") confirm "Restart" && do_restart ;;
     "Sleep") do_sleep ;;
+    "Date and time") set_date ;;
+    "Battery >") sub_menu Battery "$BATTERY" ;;
+    "Battery status") battery_view status ;;
+    "Use by app") battery_view apps ;;
+    "Battery history") battery_view history ;;
+    "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
   esac
 }
@@ -520,6 +590,7 @@ trap 'keys_stop; ui_stop; exit 0' TERM INT
 # the first start of a card whose screen is not yet known (docs/FIRST-RUN.md); the menu's tests drive keys from a file and ask for it by name
 [ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_CAROUSEL:-}" ] || panel_carousel
 first_boot_grow
+[ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_ASK_DATE:-}" ] || first_boot_date
 while [ "$EOF_SEEN" = 0 ]; do
   menu_list Pockette "$TOP"
   case $CHOICE in

@@ -1,0 +1,81 @@
+#!/bin/sh
+# pockette-clock: the date, time and time zone (docs/CLOCK-AND-BATTERY.md), after r3i6nos's way: the menu asks once a card, the time is kept
+# across restarts, and the RK817's RTC is set too.
+#   restore                        at boot: bring the clock FORWARD to the newest of the saved time, the RTC and the image's build; never back
+#   save                           at shutdown and every hour: keep the time on BOOT
+#   set "YYYY-MM-DD HH:MM" ZONE    a person chose a local time; ZONE is whole hours from UTC, -12 to +14: set the clock, the zone, the RTC
+#   status                         one line a fact, for the device report
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+DIR=$R/boot/pockette
+SAVED=$DIR/clock.txt      # the last time saved, seconds since 1970
+ZONEF=$DIR/timezone       # hours from UTC; common.sh turns it into TZ
+RTC=$R/sys/class/rtc/rtc0
+DATE=${PK_DATE:-date}     # tests give a fake that records what it was asked
+
+num() { case $1 in ''|*[!0-9]*) return 1 ;; esac; return 0; }
+unlead() { _u=$1; while [ "${_u#0}" != "$_u" ] && [ ${#_u} -gt 1 ]; do _u=${_u#0}; done; echo "$_u"; }   # 08 is not octal
+epoch_utc() {   # epoch_utc Y M D h m: seconds since 1970 of that UTC time (no date program needed)
+  _y=$1; _m=$2
+  [ "$_m" -le 2 ] && _y=$((_y - 1))
+  _era=$((_y / 400)); _yoe=$((_y - _era * 400))
+  _doy=$(( (153 * ((_m + 9) % 12) + 2) / 5 + $3 - 1 ))
+  _doe=$((_yoe * 365 + _yoe / 4 - _yoe / 100 + _doy))
+  echo $(( (_era * 146097 + _doe - 719468) * 86400 + $4 * 3600 + $5 * 60 ))
+}
+month_days() {   # month_days Y M
+  case $2 in
+    2) if [ $(($1 % 4)) = 0 ] && { [ $(($1 % 100)) != 0 ] || [ $(($1 % 400)) = 0 ]; }; then echo 29; else echo 28; fi ;;
+    4|6|9|11) echo 30 ;;
+    *) echo 31 ;;
+  esac
+}
+now() { $DATE +%s; }
+saved() { _s=; [ -r "$SAVED" ] && read -r _s < "$SAVED"; num "$_s" && echo "$_s"; }
+rtc() { _t=; [ -r "$RTC/since_epoch" ] && read -r _t < "$RTC/since_epoch"; num "$_t" && echo "$_t"; }
+built() { date -r "$R/etc/pockette-version" +%s 2>/dev/null; }
+set_clock() { $DATE -u -s "@$1" >/dev/null 2>&1; }
+write_rtc() { have hwclock && hwclock -w -u >/dev/null 2>&1; }
+save() { mkdir -p "$DIR" 2>/dev/null && { now > "$SAVED.tmp"; } 2>/dev/null && mv "$SAVED.tmp" "$SAVED"; }
+
+restore() {
+  _now=$(now); _best=$_now; _from="the system clock, not moved"
+  for _src in "saved $(saved)" "rtc $(rtc)" "build $(built)"; do
+    _v=${_src#* }; num "$_v" || continue
+    [ "$_v" -gt $((_best + 60)) ] && { _best=$_v; case ${_src%% *} in saved) _from="the time saved on the card" ;; rtc) _from="the RTC" ;; build) _from="the day the image was built" ;; esac; }
+  done
+  [ "$_best" -gt "$_now" ] && { set_clock "$_best" || _from="$_from, but the clock could not be set"; }
+  echo "$_from" > "$RUN/clock-restored"
+}
+
+set_time() {   # set_time "YYYY-MM-DD HH:MM" ZONE
+  case $1 in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]" "[0-9][0-9]:[0-9][0-9]) ;; *) echo "pockette-clock: the time is YYYY-MM-DD HH:MM" >&2; return 2 ;; esac
+  _z=${2#+}
+  case $_z in -[0-9]|-1[0-2]|[0-9]|1[0-4]) ;; *) echo "pockette-clock: the zone is whole hours from UTC, -12 to +14" >&2; return 2 ;; esac
+  _d=${1% *}; _t=${1#* }
+  _Y=${_d%%-*}; _M=${_d#*-}; _D=$(unlead "${_M#*-}"); _M=$(unlead "${_M%-*}"); _h=$(unlead "${_t%:*}"); _mi=$(unlead "${_t#*:}")
+  if [ "$_Y" -lt 2024 ] || [ "$_Y" -gt 2099 ] || [ "$_M" -lt 1 ] || [ "$_M" -gt 12 ] || [ "$_D" -lt 1 ] || [ "$_D" -gt "$(month_days "$_Y" "$_M")" ] \
+     || [ "$_h" -gt 23 ] || [ "$_mi" -gt 59 ]; then echo "pockette-clock: there is no such time: $1" >&2; return 2; fi
+  _utc=$(( $(epoch_utc "$_Y" "$_M" "$_D" "$_h" "$_mi") - _z * 3600 ))
+  set_clock "$_utc" || { echo "pockette-clock: the clock could not be set" >&2; return 1; }
+  mkdir -p "$DIR" 2>/dev/null
+  echo "$_z" > "$ZONEF" || { echo "pockette-clock: the time zone could not be saved on the boot drive" >&2; return 1; }
+  write_rtc || echo "pockette-clock: the clock chip was not set; the time is kept on the card" >&2
+  echo "$_utc" > "$SAVED"; sync
+}
+
+status() {
+  _z=; [ -r "$ZONEF" ] && read -r _z < "$ZONEF"
+  _zs=${_z:-0}; case $_zs in -*) ;; *) _zs=+$_zs ;; esac
+  echo "now: $($DATE '+%Y-%m-%d %H:%M' 2>/dev/null), UTC$_zs"
+  _s=$(saved); echo "saved: ${_s:-never}"
+  _r=$(rtc); if [ -n "$_r" ]; then echo "rtc: $(( _r - $(now) )) s from the system clock"; else echo "rtc: none"; fi
+  echo "this boot: $(cat "$RUN/clock-restored" 2>/dev/null || echo 'not restored')"
+}
+
+case ${1:-} in
+  restore) restore ;;
+  save) save ;;
+  set) set_time "${2:-}" "${3:-0}" ;;
+  status) status ;;
+  *) echo "usage: pockette-clock restore|save|set \"YYYY-MM-DD HH:MM\" ZONE|status" >&2; exit 2 ;;
+esac

@@ -1,0 +1,19 @@
+#!/bin/sh
+# pockette-sleep: suspend to RAM (the menu's Sleep, and a short press of the power key); the power key wakes the unit. While it is asleep,
+# and for a moment after, /run/pockette/sleep-guard keeps the power key's watcher from taking the waking press as another command.
+# Exit: 0 slept and woke, 1 the kernel refused, 2 this kernel cannot.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+grep -q -w mem "$R/sys/power/state" 2>/dev/null || exit 2
+[ -e "$RUN/sleep-guard" ] && exit 0
+: > "$RUN/sleep-guard"
+have pockette-battery && pockette-battery sample sleep
+have pockette-clock && pockette-clock save
+sync
+if ! { echo mem > "$R/sys/power/state"; } 2>/dev/null; then rm -f "$RUN/sleep-guard"; pockette-cue error; exit 1; fi
+# awake again: the sound chip may have lost its settings
+pockette-sound apply >/dev/null 2>&1
+have pockette-battery && pockette-battery sample wake
+sleep "${PK_NAP:-2}"
+rm -f "$RUN/sleep-guard"
+pockette-cue 'done'
+exit 0

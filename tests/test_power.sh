@@ -14,6 +14,7 @@ export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_NAP=0.01 PATH="$B:$PATH"
 menu() { printf '%s\n' "$@" eof > "$W/keys"; : > "$R/calls"; PK_KEYFILE="$W/keys" $SH "$OV/usr/bin/pockette-menu" > "$W/screen" 2>&1 < /dev/null; }
 down() { i=0; while [ $i -lt "$1" ]; do echo down; i=$((i+1)); done; }
 # Settings is the 8th item of the top menu, Sleep the 3rd of Settings; Restart the 9th of the top menu
+cp "$OV/usr/bin/pockette-sleep" "$B/"; chmod +x "$B/pockette-sleep"
 echo "freeze mem" > "$R/sys/power/state"
 menu $(down 7) a $(down 2) a a
 chk "Sleep writes mem to the kernel, sets the sound up again on waking, and drops its guard" "[ \"\$(cat $R/sys/power/state)\" = mem ] && grep -q 'pockette-sound apply' $R/calls && [ ! -e $R/run/pockette/sleep-guard ]"
@@ -30,13 +31,21 @@ rm "$R/sys/class/rtc/rtc0/wakealarm"
 menu $(down 8) a a
 chk "and without a clock alarm it reboots as usual" "grep -q '^reboot' $R/calls && ! grep -q '^poweroff' $R/calls"
 
-# the power key
+# the power key: a short press sleeps, held two seconds it powers off
 printf 'N: Name="rk805 pwrkey"\nH: Handlers=event3\n' > "$R/proc/bus/input/devices"
-printf '#!/bin/sh\necho "Event: type 1 (EV_KEY), code 116 (KEY_POWER), value 1"\n' > "$B/evtest"; chmod +x "$B/evtest"
-: > "$R/calls"; : > "$R/run/pockette/sleep-guard"; $SH "$OV/etc/init.d/S90power"; sleep 0.5
-chk "the press that wakes the unit does not power it off" "! grep -q poweroff $R/calls"
-rm "$R/run/pockette/sleep-guard"; $SH "$OV/etc/init.d/S90power"; sleep 0.5
-chk "any other press does" "grep -q poweroff $R/calls"
+key() {   # key SECONDS_HELD: a fake press let go after that long; the watcher then left to act
+  printf '#!/bin/sh\necho "Event: type 1 (EV_KEY), code 116 (KEY_POWER), value 1"\nsleep %s\necho "Event: type 1 (EV_KEY), code 116 (KEY_POWER), value 0"\nsleep 0.5\n' "$1" > "$B/evtest"; chmod +x "$B/evtest"
+  : > "$R/calls"; PK_HOLD=1 $SH "$OV/etc/init.d/S90power"; sleep 2.5
+}
+echo "freeze mem" > "$R/sys/power/state"; key 0.2
+chk "a short press sleeps, and does not power off" "[ \"\$(cat $R/sys/power/state)\" = mem ] && ! grep -q poweroff $R/calls && grep -q 'pockette-sound apply' $R/calls"
+echo "freeze mem" > "$R/sys/power/state"; key 1.6
+chk "held, it powers off and does not sleep" "grep -q poweroff $R/calls && [ \"\$(cat $R/sys/power/state)\" = 'freeze mem' ]"
+: > "$R/run/pockette/sleep-guard"; key 0.2
+chk "the press that wakes the unit does nothing" "! grep -q poweroff $R/calls && [ \"\$(cat $R/sys/power/state)\" = 'freeze mem' ]"
+rm "$R/run/pockette/sleep-guard"
+echo "freeze" > "$R/sys/power/state"; key 0.2
+chk "a kernel that cannot sleep: a short press powers off" "grep -q poweroff $R/calls"
 
 # the GPU clock held, only when asked
 G=$R/sys/class/devfreq/ff400000.gpu; mkdir -p "$G"; echo simple_ondemand > "$G/governor"

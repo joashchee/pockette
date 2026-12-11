@@ -1,0 +1,6 @@
+#!/bin/sh
+# S05clock: bring the clock forward to the newest time known (the card's, the RTC's, the image's) before anything stamps a time
+# (docs/CLOCK-AND-BATTERY.md).
+case "${1:-start}" in stop) exit 0;; esac
+command -v pockette-clock >/dev/null 2>&1 && pockette-clock restore
+exit 0

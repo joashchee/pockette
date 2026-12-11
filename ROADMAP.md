@@ -439,7 +439,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   cannot run (the image's SDL2 has no dummy video driver; PlayFont's own build runs it), which `tests/test_runtimes_image.sh` now says.
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [M] On the unit: a USB MIDI keyboard on the OTG port (unanswered even on the stock kernel), a USB sound card, idle power on our kernel.
-- [ ] [S] Decide with the maintainer whether a release image carries PlayFont (it is a sold app).
+- [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**
@@ -464,14 +464,18 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: the on-screen keyboard (R3 opens and closes; D-pad and stick move, A types, X, Y, Start, Select, B; it shows over the prompt, a game and a
   mode change; L2 + a letter types a capital; the legibility of the 8x8 font at 640x480; Ctl/Alt/Sft for the next key only; C:\KEEN1 typed with the pad alone).
 - [x] Sleep, image side (2026-12-11, `docs/MENU.md`): *Settings > Sleep*, the sound set up again on waking, the waking press not a power off.
-- [ ] [S] On the unit: Sleep, wake with the power key; the screen, pad and sound after; the battery over a night. Then whether the power key's short
-  press should sleep rather than power off (the maintainer's choice).
+- [x] A short press of the power key sleeps, held 2 s it powers off (decided by the maintainer 2026-12-12; `docs/MENU.md`, `tests/test_power.sh`).
+- [ ] [S] On the unit: a short press sleeps and the next wakes; held, it powers off; the screen, pad and sound after waking; the battery over a night.
 - [x] The fingerprint report reads the board-revision ADC (2026-12-09: SARADC channel 0 through iio, `fp board-revision adc`, not in the model hash; the tester sheet
   already asks for the PCB label); tested against a fake iio device in dash and bash.
 - [ ] [S] On the unit: does `fp board-revision adc` show a value, and does it differ between a V21 and a V30 once a second board reports?
 - [x] USB sound cards follow plug and unplug (2026-12-09): written for Pockette (`pockette-hotplug`'s `usb_watch`), after r3i6nos's behaviour, nothing of its code taken. See above.
-- [ ] [M] The date: asked once a card and kept across restarts with the RK817's RTC, as r3i6nos does. Waits on the maintainer's choice.
-- [ ] [M] Battery history, as r3i6nos's `docs/BATTERY.md`. Waits on the maintainer's choice.
+- [x] The date and time, as r3i6nos does (decided by the maintainer 2026-12-12, `docs/CLOCK-AND-BATTERY.md`): asked once a card, a time zone, kept
+  across restarts, the RK817's RTC set. `tests/test_clock_battery.sh`.
+- [ ] [S] On the unit: set the date, power off for an hour, boot: does the Device report say the RTC kept it?
+- [x] Battery history, as r3i6nos's (decided by the maintainer 2026-12-12, `docs/CLOCK-AND-BATTERY.md`): *Settings > Battery* with status, use by
+  app (and asleep), history, clear. `tests/test_clock_battery.sh`.
+- [ ] [S] On the unit: what the fuel gauge reports (voltage, temperature, health, cycles), and a first drain figure.
 - [x] **The second card slot, the data card, parity with r3i6nos** (2026-12-09, `docs/DATA-CARD.md` with its parity table): kernel patch 0014 turns on
   the SDIO controller as TF2 (TreeOS's tree left it off: no card in TF2 was ever seen), `mmc1` so the boot card stays `mmcblk0`, `vcc_sd` kept on;
   `pockette-cards` mounts by role (partition 3 at `/roms`, the data card at `/roms2`, or `/roms` without a partition 3), a card put in while on

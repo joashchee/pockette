@@ -1,11 +1,24 @@
 #!/bin/sh
-# the power key: a short press powers off cleanly (reads the key's own input device; no polling). Not the press that wakes the unit from
-# sleep: while the menu's sleep-guard is there (from going to sleep until a moment after waking) a press is left alone.
+# The power key (reads the key's own input device; no polling). A short press puts the unit to sleep (decided by the maintainer 2026-12-12);
+# the key held for two seconds powers it off cleanly. Where the kernel cannot sleep, a short press powers off. Not the press that wakes the
+# unit: while pockette-sleep's guard is there a press is left alone.
 R=${PK_ROOT:-}
+case "${1:-start}" in stop) exit 0;; esac
 N=$(awk '/rk805 pwrkey/{f=1} f&&/Handlers/{for(i=1;i<=NF;i++){x=$i; sub(/^Handlers=/,"",x); if(x ~ /^event/){print x; exit}}}' "$R/proc/bus/input/devices" 2>/dev/null)
 [ -n "$N" ] || exit 0
-( evtest "$R/dev/input/$N" 2>/dev/null | while read -r l; do
-    case $l in *KEY_POWER*"value 1") ;; *) continue ;; esac
-    [ -e "$R/run/pockette/sleep-guard" ] && continue
-    sync; poweroff; break
-  done ) &
+DOWN=$R/run/pockette/power-down   # which press is held, until it is let go
+mkdir -p "$R/run/pockette" 2>/dev/null; rm -f "$DOWN"
+( n=0
+  evtest "$R/dev/input/$N" 2>/dev/null | while read -r l; do
+    case $l in
+      *KEY_POWER*"value 1")
+        [ -e "$R/run/pockette/sleep-guard" ] && continue
+        n=$((n+1)); echo "$n" > "$DOWN"
+        ( sleep "${PK_HOLD:-2}"; [ "$(cat "$DOWN" 2>/dev/null)" = "$n" ] && { rm -f "$DOWN"; sync; poweroff; } ) & ;;
+      *KEY_POWER*"value 0")
+        [ -e "$DOWN" ] || continue
+        rm -f "$DOWN"
+        if grep -q -w mem "$R/sys/power/state" 2>/dev/null; then pockette-sleep & else sync; poweroff; fi ;;
+    esac
+  done ) > /dev/null 2>&1 &
+exit 0

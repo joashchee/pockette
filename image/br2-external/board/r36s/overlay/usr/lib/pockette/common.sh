@@ -19,6 +19,16 @@ pk_want_route() {   # pk_want_route [jack-reading]: the route the policy asks fo
   esac
 }
 have() { command -v "$1" >/dev/null 2>&1; }
+# the time zone a person chose (pockette-clock), as TZ for every script and what it starts: whole hours from UTC; POSIX writes it backwards
+if [ -r "$R/boot/pockette/timezone" ] && read -r _tz < "$R/boot/pockette/timezone"; then
+  case $_tz in   # the name in <> must be at least three characters (glibc ignores the whole TZ otherwise)
+    -[1-9]) export TZ="<-0${_tz#-}>${_tz#-}" ;;
+    -1[0-2]) export TZ="<$_tz>${_tz#-}" ;;
+    [1-9]) export TZ="<+0$_tz>-$_tz" ;;
+    1[0-4]) export TZ="<+$_tz>-$_tz" ;;
+    0|-0) export TZ=UTC0 ;;
+  esac
+fi
 # USB headphones and sound cards (2026-12-09, docs/R36S-AUDIO.md, "USB audio"): the first USB sound card that can play. pk_usb_scan sets PK_USB to
 # "<index> <id> <device>" (or nothing) without a process, so a watcher can call it every second; pk_usb_card prints it (status 1 when none).
 # The kernel makes /proc/asound/cardN/usbid only for a USB card and pcmDp only for a playback device (a microphone alone has none).

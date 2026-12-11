@@ -111,6 +111,7 @@ usb_devices_changed() {   # usb_devices_changed quiet|say: against what was ther
 # power ports and battery: a change must be seen on two looks in a row
 poll_watch() {
   mkdir -p "$RUN/ps"; first=1; low=1; crit=1; bstat=
+  ticked=$(pk_cs); saved=$ticked
   mmc_set; mmc=$MMC; card_changed     # a card that came up after boot mounted the cards
   mkdir -p "$RUN/usb"; rm -f "$RUN"/usb/*; usb_set; usbs=$USB_SET; usb_devices_changed quiet   # what is plugged in at the start is not news
   while :; do
@@ -139,6 +140,10 @@ poll_watch() {
         else echo "$on" > "$RUN/ps/$n.seen"; fi
       else echo "$on" > "$RUN/ps/$n.seen"; fi
     done
+    # the battery's history every 15 minutes, the time kept every hour (docs/CLOCK-AND-BATTERY.md)
+    t=$(pk_cs)
+    if [ $((t - ticked)) -ge "${PK_TICK_CS:-90000}" ]; then ticked=$t; have pockette-battery && pockette-battery sample tick; fi
+    if [ $((t - saved)) -ge "${PK_SAVE_CS:-360000}" ]; then saved=$t; have pockette-clock && pockette-clock save; fi
     first=0; sleep "$POLL"
   done
 }

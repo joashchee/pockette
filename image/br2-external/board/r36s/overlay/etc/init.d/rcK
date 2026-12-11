@@ -1,4 +1,7 @@
 #!/bin/sh
+# first, while /data is mounted: the battery's last sample of this boot, and the time kept for the next one
+command -v pockette-battery >/dev/null 2>&1 && pockette-battery sample shutdown
+command -v pockette-clock >/dev/null 2>&1 && pockette-clock save
 # Shutdown and restart: the kernel's log of this boot goes to the data partition (/data/log, the last ten kept; docs/DATA-PARTITION.md),
 # which is then unmounted so its file system is clean; then everything is synced.
 if grep -q ' /data ' /proc/mounts 2>/dev/null; then

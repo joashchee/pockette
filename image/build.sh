@@ -2,7 +2,7 @@
 # Builds the image's root file system in Docker (Colima or Docker Desktop must be running). Output: build-out/rootfs.ext4
 # usage: image/build.sh [--modules ~/pk-treeos-modules.tgz] [--ntt DIR] [--playfont DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N]   (dos: graphics and the DOS runtime; its own output folder; hours the first time)
 # --ntt: a folder with nttplay/ and nttview/ as r3i6nos builds them (never committed here: proprietary, R36S-only grant); the graphics image installs them
-# --playfont: a folder with PlayFont.deb as PlayFont's own build makes it (closed source, sold: never committed here, and a release that carries it needs the maintainer's yes); the graphics image installs it
+# --playfont: a folder with PlayFont.deb as PlayFont's own build makes it (closed source, sold: never committed here; releases carry it as a binary, decided 2026-12-12); the graphics image installs it
 # --nttfiles: a folder with NTTFiles.deb as NTTFiles's own build makes it; the graphics image installs it (docs/NTTFILES.md)
 # --mididos: a mididos checkout (GPL-2.0-or-later, the DOS check's second engine); the graphics image builds and installs it (docs/DOS-RUNTIME.md)
 # --launcher: a folder with LAUNCHER.EXE and its notices as its own build makes it (ansiapps' DOS launcher, closed source: never committed here); the graphics image installs it and the menu's DOS item opens it (docs/DOS-LAUNCHER.md)
