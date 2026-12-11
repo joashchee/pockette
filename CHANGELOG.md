@@ -13,6 +13,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **Every longer wait now shows a count and pings**: making the data partition on the first boot, a card that is slow to open at boot, the
   Device report and switching the graphics driver.
 - The image builds in r3i6nos's shared build image when it is there.
+- **A report writes itself on the first boot**: `first-boot.txt` in the unit's folder on BOOT, to send back.
+- **A toast names USB devices** (a keyboard, an adapter, a stick) as they are plugged in and out.
 
 (0.0.13 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)
 

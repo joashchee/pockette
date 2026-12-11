@@ -37,6 +37,7 @@ the card is written). Put your own card back afterwards and your console is as i
 
 - `unit.txt` and `index.tsv`: your unit code, how many times the card started on it, memory size, the chip's grading values, a code
   for the card, the board label you typed, and a model fingerprint (a code that should be equal on two consoles of the same model).
+- `first-boot.txt`: how the first start went (each step's time, error lines) and the device report.
 - `report-boot*.txt`, `sound-check-*.txt`, and others: what the checks measured (speed, battery, temperature, sound settings, which
   buttons exist, the screen's own ID).
 - `dmesg-boot*.txt`: the system's start-up log. If a USB network adapter was plugged in, it may name that adapter's hardware address;

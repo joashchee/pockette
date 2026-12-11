@@ -183,6 +183,16 @@ chk "battery low is told once" "[ \"\$(grep -c 'Battery low' $EVF)\" = 1 ]"
 echo 4 > "$R/sys/class/power_supply/battery/capacity"; sleep 3
 chk "battery critical is an error event" "grep -q 'error.Battery critically low' $EVF"
 chk "the events file has tab-separated rising numbers" "awk -F'\t' 'NF==3 && \$1+0 >= p {p=\$1+0; next} {exit 1}' $EVF"
+echo "# other USB devices"
+U=$R/sys/bus/usb/devices; mkdir -p "$U/1-1/1-1:1.0" "$U/1-2/1-2:1.0" "$U/1-3"
+echo 046d > "$U/1-1/idVendor"; echo 00 > "$U/1-1/bDeviceClass"; echo "USB Keyboard" > "$U/1-1/product"; echo 03 > "$U/1-1/1-1:1.0/bInterfaceClass"
+echo 0d8c > "$U/1-2/idVendor"; echo 00 > "$U/1-2/bDeviceClass"; echo "Headset" > "$U/1-2/product"; echo 01 > "$U/1-2/1-2:1.0/bInterfaceClass"
+echo 1d6b > "$U/1-3/idVendor"; echo 09 > "$U/1-3/bDeviceClass"; echo "Hub" > "$U/1-3/product"
+sleep 5
+chk "a keyboard plugged in is named" "grep -q 'info.USB connected: USB Keyboard' $EVF"
+chk "a hub and a sound card are left to themselves" "! grep -q 'USB connected: Hub' $EVF && ! grep -q 'USB connected: Headset' $EVF"
+rm -rf "$U/1-1" "$U/1-2" "$U/1-3"; sleep 5
+chk "and told when it goes" "grep -q 'info.USB removed: USB Keyboard' $EVF && [ \"\$(grep -c 'USB removed' $EVF)\" = 1 ]"
 echo "# USB headphones, plugged and unplugged while pockette-hotplug runs"
 rm -f "$D/usb_novol"; rm -rf "$R/proc/asound/card1"; sleep 1
 mkdir -p "$R/proc/asound/card1/pcm0p"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"; sleep 2

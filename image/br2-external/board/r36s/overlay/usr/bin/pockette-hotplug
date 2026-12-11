@@ -9,6 +9,7 @@
 #   battery    low (15 percent, not charging), critical (5, an error), full
 #   USB audio  a USB sound card that can play (headphones) plugged in or out, looked for every PK_USBPOLL seconds (default 1; globs and reads only, no process) and
 #              announced after two looks agree: pockette-sound apply routes sound there (or back), "USB audio connected (<id>)" / "removed"
+#   USB        any other USB device in or out (a keyboard, an adapter, a stick), by its name, on the same poll as the power ports
 #   data card  the second slot (docs/DATA-CARD.md): on the same poll, a glob of /sys/block (no process) and pockette-cards only when the set
 #              of cards changed: a card put in is opened at /roms2 ("Data card in"); one taken out while open is an error (files being
 #              written may be lost: Settings > Data card > Eject first), r3i6nos's two toasts. Unlike r3i6nos, no restart is needed.
@@ -85,12 +86,36 @@ card_changed() {
     out) q info "Data card taken out" ;;
   esac
 }
+# Other USB devices (a keyboard, a mouse, a network adapter, a stick): named when they come and go. USB_SET: the devices there now, as
+# words (a glob, no process); hubs and sound cards are left out (sound cards have their own toast).
+usb_set() { USB_SET=; for _u in "$R"/sys/bus/usb/devices/[0-9]*-*; do case ${_u##*/} in *:*) continue ;; esac; [ -e "$_u/idVendor" ] && USB_SET="$USB_SET ${_u##*/}"; done; }
+usb_name() {   # usb_name DEVICE: sets UN to its name, or empty for a hub or a sound card
+  _p=$R/sys/bus/usb/devices/$1; UN=; _c=
+  read -r _c < "$_p/bDeviceClass" 2>/dev/null; [ "$_c" = 09 ] && return 0
+  for _i in "$_p/$1":*/bInterfaceClass; do _c=; read -r _c < "$_i" 2>/dev/null; [ "$_c" = 01 ] && return 0; done
+  read -r UN < "$_p/product" 2>/dev/null; UN=${UN:-unnamed device}
+}
+usb_devices_changed() {   # usb_devices_changed quiet|say: against what was there, kept in $RUN/usb/
+  for _d in $USB_SET; do
+    [ -e "$RUN/usb/$_d" ] && continue
+    usb_name "$_d"; echo "$UN" > "$RUN/usb/$_d"
+    [ "$1" = say ] && [ -n "$UN" ] && q info "USB connected: $UN"
+  done
+  for _f in "$RUN"/usb/*; do
+    [ -e "$_f" ] || continue
+    case " $USB_SET " in *" ${_f##*/} "*) continue ;; esac
+    UN=; read -r UN < "$_f"; rm -f "$_f"
+    [ "$1" = say ] && [ -n "$UN" ] && q info "USB removed: $UN"
+  done
+}
 # power ports and battery: a change must be seen on two looks in a row
 poll_watch() {
   mkdir -p "$RUN/ps"; first=1; low=1; crit=1; bstat=
   mmc_set; mmc=$MMC; card_changed     # a card that came up after boot mounted the cards
+  mkdir -p "$RUN/usb"; rm -f "$RUN"/usb/*; usb_set; usbs=$USB_SET; usb_devices_changed quiet   # what is plugged in at the start is not news
   while :; do
     mmc_set; [ "$MMC" != "$mmc" ] && { mmc=$MMC; card_changed; }
+    usb_set; [ "$USB_SET" != "$usbs" ] && { usbs=$USB_SET; usb_devices_changed say; }
     for p in "$R"/sys/class/power_supply/*; do
       [ -d "$p" ] || continue
       n=${p##*/}; t=; read -r t < "$p/type" 2>/dev/null

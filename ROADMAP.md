@@ -183,8 +183,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   the volume keys; a jack toast only if gpio 86 moves. Was three items (shared output, the codec patch, audio).
 - [ ] [L] Input: the joypad driver on our kernel (patches 0002, 0003), its device identity for SDL; face buttons work before any panel
   is known (the carousel).
-- [ ] [M] First-run report: Pockette's image runs a version of `pockette-spike-report` on first boot and writes it to BOOT (with the
-  setup log), so every beta tester's card brings the same file back.
+- [x] First-run report (2026-12-11, `S95report`, `docs/FIRST-RUN.md`): the first boot of each image version on each unit writes
+  `pockette-units/<id>/first-boot.txt` (boot times, data partition and sound logs, kernel errors, the device report). `tests/test_first_report.sh`;
+  not run on a unit.
 - [x] **Audible cues written** (2026-12-09, `docs/FIRST-RUN.md`): `working`, `done`, `error`, `attention` (two even notes) and `carousel-failed` (the error cue,
   then a 0.7 s low tone); 0.35 to 0.40 of full scale, 880 Hz and above; `tests/test_cues.py` checks length, peak, clipping and clicks offline (passes).
 - [ ] [S] On the unit: hear `attention` and `carousel-failed` (`pockette-cue attention`), and every cue at the stage 2a boot.
@@ -272,7 +273,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
   on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
-- [ ] [S] The toast's status glyph and the other hot-plug events (USB, Wi-Fi, card in and out) once the image has them.
+- [ ] [S] The toast's status glyph, and a Wi-Fi event once the image has Wi-Fi. (USB devices are named when they come and go, 2026-12-11; card in
+  and out were there. Not seen on a unit.)
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); the spike report is its start.
 - [ ] [XL] Panels beyond Panel 4: a panel table for the carousel, a board-name question, a boot-time picker, one owner per revision; each panel untested until an owner confirms it.

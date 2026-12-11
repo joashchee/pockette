@@ -1,0 +1,26 @@
+#!/bin/sh
+# S95report: the first-run report (docs/FIRST-RUN.md). The first boot of each image version on each unit writes first-boot.txt in the unit's
+# folder on BOOT: how the boot went (each script's time, the data partition's and sound's logs, kernel errors) and the device report, so a
+# tester's card brings back the same file. It runs by itself behind the menu, at low priority, once the boot is over; nobody waits for it.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+case "${1:-start}" in stop) exit 0;; esac
+command -v pockette-report >/dev/null 2>&1 || exit 0
+V=$(cat "$R/etc/pockette-version" 2>/dev/null)
+write_report() {
+  sleep "${PK_FIRST_DELAY:-30}"
+  D=$(pk_unit_dir); F=$D/first-boot.txt
+  [ "$(sed -n 's/^image: //p' "$F" 2>/dev/null | head -n 1)" = "$V" ] && return 0
+  {
+    echo "# pockette first boot, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+    echo "image: $V"
+    echo "unit: $(pk_unit_id)"
+    echo; echo "== boot scripts (uptime start, end, name) =="; cat "$R/run/pockette-boot.log" 2>/dev/null
+    echo; echo "== data partition =="; cat "$R/boot/pockette/data-partition.log" 2>/dev/null || echo "no log"
+    echo; echo "== sound at boot =="; cat "$R/run/pockette-sound.log" 2>/dev/null || echo "no log"
+    echo; echo "== kernel errors =="; dmesg 2>/dev/null | grep -i -E 'error|fail|warn|oops|panic' | tail -n 40
+    echo; echo "== device report =="; pockette-report 2>&1
+  } > "$F.tmp" 2>/dev/null && mv "$F.tmp" "$F"
+  sync
+}
+if [ -n "${PK_FIRST_FOREGROUND:-}" ]; then write_report; else renice -n 10 $$ >/dev/null 2>&1; ( write_report > /dev/null 2>&1 & ); fi
+exit 0

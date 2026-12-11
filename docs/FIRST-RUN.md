@@ -55,3 +55,9 @@ Start with reboot-per-candidate; move to reprobe only if the figures say the wai
 - **Board-file format:** one line of panel name plus a `confirmed-by: carousel|installer` field.
 - **Kernel/audio:** the cue tool needs the RK817 codec's mainline controls and the speaker amplifier GPIO, so it depends on the
   audio item; a first version can use only the speaker path and test with the jack out.
+
+## The first-run report (2026-12-11, `S95report`)
+
+The first boot of each image version on each unit writes `pockette-units/<id>/first-boot.txt` on BOOT, 30 s after the boot scripts, behind
+the menu: each boot script's time, the data partition's log, the sound setup's log, the kernel's error lines and the device report. A tester
+sends that one file. `tests/test_first_report.sh`; **not run on a unit**.
