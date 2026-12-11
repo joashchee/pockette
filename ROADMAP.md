@@ -401,7 +401,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09; TreeOS's notes say its U-Boot can stall on a warm
   reboot). Try `pockette/restart-by-alarm` (built 2026-12-11, `docs/MENU.md`: the RK817's alarm wakes it after a power off). Our loader (stage 2b)
   is the other fix.
-- [ ] [M] The installer makes the same data partition on the cards it writes.
+- [x] Cards the installer writes get the same data partition (2026-12-11): the whole-card image leaves the card's free space, and the first boot
+  makes the partition there (`docs/CARD-IMAGE.md`), so the installer need not. Not run on a unit.
 - [x] Ren'Py's compiled scripts on the data partition (2026-12-09): the menu's `pockette-renpy-prepare` used `/tmp` while the start used `/data/cache`, so the game was copied and
   compiled twice; it now picks `/data/cache` itself when `/data` is mounted (`tests/test_runtimes.sh`). Untested on a unit.
 - [x] Keep a crashed boot's log, the userspace half (2026-12-09): `S06unit` copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder and clears it; tested with a fake pstore.
