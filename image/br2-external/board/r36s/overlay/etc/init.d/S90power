@@ -1,5 +1,11 @@
 #!/bin/sh
-# the power key: a short press powers off cleanly (reads the key's own input device; no polling)
-N=$(awk '/rk805 pwrkey/{f=1} f&&/Handlers/{for(i=1;i<=NF;i++){x=$i; sub(/^Handlers=/,"",x); if(x ~ /^event/){print x; exit}}}' /proc/bus/input/devices)
+# the power key: a short press powers off cleanly (reads the key's own input device; no polling). Not the press that wakes the unit from
+# sleep: while the menu's sleep-guard is there (from going to sleep until a moment after waking) a press is left alone.
+R=${PK_ROOT:-}
+N=$(awk '/rk805 pwrkey/{f=1} f&&/Handlers/{for(i=1;i<=NF;i++){x=$i; sub(/^Handlers=/,"",x); if(x ~ /^event/){print x; exit}}}' "$R/proc/bus/input/devices" 2>/dev/null)
 [ -n "$N" ] || exit 0
-( evtest "/dev/input/$N" 2>/dev/null | grep -m1 'KEY_POWER.*value 1' >/dev/null && { sync; poweroff; } ) &
+( evtest "$R/dev/input/$N" 2>/dev/null | while read -r l; do
+    case $l in *KEY_POWER*"value 1") ;; *) continue ;; esac
+    [ -e "$R/run/pockette/sleep-guard" ] && continue
+    sync; poweroff; break
+  done ) &

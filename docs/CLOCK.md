@@ -95,3 +95,9 @@ what is left, for the memory clock and the DOSBox build (roadmap).
   (Runtime check, then a game for 30 minutes at 1416) and the heat.
 - Stability at 1416 over hours, and on other units (each chip is graded differently; ours: `cpu-leakage` 0x15, `performance` 0x00).
 - Better-graded chips could run 1416 at a lower voltage (the vendor's L2 and L3 tables); mainline has no way to pick a table from the OTP.
+
+## The GPU's clock, to try (2026-12-11)
+
+The GPU stayed at 200 MHz in most games on both drivers. With an empty file `pockette/gpu-performance` on BOOT, a game runs with the GPU's
+devfreq governor at `performance`, put back after; the game's log says so. Run Godot and LÖVE at 3000 squares with and without it: a higher
+frame rate means they were waiting for the GPU, no change means the CPU. **Not run on a unit.**

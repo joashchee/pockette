@@ -101,6 +101,7 @@ pk_clock_set "${POCKETTE_GAME_GOVERNOR:-performance}" "$MHZW" 2>> "$LOG"
 GOVNOW=$(_ck_rd "$PK_CPUF/scaling_governor"); CLOCKNOW=$(pk_clock_now)
 echo "governor: ${GOVNOW:-?} for the game (${GOV0:-?} before)" >> "$LOG" 2>/dev/null
 echo "clock: $CLOCKNOW${MHZW:+ ($MHZW MHz asked)}" >> "$LOG" 2>/dev/null
+pk_gpu_hold && echo "gpu clock: held at its top (pockette/gpu-performance)" >> "$LOG" 2>/dev/null
 began=$(pk_cs)
 [ "$TYPE" = ags ] && echo "started=$(date +%s.%N)" >> "$AGSCFG" 2>/dev/null
 
@@ -142,6 +143,7 @@ wait "$GP"; rc=$?
 [ -n "$HELD" ] && rm -f "$HELD"
 echo "== exit $rc after $(( ($(pk_cs) - began) / 100 )) s" >> "$LOG"
 pk_clock_restore
+pk_gpu_release
 kill "$QP" "$WP" $KP 2>/dev/null; wait "$QP" 2>/dev/null; wait "$WP" 2>/dev/null; [ -n "$KP" ] && wait "$KP" 2>/dev/null
 # a DOS program's BENCH.TXT (it cannot see the environment) becomes the bench file
 if [ "$TYPE" = dos ] && [ ! -s "$POCKETTE_BENCH_OUT" ] && [ -d "$TARGET" ]; then

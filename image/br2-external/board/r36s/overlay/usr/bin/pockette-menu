@@ -19,7 +19,7 @@ TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Setting
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Boot card >"
 BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 
@@ -380,7 +380,7 @@ grow_run() {   # pockette-bootcard grow, with the bar and the ping; its status
 grow_done() {   # restart_how: "key" waits for a button, anything else restarts after a moment
   pockette-cue 'done'; cls; echo "Done: EASYROMS is now $((NEW_MB / 1024)) GB."; echo
   if [ "$1" = key ]; then echo "Press a button to restart."; wait_key; else echo "Restarting..."; nap 3; fi
-  sync; ui_stop; reboot
+  do_restart
 }
 grow_failed() { pockette-cue error; cls; echo "EASYROMS was not grown:"; echo; sed 's/^pockette-bootcard: //' "$RUN/bootcard.out" | tail -n 6; echo; echo "Press a button."; wait_key; }
 first_boot_grow() {   # once per card, by itself: EASYROMS takes the card's free space while it holds next to nothing (docs/BOOT-CARD.md)
@@ -417,6 +417,27 @@ card_grow() {   # the boot card's games partition into the card's free space (do
   confirm "Grow EASYROMS now" || return 0
   cls; echo "Growing EASYROMS..."; echo "Leave the unit on until it says it is done."
   if grow_run; then grow_done key; else grow_failed; fi
+}
+do_restart() {   # restart. To try (the file pockette/restart-by-alarm on BOOT): a warm restart hung on a black screen on the unit, so instead
+  # the clock chip is set to wake the unit in a few seconds and it is powered off, which is a full power cycle.
+  sync; ui_stop
+  _wa=$R/sys/class/rtc/rtc0/wakealarm
+  if [ -e "$R/boot/pockette/restart-by-alarm" ] && [ -w "$_wa" ]; then
+    { echo 0 > "$_wa"; echo +10 > "$_wa"; } 2>/dev/null
+    if [ -n "$(cat "$_wa" 2>/dev/null)" ]; then echo "Restarting: the unit turns off, then on again in 10 seconds."; echo "If it does not, press the power key."; nap 3; poweroff; return; fi
+  fi
+  reboot
+}
+do_sleep() {   # suspend to RAM; the power key wakes it. New and not yet tried on a unit
+  if ! grep -q -w mem "$R/sys/power/state" 2>/dev/null; then cls; echo "Sleep: this kernel cannot."; echo; echo "Press a button."; wait_key; return 0; fi
+  cls; echo "Sleep"; echo; echo "The screen goes off and the unit waits, using little"; echo "power. Press the power key to wake it."; echo
+  echo "This is new and not yet tried: if it does not wake,"; echo "hold the power key until it turns off, then turn it on."; echo
+  echo "A = sleep     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  sync; : > "$RUN/sleep-guard"
+  if ! { echo mem > "$R/sys/power/state"; } 2>/dev/null; then rm -f "$RUN/sleep-guard"; pockette-cue error; cls; echo "The unit did not go to sleep (the kernel refused;"; echo "see Checks and reports > Kernel log)."; echo; echo "Press a button."; wait_key; return 0; fi
+  # awake again: the sound chip may have lost its settings; the key that woke it is not a choice in the menu
+  pockette-sound apply >/dev/null 2>&1; nap 2; rm -f "$RUN/sleep-guard"; drop_keys; ui_start; pockette-cue 'done'
 }
 confirm() {  # confirm WHAT: A yes, B no
   cls; echo "$1?"; echo; echo "A = yes     B = no"
@@ -475,7 +496,8 @@ do_item() {   # do_item NAME: what each item does
     "Eject data card") card_eject ;;
     "Format as exFAT") card_format exfat ;;
     "Format as ext4") card_format ext4 ;;
-    "Restart") confirm "Restart" && { sync; ui_stop; reboot; } ;;
+    "Restart") confirm "Restart" && do_restart ;;
+    "Sleep") do_sleep ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
   esac
 }

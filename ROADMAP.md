@@ -190,8 +190,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **First-run and the panel carousel** (2026-12-11, `docs/FIRST-RUN.md`): without a board file on BOOT the menu asks whether the screen can be
   seen, with the cues; a face button writes the board file. Panel 4 only; switching between panels comes with them (section 5). `tests/test_carousel.sh`.
 - [ ] [S] On the unit: the carousel on a card with no `pockette/board.txt`: the cues, the text, the press, the file.
-- [ ] [M] Power, what is left: sleep (its own item in section 5c) and the figures measured on the unit. The battery and charger readings, the low and
-  critical battery warnings, power plugged in and out, and the power key (a clean power off) are in the image.
+- [ ] [S] On the unit: the power figures (idle, a game, asleep). The battery and charger readings, the low and critical battery warnings, power
+  plugged in and out, the power key (a clean power off) and Sleep are in the image.
 - [x] Self-contained image (2026-12-11): `image/make-card.sh` makes it with its SHA-256 and `.xz`; signing and the release folder are
   `image/release.sh` (section 5b), the first-boot log is `S95report`. Whether it boots is the stage 2b item.
 
@@ -327,9 +327,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Long checks ping and show a bar** (2026-12-08, asked after a Runtime check was stopped as hung during AGS's 6-minute test;
   `docs/MENU.md`): every 4 s a soft ping (paused while a game holds the sound: no mixing in the image) and a progress bar from each check's
   progress file; AGS's test game on the dummy sound driver. `tests/test_heartbeat.sh`. Heard and seen on the unit (item below).
-- [ ] [S] The GPU clock stayed at 200 MHz in most games on both drivers (the fourth check: 400-480 MHz only in AGS GL and Solarus on Panfrost, so
-  devfreq does raise it; kmscube reached 387-470 MHz): run
-  Godot and LÖVE at 3000 squares with the GPU's devfreq governor at performance, to tell GPU-bound from CPU-bound.
+- [ ] [S] On the unit: the GPU clock stayed at 200 MHz in most games on both drivers (the fourth check: 400-480 MHz only in AGS GL and Solarus on
+  Panfrost). Run Godot and LÖVE at 3000 squares with and without `pockette/gpu-performance` (built 2026-12-11, `docs/CLOCK.md`).
 - [x] **The CPU's top clock, image side** (2026-12-08, `docs/CLOCK.md`): kernel patch 0007 adds 1416 and 1512 MHz at 1.35 V as boost entries (the
   stock kernel's own voltage for them on its slowest chips, `vdd_arm`'s maximum; ROCKNIX adds 1416 the same way), off until asked; `clock.sh`
   (`pk_clock_set`/`pk_clock_restore`: boost only above the plain table, the cap, everything put back); `pockette/game-mhz.txt` on BOOT is the
@@ -398,9 +397,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   since ours had not booted), found and checked clean on every boot since, `S04data` 0.4 s, 117 files after a few games (Mesa's cache). macOS's
   `diskutil list` showed the new partition as free space until the card was put in again; `fdisk -d` showed it.
 - [ ] [S] On the unit: a restart leaves `/data/log/dmesg-*.txt` (needs a restart that comes back: below).
-- [ ] [M] **Restart hangs on a black screen with the power LED on** (2026-12-09, with the memory clock and the second slot both off, so neither):
-  TreeOS's own notes say its U-Boot can stall on a warm reboot. Our loader (stage 2b) is the real fix; before it, try a restart through the RK817
-  (a full power cycle) instead of PSCI's reset. Power off and on works.
+- [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09; TreeOS's notes say its U-Boot can stall on a warm
+  reboot). Try `pockette/restart-by-alarm` (built 2026-12-11, `docs/MENU.md`: the RK817's alarm wakes it after a power off). Our loader (stage 2b)
+  is the other fix.
 - [ ] [M] The installer makes the same data partition on the cards it writes.
 - [x] Ren'Py's compiled scripts on the data partition (2026-12-09): the menu's `pockette-renpy-prepare` used `/tmp` while the start used `/data/cache`, so the game was copied and
   compiled twice; it now picks `/data/cache` itself when `/data` is mounted (`tests/test_runtimes.sh`). Untested on a unit.
@@ -462,8 +461,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   read-only card says NOT SAVED; the program path DOSBox gives for a game started from the Games list, from a batch file and at the prompt; two programs with one name get two files).
 - [ ] [S] On the unit: the on-screen keyboard (R3 opens and closes; D-pad and stick move, A types, X, Y, Start, Select, B; it shows over the prompt, a game and a
   mode change; L2 + a letter types a capital; the legibility of the 8x8 font at 640x480; Ctl/Alt/Sft for the next key only; C:\KEEN1 typed with the pad alone).
-- [ ] [M] Sleep (suspend to RAM): Gizlet OS shows `deep` through PSCI works on mainline with `vcc_sd` kept on (now in our tree); the power key, the
-  menu's item, what the hot-plug watcher and the games do across it.
+- [x] Sleep, image side (2026-12-11, `docs/MENU.md`): *Settings > Sleep*, the sound set up again on waking, the waking press not a power off.
+- [ ] [S] On the unit: Sleep, wake with the power key; the screen, pad and sound after; the battery over a night. Then whether the power key's short
+  press should sleep rather than power off (the maintainer's choice).
 - [x] The fingerprint report reads the board-revision ADC (2026-12-09: SARADC channel 0 through iio, `fp board-revision adc`, not in the model hash; the tester sheet
   already asks for the PCB label); tested against a fake iio device in dash and bash.
 - [ ] [S] On the unit: does `fp board-revision adc` show a value, and does it differ between a V21 and a V30 once a second board reports?

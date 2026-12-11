@@ -119,3 +119,17 @@ pk_ddr_restore() {
   DDR_SET=
   return 0
 }
+
+# ---- to try: the GPU's clock held at its top for a game, to tell a GPU-bound game from a CPU-bound one (the GPU stayed at 200 MHz in most
+# games on the unit). Only with the file pockette/gpu-performance on the boot drive. pk_gpu_release puts the governor back.
+pk_gpu_hold() {
+  [ -e "$R/boot/pockette/gpu-performance" ] || return 1
+  for _gd in "$R"/sys/class/devfreq/*gpu*; do
+    [ -r "$_gd/governor" ] || continue
+    GPU_GOV0=$(_ck_rd "$_gd/governor")
+    { echo performance > "$_gd/governor"; } 2>/dev/null || return 1
+    GPU_HELD=$_gd; return 0
+  done
+  return 1
+}
+pk_gpu_release() { [ -n "${GPU_HELD:-}" ] && [ -n "$GPU_GOV0" ] && { echo "$GPU_GOV0" > "$GPU_HELD/governor"; } 2>/dev/null; GPU_HELD=; return 0; }

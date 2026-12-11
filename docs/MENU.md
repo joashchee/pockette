@@ -113,3 +113,14 @@ New menu items for the next run: **Speaker loud test** and **Headphone test (for
 - The toast has no status glyph (r3i6nos draws ANSIapps Mono glyphs); a USB audio toast since 2026-12-09, a data card toast; no Wi-Fi toast (the image has no Wi-Fi handling yet).
 - Ports and runtimes do not show the toast: only the menu and the sound check do. A port would need to read `/run/pockette/events` the same way.
 - The proper fix is still the codec driver patch (`docs/R36S-AUDIO.md`); this is the userland workaround plus the instruments to prove or disprove it.
+
+## Sleep, Restart and two files to try (2026-12-11; none run on a unit)
+
+- **Settings > Sleep**: suspend to RAM (`echo mem > /sys/power/state`) after saying that the power key wakes it and what to do if it does not.
+  On waking the sound is set up again; the power key's watcher leaves that press alone. The power key itself still powers off.
+- **Restart**: a plain reboot, which hung on a black screen on the unit. With an empty file `pockette/restart-by-alarm` on BOOT it sets the
+  clock chip's alarm 10 s ahead and powers off instead, a full power cycle. Whether the RK817 turns the unit on from its alarm is the thing
+  to see.
+- **`pockette/gpu-performance`** on BOOT holds the GPU at its top clock while a game runs (`CLOCK.md`).
+
+`tests/test_power.sh`.
