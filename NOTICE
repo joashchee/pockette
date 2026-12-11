@@ -77,18 +77,18 @@ Vendored in the repository (copies, with their licences):
     the runtime's NOTICE.pockette).
     Each runtime's folder in the image has a NOTICE.pockette with the same.
   - image/br2-external/package/pockette-theme/theme/ : r3i6nos's LOVE theme (theme/*.lua, MIT) and ANSIapps Mono's Lua tables (theme/font/ansiapps-mono/*.lua; the font is MIT,
-    LICENSE-MIT and NOTICE with it), same maintainer, copied by tools/sync-r3i6nos-theme.sh at r3i6nos commit 4f6547aa45472d832646a0af74a06dd001e4c21a; every file's SHA-256 in its SOURCE.txt. Never edited here.
+    LICENSE-MIT and NOTICE with it), same maintainer, copied by tools/sync-r3i6nos-theme.sh at r3i6nos commit 1dd9a6c90cd7be8bbca9fd0dafad2a5076fc7638; every file's SHA-256 in its SOURCE.txt. Never edited here.
   - tools/runtimes/games/ : the benchmark games (Pockette_Bench, original, CC0) and r3i6nos's sample games (Hello_*, CC0; DOS/Pad_Test/PADTEST.COM made by r3i6nos's
-    tools/dos-runtime/test/padtest.py), same maintainer, copied at r3i6nos commit eada18f9450dcea15aaf2b13cee83ca5ec5b57fc.
+    tools/dos-runtime/test/padtest.py), same maintainer, copied at r3i6nos commit eada18f9450dcea15aaf2b13cee83ca5ec5b57fc (Hello_Solarus again at 2b990fc0d6932fe4e5f508b4f7cc4a48a28bfefd).
     tools/runtimes/godot-bench/build-pck.py is r3i6nos's tools/runtimes/godot-sample/build-pck.py (MIT), its default output changed.
     AGS's Pockette_Bench (tools/runtimes/games/AGS/Pockette_Bench, built by tools/runtimes/ags-bench/build.sh from project/) is MIT, not CC0: its project is AGS's
     auto-test game (adventuregamestudio/ags-test-games v0.5.15, MIT, Copyright (c) 2023 AGS Development Team) cut down, with its fonts agsfnt0.wfn to agsfnt2.wfn;
     the LICENSE beside it has both notices. Built with AGS 3.6.3.17's tools and agsbuild from AGS's master at cfb132e96d42eb4ed69fd9e081921b3d1b90f1fe
     (Artistic-2.0; codeload tarball SHA-256 f41b296acd47c8876db8f65d4f4cf53af7609cc32f2a98b8d718423aa2862860), in Docker, never shipped.
-  - NTTFiles (ansiapps' own file manager, MIT, with ANSIapps Mono, SIL OFL 1.1): never in this repository. The graphics image installs it only when built
+  - NTTFiles (ansiapps' own file manager, MIT, with ANSIapps Mono, MIT): never in this repository. The graphics image installs it only when built
     with `image/build.sh --nttfiles DIR`, from the `NTTFiles.deb` its own build makes (its licence and notices go to /usr/share/pockette/licences/nttfiles/).
   - LAUNCHER (ansiapps' own DOS program launcher, proprietary, free): never in this repository. The graphics image installs it only when built with
-    `image/build.sh --launcher DIR`, with the notices it must carry (DOS/32A, Open Watcom, the font's OFL) in /usr/share/pockette/dos/LAUNCHER/. A release
+    `image/build.sh --launcher DIR`, with the notices it must carry (DOS/32A, Open Watcom, ANSIapps Mono's MIT licence) in /usr/share/pockette/dos/LAUNCHER/. A release
     carries it as a binary only, with no source (decided by the maintainer 2026-12-10).
   - PlayFont (ansiapps' own, proprietary, sold): never in this repository. The graphics image installs it only when built with `image/build.sh --playfont DIR`, from the
     `PlayFont.deb` its own build makes (its notices go to /usr/share/pockette/licences/playfont/); a release that carries it is the maintainer's decision.

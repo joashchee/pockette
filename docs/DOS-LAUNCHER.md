@@ -44,7 +44,7 @@ back costs another (**how long on a unit: not measured**).
 ## Building it in
 
 `image/build.sh --config dos --launcher DIR`, where `DIR` holds `LAUNCHER.EXE` and its notices (`LICENCES.TXT`, `DOS32A.TXT`,
-`WATCOM.TXT`, `OFL.TXT`, `README.TXT`) as its own build makes them. They go to `/usr/share/pockette/dos/LAUNCHER/`. Never committed here.
+`WATCOM.TXT`, the font's `MIT.TXT` or `OFL.TXT`, `README.TXT`) as its own build makes them. They go to `/usr/share/pockette/dos/LAUNCHER/`. Never committed here.
 **Releases carry it, as a binary only** (decided by the maintainer 2026-12-10): build a release image with `--launcher`.
 
 ## Tests

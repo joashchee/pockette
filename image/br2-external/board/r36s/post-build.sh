@@ -63,10 +63,14 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     if [ -f "$b" ] && od -A n -t x1 -j 18 -N 2 "$b" | grep -q 'b7 00'; then   # ELF machine 0xb7: aarch64
       install -m 0755 "$b" "$T/usr/bin/nttfiles"
       mkdir -p "$T/usr/share/pockette/licences/nttfiles"
-      for n in copyright NOTICE OFL.txt README.txt; do
+      for n in copyright NOTICE README.txt; do
         [ -f "$W/usr/share/doc/nttfiles/$n" ] || { echo "post-build: NTTFiles.deb lacks its notice $n" >&2; exit 1; }
         install -m 0644 "$W/usr/share/doc/nttfiles/$n" "$T/usr/share/pockette/licences/nttfiles/$n"
       done
+      # the font's licence: LICENSE-MIT, or OFL.txt in a package built before the font's licence file was renamed
+      n=LICENSE-MIT; [ -f "$W/usr/share/doc/nttfiles/$n" ] || n=OFL.txt
+      [ -f "$W/usr/share/doc/nttfiles/$n" ] || { echo "post-build: NTTFiles.deb lacks the font's licence (LICENSE-MIT)" >&2; exit 1; }
+      install -m 0644 "$W/usr/share/doc/nttfiles/$n" "$T/usr/share/pockette/licences/nttfiles/$n"
       echo "post-build: NTTFiles $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from NTTFiles.deb"
     else echo "post-build: NTTFiles.deb has no arm64 nttfiles: the image has no NTTFiles"; fi
     rm -rf "$W"
@@ -85,7 +89,7 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
       install -m 0755 "$b" "$T/usr/bin/playfont"   # app.js is found at ../share/playfont/app.js from the program
       mkdir -p "$T/usr/share/playfont" "$T/usr/share/pockette/licences/playfont"
       install -m 0644 "$W/usr/share/playfont/app.js" "$T/usr/share/playfont/app.js"
-      for n in NOTICE copyright ANSIapps-Mono-OFL.txt; do [ -f "$W/usr/share/doc/playfont/$n" ] && install -m 0644 "$W/usr/share/doc/playfont/$n" "$T/usr/share/pockette/licences/playfont/$n"; done
+      for n in NOTICE copyright LICENSE-MIT ANSIapps-Mono-LICENSE-MIT ANSIapps-Mono-OFL.txt; do [ -f "$W/usr/share/doc/playfont/$n" ] && install -m 0644 "$W/usr/share/doc/playfont/$n" "$T/usr/share/pockette/licences/playfont/$n"; done
       echo "post-build: PlayFont $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from PlayFont.deb"
     else echo "post-build: PlayFont.deb has no arm64 playfont or no app.js: the image has no PlayFont"; fi
     rm -rf "$W"
@@ -98,7 +102,9 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   rm -rf "$LA"
   if [ -n "$LD" ] && [ -f "$LD/LAUNCHER.EXE" ]; then
     mkdir -p "$LA"; install -m 0644 "$LD/LAUNCHER.EXE" "$LA/LAUNCHER.EXE"
-    for n in LICENCES.TXT DOS32A.TXT WATCOM.TXT OFL.TXT README.TXT; do
+    # the font's licence is MIT.TXT, or OFL.TXT in a LAUNCHER built before the font's licence file was renamed
+    fl=MIT.TXT; [ -f "$LD/$fl" ] || fl=OFL.TXT
+    for n in LICENCES.TXT DOS32A.TXT WATCOM.TXT $fl README.TXT; do
       [ -f "$LD/$n" ] || { echo "post-build: $LD has LAUNCHER.EXE but not its notice $n" >&2; exit 1; }
       install -m 0644 "$LD/$n" "$LA/$n"
     done

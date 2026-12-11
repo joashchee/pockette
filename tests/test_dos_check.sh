@@ -199,7 +199,7 @@ cp "$1" "$FAKE/mididos.conf.seen"; echo mididos >> "$FAKE/engine.calls"
 c=$(sed -n 's/^mount c "\(.*\)"$/\1/p' "$1")
 echo "mididos: renderer opengles2 (SDL video driver kmsdrm)" >&2
 echo "mididos: sound underrun 1" >&2; echo "mididos: sound underrun 2" >&2
-echo "mididos: ended after 1 s: 70 frames, 2 sound underruns, 0 samples dropped" >&2
+echo "mididos: ended after 1 s: 70 frames (70.0 a second), 70 shown, 480 rows uploaded, ${FAKE_UNDERRUNS:-772} sound underruns, 0 samples dropped" >&2
 cat > "$c/IOCHECK.TXT" <<T
 level                    voices timbres card_Hz moving clock frames  verdict
 UltraSound 14                14      14   44100  14/14  100%     70  kept up
@@ -225,7 +225,7 @@ chk "each engine's run passed, with its own IOCHECK.TXT" "grep -q '^staging	run	
 chk "the table puts them side by side" "grep -q '^load  *staging  *mididos' $fe && grep -q '^US 32 + FM 18 + PCM .*91% .*LATE .*99% .*kept' $fe && grep -q '^staging: 1 of 2 loads kept up' $fe && grep -q '^mididos: 2 of 2 loads kept up' $fe"
 chk "the narrow table for the menu" "grep -q '^== compare' $fe && grep -q '^run  *staging  *mididos\$' $fe && grep -q '^US 32 + FM 18 + P  *91\*  *99 \$' $fe && grep -q '^kept up  *1/2  *2/2\$' $fe"
 chk "the narrow table fits the menu's 48 columns" "[ \$(sed -n '/^== compare/,/^(\*/p' $fe | sed '1d' | awk '{ if (length > m) m = length } END { print m }') -le 48 ]"
-chk "mididos's underruns are its own lines, not its summary" "grep -q '^mididos	underruns	INFO	2\$' $fe"
+chk "mididos's underruns come from its last line (it logs only the first 200)" "grep -q '^mididos	underruns	INFO	772\$' $fe"
 chk "both versions named, and what is and is not the same" "grep -q '^mididos: mididos 0.1.0' $fe && grep -q '^dosbox: dosbox-staging' $fe && grep -q '^the same for both: ' $fe && grep -q '^not the same: ' $fe"
 val() { sed -n "s/^$2 *= *//p" "$1" | head -n 1; }
 same=1; for k in machine memsize core sbtype sbbase irq dma hdma oplmode gus gusbase gusirq gusdma ultradir; do

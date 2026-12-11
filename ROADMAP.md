@@ -212,14 +212,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **LAUNCHER** (asked 2026-12-10, `docs/DOS-LAUNCHER.md`): the DOS item opens a pad-driven program launcher (groups, file browser, launch
   settings, buttons per program). `pockette-dos-launcher`, `image/build.sh --launcher DIR`, `tests/test_dos_launcher.sh`; ran end to end under
   mididos in a container. **No image built with it; not run on a unit.**
-- [ ] [S] Build the graphics image with `--launcher` and `--mididos`.
+- [x] Build the graphics image with `--launcher` and `--mididos` (2026-12-11; built again the same day with mididos `92c3de1`: 0.2.1's copy fix
+  and USB MIDI used by itself; 262.2 MB). `snd_usb_audio` is loaded at every boot (`modules.allow`), its MIDI modules in the image. Not run on a unit.
+- [ ] [S] On the unit: a USB MIDI device plugged in before a DOS program starts under mididos plays on it.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
 - [x] A release image carries LAUNCHER, as a binary only (decided by the maintainer 2026-12-10). So release images are built with `--launcher`.
 - [ ] [S] On the unit: in mididos, type at the DOS prompt with R3's keyboard; in a game, change a button on the Keymap page, leave, start it again.
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [x] Long file names in mididos (2026-12-10), as DOSBox Staging has them. Tested in a container, not on a unit.
-- [ ] [S] The DOS check's mididos underrun count: take it from the last log line, not the first 200 lines.
+- [x] The DOS check's mididos underrun count (2026-12-11): taken from mididos's last line; without it (the engine was killed) the lines are counted and
+  200 reads "200 or more". `tests/test_dos_check.sh`.
 - [ ] [S] On the unit: DOSBox at 1416 MHz and 528 MHz, on Panfrost, in the DOS prompt and a game: the log lines say what was set and what was put back
   (the Clock check and `mem-check` prove the clocks; this proves the launcher).
 - [x] **Sound-load page** (asked 2026-12-10, built in IO Checker by ansiapps-dos, committed there, not released): checkboxes for UltraSound 14/24/32, FM 9/18, PCM, speaker, LPT 8/16,
@@ -352,7 +355,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   its own repository) as a second engine, given the same emulated machine; `pockette-dos-check --engine`, cooling between; package
   `mididos-pockette`, in the image with `image/build.sh --mididos DIR`. Tests pass with fakes; both real engines ran through the check in a
   Debian container (9 of 9 loads each: a Mac's CPU, no guide to the unit); the package cross-builds. **No image built with it, nothing on a unit.**
-- [ ] [S] On the unit: build the graphics image with `--mididos`, run *DOS IO Check* (about 10 minutes), listen to both. Needs the unit.
+- [ ] [S] On the unit: run *DOS IO Check* (about 10 minutes) on the 2026-12-11 image (it has mididos `92c3de1`), listen to both. Needs the unit.
 - [ ] [S] Take mididos from a pinned commit of its repository, so its GPL source is part of a release. Blocked on that repository being
   published; no release may carry mididos before this.
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
@@ -404,7 +407,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] DOSBox pinned to cores 1-3 with interrupts on core 0 (`taskset`, `/proc/irq/*/smp_affinity`), measured with the DOS check; untested gain.
 - [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
   plans for its own; measured with the DOS check.
-- [ ] [M] A setting in the menu for the game clock (today a file on BOOT), once a default is chosen; and whether the menu itself should ever leave 1296.
+- [x] A setting in the menu for the game clock: *Settings > CPU speed for games* (2026-12-08, default 1416 since 2026-12-09). The menu itself stays on the
+  standard clock.
 - [x] **Commander** (2026-12-09, `docs/COMMANDER.md`): r3i6nos's file manager built from r3i6nos's source at a pinned commit (never copied), with
   (Pockette's pad patch dropped 2026-12-09, when the pad took the stock codes); what it runs: nttplay and nttview as r3i6nos's
   binaries put in at build time (`image/build.sh --ntt`), r3i6nos's ffmpeg-min cross-built, bsdtar; its data on the data card. The menu's
@@ -491,10 +495,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   carries a CRC of the pad's name, and looks it up in `SDL_GAMECONTROLLERCONFIG` exactly; ours had the CRC zeroed (SDL falls back to that,
   Godot does not). `pk_pad_sdl_mapping` now gives both GUIDs (`pk_crc16`, checked against the stock pad's known GUID). LÖVE and Pyxel were
   right already (the maintainer). Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `c52a79a7…`); not run on a unit.**
-- [ ] [S] `Hello_Solarus` (r3i6nos's sample, our copy in `tools/runtimes/games/`): it quits on raw button 11 or 7 and moves only on a hat, so on
-  the stock numbering (and ours) D-pad right quits and the D-pad only recolours (the maintainer, 2026-12-09, "mapping messed up"). The fix is
-  r3i6nos's sample (Start is raw 13, the D-pad raw 8-11); asked of r3i6nos, then copy it again. It also "closed with an error": read its
-  `runtime-solarus.log` (the known exit 139, or new).
+- [x] `Hello_Solarus` (2026-12-11): r3i6nos's fixed sample copied (Start, raw button 13, quits; the D-pad's buttons 8-11 move). Not run on a unit. It also
+  "closed with an error" there: the known exit 139 (above) or new, from `runtime-solarus.log`.
 - [x] **Ren'Py ignores the pad** (unit, 2026-12-09; both pad mappings right, Godot, LÖVE and Pyxel work): PortMaster's Ren'Py build has its
   controller module stubbed, so only keys reach it. Fixed with `pockette-padkeys` (`package/pockette-padkeys`, MIT, 130 lines): the pad as a
   virtual keyboard through uinput, started by `pockette-run-game` for Ren'Py (A Enter, B Escape, D-pad and stick arrows, ...: `docs/RUNTIMES.md`
@@ -580,6 +582,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`dbde78d`), the copy synced again, the copy check passes.
 - [x] **ANSIapps Mono is public and MIT** (the maintainer, 2026-12-07): fresh copy of the font files (v0.2.1, commit `18e6f8d`),
   `LICENSE-MIT` and `NOTICE` in the installer, `OFL.txt` removed, About and `NOTICE` updated.
+- [x] The font's licence is MIT everywhere Pockette copies it (2026-12-11, asked by r3i6nos): the theme synced again at r3i6nos `1dd9a6c` with
+  `LICENSE-MIT`; the image takes a package's `LICENSE-MIT` (or its old `OFL` name); `NOTICE` says MIT. One comment in the synced theme file still names
+  the old licence, r3i6nos's to change.
 - [x] **The UI kit says MIT too** (2026-12-07): kit fix committed (`d954189`) and synced; the copy check passes.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
   every port) and where reports go. Waits on the first slice booting on the unit.

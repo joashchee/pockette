@@ -201,8 +201,12 @@ one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's
   echo "$L	gpu clock	INFO	$(awk '$1=="P" && $4!="-" {s+=$4; n++} END{if (n) printf "%.0f MHz mean", s/n/1e6; else print "not seen"}' "$S")"
   echo "$L	cpu clock	INFO	$(awk '$1=="P" && $5!="-" {s+=$5; n++; if (!lo || $5<lo) lo=$5} END{if (n) printf "%.0f MHz mean, %.0f lowest", s/n/1000, lo/1000; else print "not seen"}' "$S")"
   echo "$L	heat	INFO	$(awk '$1=="P" && $6!="-" {if ($6>m) m=$6; s+=$6; n++} END{if (n) printf "peak %.0f C, mean %.0f C", m/1000, s/n/1000; else print "not seen"}' "$S")"
-  ur='underrun'; [ "$e" = mididos ] && ur='^mididos: sound underrun '
-  echo "$L	underruns	INFO	$(grep -c -i "$ur" "$LOGS/$L-dosbox.log")"
+  if [ "$e" = mididos ]; then
+    # mididos logs only its first 200 underruns one by one; its last line has the real count. Without that line (it was killed), say "or more".
+    un=$(sed -n 's/^mididos: ended after .* \([0-9][0-9]*\) sound underruns.*/\1/p' "$LOGS/$L-dosbox.log" | tail -n 1)
+    if [ -z "$un" ]; then un=$(grep -c '^mididos: sound underrun ' "$LOGS/$L-dosbox.log"); [ "$un" -ge 200 ] && un="$un or more"; fi
+  else un=$(grep -c -i 'underrun' "$LOGS/$L-dosbox.log"); fi
+  echo "$L	underruns	INFO	$un"
   echo "$L	renderer	INFO	$(grep -i -m 1 -E 'renderer|opengl|gles' "$LOGS/$L-dosbox.log" | tr '\t' ' ' | head -c 160)"
   [ -n "$res" ] || return
   # the sound loads: level, voices ... clock% frames verdict (IO Checker's table)

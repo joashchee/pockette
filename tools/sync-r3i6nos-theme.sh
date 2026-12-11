@@ -11,8 +11,8 @@ DST=$HERE/image/br2-external/package/pockette-theme/theme
 rm -rf "$DST"; mkdir -p "$DST/font/ansiapps-mono"
 for f in "$SRC"/theme/*.lua; do cp "$f" "$DST/"; done
 for f in "$SRC"/theme/font/ansiapps-mono/*.lua; do cp "$f" "$DST/font/ansiapps-mono/"; done
-# the font is MIT since 2026-12-07 (the maintainer; r3i6nos's README.txt there still says OFL): the same licence files as the installer's copy
-cp "$HERE/installer/app/public/fonts/ansiapps/LICENSE-MIT" "$HERE/installer/app/public/fonts/ansiapps/NOTICE" "$DST/font/ansiapps-mono/"
+# the font is MIT: its licence as r3i6nos carries it, with the same NOTICE as the installer's copy
+cp "$SRC/theme/font/ansiapps-mono/LICENSE-MIT" "$HERE/installer/app/public/fonts/ansiapps/NOTICE" "$DST/font/ansiapps-mono/"
 commit=$(git -C "$SRC" log -1 --format='%H %cs' -- theme 2>/dev/null || echo "unknown")
 { echo "r3i6nos theme/ (MIT) and theme/font/ansiapps-mono/ (ANSIapps Mono, MIT), Lua files only, at r3i6nos commit $commit"
   echo "copied by tools/sync-r3i6nos-theme.sh; never edited here"
