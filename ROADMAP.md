@@ -544,8 +544,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   and CPU from the launcher (`game_rss_kb_max`, `game_cpu_s`). Busybox's `date` gets nanoseconds (`CONFIG_FEATURE_DATE_NANO`) for its
   first-frame time. The Runtime check runs it as `AGS` and `AGS GL`. Graphics image 452.3 MB; `tests/test_runtimes_image.sh` finds both
   games in it and `date` giving nanoseconds. **Not run on a unit.**
-- [x] Ren'Py's source archives fetched, pinned by SHA-256 (2026-12-09, `tools/fetch-renpy-source.sh`, tag 8.3.4.24120703 of `renpy` and `renpy-build`; hashes taken from a real download).
-  Left for the release: pass both to `image/release.sh --extra` (`docs/SOURCE-OFFER.md`); not proven that PortMaster built that exact tag.
+- [x] Ren'Py's source archives fetched, pinned by SHA-256 (2026-12-09; for the image's own build since 2026-12-11, below).
 - [ ] [S] Real-time priority for the runtimes' sound threads, as the DOS launcher does; underruns measured first.
 - [x] **AGS 3.6.3.17 built from source** (2026-12-08, `docs/RUNTIMES.md`): AGS's release source tarball, Buildroot's compiler for the
   Cortex-A35 with `-O2` and LTO, the image's SDL2, Ogg, Vorbis and Theora, SDL_sound pinned, AGS's bundled libraries linked in, OpenGL ES 2
@@ -572,7 +571,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] Ren'Py's new build on the unit: it draws with GL now (PortMaster's had `gl_enable = False`): does it start, which renderer (`renderer=` in the bench log), the frame rates against 96/5/1,
   the pad (its controller module is on: is `pockette-padkeys` still needed or does it double input), Select+Start, the first compile time, sound. Then rewrite the "draws in software only" item with the result.
   `tests/test_runtime_games.sh` should run the new folder too (needs it extracted from the image or build-out).
-- [ ] [S] Archive the sources renpy-build fetched (Python 3.9.10, SDL2, FFmpeg 4.3.1 and the rest, listed under `build-out/renpy-build/.../tmp/build`) for the source offer; `tools/fetch-renpy-source.sh` has only the three repositories.
+- [x] The sources of Ren'Py's build are fetched for the source offer (2026-12-11, `tools/fetch-renpy-source.sh`): Ren'Py, renpy-build (it carries the
+  tarballs of Python, SDL2, FFmpeg and the rest), pygame_sdl2, and aom, libavif and libyuv at the commits its tasks name. The Debian packages of its
+  build root are not archived.
 
 ## 5b. Going public (early, decided 2026-12-07) and the beta
 
