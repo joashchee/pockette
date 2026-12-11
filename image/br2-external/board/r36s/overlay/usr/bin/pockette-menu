@@ -8,6 +8,7 @@
 . "${PK_LIB:-/usr/lib/pockette}/soundcheck.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
 . "${PK_LIB:-/usr/lib/pockette}/clock.sh"
+. "${PK_LIB:-/usr/lib/pockette}/panel.sh"
 
 # a boot report is running (the file report-on-boot is on the boot drive): wait for it, it owns the screen
 while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] && [ -z "${PK_KEYFILE:-}" ]; do sleep 1; done
@@ -494,6 +495,8 @@ lab_ok() {
   echo "This test writes the sound chip's settings or plays loud tones,"; echo "which can over-drive the speaker on some clones."; echo; echo "Press a button."; wait_key; return 1
 }
 trap 'keys_stop; ui_stop; exit 0' TERM INT
+# the first start of a card whose screen is not yet known (docs/FIRST-RUN.md); the menu's tests drive keys from a file and ask for it by name
+[ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_CAROUSEL:-}" ] || panel_carousel
 first_boot_grow
 while [ "$EOF_SEEN" = 0 ]; do
   menu_list Pockette "$TOP"

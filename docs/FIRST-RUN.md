@@ -61,3 +61,11 @@ Start with reboot-per-candidate; move to reprobe only if the figures say the wai
 The first boot of each image version on each unit writes `pockette-units/<id>/first-boot.txt` on BOOT, 30 s after the boot scripts, behind
 the menu: each boot script's time, the data partition's log, the sound setup's log, the kernel's error lines and the device report. A tester
 sends that one file. `tests/test_first_report.sh`; **not run on a unit**.
+
+## What is built (2026-12-11)
+
+The menu runs the carousel (`usr/lib/pockette/panel.sh`) at start when no good board file is on BOOT: "Can you see this?", the screen's
+name, the `attention` cue then the `working` ping; A, B, X or Y writes the board file and plays `done`; three rounds with no press play
+`carousel-failed`, write why to `pockette/carousel.log`, and the menu opens (asked again at the next start). With Panel 4 alone there is
+nothing to switch to; showing another candidate (reboot per candidate) comes with more panels. `tests/test_carousel.sh`; **not run on a
+unit**.

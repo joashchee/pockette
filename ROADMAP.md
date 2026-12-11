@@ -170,30 +170,30 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   tree. Then a whole-card image (`genimage`) that needs no TreeOS card underneath. The boot script saves U-Boot's log on BOOT, as Gizlet OS does,
   so a boot without serial says how far it got. Waits on stage 2a booting (so a dark screen is the
   loader's fault, not the kernel's).
-- [ ] [M] **Graphics in the menu image**: Mesa Panfrost, SDL2 on KMSDRM and the menu's runtime, fonts. The graphics (`dos`) config now
-  builds Mesa, SDL2, LuaJIT and LÖVE 11.5 and 12.0 as our own packages (section 5c); left: the menu image itself.
+- [x] **Graphics in the menu image** (ticked 2026-12-11; done by section 5c's work): the graphics image has Mesa Panfrost, SDL2 on KMS/DRM, the
+  menu and the runtimes, and boots to the menu on the unit.
 - [x] Mesa for Panfrost without LLVM on the target (2026-12-09): `image/br2-external/buildroot-patches/0001-mesa3d-panfrost-without-target-llvm.patch` (applied to Buildroot's `mesa3d`
   by `inside-build.sh` from pristine copies each run) adds `BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY`: `mesa_clc` and `panfrost_compile` are still built on the host, the target Mesa is
   `-Dllvm=disabled`, and the image has no LLVM, clang, libclc or SPIRV translator. **Built 2026-12-09** (graphics image `rootfs-dos.ext4`): `libgallium` needs no libLLVM, nothing in the
   target does, the target tree is 231 MB (478.7 MB before), the `dos` budget is 260 MB, `tests/test_runtimes_image.sh` and the budget tests pass. **Not run on a unit: Panfrost with
   no LLVM must still draw (the GPU check and a GL game), and `libSPIRV-Tools` (12 MB) is still linked by `libgallium`, so it stays.** Reflash the unit and run `pockette-gpu compare` before trusting it.
 - [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision).
-- [ ] [M] **Audio on our kernel**: the shared output (ALSA dmix and softvol) so the menu, the cue tool and ports can all play, the menu
-  closing its stream when idle; the HP route set at boot (no switching: the jack cuts the speaker in hardware), mono for the speaker,
-  the volume keys; a jack toast only if gpio 86 moves. Was three items (shared output, the codec patch, audio).
-- [ ] [L] Input: the joypad driver on our kernel (patches 0002, 0003), its device identity for SDL; face buttons work before any panel
-  is known (the carousel).
+- [x] **Audio on our kernel** (ticked 2026-12-11): the HP route set at boot, mono for the speaker, the volume keys and USB headphones are in and
+  heard on the unit (the speaker; USB untested). The shared mixing output (dmix) is left out on purpose, as r3i6nos does: one program plays at a
+  time and benchmarks stay clean (`docs/MENU.md`). No jack toast: gpio 86 never moves. The volume keys on our kernel are their own item (section 5c).
+- [x] Input (ticked 2026-12-11): the joypad driver is in our kernel with the stock codes, SDL's mapping is made from its key list, and the pad
+  works on the unit. It does not depend on the panel, so the carousel can use it.
 - [x] First-run report (2026-12-11, `S95report`, `docs/FIRST-RUN.md`): the first boot of each image version on each unit writes
   `pockette-units/<id>/first-boot.txt` (boot times, data partition and sound logs, kernel errors, the device report). `tests/test_first_report.sh`;
   not run on a unit.
 - [x] **Audible cues written** (2026-12-09, `docs/FIRST-RUN.md`): `working`, `done`, `error`, `attention` (two even notes) and `carousel-failed` (the error cue,
   then a 0.7 s low tone); 0.35 to 0.40 of full scale, 880 Hz and above; `tests/test_cues.py` checks length, peak, clipping and clicks offline (passes).
 - [ ] [S] On the unit: hear `attention` and `carousel-failed` (`pockette-cue attention`), and every cue at the stage 2a boot.
-- [ ] [L] **First-run and the panel carousel** (`docs/FIRST-RUN.md`): reads `pockette/board.txt` (`docs/BOARD-FILE.md`, format 1); with
-  none, steps through the panel table; a face-button press writes the board file. First slice has Panel 4 only, so it proves the
-  flow, the cues and the board file. Needs input and audio.
-- [ ] [L] Power: battery and charger readings (TreeOS's 6.12 `rk817_charger`), the power key, suspend or power-off, low-battery
-  warning; measured on the unit.
+- [x] **First-run and the panel carousel** (2026-12-11, `docs/FIRST-RUN.md`): without a board file on BOOT the menu asks whether the screen can be
+  seen, with the cues; a face button writes the board file. Panel 4 only; switching between panels comes with them (section 5). `tests/test_carousel.sh`.
+- [ ] [S] On the unit: the carousel on a card with no `pockette/board.txt`: the cues, the text, the press, the file.
+- [ ] [M] Power, what is left: sleep (its own item in section 5c) and the figures measured on the unit. The battery and charger readings, the low and
+  critical battery warnings, power plugged in and out, and the power key (a clean power off) are in the image.
 - [ ] [M] Self-contained image, `SHA256SUMS`, signature, first-boot setup log on BOOT (the release script exists: section 5b).
 
 ## 5. Beyond the first slice

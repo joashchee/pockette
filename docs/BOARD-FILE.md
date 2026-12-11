@@ -2,7 +2,7 @@
 
 The one file that tells a Pockette card which panel it has. Written by the installer (board name step) or by the first-run
 carousel (`FIRST-RUN.md`); read at boot to pick the panel. **Proposed by Claude; the format number makes a later change safe.**
-Nothing reads it yet: the first slice has Panel 4 only.
+The menu reads it at start and runs the carousel without it (`FIRST-RUN.md`); the first slice has Panel 4 only, so it picks nothing yet.
 
 ## Where
 
