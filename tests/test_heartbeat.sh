@@ -86,4 +86,13 @@ chk "a bar half full is half #, half -, 50 %" "[ \"\$(printf '%s' \"$r\" | head 
 r=$(PK_KEYFILE=/dev/null $SH -c '. "$PK_LIB/common.sh"; . "$PK_LIB/ui.sh"; COLS=28; progress_bar 1 300 100 "over"' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g')
 chk "more than done is shown as full, not past it" "printf '%s' \"$r\" | grep -q '100%'"
 
+echo "# a wait in the boot's scripts (pk_wait_start)"
+rm -f "$R/run/pockette/sound-held" "$R/run/pockette/cue-playing"; echo closed > "$R/proc/asound/card0/pcm0p/sub0/status"
+: > "$R/aplay.log"; PK_TTY="$W/tty" $SH -c '. "$PK_LIB/common.sh"; pk_wait_start "opening the cards" 3; pk_wait_stop 0'
+chk "work that ends before the delay says and plays nothing" "[ ! -s $W/tty ] && [ \$(plays working) = 0 ] && [ \$(plays done) = 0 ]"
+: > "$R/aplay.log"; PK_TTY="$W/tty" $SH -c '. "$PK_LIB/common.sh"; pk_wait_start "making the data partition"; sleep 2.5; pk_wait_stop 0'
+chk "a long one: the text, a count of seconds, the ping, then done" "grep -q 'making the data partition' $W/tty && grep -q '1 s' $W/tty && [ \$(plays working) -ge 1 ] && [ \$(plays done) = 1 ]"
+: > "$R/aplay.log"; PK_TTY="$W/tty" $SH -c '. "$PK_LIB/common.sh"; pk_wait_start "x"; sleep 0.5; pk_wait_stop 1'
+chk "a failed one ends with the error cue" "[ \$(plays error) = 1 ]"
+
 [ $fail = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"; exit $fail

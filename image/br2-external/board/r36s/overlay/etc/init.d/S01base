@@ -11,7 +11,11 @@ mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
 # the cards by their role (docs/DATA-CARD.md): the boot card's games partition (exFAT, partition 3) at /roms, a card in the second slot
 # (the data card) at /roms2; a card that comes up later, or is put in while the unit is on, is opened by pockette-hotplug
 mkdir -p /roms /roms2
+# a big card can take a while to open: past 3 s, a count and the ping
+. /usr/lib/pockette/common.sh
+pk_wait_start "pockette: opening the cards..." 3
 if [ -x /usr/bin/pockette-cards ]; then /usr/bin/pockette-cards mount >/dev/null 2>&1; else mount -t exfat -o noatime /dev/mmcblk0p3 /roms 2>/dev/null; fi
+pk_wait_stop 0
 # housekeeping beside the menu, at the lowest priority: what a computer left on the cards (._ files, .DS_Store, Thumbs.db ...), by content (docs/DATA-CARD.md)
 if [ -x /usr/bin/pockette-cards ]; then ( nice -n 19 /usr/bin/pockette-cards tidy >/dev/null 2>&1 & ); fi
 echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null

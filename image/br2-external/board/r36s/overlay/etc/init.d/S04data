@@ -29,7 +29,7 @@ format_and_mount() {   # format_and_mount DEVICE SIZE_SECTORS
   mkfs.ext4 -q -F -L "$LABEL" -m 0 -E lazy_itable_init=0,lazy_journal_init=0 "$1" >> "$LOG" 2>&1 \
     || { say "mkfs.ext4 failed on $1: it is left unformatted"; return 1; }
   sync; rm -f "$MADE"; sync
-  mount_data "$1" && say "the data partition is ready: $1, $(( $2 / 2048 )) MB, mounted at /data"
+  mount_data "$1" && { DATA_OK=0; say "the data partition is ready: $1, $(( $2 / 2048 )) MB, mounted at /data"; }
 }
 mount_data() {   # mount_data DEVICE: check, mount, make the folders
   e2fsck -p "$1" >> "$LOG" 2>&1; rc=$?
@@ -39,6 +39,8 @@ mount_data() {   # mount_data DEVICE: check, mount, make the folders
   mkdir -p "$MNT/cache" "$MNT/log"
   return 0
 }
+# making it takes about a minute: a count and the ping meanwhile, then the done or error cue
+progress_start() { DATA_OK=1; trap 'pk_wait_stop $DATA_OK' EXIT; pk_wait_start "pockette: making the data partition, about a minute. Leave the unit on."; }
 
 dev=$(blkid -L "$LABEL" 2>/dev/null)
 if [ -n "$dev" ]; then mount_data "$dev"; exit 0; fi
@@ -47,7 +49,7 @@ if [ -n "$dev" ]; then mount_data "$dev"; exit 0; fi
 if [ -r "$MADE" ]; then
   read -r mdev mstart msize < "$MADE"
   if isdev "$mdev" && sfdisk --dump "$DISK" 2>/dev/null | grep "^$mdev " | grep -q "start= *$mstart," && [ -z "$(blkid -s TYPE -o value "$mdev" 2>/dev/null)" ]; then
-    say "finishing the data partition made on an earlier boot ($mdev)"; format_and_mount "$mdev" "$msize"; exit 0
+    say "finishing the data partition made on an earlier boot ($mdev)"; progress_start; format_and_mount "$mdev" "$msize"; exit 0
   fi
   log "pockette/data-partition.txt names $mdev at $mstart, which is not there blank any more: left alone"; rm -f "$MADE"
 fi
@@ -72,6 +74,7 @@ SIZE=$(( WANT_MB * 2048 )); [ "$AVAIL" -lt "$SIZE" ] && SIZE=$AVAIL
 if [ "$SIZE" -lt $(( MIN_MB * 2048 )) ]; then log "the largest free region is $(( AVAIL / 2048 )) MB, under $MIN_MB MB: no data partition"; exit 0; fi
 
 say "making the data partition: $(( SIZE / 2048 )) MB of the boot card's free space (nothing else on the card changes); about a minute"
+progress_start
 echo "$TABLE" > "$R/boot/pockette/partition-table-before.txt" && sync
 echo "start=$START, size=$SIZE, type=L" | sfdisk --append --no-reread --no-tell-kernel "$DISK" >> "$LOG" 2>&1 \
   || { say "sfdisk could not add the partition: nothing was changed"; exit 0; }

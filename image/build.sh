@@ -21,7 +21,8 @@ if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -
 fi
 docker info >/dev/null 2>&1 || { echo "Docker is not running (try: colima start --cpu 4 --memory 8 --disk 60)"; exit 1; }
 OUT="$REPO/build-out"; mkdir -p "$OUT"
-docker build -q -t pockette-br "$HERE/docker" >/dev/null
+BUILDER=$(sh "$HERE/builder.sh")   # r3i6nos's shared Buildroot image, or image/docker/ built here
+echo "building in $BUILDER"
 MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$(basename "$MODULES"):/modules.tgz:ro")
 [ -n "$NTT" ] && MOUNT+=(-v "$(cd "$NTT" && pwd):/ntt:ro")
 [ -n "$PLAYFONT" ] && MOUNT+=(-v "$(cd "$PLAYFONT" && pwd):/playfont:ro")
@@ -30,5 +31,5 @@ MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$
 [ -n "$LAUNCHER" ] && MOUNT+=(-v "$(cd "$LAUNCHER" && pwd):/launcher:ro")
 docker run --rm -e CONFIG="$CONFIG" -e JOBS="$JOBS" -e BR_VERSION="$BR_VERSION" -e BR_SHA256="$BR_SHA256" \
   -v "$REPO":/repo:ro -v pockette-br-build:/build -v pockette-br-dl:/dl -v "$OUT":/artifacts ${MOUNT[@]+"${MOUNT[@]}"} \
-  pockette-br bash /repo/image/docker/inside-build.sh
+  "$BUILDER" bash /repo/image/docker/inside-build.sh
 [ "$CONFIG" = stage1 ] && echo "built: $OUT/rootfs.ext4" || echo "built: $OUT/rootfs-$CONFIG.ext4"

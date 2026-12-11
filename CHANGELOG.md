@@ -10,6 +10,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **The DOS IO Check's underrun count for mididos is the real one**, not the first 200.
 - **The Solarus sample works with the pad**: Start quits, the D-pad moves.
 - ANSIapps Mono is credited as MIT, with its `LICENSE-MIT`.
+- **Every longer wait now shows a count and pings**: making the data partition on the first boot, a card that is slow to open at boot, the
+  Device report and switching the graphics driver.
+- The image builds in r3i6nos's shared build image when it is there.
 
 (0.0.13 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)
 

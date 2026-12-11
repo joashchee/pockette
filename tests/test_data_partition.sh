@@ -13,6 +13,7 @@ command -v sfdisk >/dev/null 2>&1 || { echo "SKIP no sfdisk here (run it in the 
 W=$(mktemp -d "${TMPDIR:-/tmp}/pk-data.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXIT
 fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+export PK_TTY="$W/tty"
 R=$W/root; B=$W/bin; mkdir -p "$R/boot" "$R/run" "$R/proc" "$B"; echo "1.00 1.00" > "$R/proc/uptime"
 D=$W/card.img
 # fakes: partx makes the partition's "device" (a file); mkfs.ext4 labels it (a .fs file beside it); blkid answers from those; mount records

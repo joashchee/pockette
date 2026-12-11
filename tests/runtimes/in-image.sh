@@ -41,5 +41,10 @@ v=$(ch /usr/bin/bsdtar --version 2>&1 | head -n 1); case $v in bsdtar*) echo "IM
 [ -x "$T/usr/sbin/mkfs.exfat" ] && echo "IMG exfat PASS mkfs.exfat" || echo "IMG exfat FAIL no mkfs.exfat"
 for t in nttplay nttview; do if [ -x "$T/usr/bin/$t" ]; then echo "IMG $t PASS $(cat "$T/usr/share/pockette/licences/$t/SOURCE" 2>/dev/null)"; else echo "IMG $t SKIP not given (image/build.sh --ntt)"; fi; done
 if [ -x "$T/usr/bin/nttplay" ]; then v=$(ch /usr/bin/nttplay probe /tmp/t.mid 2>&1 | head -n 1); case $v in *"no music"*|kind=*) echo "IMG nttplay-runs PASS $v";; *) echo "IMG nttplay-runs FAIL $v";; esac; fi
+# PlayFont (when given): its self-test, with SDL's dummy drivers if the image's SDL2 has them (it has KMS/DRM only, so it may say it cannot)
+if [ -x "$T/usr/bin/playfont" ]; then
+  out=$(ch timeout 60 /usr/bin/playfont --selftest 2>&1); rc=$?; last=$(echo "$out" | tail -n 3 | tr '\n' ' ')
+  case "$rc:$out" in 0:*) echo "IMG playfont PASS --selftest: $last";; *"No available video device"*|*"dummy not available"*) echo "IMG playfont SKIP --selftest needs SDL's dummy video driver, which the image's SDL2 does not have: $last";; *) echo "IMG playfont FAIL --selftest exit $rc: $last";; esac
+else echo "IMG playfont SKIP not given (image/build.sh --playfont)"; fi
 [ -L "$T/opt/loveos/theme" ] && ch test -f /opt/loveos/theme/r3i6nos_ansiapps.lua && echo "IMG theme PASS /opt/loveos/theme" || echo "IMG theme FAIL"
 umount "$T/dev" "$T/proc" 2>/dev/null

@@ -23,8 +23,20 @@ BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 
 run_report() {   # the quick device report on screen and on the boot drive
-  pockette-report --save > "$RUN/report.txt" 2>&1
+  busy "Device report: reading the unit and its cards..." "$RUN/report.txt" pockette-report --save
   pager "$RUN/report.txt"
+}
+busy() {   # busy TEXT OUTFILE CMD...: CMD's exit status, its output in OUTFILE; past a moment, a count and the ping, then the done or error cue
+  cls; echo "$1"
+  _bf=$2; shift 2
+  "$@" > "$_bf" 2>&1 & _bp=$!
+  sleep 0.5
+  if kill -0 "$_bp" 2>/dev/null; then
+    watch_job "$_bp" 6 prog_read "$RUN/no-progress"
+    if wait "$_bp"; then pockette-cue 'done'; else pockette-cue error; return 1; fi
+    return 0
+  fi
+  wait "$_bp"
 }
 run_status() { { pockette-sound status; echo; pockette-hotplug status; } > "$RUN/status.txt" 2>&1; pager "$RUN/status.txt"; }
 # ---- the long checks: a heartbeat and a bar (docs/MENU.md). Every 4 s the working cue pings (pockette-cue skips it while a game holds the
@@ -89,8 +101,7 @@ run_gpu_switch() {   # Panfrost or Arm's Mali driver, now and at every boot (doc
   if ! grep -q '^mesa: present' "$RUN/gpu.txt"; then echo "This image has no graphics programs, so no driver is loaded."; echo; echo "Press a button."; wait_key; return 0; fi
   echo "A = switch to $other (now and at every boot)"; echo "B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  cls; echo "Switching to $other..."
-  if pockette-gpu use "$other" --save > "$RUN/gpu-use.txt" 2>&1; then pockette-cue 'done'; echo "Now running: $other. Programs started from now on use it."
+  if busy "Switching to $other..." "$RUN/gpu-use.txt" pockette-gpu use "$other" --save; then pockette-cue 'done'; cls; echo "Now running: $other. Programs started from now on use it."
   else pockette-cue error; echo "Could not switch:"; cat "$RUN/gpu-use.txt"; echo; echo "Still running: $(pockette-gpu status | sed -n 's/^driver: //p')"; fi
   echo; echo "Press a button."; wait_key
 }

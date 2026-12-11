@@ -2,9 +2,10 @@
 # Tests pockette-padkeys (docs/RUNTIMES.md, "Ren'Py and the pad") in the build container: it compiles with -Wall -Werror, then turns a recorded
 # pad (the stock kernel's codes) into key events written to a file (--raw) and the keys are checked, in order. Says nothing about a real
 # /dev/uinput or about Ren'Py on a unit: untested there.
-# usage: sh tests/test_padkeys.sh   (needs Docker and the pockette-br image from image/build.sh; skips without them)
+# usage: sh tests/test_padkeys.sh   (needs Docker and the build image from image/build.sh; skips without them)
 HERE=$(cd "$(dirname "$0")" && pwd); SRC="$HERE/../image/br2-external/package/pockette-padkeys/src"
-docker image inspect pockette-br >/dev/null 2>&1 || { echo "SKIP no Docker or no pockette-br image (run image/build.sh once)"; exit 0; }
+BUILDER=$(sh "$(dirname "$0")/../image/builder.sh" --tag-only 2>/dev/null || true)
+[ -n "$BUILDER" ] || { echo "SKIP no Docker or no build image (run image/build.sh once)"; exit 0; }
 mkdir -p "$HERE/../build-out"; W=$(mktemp -d "$HERE/../build-out/test-padkeys.XXXXXX") || exit 1; chmod 777 "$W"; trap 'rm -rf "$W"' EXIT
 fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 python3 - "$W" <<'PY'
@@ -22,7 +23,7 @@ seq += [ev(K, 304, 1), ev(K, 705, 1), ev(K, 304, 0), ev(K, 705, 0)]             
 seq += [ev(K, 311, 1)]                                                           # R1 held when the pad goes away: released
 open(W + '/pad.ev', 'wb').write(b''.join(seq))
 PY
-docker run --rm -v "$SRC":/src:ro -v "$W":/w pockette-br sh -c '
+docker run --rm -v "$SRC":/src:ro -v "$W":/w "$BUILDER" sh -c '
   set -e
   cc -O2 -std=gnu11 -Wall -Wextra -Werror -o /w/pockette-padkeys /src/padkeys.c
   /w/pockette-padkeys --pad /w/pad.ev --raw /w/out.ev 2> /w/err.txt

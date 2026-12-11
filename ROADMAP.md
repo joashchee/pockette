@@ -48,6 +48,8 @@ our own kernel or loader has run on a unit. The beta needs the first slice (sect
 
 - [x] Asked r3i6nos for the shared R36S build image (2026-12-06), with the extra packages a
   kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
+- [x] The image is built in r3i6nos's shared Buildroot image (2026-12-11, `image/builder.sh`), when an r3i6nos checkout is beside this one;
+  `image/docker/` stays for a build without it. Pong's and the pad-keys tests ran in it.
 - [x] Read 2026-12-06 (`docs/FIRMWARE-RESEARCH.md`): `px30.dtsi`, U-Boot display init, ROCKNIX, TreeOS and dArkOS build
   files. Result: CPU 1296 MHz mainline (1416 turbo in ROCKNIX), no RGA node, the bootloader is built by us from U-Boot v2025.10.
 - [x] Licences read (2026-12-06): ROCKNIX software GPL-2.0 (its licences folder lists the non-commercial licences for
@@ -430,7 +432,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   put in at build time with `image/build.sh --playfont DIR`, never in this repository; the menu's *PlayFont* item, `pockette-run-playfont` (data on the
   data card or the games card), `tests/test_playfont.sh`. The post-build unpack was checked against the real 0.3.5 package; **the image has not been
   rebuilt with it, and it has never run on our kernel.**
-- [ ] [S] Rebuild the graphics image with `--playfont`, check the size against the budget, and run `playfont --selftest` with SDL's dummy driver in the built root.
+- [x] The graphics image rebuilt with `--playfont` (2026-12-11, v0.0.13: 262.0 MB, within budget). PlayFont's libraries resolve there; its `--selftest`
+  cannot run (the image's SDL2 has no dummy video driver; PlayFont's own build runs it), which `tests/test_runtimes_image.sh` now says.
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [M] On the unit: a USB MIDI keyboard on the OTG port (unanswered even on the stock kernel), a USB sound card, idle power on our kernel.
 - [ ] [S] Decide with the maintainer whether a release image carries PlayFont (it is a sold app).
@@ -505,8 +508,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `CLAUDE.md`): `pockette-renpy-prepare` (the cache copy and `compile`, a progress file) run by the menu before the game, then the done cue.
   Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `bb40698c…`); not seen or heard on a unit.**
 - [x] Format and Eject of the data card show a count of seconds and ping every 4 s (2026-12-09, `watch_job` in `pockette-menu`; not seen on a unit).
-- [ ] [S] Audit the remaining waits for a bar and the ping: the first boot's data partition (`S04data` runs before `S10sound`, so no ping can play there: either start the
-  sound earlier or show the count only), the games' own long starts, the mount of a big card (`S01base`, before the menu).
+- [x] The remaining waits have a bar or count and the ping (2026-12-11): the first boot's data partition (the sound is set up early for it) and a boot
+  card that takes more than 3 s to open (`pk_wait_start`); the Device report and the graphics driver switch (the menu's `busy`). Games other than
+  Ren'Py start in a moment behind their splash. `tests/test_heartbeat.sh`, `test_data_partition.sh`. Not heard or seen on a unit.
 - [ ] [S] On the unit: Hello_Renpy advances with A, B opens the menu and goes back, the D-pad chooses in a menu; the first start compiles (about 25 s), the second is quick; Select+Start leaves with no exception.
 - [x] **Ren'Py's quit and start** (2026-12-09): Select+Start ended it with SIGTERM, which opens Ren'Py's quit-confirm screen, missing from the
   stripped PortMaster build (`AttributeError: 'Layout' object has no attribute 'yesno_prompt'`): `pockette-quit` takes `POCKETTE_QUIT_SIGNAL`,

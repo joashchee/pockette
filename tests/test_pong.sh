@@ -3,9 +3,10 @@
 # framebuffer (32 and 16 bits) with recorded pad input, and the result file is checked (per-second rows, the summary, the controls seen and
 # never seen, the stick ranges, an unknown key code, the press-to-framebuffer latency) and the picture (the held colour is drawn).
 # Says nothing about a real R36S: the framebuffer, vblank, the pad's grab and the figures are untested on a unit.
-# usage: sh tests/test_pong.sh   (needs Docker and the pockette-br image from image/build.sh; skips without them)
+# usage: sh tests/test_pong.sh   (needs Docker and the build image from image/build.sh; skips without them)
 HERE=$(cd "$(dirname "$0")" && pwd); SRC="$HERE/../image/br2-external/package/pockette-pong/src"
-docker image inspect pockette-br >/dev/null 2>&1 || { echo "SKIP no Docker or no pockette-br image (run image/build.sh once)"; exit 0; }
+BUILDER=$(sh "$(dirname "$0")/../image/builder.sh" --tag-only 2>/dev/null || true)
+[ -n "$BUILDER" ] || { echo "SKIP no Docker or no build image (run image/build.sh once)"; exit 0; }
 # under the repository (build-out/ is ignored): Colima shares the home folder with the container, not the system temp folder
 mkdir -p "$HERE/../build-out"; W=$(mktemp -d "$HERE/../build-out/test-pong.XXXXXX") || exit 1; chmod 777 "$W"; trap 'rm -rf "$W"' EXIT
 fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
@@ -31,7 +32,7 @@ open(W + '/pad.ev', 'wb').write(b''.join(pad))
 open(W + '/vol.ev', 'wb').write(ev(1.0, EV_KEY, 115, 1) + ev(1.1, EV_KEY, 115, 0))
 EOF
 
-docker run --rm -v "$SRC":/src:ro -v "$W":/w pockette-br sh -c '
+docker run --rm -v "$SRC":/src:ro -v "$W":/w "$BUILDER" sh -c '
   set -e
   cc -O2 -std=c11 -Wall -Wextra -Werror -o /w/pockette-pong /src/pong.c -lm
   mkdir -p /w/out32 /w/out16

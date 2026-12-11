@@ -42,6 +42,31 @@ pk_usb_policy() { _up=${POCKETTE_USB_AUDIO:-}; [ -z "$_up" ] && [ -r "$R/boot/po
 pk_writable() { _wt=$1/.pockette-w.$$; ( : > "$_wt" ) 2>/dev/null && rm -f "$_wt"; }
 mkdir -p "$RUN" 2>/dev/null
 
+# A wait outside the menu (the boot's scripts; inside it watch_job does this): after DELAY seconds, the text and a count of seconds on the
+# screen and the soft ping every 4 s, then the done or error cue. Nothing at all when the work ends before DELAY.
+PK_WAIT_PID=
+pk_wait_start() {   # pk_wait_start TEXT [DELAY_S]
+  rm -f "$RUN/wait-shown"
+  ( sleep "${2:-0}"; _tty=${PK_TTY:-/dev/tty0}; : > "$RUN/wait-shown"
+    printf '%s\n' "$1" >> "$_tty"
+    have pockette-sound && pockette-sound >/dev/null 2>&1   # the boot's sound script has not run yet
+    _t=0
+    while :; do
+      printf '\r  %s s ' "$_t" >> "$_tty"
+      [ $((_t % 4)) -eq 0 ] && have pockette-cue && pockette-cue working
+      sleep 1; _t=$((_t+1))
+    done ) > /dev/null 2>&1 &
+  PK_WAIT_PID=$!
+}
+pk_wait_stop() {   # pk_wait_stop [EXIT_STATUS]
+  [ -n "$PK_WAIT_PID" ] || return 0
+  kill "$PK_WAIT_PID" 2>/dev/null; wait "$PK_WAIT_PID" 2>/dev/null; PK_WAIT_PID=
+  [ -e "$RUN/wait-shown" ] || return 0
+  rm -f "$RUN/wait-shown"; { printf '\n' >> "${PK_TTY:-/dev/tty0}"; } 2>/dev/null
+  have pockette-cue || return 0
+  if [ "${1:-0}" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+}
+
 # uptime in hundredths of a second, no leading zeros: the clock of the events file (it only rises)
 pk_cs() {
   read -r _u _ < "$R/proc/uptime" 2>/dev/null || { echo 0; return; }
