@@ -5,6 +5,20 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+(0.0.13 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)
+
+- **Every DOS program has `D:`** (`DOS/DOSDATA`, as the DOS prompt does), also when started from the Games list or LAUNCHER, unless its own
+  folder mounts a `D:` (a CD game's batch file). Tested with a fake DOS engine, not on a unit.
+- **Settings > Boot card > Grow EASYROMS to fill card** (`docs/BOOT-CARD.md`): EASYROMS takes all the boot card's free space. Files are
+  copied to the new partition and compared before the old one is given up. The first boot does it by itself when EASYROMS holds
+  256 MB or less. Tested on a loop-device card in a container, not on a unit.
+- **NTTFiles replaces Commander** (`docs/NTTFILES.md`): the file manager was renamed. The menu item is now *NTTFiles*, in an image built with
+  `image/build.sh --nttfiles DIR`; its data folder is `NTTFiles/`, and settings saved as Commander are still read. Built into the graphics image,
+  with a fix for stuttering video on its Play tab; not run on a unit.
+- **LAUNCHER: the menu's DOS item opens a program launcher** (`docs/DOS-LAUNCHER.md`), when the image is built with `image/build.sh --launcher
+  DIR`: a list of your programs in groups of your own, a file browser to add them, and per-program speed, memory, video card, engine and pad
+  buttons. The DOS prompt is inside it. The whole loop ran under mididos in a container, by pad script; no image built with it, not run on a unit.
+- **Fixed: a DOS program that is a batch file** (`.BAT`) left DOSBox at a prompt when it ended; it is now `CALL`ed and the session ends.
 - **mididos (DOSBox Pure) is the default DOS engine**, with the on-screen keyboard, menu and per-program keymaps DOSBox Staging has here (they
   read the same keymap files). A `pockette-engine.txt` saying `staging` in a program's folder runs it under DOSBox Staging, which also remains the
   engine of an image built without mididos. It has long file names too. Its keyboard, keymaps and long file names have not run on a unit.

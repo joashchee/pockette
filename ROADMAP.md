@@ -209,6 +209,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] By ear on the unit (maintainer, 2026-12-10, `dos-check-8`'s run): mididos sounded great, much better than DOSBox Staging at first impression.
 - [x] **mididos is the default DOS engine** (maintainer, 2026-12-10), with the on-screen keyboard, menu and keymaps ported to it; `pockette-engine.txt`
   in a folder asks for Staging (`docs/DOS-RUNTIME.md`).
+- [x] **LAUNCHER** (asked 2026-12-10, `docs/DOS-LAUNCHER.md`): the DOS item opens a pad-driven program launcher (groups, file browser, launch
+  settings, buttons per program). `pockette-dos-launcher`, `image/build.sh --launcher DIR`, `tests/test_dos_launcher.sh`; ran end to end under
+  mididos in a container. **No image built with it; not run on a unit.**
+- [ ] [S] Build the graphics image with `--launcher` and `--mididos`.
+- [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
+  switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
+- [x] A release image carries LAUNCHER, as a binary only (decided by the maintainer 2026-12-10). So release images are built with `--launcher`.
 - [ ] [S] On the unit: in mididos, type at the DOS prompt with R3's keyboard; in a game, change a button on the Keymap page, leave, start it again.
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [x] Long file names in mididos (2026-12-10), as DOSBox Staging has them. Tested in a container, not on a unit.
@@ -406,8 +413,15 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: Commander** (2026-12-09): starts, finds nttplay, ffmpeg and bsdtar (`commander.log`), opens the test corpus's files without
   errors, its device report runs (the maintainer). The corpus: `tools/make-commander-corpus.sh` makes 23 original files (pictures, ANSI art, MIDI,
   a ProTracker module, five sound formats, three videos, five archive formats, text); copied to `pockette/testcorpus` on the games card.
-- [ ] [S] On the unit: Commander's pad with the stock codes (every button), each corpus file played or viewed to the end (MIDI, the module, the
-  720p video's speed).
+- [x] **Grow EASYROMS to fill the boot card** (asked 2026-12-10, `docs/BOOT-CARD.md`): Settings > Boot card; `pockette-bootcard`,
+  `tests/test_bootcard.sh` (loop device, in Docker). **Not run on a unit.** Runs by itself on the first boot when EASYROMS is nearly empty.
+- [ ] [S] On the unit, after the next graphics image: grow the 128 GB card's EASYROMS (copy off anything precious first), time it, restart,
+  check the games, `/data`, and that a Mac still mounts EASYROMS. Blocked: the image, the maintainer.
+- [x] **NTTFiles replaces Commander** (asked 2026-12-10, `docs/NTTFILES.md`): Commander's package is gone; NTTFiles goes in from its `.deb`
+  (`image/build.sh --nttfiles DIR`), the menu's *NTTFiles* item, `pockette-run-nttfiles`. **Not run on a unit.**
+- [x] Rebuild the graphics image with `--nttfiles` and run the in-image checks (2026-12-10: all pass; with the Play tab's video stutter fix).
+- [ ] [S] On the unit: NTTFiles's pad with the stock codes (every button), each corpus file played or viewed to the end (MIDI, the module, the
+  720p video's speed, whether the video stutter is gone). Blocked: the maintainer.
 - [x] **PlayFont** (2026-12-10, `docs/PLAYFONT.md`): ansiapps' SoundFont and synth host (proprietary, sold) as the `PlayFont.deb` its own build makes,
   put in at build time with `image/build.sh --playfont DIR`, never in this repository; the menu's *PlayFont* item, `pockette-run-playfont` (data on the
   data card or the games card), `tests/test_playfont.sh`. The post-build unpack was checked against the real 0.3.5 package; **the image has not been
@@ -426,6 +440,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: the DOS prompt** (2026-12-09, the maintainer): the USB keyboard types when plugged in before and during the session, C: and D:
   are mounted, a program from Z: ran, `EXIT` leaves cleanly, Select+Start ends it.
 - [ ] [S] The DOS prompt: a program from DOSBOOT on C: (Z: is DOSBox's own drive) and a file written to D:.
+- [x] **Every DOS program has `D:`** (2026-12-11, asked by NTT Tracker): `DOS/DOSDATA` from the Games list and LAUNCHER too, left to a CD game that
+  mounts its own (`docs/DOS-RUNTIME.md`; `tests/test_dos_launcher.sh`). Not in a built image yet.
+- [ ] [S] On the unit: a program started from the Games list, then from LAUNCHER, writes a file to D: that the DOS prompt shows.
 - [x] **An on-screen keyboard for the DOS prompt** (2026-12-09, `docs/DOS-RUNTIME.md`, "The pad and the on-screen keyboard"): R3 toggles it, drawn over the picture; the
   pad needs no USB device. `r3_osk.h` logic passes `tests/test_dos_osk.sh`; both files compile with the image's cross compiler. **Not in an image yet (needs
   `image/build.sh --config dos`); not run in DOSBox or on a unit.**

@@ -33,7 +33,7 @@ else rm -f "$T/usr/bin/pockette-runtime-check"; fi
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/locale" "$T/usr/share/bash-completion" 2>/dev/null || true
 # nttplay and nttview (ansiapps' own, proprietary, shipped under an R36S-only grant; decided 2026-12-06): only as the binaries r3i6nos builds,
 # never in this repository. PK_NTT_DIR (image/build.sh --ntt DIR) holds nttplay/ and nttview/ as r3i6nos's build folder has them (each with its
-# binary, NOTICE and SOURCE; nttview's samples). The graphics image only: Commander plays MIDI and tracker music through nttplay (docs/COMMANDER.md).
+# binary, NOTICE and SOURCE; nttview's samples). The graphics image only: NTTFiles plays MIDI and tracker music through nttplay (docs/NTTFILES.md).
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   L=$T/usr/share/pockette/licences
   if [ -n "${PK_NTT_DIR:-}" ] && [ -d "$PK_NTT_DIR" ]; then
@@ -48,9 +48,29 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
       else echo "post-build: no arm64 $t in $PK_NTT_DIR/$t: the image has no $t"; fi
     done
     [ -d "$PK_NTT_DIR/nttview/samples" ] && { mkdir -p "$T/usr/share/nttview"; cp -R "$PK_NTT_DIR/nttview/samples" "$T/usr/share/nttview/"; }
-  else echo "post-build: no PK_NTT_DIR: no nttplay or nttview (Commander's Info says playing needs nttplay)"; fi
-  # Commander's licences (r3i6nos, MIT; ANSIapps Mono, MIT) and ffmpeg-min's GPL notice, kept where the trim above leaves them
-  [ -d "$T/usr/share/commander" ] && mkdir -p "$L/commander" && cp "$T/usr/share/commander/"LICENSE* "$L/commander/" 2>/dev/null || true
+  else echo "post-build: no PK_NTT_DIR: no nttplay or nttview (NTTFiles's Info says playing needs nttplay)"; fi
+fi
+# NTTFiles (ansiapps' two-panel file manager, MIT; once r3i6nos's Commander): from the NTTFiles.deb its own build makes.
+# PK_NTTFILES_DIR (image/build.sh --nttfiles DIR) holds NTTFiles.deb; its program and its notices are unpacked into the graphics
+# image (docs/NTTFILES.md). An output folder from an older build still has Commander's files: they are removed.
+if [ -d "$T/usr/lib/pockette-runtimes" ]; then
+  rm -f "$T/usr/bin/commander" "$T/usr/bin/pockette-run-commander" "$T/usr/bin/nttfiles"
+  rm -rf "$T/usr/share/commander" "$T/usr/share/pockette/licences/commander" "$T/usr/share/pockette/licences/nttfiles"
+  NFD=${PK_NTTFILES_DIR:-}
+  if [ -n "$NFD" ] && [ -f "$NFD/NTTFiles.deb" ]; then
+    W=$(mktemp -d); ( cd "$W" && ar x "$NFD/NTTFiles.deb" && tar xf data.tar.* ) || { echo "post-build: NTTFiles.deb cannot be unpacked" >&2; exit 1; }
+    b=$W/usr/games/nttfiles
+    if [ -f "$b" ] && od -A n -t x1 -j 18 -N 2 "$b" | grep -q 'b7 00'; then   # ELF machine 0xb7: aarch64
+      install -m 0755 "$b" "$T/usr/bin/nttfiles"
+      mkdir -p "$T/usr/share/pockette/licences/nttfiles"
+      for n in copyright NOTICE OFL.txt README.txt; do
+        [ -f "$W/usr/share/doc/nttfiles/$n" ] || { echo "post-build: NTTFiles.deb lacks its notice $n" >&2; exit 1; }
+        install -m 0644 "$W/usr/share/doc/nttfiles/$n" "$T/usr/share/pockette/licences/nttfiles/$n"
+      done
+      echo "post-build: NTTFiles $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from NTTFiles.deb"
+    else echo "post-build: NTTFiles.deb has no arm64 nttfiles: the image has no NTTFiles"; fi
+    rm -rf "$W"
+  else echo "post-build: no PK_NTTFILES_DIR with NTTFiles.deb: no NTTFiles (the menu says so)"; fi
 fi
 # PlayFont (ansiapps' SoundFont and synth host; closed source and sold): only as the PlayFont.deb its own build makes, never in this
 # repository. PK_PLAYFONT_DIR (image/build.sh --playfont DIR) holds PlayFont.deb; its program, its screen code and its notices are unpacked
@@ -70,4 +90,18 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     else echo "post-build: PlayFont.deb has no arm64 playfont or no app.js: the image has no PlayFont"; fi
     rm -rf "$W"
   else echo "post-build: no PK_PLAYFONT_DIR with PlayFont.deb: no PlayFont (the menu says so)"; fi
+fi
+# LAUNCHER (ansiapps' DOS program launcher; closed source, free): only as the program its own build makes, never in this repository.
+# PK_LAUNCHER_DIR (image/build.sh --launcher DIR) holds LAUNCHER.EXE and the notices it must carry (docs/DOS-LAUNCHER.md).
+if [ -d "$T/usr/lib/pockette-runtimes" ]; then
+  LA=$T/usr/share/pockette/dos/LAUNCHER; LD=${PK_LAUNCHER_DIR:-}
+  rm -rf "$LA"
+  if [ -n "$LD" ] && [ -f "$LD/LAUNCHER.EXE" ]; then
+    mkdir -p "$LA"; install -m 0644 "$LD/LAUNCHER.EXE" "$LA/LAUNCHER.EXE"
+    for n in LICENCES.TXT DOS32A.TXT WATCOM.TXT OFL.TXT README.TXT; do
+      [ -f "$LD/$n" ] || { echo "post-build: $LD has LAUNCHER.EXE but not its notice $n" >&2; exit 1; }
+      install -m 0644 "$LD/$n" "$LA/$n"
+    done
+    echo "post-build: LAUNCHER installed"
+  else echo "post-build: no PK_LAUNCHER_DIR with LAUNCHER.EXE: no LAUNCHER (the menu's DOS item opens a prompt)"; fi
 fi

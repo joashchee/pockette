@@ -1,6 +1,6 @@
 ################################################################################
-# r3i6nos's ffmpeg-min (its tools/ffmpeg-min/build.sh, MIT; docs/COMMANDER.md): ffmpeg 5.1.6 with --disable-everything and only the demuxers,
-# parsers, decoders, encoders, muxers and filters Commander's Play and Picture tabs and Rec demo use, x264 (stable, build 164) linked in
+# r3i6nos's ffmpeg-min (its tools/ffmpeg-min/build.sh, MIT; docs/NTTFILES.md): ffmpeg 5.1.6 with --disable-everything and only the demuxers,
+# parsers, decoders, encoders, muxers and filters NTTFiles's Play and Picture tabs and Rec demo use, x264 (stable, build 164) linked in
 # statically. The same pinned tarballs and the same component lists; cross-built here with Buildroot's toolchain for the Cortex-A35 (never
 # -march=native), zlib from the image rather than static. GPL-2.0-or-later (--enable-gpl --enable-libx264; no --enable-nonfree): the GPL
 # source offer covers it, as the kernel's does. ffprobe and ffplay are left out.

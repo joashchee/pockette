@@ -1,28 +1,29 @@
 #!/bin/sh
-# pockette-run-commander [commander's own arguments]: starts Commander, r3i6nos's two-panel file manager (docs/COMMANDER.md), as r3i6nos's
+# pockette-run-nttfiles [nttfiles's own arguments]: starts NTTFiles, ansiapps' two-panel file manager (docs/NTTFILES.md), as r3i6nos's
 # menu starts it: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, r3i6nos's raw pad numbers (our pad
-# has the stock kernel's codes), and its own files (settings.conf, reports, Rec demo) in a Commander folder on the data card
-# when one is open, else on the games card (r3i6nos: each app's data on its card). With a data card the left panel opens on it and the right
+# has the stock kernel's codes), and its own files (settings.conf, reports, Rec demo) in an NTTFiles folder on the data card
+# when one is open, else on the games card (each app's data on its card). With a data card the left panel opens on it and the right
 # on the games card; without one, the games card and the whole system ("/"). Select and Start held for 2 s end it if it hangs
-# (pockette-quit); Quit in its Start menu is the usual way out. Its output goes to commander.log in the unit's folder.
+# (pockette-quit); Quit in its main menu is the usual way out. Its output goes to nttfiles.log in the unit's folder.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
-BIN=${POCKETTE_COMMANDER:-/usr/bin/commander}
-[ -x "$BIN" ] || { echo "pockette-run-commander: Commander is not in this image" >&2; exit 1; }
+BIN=${POCKETTE_NTTFILES:-/usr/bin/nttfiles}
+[ "${1:-}" = --have ] && { [ -x "$BIN" ]; exit; }
+[ -x "$BIN" ] || { echo "pockette-run-nttfiles: NTTFiles is not in this image" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
-USE=${DC:-$ROMS}/Commander
-mkdir -p "$USE" 2>/dev/null && pk_writable "$USE" || USE=/tmp/pockette-commander
+USE=${DC:-$ROMS}/NTTFiles
+mkdir -p "$USE" 2>/dev/null && pk_writable "$USE" || USE=/tmp/pockette-nttfiles
 mkdir -p "$USE"
-# the folder is settled here, so Commander neither asks nor looks for r3i6nos-appdata (which moves data between cards; not on Pockette)
+# the folder is settled here, so NTTFiles neither asks nor looks for r3i6nos-appdata (which moves data between cards; not on Pockette)
 export R3I6NOS_ROMS="$ROMS" R3I6NOS_DATA_CARD="$DC" R3I6NOS_APP_DATA="$USE"
 [ -n "$DC" ] || export R3I6NOS_FM_RIGHT="${R3I6NOS_FM_RIGHT:-/}"
 export HOME="$USE" TMPDIR=${TMPDIR:-/tmp}
 if grep -q ' /data ' "$R/proc/mounts" 2>/dev/null; then export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/data/cache}; else export XDG_CACHE_HOME=${XDG_CACHE_HOME:-/tmp/pockette-cache}; fi
 mkdir -p "$XDG_CACHE_HOME" 2>/dev/null
-LOG=$(pk_unit_dir 2>/dev/null)/commander.log; { : > "$LOG"; } 2>/dev/null || LOG=/tmp/commander.log
-{ echo "== $(date '+%Y-%m-%d %H:%M:%S') commander $*"; echo "data: $USE (data card: ${DC:-none})"; echo "gpu: ${POCKETTE_GPU:-?}"
+LOG=$(pk_unit_dir 2>/dev/null)/nttfiles.log; { : > "$LOG"; } 2>/dev/null || LOG=/tmp/nttfiles.log
+{ echo "== $(date '+%Y-%m-%d %H:%M:%S') nttfiles $*"; echo "data: $USE (data card: ${DC:-none})"; echo "gpu: ${POCKETTE_GPU:-?}"
   for t in nttplay ffmpeg bsdtar; do printf '%s: %s\n' "$t" "$(command -v "$t" || echo 'not in this image')"; done; } >> "$LOG"
 setsid "$BIN" "$@" >> "$LOG" 2>&1 < /dev/null &
 GP=$!

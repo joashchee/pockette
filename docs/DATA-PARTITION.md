@@ -8,7 +8,7 @@ after every boot, and a crash's kernel log was lost. TreeOS-style cards leave un
 ## What it is
 
 - **ext4, label `pkdata`, mounted at `/data`** (read-write, `noatime`), up to **2 GB** of the boot card's largest unallocated region
-  (less if the region is smaller; none if under 256 MB). Any space left stays unallocated, for the games partition later.
+  (less if the region is smaller; none if under 256 MB). Any space left stays unallocated until the games partition is grown into it (`BOOT-CARD.md`).
 - `/data/cache`: Mesa's shader cache (`XDG_CACHE_HOME` for games when `/data` is mounted; `/tmp` otherwise).
 - `/data/log`: the kernel's log of each boot, saved at shutdown (`rcK`), the last ten kept.
 - Saves and every check's results stay on the games partition and BOOT. A Mac cannot read ext4, and should not need to.

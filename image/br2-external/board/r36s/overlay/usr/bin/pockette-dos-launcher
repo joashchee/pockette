@@ -1,0 +1,77 @@
+#!/bin/sh
+# pockette-dos-launcher [--have]: the menu's DOS item when LAUNCHER is in the image (docs/DOS-LAUNCHER.md). LAUNCHER is a DOS program that
+# lists the person's programs; it cannot give one its own emulator settings from inside, so it writes what it wants to
+# DOS/DOSDATA/LAUNCHER/RUN.REQ and ends. This starts that, with its settings, and then LAUNCHER again, until LAUNCHER ends with no request.
+#   LAUNCHER's drives: C: itself (a copy in /tmp), D: DOS/DOSDATA, E: the games card, F: the data card when one is open.
+#   --have: exit 0 when LAUNCHER is in the image, and do nothing else.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+LDIR=${PK_LAUNCHER_DIR:-$R/usr/share/pockette/dos/LAUNCHER}
+if [ "${1:-}" = --have ]; then [ -f "$LDIR/LAUNCHER.EXE" ]; exit; fi
+[ -f "$LDIR/LAUNCHER.EXE" ] || { echo "pockette-dos-launcher: LAUNCHER is not in this image" >&2; exit 1; }
+base=$(pk_card_pref)/DOS
+D=$base/DOSDATA; L=$D/LAUNCHER
+mkdir -p "$base/DOSBOOT" "$D/KEYMAPS" "$L" 2>/dev/null && pk_writable "$L" \
+  || { echo "pockette-dos-launcher: cannot make or write $L (no card open?)" >&2; exit 1; }
+mkdir -p "$RUN" 2>/dev/null
+echo "start = f10" > "$RUN/launcher-pad.txt"   # in LAUNCHER, Start opens its menu (it would be the right mouse button)
+nl='
+'
+tell() { echo "pockette-dos-launcher: $1"; printf '%s\n' "$1" > "$L/ERROR.TXT"; }   # LAUNCHER shows it when it opens again
+
+run_request() {   # run_request FILE
+  what=; card=; folder=; program=; args=; speed=; memory=; video=; engine=
+  : > "$RUN/program-pad.txt"
+  cr=$(printf '\r')
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%"$cr"}; k=${line%%=*}; v=${line#*=}
+    case $k in
+      what) what=$v ;; card) card=$v ;; folder) folder=$v ;; program) program=$v ;; args) args=$v ;;
+      speed) case $v in max) speed=$v ;; *[!0-9]*|'') ;; *) speed=$v ;; esac ;;
+      memory) case $v in 1|4|8|32|63) memory=$v ;; esac ;;
+      video) case $v in vgaonly|ega|cga|tandy|hercules) video=$v ;; esac ;;
+      engine) case $v in staging|mididos) engine=$v ;; esac ;;
+      key) case ${v%%=*} in up|down|left|right|a|b|x|y|select|start|l1|l2|r2|l3|fn)
+             case ${v#*=} in ''|*[!a-z0-9-]*) ;; *) echo "${v%%=*} = ${v#*=}" >> "$RUN/program-pad.txt" ;; esac ;; esac ;;
+    esac
+  done < "$1"
+  if [ "$what" = prompt ]; then pockette-dos-shell; return; fi
+  [ "$what" = program ] || { tell "The program could not be started: the request was not understood."; return; }
+  case $card in
+    games) root=$ROMS ;;
+    data) root=$ROMS2; pk_card_open "$ROMS2" || { tell "That program is on the data card. Put the data card in."; return; } ;;
+    *) tell "The program could not be started: the request was not understood."; return ;;
+  esac
+  case "/$folder/$program" in */../*|*/./*|*\"*) tell "That program's folder name cannot be used."; return ;; esac
+  case $program in ''|*/*|*' '*) tell "The program could not be started: the request was not understood."; return ;; esac
+  dir=$root${folder:+/$folder}
+  found=; want=$(printf '%s' "$program" | tr '[:upper:]' '[:lower:]')
+  for f in "$dir"/*; do
+    [ -f "$f" ] && [ "$(printf '%s' "${f##*/}" | tr '[:upper:]' '[:lower:]')" = "$want" ] && { found=1; break; }
+  done
+  [ -n "$found" ] || { tell "$program is not there any more (in $folder). Add it again, or put its card back."; return; }
+  (
+    export POCKETTE_DOS_PROGRAM="$program${args:+ $args}"
+    [ -n "$speed" ] && export POCKETTE_DOS_CYCLES="$speed"
+    [ -n "$memory" ] && export POCKETTE_DOS_MEMSIZE="$memory"
+    [ -n "$video" ] && export POCKETTE_DOS_MACHINE="$video"
+    [ -n "$engine" ] && export POCKETTE_DOS_ENGINE="$engine"
+    [ -s "$RUN/program-pad.txt" ] && export POCKETTE_DOS_PAD="$RUN/program-pad.txt"
+    pockette-run-game dos "$dir"
+  )
+  rc=$?
+  case $rc in 0|137|143) ;; *) tell "$program stopped with an error ($rc). The log is runtime-dos.log in the unit's folder on BOOT." ;; esac
+}
+
+while :; do
+  rm -f "$L/RUN.REQ"
+  mounts="d=$D${nl}e=$ROMS"
+  pk_card_open "$ROMS2" && mounts="$mounts${nl}f=$ROMS2"
+  POCKETTE_DOS_PROGRAM=LAUNCHER POCKETTE_DOS_MOUNTS=$mounts POCKETTE_DOS_PAD=$RUN/launcher-pad.txt pockette-run-game dos "$LDIR"
+  rc=$?
+  [ -f "$L/RUN.REQ" ] || break
+  mv -f "$L/RUN.REQ" "$RUN/launcher.req" || break
+  run_request "$RUN/launcher.req"
+done
+sync 2>/dev/null
+exit "$rc"

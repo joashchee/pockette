@@ -83,7 +83,7 @@ Start 13, L3 14, R3 15, Fn 16 (SDL's count; LÖVE's is one more). The stock dtb 
 codes `BTN_TRIGGER_HAPPY1` to `5` (704 to 708). TreeOS's dts, which our kernel started from, gave them `BTN_SELECT` to `BTN_THUMBR` (314
 to 318), which sort before the D-pad, so every number after R2 moved and r3i6nos's `Hello_Love` saw D-pad up as Start (on the unit,
 2026-12-09). **Our dts (patch 0004) now gives them the stock codes**, so every r3i6nos app and every game with the stock numbers built in
-works unchanged; the translation layer Pockette had (`R3I6NOS_PAD_LAYOUT=mainline`, Commander's pad patch) is gone. `pockette-games --pad`
+works unchanged; the translation layer Pockette had (`R3I6NOS_PAD_LAYOUT=mainline`, the file manager's pad patch) is gone. `pockette-games --pad`
 still works SDL's mapping out from the pad's own capability bitmaps and `pockette-run-game` passes it as `SDL_GAMECONTROLLERCONFIG` (GUID
 with a zero CRC, which SDL 2 and 3 fall back to): it now equals r3i6nos's. TreeOS moved away from these codes because RetroArch's and
 SDL's automatic mappings do not know them; Pockette ships no RetroArch and always hands SDL its mapping. **Not yet run on a unit.**

@@ -41,6 +41,24 @@ mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" 2>/dev/null
 # a DOS program's keymaps (the menu's Keymap page): DOS/DOSDATA/KEYMAPS on the data card when one is open, else the games card, as the DOS prompt's D: is
 if [ "$TYPE" = dos ] && [ -z "${POCKETTE_DOS_KEYMAPS:-}" ]; then export POCKETTE_DOS_KEYMAPS="$(pk_card_pref)/DOS/DOSDATA/KEYMAPS"; fi
 
+# a DOS program has the prompt's D: too (DOS/DOSDATA, on the same card), unless its drives already name one (LAUNCHER's own) or its folder mounts
+# a D: itself, as a CD game's batch file does: a drive that is taken would make that fail. Left out when no card can be written.
+mounts_own_d() {  # <program or its folder>: a batch file or r3i6nos-dos.conf there has "mount d" or "imgmount d"
+  _d=$1; [ -d "$_d" ] || _d=$(dirname "$_d")
+  for _f in "$_d"/*.[Bb][Aa][Tt] "$_d/r3i6nos-dos.conf"; do
+    [ -f "$_f" ] && grep -q -i -E '^[[:space:]]*@?(img)?mount[[:space:]]+d:?([[:space:]]|$)' "$_f" && return 0
+  done
+  return 1
+}
+nl='
+'
+case "$nl${POCKETTE_DOS_MOUNTS:-}" in *"${nl}d="*) ;; *)
+  if [ "$TYPE" = dos ] && ! mounts_own_d "$TARGET"; then
+    DD=$(pk_card_pref)/DOS/DOSDATA
+    mkdir -p "$DD" 2>/dev/null && pk_writable "$DD" && export POCKETTE_DOS_MOUNTS="d=$DD${POCKETTE_DOS_MOUNTS:+$nl$POCKETTE_DOS_MOUNTS}"
+  fi ;;
+esac
+
 # a DOS program writes in its own folder (its C:): one in the read-only image (the built-in benchmark games) runs from a copy in /tmp
 if [ "$TYPE" = dos ] && [ -d "$TARGET" ] && ! pk_writable "$TARGET"; then
   TD=${TMPDIR:-/tmp}/pockette-dos

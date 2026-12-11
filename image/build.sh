@@ -1,16 +1,18 @@
 #!/bin/bash
 # Builds the image's root file system in Docker (Colima or Docker Desktop must be running). Output: build-out/rootfs.ext4
-# usage: image/build.sh [--modules ~/pk-treeos-modules.tgz] [--ntt DIR] [--playfont DIR] [--mididos DIR] [--config stage1|stage2|dos] [--jobs N]   (dos: graphics and the DOS runtime; its own output folder; hours the first time)
+# usage: image/build.sh [--modules ~/pk-treeos-modules.tgz] [--ntt DIR] [--playfont DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N]   (dos: graphics and the DOS runtime; its own output folder; hours the first time)
 # --ntt: a folder with nttplay/ and nttview/ as r3i6nos builds them (never committed here: proprietary, R36S-only grant); the graphics image installs them
 # --playfont: a folder with PlayFont.deb as PlayFont's own build makes it (closed source, sold: never committed here, and a release that carries it needs the maintainer's yes); the graphics image installs it
+# --nttfiles: a folder with NTTFiles.deb as NTTFiles's own build makes it; the graphics image installs it (docs/NTTFILES.md)
 # --mididos: a mididos checkout (GPL-2.0-or-later, the DOS check's second engine); the graphics image builds and installs it (docs/DOS-RUNTIME.md)
+# --launcher: a folder with LAUNCHER.EXE and its notices as its own build makes it (ansiapps' DOS launcher, closed source: never committed here); the graphics image installs it and the menu's DOS item opens it (docs/DOS-LAUNCHER.md)
 # --jobs: parallel compiles per package (default: CPUs + 1). The dos config builds host clang for Panfrost: use --jobs 2 in an 8 GB VM (5 jobs ran out of memory, exit 137).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
 BR_VERSION=2026.02.3
 BR_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb   # buildroot.org's own .sign file for that tarball
-MODULES=""; NTT=""; PLAYFONT=""; MIDIDOS=""; CONFIG=stage1; JOBS=0
-while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --ntt) shift; NTT=$1;; --playfont) shift; PLAYFONT=$1;; --mididos) shift; MIDIDOS=$1;; --config) shift; CONFIG=$1;; --jobs) shift; JOBS=$1;; *) echo "usage: $0 [--modules FILE] [--ntt DIR] [--playfont DIR] [--mididos DIR] [--config stage1|stage2|dos] [--jobs N]"; exit 2;; esac; shift; done
+MODULES=""; NTT=""; PLAYFONT=""; NTTFILES=""; MIDIDOS=""; LAUNCHER=""; CONFIG=stage1; JOBS=0
+while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --ntt) shift; NTT=$1;; --playfont) shift; PLAYFONT=$1;; --nttfiles) shift; NTTFILES=$1;; --mididos) shift; MIDIDOS=$1;; --launcher) shift; LAUNCHER=$1;; --config) shift; CONFIG=$1;; --jobs) shift; JOBS=$1;; *) echo "usage: $0 [--modules FILE] [--ntt DIR] [--playfont DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N]"; exit 2;; esac; shift; done
 # a Docker config that names a credential helper which is not installed (docker-credential-desktop) breaks every pull: use an empty config then
 if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -v "docker-credential-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.docker/config.json'))).get('credsStore',''))")" >/dev/null 2>&1; then
   DH=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)
@@ -23,7 +25,9 @@ docker build -q -t pockette-br "$HERE/docker" >/dev/null
 MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$(basename "$MODULES"):/modules.tgz:ro")
 [ -n "$NTT" ] && MOUNT+=(-v "$(cd "$NTT" && pwd):/ntt:ro")
 [ -n "$PLAYFONT" ] && MOUNT+=(-v "$(cd "$PLAYFONT" && pwd):/playfont:ro")
+[ -n "$NTTFILES" ] && MOUNT+=(-v "$(cd "$NTTFILES" && pwd):/nttfiles:ro")
 [ -n "$MIDIDOS" ] && MOUNT+=(-v "$(cd "$MIDIDOS" && pwd):/mididos:ro")
+[ -n "$LAUNCHER" ] && MOUNT+=(-v "$(cd "$LAUNCHER" && pwd):/launcher:ro")
 docker run --rm -e CONFIG="$CONFIG" -e JOBS="$JOBS" -e BR_VERSION="$BR_VERSION" -e BR_SHA256="$BR_SHA256" \
   -v "$REPO":/repo:ro -v pockette-br-build:/build -v pockette-br-dl:/dl -v "$OUT":/artifacts ${MOUNT[@]+"${MOUNT[@]}"} \
   pockette-br bash /repo/image/docker/inside-build.sh

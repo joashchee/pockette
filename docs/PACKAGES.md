@@ -40,14 +40,13 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_MIDIDOS_POCKETTE` | dos | mididos (DOSBox Pure), the second DOS engine the DOS IO Check compares sound loads on (`DOS-RUNTIME.md`); about 3 MB; installed only with `image/build.sh --mididos` |
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
 | `BR2_PACKAGE_MEMTESTER` | dos | proof (2026-12-08): the menu's *Memory check* runs it after the DDR clock moves to 528 MHz (`MEMORY-CLOCK.md`); a faster DDR clock that corrupts memory does so silently. A few tens of kB |
-| `BR2_PACKAGE_COMMANDER_POCKETTE` | dos | Commander, r3i6nos's file manager (the maintainer, 2026-12-09: "port Commander"; `COMMANDER.md`); 1.0 MB |
-| `BR2_PACKAGE_FFMPEG_MIN_POCKETTE` | dos | what Commander's Play and Picture tabs need: r3i6nos's minimal ffmpeg (one binary, 5.3 MB; Debian's is 161 MB) |
-| `BR2_PACKAGE_LIBARCHIVE` | dos | bsdtar's library: Commander lists and opens 7-Zip, RAR, Cabinet, LHA and ISO members through bsdtar, as on r3i6nos |
-| `BR2_PACKAGE_LIBARCHIVE_BSDTAR` | dos | the bsdtar command Commander runs (`arc_members.h`) |
-| `BR2_PACKAGE_XZ` | dos | libarchive's xz and LZMA (7-Zip, `.tar.xz`) for Commander |
-| `BR2_PACKAGE_BZIP2` | dos | libarchive's bzip2 (`.tar.bz2`, `.bz2`, 7-Zip's BZip2) for Commander |
-| `BR2_PACKAGE_ZSTD` | dos | libarchive's zstd for Commander |
-| `BR2_PACKAGE_LZ4` | dos | libarchive's lz4 filter for Commander |
+| `BR2_PACKAGE_FFMPEG_MIN_POCKETTE` | dos | what NTTFiles's Play and Picture tabs need: r3i6nos's minimal ffmpeg (one binary, 5.3 MB; Debian's is 161 MB) |
+| `BR2_PACKAGE_LIBARCHIVE` | dos | bsdtar's library: NTTFiles lists and opens 7-Zip, RAR, Cabinet, LHA and ISO members through bsdtar, as on r3i6nos |
+| `BR2_PACKAGE_LIBARCHIVE_BSDTAR` | dos | the bsdtar command NTTFiles runs (`arc_members.h`) |
+| `BR2_PACKAGE_XZ` | dos | libarchive's xz and LZMA (7-Zip, `.tar.xz`) for NTTFiles |
+| `BR2_PACKAGE_BZIP2` | dos | libarchive's bzip2 (`.tar.bz2`, `.bz2`, 7-Zip's BZip2) for NTTFiles |
+| `BR2_PACKAGE_ZSTD` | dos | libarchive's zstd for NTTFiles |
+| `BR2_PACKAGE_LZ4` | dos | libarchive's lz4 filter for NTTFiles |
 | `BR2_PACKAGE_EXFATPROGS` | dos | `mkfs.exfat` for Settings > Data card > Format as exFAT (r3i6nos parity, `DATA-CARD.md`); about 0.3 MB |
 | `BR2_PACKAGE_UTIL_LINUX` | dos | the data partition (`DATA-PARTITION.md`, decided by the maintainer 2026-12-08): the two below |
 | `BR2_PACKAGE_UTIL_LINUX_BINARIES` | dos | the data partition: `sfdisk` adds it in the boot card's free space, `blkid` finds it by label |

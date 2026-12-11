@@ -18,11 +18,11 @@ with its input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRYOVER.md
 - **Two images:** a small one (the menu, sound and the checks) and the graphics image (Mesa, SDL2 and SDL3, and the runtimes: LÖVE 11.5
   and 12.0, Solarus, AGS, Godot 3, Ren'Py, Pyxel and DOS). Nothing goes in unless the menu, a game or the boot needs it (`docs/BARE-BONES.md`,
   `docs/PACKAGES.md`).
-- **The menu** (`docs/MENU.md`): Games, Commander, DOS, Sound, Checks and reports, Graphics, Settings. Toasts for hot-plug events; a soft ping
+- **The menu** (`docs/MENU.md`): Games, NTTFiles, DOS, Sound, Checks and reports, Graphics, Settings. Toasts for hot-plug events; a soft ping
   and a progress bar while a long check runs.
 - **Two cards** (`docs/DATA-CARD.md`): a card in the second slot is the data card, for what is added day to day; games, DOS programs and
   saves on either. Settings > Data card shows, ejects and formats it.
-- **Commander** (`docs/COMMANDER.md`), r3i6nos's two-panel file manager and viewer, and **DOS**, a DOS prompt (`docs/DOS-RUNTIME.md`).
+- **NTTFiles** (`docs/NTTFILES.md`), a two-panel file manager and viewer, and **DOS**, a DOS prompt (`docs/DOS-RUNTIME.md`), or a program launcher in an image built with it (`docs/DOS-LAUNCHER.md`).
 - **Checks that write their figures to the boot drive**, in a folder per unit: the device report, the Runtime check (a benchmark game per
   runtime, on Panfrost and on Arm's driver), the DOS IO Check, the Memory check, the Graphics compare.
 - **Arm's Mali driver, optional:** the installer may fetch it to the user's card (opt-in, its licence shown); the image never ships it
@@ -72,5 +72,5 @@ panel, the pad, the speaker and earphones; the unit's ID from its chip; the grap
 Panfrost and Arm's driver; four Runtime checks (every runtime ran its benchmark with sound on both drivers); DOSBox and IO Checker in four
 DOS checks; three Clock checks (1416 MHz holds; 1512 froze at 1.35 and 1.40 V).
 
-**Not yet on a unit:** our own loader (stage 2b), the data partition, the second card slot, Commander, the DOS item, the volume keys on our kernel (they did not reach the menu), the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
+**Not yet on a unit:** our own loader (stage 2b), the data partition, the second card slot, NTTFiles, the DOS item, the volume keys on our kernel (they did not reach the menu), the memory clock, the Pad test, a USB Ethernet adapter on our kernel,
 any panel but Panel 4, any second unit. **The installer** has not written a real card. **Nothing has run on Windows or Linux.**

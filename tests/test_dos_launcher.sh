@@ -1,0 +1,97 @@
+#!/bin/sh
+# Tests pockette-dos-launcher (docs/DOS-LAUNCHER.md) against a fake root, with the real pockette-run-game and pockette-run-dos and a fake
+# mididos that plays LAUNCHER's part: it leaves the requests the test queues, and keeps the configuration and pad file of every start.
+# Checks the drives LAUNCHER gets, a program's settings and buttons reaching the engine, the loop back to LAUNCHER, the prompt, a batch
+# file, errors told to LAUNCHER, a request that tries to leave the card, and leaving. Says nothing about a real R36S.
+# usage: sh tests/test_dos_launcher.sh   (SH=bash sh tests/test_dos_launcher.sh)
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
+SH=${SH:-sh}
+OV=$REPO/image/br2-external/board/r36s/overlay
+W=$(mktemp -d "${TMPDIR:-/tmp}/pk-la.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXIT
+fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
+chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+R=$W/root; mkdir -p "$R/run/pockette" "$R/proc" "$R/boot" "$R/roms/DOS/Commander Keen" "$R/roms2" "$R/etc" "$R/tmp" "$W/q" "$W/runs"
+echo "123.45 100.00" > "$R/proc/uptime"; echo u-test > "$R/run/pockette/unit-id"
+: > "$R/roms/DOS/Commander Keen/KEEN1.EXE"; : > "$R/roms/DOS/Commander Keen/GO.BAT"
+printf 'x = space\n' > "$R/roms/DOS/Commander Keen/r3i6nos-pad.txt"
+LA=$R/usr/share/pockette/dos/LAUNCHER; mkdir -p "$LA"; : > "$LA/LAUNCHER.EXE"
+B=$W/bin; mkdir -p "$B"
+for f in pockette-dos-launcher pockette-run-game pockette-run-dos pockette-dos-shell; do cp "$OV/usr/bin/$f" "$B/"; done
+printf '#!/bin/sh\nexit 0\n' > "$B/pockette-quit"
+command -v setsid >/dev/null 2>&1 || printf '#!/bin/sh\nexec perl -MPOSIX -e "POSIX::setsid(); exec @ARGV or die" -- "$@"\n' > "$B/setsid"
+# the fake engine: start N's configuration in runs/N.conf, its pad file in runs/N.pad; the K-th start of LAUNCHER leaves q/K as its request
+cat > "$B/mididos" <<EOF
+#!/bin/sh
+[ "\$1" = --version ] && { echo "mididos (fake)"; exit 0; }
+n=1; while [ -e "$W/runs/\$n.conf" ]; do n=\$((n+1)); done
+cp "\$1" "$W/runs/\$n.conf"
+if [ -n "\${MIDIDOS_PAD_MAP:-}" ]; then cp "\$MIDIDOS_PAD_MAP" "$W/runs/\$n.pad"; fi
+if grep -q '^LAUNCHER\$' "\$1"; then
+  d=\$(sed -n 's/^mount d "\\(.*\\)"\$/\\1/p' "\$1")
+  k=1; while [ -e "$W/runs/launcher.\$k" ]; do k=\$((k+1)); done; : > "$W/runs/launcher.\$k"
+  [ -f "\$d/LAUNCHER/ERROR.TXT" ] && mv "\$d/LAUNCHER/ERROR.TXT" "$W/runs/error.\$k"
+  [ -f "$W/q/\$k" ] && cp "$W/q/\$k" "\$d/LAUNCHER/RUN.REQ"
+  exit 0
+fi
+exit \${FAKE_RC:-0}
+EOF
+chmod +x "$B"/*
+export PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" PK_ROMS="$R/roms" PK_ROMS2="$R/roms2" PATH="$B:$PATH" TMPDIR="$R/tmp"
+export POCKETTE_MIDIDOS="$B/mididos" POCKETTE_DOS_PERF=keep POCKETTE_SAMPLE_EVERY=0.1 POCKETTE_DOS_CONFIG="$R/tmp/cfg" XDG_CACHE_HOME="$R/tmp/cache"
+go() { rm -rf "$W/runs" "$W/q"; mkdir -p "$W/runs" "$W/q"; }
+run() { $SH "$B/pockette-dos-launcher" > "$W/log" 2>&1; }
+req() { _n=$1; shift; printf '%s\r\n' "$@" > "$W/q/$_n"; }
+c() { echo "$W/runs/$1.conf"; }
+
+chk "--have: yes with LAUNCHER, no without" "$SH $B/pockette-dos-launcher --have && ! PK_LAUNCHER_DIR=$W/none $SH $B/pockette-dos-launcher --have"
+go; run; rc=$?
+chk "no request: LAUNCHER runs once and DOS is left" "[ $rc -eq 0 ] && [ -f $(c 1) ] && [ ! -f $(c 2) ]"
+chk "LAUNCHER's drives: D: DOSDATA, E: the games card, no F: without a data card" "grep -q '^mount d \"$R/roms/DOS/DOSDATA\"$' $(c 1) && grep -q '^mount e \"$R/roms\"$' $(c 1) && ! grep -q '^mount f ' $(c 1)"
+chk "in LAUNCHER, Start is its menu" "grep -q '^start = f10$' $W/runs/1.pad"
+
+go; req 1 what=program card=games 'folder=DOS/Commander Keen' program=KEEN1.EXE 'args=/k 1' speed=12000 memory=32 video=cga key=a=lctrl 'key=b=bad value' key=r1=a
+run
+chk "a program: started with its words, from its folder as C:" "grep -q '^KEEN1.EXE /k 1$' $(c 2) && grep -q '^mount c \"$R/roms/DOS/Commander Keen\"$' $(c 2)"
+chk "its speed, memory and video card win over the runtime's" "[ \"\$(grep '^cycles' $(c 2) | tail -n 1)\" = 'cycles = fixed 12000' ] && [ \"\$(grep '^memsize' $(c 2) | tail -n 1)\" = 'memsize = 32' ] && [ \"\$(grep '^machine' $(c 2) | tail -n 1)\" = 'machine = cga' ]"
+chk "its buttons follow the folder's own; bad ones are dropped" "grep -q '^x = space$' $W/runs/2.pad && grep -q '^a = lctrl$' $W/runs/2.pad && ! grep -q 'bad\\|^r1' $W/runs/2.pad"
+chk "it has D: DOSDATA too, once, and LAUNCHER mounts it once" "[ \$(grep -c '^mount d ' $(c 2)) -eq 1 ] && grep -q '^mount d \"$R/roms/DOS/DOSDATA\"$' $(c 2) && [ \$(grep -c '^mount d ' $(c 1)) -eq 1 ]"
+chk "then LAUNCHER again, with its own settings, and no error" "grep -q '^LAUNCHER$' $(c 3) && ! grep -q 'fixed 12000' $(c 3) && [ ! -f $W/runs/error.2 ]"
+
+go; req 1 what=program card=games 'folder=DOS/Commander Keen' program=go.bat speed=max
+run
+chk "a batch file is CALLed, so DOS ends after it; max speed" "grep -q '^call go.bat$' $(c 2) && [ \"\$(grep '^cycles' $(c 2) | tail -n 1)\" = 'cycles = max' ]"
+
+go; req 1 what=prompt
+run
+chk "the DOS prompt, then LAUNCHER again" "grep -q '^if exist c:' $(c 2) && grep -q '^LAUNCHER$' $(c 3)"
+
+go; req 1 what=program card=games folder=DOS/Gone program=KEEN1.EXE; req 2 what=program card=data folder=DOS program=A.EXE
+req 3 what=program card=games 'folder=../etc' program=KEEN1.EXE
+run
+chk "a program that is gone is told to LAUNCHER, not started" "grep -q 'KEEN1.EXE is not there any more' $W/runs/error.2"
+chk "a program on a data card that is not in: told" "grep -q 'Put the data card in' $W/runs/error.3"
+chk "a folder that leaves the card is refused" "grep -q 'cannot be used' $W/runs/error.4"
+chk "none of the three started anything but LAUNCHER" "[ \$(grep -l '^LAUNCHER$' $W/runs/*.conf | wc -l) -eq 4 ] && [ \$(ls $W/runs/*.conf | wc -l) -eq 4 ]"
+
+go; req 1 what=program card=games 'folder=DOS/Commander Keen' program=KEEN1.EXE
+FAKE_RC=3 run
+chk "a program that fails is told to LAUNCHER" "grep -q 'KEEN1.EXE stopped with an error (3)' $W/runs/error.2"
+
+listed() { $SH "$B/pockette-run-game" dos "$1" > "$W/log" 2>&1; }   # a start from the Games list, without LAUNCHER
+G="$R/roms/DOS/Commander Keen"
+rm -rf "$R/roms/DOS/DOSDATA"; go; listed "$G"
+chk "from the Games list: D: is DOSDATA, made if missing" "grep -q '^mount d \"$R/roms/DOS/DOSDATA\"$' $(c 1) && [ -d $R/roms/DOS/DOSDATA ]"
+go; listed "$G/KEEN1.EXE"
+chk "a program file started from the list has D: too" "grep -q '^mount d \"$R/roms/DOS/DOSDATA\"$' $(c 1)"
+CD="$R/roms/DOS/CD Game"; mkdir -p "$CD"; printf '@echo off\r\nIMGMOUNT D game.iso -t iso\r\n' > "$CD/GO.BAT"
+go; listed "$CD"
+chk "a folder whose batch file mounts its own D: keeps the letter" "[ -f $(c 1) ] && ! grep -q '^mount d ' $(c 1)"
+printf '@echo off\r\nmount dd somewhere\r\nrem mount d\r\n' > "$CD/GO.BAT"
+go; listed "$CD"
+chk "another drive, or a remark about D:, does not count" "grep -q '^mount d ' $(c 1)"
+
+echo x > "$R/roms2/x"; go; PK_CARDS_FAKE=1 run
+chk "with a data card: it is F:, and DOSDATA is on it" "grep -q '^mount f \"$R/roms2\"$' $(c 1) && grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"
+go; PK_CARDS_FAKE=1 listed "$G"
+chk "from the Games list with a data card: D: is on it" "grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"
+[ $fail -eq 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; cat "$W/log"; exit 1; }

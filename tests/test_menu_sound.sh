@@ -315,12 +315,32 @@ rm -f "$R"/boot/pockette-units/*/pong-1.txt
 PK_KEYFILE="$W/keys4" $SH "$B/pockette-menu" > "$W/menu4.out" 2>&1 < /dev/null
 chk "menu: Pad test, B goes back without starting the game" "grep -q 'A = start' $W/menu4.out && ! ls $R/boot/pockette-units/*/pong-1.txt >/dev/null 2>&1"
 rm -f "$B/pockette-pong"
-# Commander, DOS and Settings > Data card (docs/COMMANDER.md, DATA-CARD.md): without their programs each says so and the menu goes on
+# NTTFiles, DOS and Settings > Data card (docs/NTTFILES.md, DATA-CARD.md): without their programs each says so and the menu goes on
 printf 'down\na\na\ndown\ndown\na\na\ndown\ndown\ndown\na\na\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys5"
 PK_KEYFILE="$W/keys5" $SH "$B/pockette-menu" > "$W/menu5.out" 2>&1 < /dev/null
-chk "menu: Commander and DOS are top items, and say when the image lacks them" "grep -q 'Commander: not in this image' $W/menu5.out && grep -q 'DOS: not in this image' $W/menu5.out"
+chk "menu: NTTFiles and DOS are top items, and say when the image lacks them" "grep -q 'NTTFiles: not in this image' $W/menu5.out && grep -q 'DOS: not in this image' $W/menu5.out"
 chk "menu: PlayFont is a top item, and says when the image lacks it" "grep -q 'PlayFont: not in this image' $W/menu5.out"
 chk "menu: Settings > Data card > status" "grep -q 'Eject data card' $W/menu5.out && grep -q 'The cards have not been looked at' $W/menu5.out"
+# first boot (docs/BOOT-CARD.md): a nearly empty EASYROMS is grown by itself, once; one with files on it is not
+printf '#!/bin/sh\necho reboot >> "%s/reboot.calls"\n' "$W" > "$B/reboot"; chmod +x "$B/reboot"
+fake_card() { printf '#!/bin/sh\n[ "$1" = plan ] && { echo CAN=yes; echo NOW_MB=5120; echo NEW_MB=110592; echo USED_MB=%s; exit 0; }\necho "$*" >> "%s/grow.calls"\n' "$1" "$W" > "$B/pockette-bootcard"; chmod +x "$B/pockette-bootcard"; }
+boot_menu() { printf 'eof\n' > "$W/keys7"; PK_KEYFILE="$W/keys7" $SH "$B/pockette-menu" > "$W/menu7.out" 2>&1 < /dev/null; }
+rm -f "$R/boot/pockette/grow-first-boot-done" "$W/grow.calls"
+fake_card 3; boot_menu
+chk "first boot: an empty EASYROMS is grown without asking, then a restart" "grep -q 'grow --yes' $W/grow.calls && [ -s $W/reboot.calls ] && grep -q 'First start' $W/menu7.out"
+rm -f "$W/grow.calls"; boot_menu
+chk "the next boot does not grow again" "[ ! -e $W/grow.calls ]"
+rm -f "$R/boot/pockette/grow-first-boot-done"; fake_card 900; boot_menu
+chk "first boot with files on EASYROMS: left alone" "[ ! -e $W/grow.calls ]"
+rm -f "$R/boot/pockette/grow-first-boot-done"; fake_card ''; boot_menu
+chk "first boot with EASYROMS not open: left alone" "[ ! -e $W/grow.calls ]"
+rm -f "$W/reboot.calls" "$B/reboot"
+# Settings > Boot card (docs/BOOT-CARD.md): asks first, and B leaves the card alone
+printf '#!/bin/sh\n[ "$1" = plan ] && { echo CAN=yes; echo NOW_MB=5120; echo NEW_MB=110592; echo USED_MB=900; exit 0; }\necho "$*" >> "%s/grow.calls"\n' "$W" > "$B/pockette-bootcard"; chmod +x "$B/pockette-bootcard"
+printf 'up\nup\nup\na\nup\na\na\nb\nb\nb\neof\n' > "$W/keys6"
+PK_KEYFILE="$W/keys6" $SH "$B/pockette-menu" > "$W/menu6.out" 2>&1 < /dev/null
+chk "menu: Settings > Boot card says the sizes, and B grows nothing" "grep -q 'After: 108 GB' $W/menu6.out && [ ! -e $W/grow.calls ]"
+rm -f "$B/pockette-bootcard"
 chk "menu: the report was saved on the boot drive, with PASS lines for the sound" "grep -q 'PASS route follows the jack' $R/boot/pockette-units/*/device-report-1.txt"
 
 echo "# sound check"

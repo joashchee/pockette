@@ -1,0 +1,167 @@
+#!/bin/sh
+# pockette-bootcard: grows the games partition (EASYROMS, partition 3 of the boot card) into the card's free space (docs/BOOT-CARD.md).
+#   plan           can it grow, and by how much: KEY=value lines; exit 1 with WHY= when it cannot
+#   grow --yes     do it; the unit must restart afterwards
+# exFAT cannot be resized, and the card's table (MBR) has four places, so the files are COPIED: the data partition (partition 4: only the
+# shader cache and boot logs) is given up for a moment, a new exFAT partition is made from there to the end of the card, every file is copied
+# to it and compared byte for byte, and only then is the table rewritten (one sector) so the new one is partition 3. The old games space
+# becomes the data partition, which S04data formats at the next boot. Until that one write, the old EASYROMS is only ever read.
+# A run that stopped half way is picked up by running it again. PK_ROOT, PK_DISK and PK_MOUNTS are for the tests.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+DISK=${PK_DISK:-/dev/mmcblk0}
+MOUNTS=${PK_MOUNTS:-$R/proc/mounts}
+P3=${DISK}p3; P4=${DISK}p4
+BOOT=$R/boot/pockette
+STATE=$BOOT/bootcard-grow.txt          # "copying START SIZE" of the new partition, while a run is at work
+RESTART=$RUN/bootcard-restart          # grown, and not restarted yet (/run is empty after a restart)
+LOG=$BOOT/bootcard-grow.log
+MADE=$BOOT/data-partition.txt          # S04data formats the partition this names, if it is blank
+PROG=${PK_PROGRESS:-$RUN/bootcard.progress}   # "DONE TOTAL TEXT"
+OLD=$RUN/bootcard-old; NEW=$RUN/bootcard-new
+MIN_GAIN_MB=${PK_GROW_MIN_MB:-1024}
+say() { echo "pockette-bootcard: $*"; echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG" 2>/dev/null; }
+progress() { echo "$1 100 $2" > "$PROG" 2>/dev/null; }
+sf() { sfdisk --no-reread --no-tell-kernel --wipe never --wipe-partitions never "$@" >> "$LOG" 2>&1; }
+field() {   # field TABLE PART NAME: start, size or type of one partition in an sfdisk dump
+  printf '%s\n' "$1" | sed -n "s|^$2 *:.*$3= *\([0-9a-fA-F]*\).*|\1|p"
+}
+no() { echo "CAN=no"; echo "WHY=$*"; exit 1; }
+
+look() {   # reads the card: sets TABLE, S3 N3 (partition 3), S4 N4 (partition 4, or empty), NSTART NSIZE (what the new one would be)
+  for t in sfdisk blkid partx mkfs.exfat; do have "$t" || no "this image cannot change partitions ($t is missing)"; done
+  TABLE=$(sfdisk --dump "$DISK" 2>/dev/null) || no "the boot card's partition table could not be read"
+  [ "$(printf '%s\n' "$TABLE" | sed -n 's/^label: *//p')" = dos ] || no "this card's partition table is not the kind handled (MBR)"
+  S3=$(field "$TABLE" "$P3" start); N3=$(field "$TABLE" "$P3" size)
+  S4=$(field "$TABLE" "$P4" start); N4=$(field "$TABLE" "$P4" size)
+  [ -n "$S3" ] && [ -n "$N3" ] || no "there is no games partition (partition 3)"
+  [ "$(printf '%s\n' "$TABLE" | grep -c "^$DISK")" -le 4 ] || no "the card has more than four partitions"
+  [ "$(blkid -s TYPE -o value "$P3" 2>/dev/null)" = exfat ] || no "partition 3 is not an exFAT games partition"
+  for p in 1 2; do
+    s=$(field "$TABLE" "${DISK}p$p" start); n=$(field "$TABLE" "${DISK}p$p" size)
+    [ -z "$s" ] || [ $((s + n)) -le "$S3" ] || no "the card is not laid out as expected (partition $p is after the games partition)"
+  done
+  SECTORS=$(cat "/sys/class/block/${DISK##*/}/size" 2>/dev/null)
+  [ -n "${PK_SECTORS:-}" ] && SECTORS=$PK_SECTORS
+  [ "${SECTORS:-0}" -gt 0 ] 2>/dev/null || no "the card's size is unknown"
+  NSTART=$(( (S3 + N3 + 2047) / 2048 * 2048 ))
+  if [ -n "$S4" ]; then
+    # partition 4 may go only if it is ours: the data partition, or the new games partition of a run that stopped
+    ours=0
+    [ "$(blkid -s LABEL -o value "$P4" 2>/dev/null)" = pkdata ] && ours=1
+    if [ -r "$STATE" ]; then read -r what at _ < "$STATE"; [ "$what" = copying ] && [ "$at" = "$S4" ] && ours=1; fi
+    [ -r "$MADE" ] && { read -r _ at _ < "$MADE"; [ "$at" = "$S4" ] && ours=1; }
+    [ "$ours" = 1 ] || no "partition 4 was not made by Pockette, so it is left alone"
+    [ "$S4" -ge $((S3 + N3)) ] || no "the games partition has already been grown"
+    NSTART=$S4
+  fi
+  NSIZE=$(( (SECTORS - NSTART) / 2048 * 2048 ))
+  [ $((NSIZE - N3)) -ge $((MIN_GAIN_MB * 2048)) ] || no "there is no free space worth adding: the games partition already uses the card"
+}
+
+used_kb() { df -k "$1" 2>/dev/null | awk 'NR==2 {print $3}'; }
+
+cmd_plan() {
+  [ -e "$RESTART" ] && no "the games partition has been grown: restart the unit"
+  look
+  at=$(awk -v d="$P3" '$1 == d { print $2; exit }' "$MOUNTS" 2>/dev/null)
+  u=; [ -n "$at" ] && u=$(used_kb "$at")
+  echo "CAN=yes"
+  echo "NOW_MB=$((N3 / 2048))"
+  echo "NEW_MB=$((NSIZE / 2048))"
+  echo "USED_MB=${u:+$((u / 1024))}"   # empty when EASYROMS is not open, so unknown
+}
+
+# close what may be open, and on any failure before the swap, open it again
+reopen() {
+  umount "$NEW" 2>/dev/null; umount "$OLD" 2>/dev/null
+  [ -n "${ROMS_AT:-}" ] && mount -t exfat -o noatime "$P3" "$ROMS_AT" 2>/dev/null
+}
+fail() { say "$*"; say "your games are where they were: nothing on EASYROMS was changed"; reopen; exit 1; }
+
+cmd_grow() {
+  [ "${1:-}" = --yes ] || { echo "pockette-bootcard: grow needs --yes" >&2; return 2; }
+  mkdir -p "$BOOT" "$OLD" "$NEW" || return 1
+  if [ -e "$RESTART" ]; then say "already grown: restart the unit"; return 0; fi
+  why=$(look) || { say "${why##*WHY=}"; return 1; }
+  look
+  progress 0 "getting the card ready"
+  say "growing the games partition from $((N3 / 2048)) MB to $((NSIZE / 2048)) MB"
+  sfdisk --dump "$DISK" > "$BOOT/partition-table-before-grow.txt" 2>/dev/null && sync || { say "the table could not be saved to BOOT: nothing was changed"; return 1; }
+
+  ROMS_AT=$(awk -v d="$P3" '$1 == d { print $2; exit }' "$MOUNTS" 2>/dev/null)
+  if [ -n "$ROMS_AT" ]; then umount "$ROMS_AT" 2>/dev/null || { ROMS_AT=; say "EASYROMS is in use: nothing was changed. Restart, then try again"; return 1; }; fi
+  mount -t exfat -o ro "$P3" "$OLD" || fail "EASYROMS did not open"
+
+  if [ -n "$S4" ]; then
+    at=$(awk -v d="$P4" '$1 == d { print $2; exit }' "$MOUNTS" 2>/dev/null)
+    if [ -n "$at" ]; then umount "$at" 2>/dev/null || fail "the data partition is in use. Restart, then try again"; fi
+  fi
+  # written first: whatever stops this from here on, the next run knows partition 4 at NSTART is its own
+  echo "copying $NSTART $NSIZE" > "$STATE"; rm -f "$MADE"; sync
+  if [ -n "$S4" ]; then
+    sf --delete "$DISK" 4 || fail "the data partition could not be removed"
+    partx --delete --nr 4 "$DISK" >> "$LOG" 2>&1
+  fi
+  echo "start=$NSTART, size=$NSIZE, type=7" | sf --append "$DISK" || fail "the new partition could not be added"
+  now=$(sfdisk --dump "$DISK" 2>/dev/null)
+  [ "$(field "$now" "$P4" start)" = "$NSTART" ] && [ "$(field "$now" "$P3" start)" = "$S3" ] || fail "the table is not as expected after adding the partition"
+  partx --add --nr 4 "$DISK" >> "$LOG" 2>&1
+  i=0; while [ ! -b "$P4" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+  [ -b "$P4" ] || fail "the system did not see the new partition. Restart, then try again"
+  [ "$(cat "/sys/class/block/${P4##*/}/start" 2>/dev/null || echo "$NSTART")" = "$NSTART" ] || fail "the system still sees the old partition. Restart, then try again"
+
+  progress 1 "formatting the new partition"
+  label=$(blkid -s LABEL -o value "$P3" 2>/dev/null)
+  mkfs.exfat -L "${label:-EASYROMS}" "$P4" >> "$LOG" 2>&1 || fail "formatting the new partition failed"
+  mount -t exfat -o noatime "$P4" "$NEW" || fail "the new partition did not open"
+
+  total=$(used_kb "$OLD"); [ "${total:-0}" -gt 0 ] || total=1
+  say "copying $((total / 1024)) MB"
+  base=$(used_kb "$NEW")
+  cp -R -p "$OLD/." "$NEW/" >> "$LOG" 2>&1 & cp_pid=$!
+  while kill -0 "$cp_pid" 2>/dev/null; do
+    n=$(( ($(used_kb "$NEW") - base) * 100 / total )); [ "$n" -gt 99 ] && n=99; [ "$n" -lt 0 ] && n=0
+    progress $((2 + n * 48 / 100)) "copying your files, $n %"
+    sleep 2
+  done
+  wait "$cp_pid" || fail "copying failed (see pockette/bootcard-grow.log on BOOT)"
+  sync
+  # closed and opened again, so what is compared is read back from the card, not from memory
+  umount "$NEW" && mount -t exfat -o ro "$P4" "$NEW" || fail "the new partition did not open again"
+
+  say "checking every file"
+  (cd "$OLD" && find . -type d) > "$RUN/bootcard.dirs" || fail "the files could not be listed"
+  (cd "$OLD" && find . -type f) > "$RUN/bootcard.files" || fail "the files could not be listed"
+  while IFS= read -r d; do [ -d "$NEW/$d" ] || fail "a folder is missing from the copy: $d"; done < "$RUN/bootcard.dirs"
+  count=$(wc -l < "$RUN/bootcard.files"); count=$((count)); i=0
+  while IFS= read -r f; do
+    cmp -s "$OLD/$f" "$NEW/$f" || fail "a file did not copy right: $f"
+    i=$((i+1)); [ $((i % 20)) -eq 0 ] && progress $((50 + i * 48 / count)) "checking, file $i of $count"
+  done < "$RUN/bootcard.files"
+  umount "$NEW" || fail "the new partition did not close"
+  umount "$OLD" || fail "EASYROMS did not close"
+
+  progress 99 "switching to the new partition"
+  now=$(sfdisk --dump "$DISK" 2>/dev/null) || fail "the table could not be read"
+  want=$(printf '%s\n' "$now" | sed -e "s|^\($P3 *:\).*|\1 start=$NSTART, size=$NSIZE, type=7|" -e "s|^\($P4 *:\).*|\1 start=$S3, size=$N3, type=83|")
+  printf '%s\n' "$want" > "$RUN/bootcard.table"
+  # the one write that changes which partition is EASYROMS
+  sf "$DISK" < "$RUN/bootcard.table" || { printf '%s\n' "$now" | sf "$DISK"; fail "the new table could not be written"; }
+  sync
+  after=$(sfdisk --dump "$DISK" 2>/dev/null)
+  [ "$(field "$after" "$P3" start)" = "$NSTART" ] && [ "$(field "$after" "$P4" start)" = "$S3" ] || { printf '%s\n' "$now" | sf "$DISK"; fail "the new table did not read back"; }
+  : > "$RESTART"; rm -f "$STATE"; sync
+  # the old games space becomes the data partition: blanked, and named for S04data to format at the next boot
+  if dd if=/dev/zero of="$DISK" bs=512 seek="$S3" count=16384 conv=notrunc,fsync 2>/dev/null; then
+    echo "$P4 $S3 $N3" > "$MADE"
+  fi
+  sync
+  progress 100 "done"
+  say "EASYROMS is now $((NSIZE / 2048)) MB. Restart the unit."
+}
+
+case ${1:-plan} in
+  plan) cmd_plan ;;
+  grow) shift; cmd_grow "$@" ;;
+  *) echo "usage: pockette-bootcard plan|grow --yes" >&2; exit 2 ;;
+esac

@@ -1,6 +1,6 @@
 #!/bin/sh
 # pockette-run-playfont [playfont's own arguments]: starts PlayFont, ansiapps' SoundFont and synth host (docs/PLAYFONT.md), the way the
-# menu starts Commander: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, and its own files (setup, SoundFonts, recordings) in a
+# menu starts NTTFiles: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, and its own files (setup, SoundFonts, recordings) in a
 # PlayFont folder on the data card when one is open, else on the games card. The folder is settled here, so PlayFont never asks where its
 # data is. Quit from its main menu (L1 + R1, then Quit); Select and Start held for 2 s end it if it hangs (pockette-quit). Its output goes
 # to playfont.log in the unit's folder.

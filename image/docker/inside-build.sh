@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs inside the container as `builder`. Env: BR_VERSION, BR_SHA256, CONFIG, JOBS (0: CPUs + 1). Mounts: /repo (read only), /build and /dl (volumes), /artifacts, /modules.tgz, /ntt, /playfont and /mididos (optional).
+# Runs inside the container as `builder`. Env: BR_VERSION, BR_SHA256, CONFIG, JOBS (0: CPUs + 1). Mounts: /repo (read only), /build and /dl (volumes), /artifacts, /modules.tgz, /ntt, /playfont, /nttfiles, /mididos and /launcher (optional).
 set -euo pipefail
 : "${BR_VERSION:?}" "${BR_SHA256:?}"
 TAR=/dl/buildroot-$BR_VERSION.tar.xz
@@ -19,7 +19,9 @@ PSTAMP=/build/src/.pockette-patched-$CONFIG
 [ -f /modules.tgz ] && export PK_MODULES_TAR=/modules.tgz
 [ -d /ntt ] && export PK_NTT_DIR=/ntt
 [ -d /playfont ] && export PK_PLAYFONT_DIR=/playfont
+[ -d /nttfiles ] && export PK_NTTFILES_DIR=/nttfiles
 [ -d /mididos ] && export PK_MIDIDOS_DIR=/mididos
+[ -d /launcher ] && export PK_LAUNCHER_DIR=/launcher
 CONFIG=${CONFIG:-stage1}
 OUTD=/build/out; [ "$CONFIG" = stage1 ] || OUTD=/build/out-$CONFIG
 SUF=""; [ "$CONFIG" = stage1 ] || SUF=-$CONFIG

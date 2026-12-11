@@ -20,6 +20,8 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   (the Ed25519 release key) and the GPL source offer; the installer trusts the signature, not the host.
 - **Licences:** own code MIT (`LICENSE`); kernel patches, dts and drivers GPL-2.0; third-party code keeps its own; the name
   and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries from r3i6nos, never in this repo.
+- **LAUNCHER** (ansiapps' DOS program launcher, proprietary, free; decided 2026-12-10): releases carry it as a binary only
+  (`image/build.sh --launcher DIR`, `docs/DOS-LAUNCHER.md`); its source never comes into this repository.
 - **Reuse from r3i6nos:** the menu and theme in the first slice; ports one at a time after it. **Runtimes: parity with r3i6nos is
   non-negotiable** (decided 2026-12-08): every runtime r3i6nos ships is in the graphics image, its space allowed past bare bones
   (`docs/RUNTIMES.md`); games follow r3i6nos's input mapping and theme. The menu is nested, its items chosen by name.

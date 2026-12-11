@@ -12,6 +12,9 @@
 # The engine is mididos when the image has it (the default since 2026-12-10), else DOSBox Staging. A program that misbehaves can ask
 # for the other with a file pockette-engine.txt in its folder (first line: staging or mididos); POCKETTE_DOS_ENGINE wins over both.
 # Both get the same emulated machine, each in its setting names, so pockette-dos-check can compare them.
+# For one start (LAUNCHER's settings, pockette-dos-launcher): POCKETTE_DOS_CYCLES (a number or max), POCKETTE_DOS_MEMSIZE (MB) and
+# POCKETTE_DOS_MACHINE replace the runtime's and the folder's; POCKETTE_DOS_PAD names a pad file read after the folder's, so it wins;
+# POCKETTE_DOS_MOUNTS adds drives, a line "e=/folder" each.
 # --shell gives a DOS prompt instead, with the same settings: C_FOLDER as C: (its AUTOEXEC.BAT is run if there; its r3i6nos-dos.conf and
 # r3i6nos-pad.txt count as a program folder's do) and D_FOLDER as D:. EXIT at the prompt leaves.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
@@ -168,14 +171,35 @@ disney = true
 joysticktype = none
 CONF
 fi
+mounts=
+while IFS='=' read -r letter path; do
+    [ -n "$letter" ] || continue
+    case "$letter" in [d-y]) ;; *) die "no such drive to mount: $letter" ;; esac
+    case "$path" in *\"*) die "the folder's name has a quote in it" ;; esac
+    [ -d "$path" ] && mounts+="mount $letter \"$path\""$'\n'
+done <<< "${POCKETTE_DOS_MOUNTS:-}"
 if [ "$shell" = 1 ]; then
     # the prompt: C: and D: mounted, C:\AUTOEXEC.BAT run if there, and no EXIT, so the prompt stays until the person types it
-    printf '[autoexec]\n@echo off\nmount c "%s"\nmount d "%s"\nc:\nif exist c:\\autoexec.bat call c:\\autoexec.bat\n@echo on\n' "$dir" "$ddir" > "$work/start.conf"
+    printf '[autoexec]\n@echo off\nmount c "%s"\nmount d "%s"\n%sc:\nif exist c:\\autoexec.bat call c:\\autoexec.bat\n@echo on\n' "$dir" "$ddir" "$mounts" > "$work/start.conf"
 else
-    printf '[autoexec]\n@echo off\nmount c "%s"\nc:\n%s\nexit\n' "$dir" "$program" > "$work/start.conf"
+    # a batch file is CALLed: started plainly it would not come back to the EXIT, and DOSBox would stay at a prompt
+    run="$program"
+    case "$(printf '%s' "$first" | tr '[:upper:]' '[:lower:]')" in *.bat) run="call $program" ;; esac
+    printf '[autoexec]\n@echo off\nmount c "%s"\n%sc:\n%s\nexit\n' "$dir" "$mounts" "$run" > "$work/start.conf"
 fi
 conf=(-conf "$work/runtime.conf")
 if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); fi
+# this start's own settings, over the folder's
+{
+    cycles="${POCKETTE_DOS_CYCLES:-}"
+    if [ -n "$cycles" ]; then
+        [ "$ENGINE" = mididos ] && [ "$cycles" != max ] && cycles="fixed $cycles"
+        printf '[cpu]\ncycles = %s\n' "$cycles"
+    fi
+    if [ -n "${POCKETTE_DOS_MEMSIZE:-}" ]; then printf '[dosbox]\nmemsize = %s\n' "$POCKETTE_DOS_MEMSIZE"; fi
+    if [ -n "${POCKETTE_DOS_MACHINE:-}" ]; then printf '[dosbox]\nmachine = %s\n' "$POCKETTE_DOS_MACHINE"; fi
+} > "$work/program.conf"
+if [ -s "$work/program.conf" ]; then conf+=(-conf "$work/program.conf"); fi
 conf+=(-conf "$work/start.conf")
 # DOSBox runs flat out (decided 2026-12-10, docs/DOS-RUNTIME.md): Panfrost, the performance governor at the top CPU clock the kernel offers
 # (POCKETTE_DOS_MHZ names another) and the DDR at the top of its table, all put back when it ends. A program's own settings cannot change it.
@@ -205,7 +229,13 @@ export R3I6NOS_PAD=1   # the pad has the stock kernel's codes (since 2026-12-09)
 if [ "$shell" = 1 ]; then POCKETTE_DOS_KEYMAPS="$ddir/KEYMAPS"; fi
 # (both engines read the same files; R3I6NOS_* are Staging's names for them, MIDIDOS_* mididos's)
 if [ -n "${POCKETTE_DOS_KEYMAPS:-}" ]; then mkdir -p "$POCKETTE_DOS_KEYMAPS" 2>/dev/null; export R3I6NOS_KEYMAPS="$POCKETTE_DOS_KEYMAPS" MIDIDOS_KEYMAPS="$POCKETTE_DOS_KEYMAPS"; fi
-if [ -f "$dir/r3i6nos-pad.txt" ]; then export R3I6NOS_PAD_MAP="$dir/r3i6nos-pad.txt" MIDIDOS_PAD_MAP="$dir/r3i6nos-pad.txt"; fi
+padfile=
+if [ -f "$dir/r3i6nos-pad.txt" ]; then padfile="$dir/r3i6nos-pad.txt"; fi
+if [ -n "${POCKETTE_DOS_PAD:-}" ] && [ -f "$POCKETTE_DOS_PAD" ]; then
+    { [ -z "$padfile" ] || { cat "$padfile"; echo; }; cat "$POCKETTE_DOS_PAD"; } > "$work/pad.txt"
+    padfile="$work/pad.txt"
+fi
+if [ -n "$padfile" ]; then export R3I6NOS_PAD_MAP="$padfile" MIDIDOS_PAD_MAP="$padfile"; fi
 export XDG_CONFIG_HOME="${POCKETTE_DOS_CONFIG:-/tmp/dos-config}"   # the root is read-only
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/dos-cache}"           # Mesa's shader cache (it tried //.cache on the read-only root)
 mkdir -p "$XDG_CONFIG_HOME" 2>/dev/null || XDG_CONFIG_HOME="$work"

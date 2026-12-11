@@ -1,10 +1,10 @@
 #!/bin/bash
-# Makes a small test corpus for Commander on the unit: one file of each kind its viewer and players handle (pictures, ANSI art, MIDI, a
+# Makes a small test corpus for NTTFiles on the unit: one file of each kind its viewer and players handle (pictures, ANSI art, MIDI, a
 # tracker module, sound, video, archives, text). Every file is drawn or composed here, so the corpus can be shared; nothing is copied.
-# usage: tools/make-commander-corpus.sh OUTDIR     (then copy OUTDIR to the games card as pockette/testcorpus)
+# usage: tools/make-nttfiles-corpus.sh OUTDIR     (then copy OUTDIR to the games card as pockette/testcorpus)
 # needs: ffmpeg (with libx264, libmp3lame, libopus), bsdtar, python3
 set -euo pipefail
-OUT=${1:?usage: make-commander-corpus.sh OUTDIR}
+OUT=${1:?usage: make-nttfiles-corpus.sh OUTDIR}
 for t in ffmpeg bsdtar python3; do command -v "$t" >/dev/null || { echo "needs $t"; exit 1; }; done
 mkdir -p "$OUT"/{pictures,music,sound,video,archives,text}
 cd "$OUT"
@@ -18,7 +18,7 @@ ff -f lavfi -i mandelbrot=size=640x480 -frames:v 1 -flags +ilme+ildct pictures/m
 ff -f lavfi -i testsrc=size=160x120:rate=10 -t 2 pictures/animated.gif
 ff -f lavfi -i testsrc2=size=1920x1080 -frames:v 1 pictures/large-1080p.png
 
-# sound: tones and a short melody (sine), in the formats Commander plays itself or through ffmpeg
+# sound: tones and a short melody (sine), in the formats NTTFiles plays itself or through ffmpeg
 ff -f lavfi -i "sine=frequency=440:duration=3" -ac 2 sound/tone-440.wav
 ff -f lavfi -i "sine=frequency=660:duration=3" -c:a libmp3lame -b:a 128k sound/tone-660.mp3
 ff -f lavfi -i "sine=frequency=550:duration=3" -c:a flac sound/tone-550.flac
@@ -68,10 +68,10 @@ open('pictures/title.ans','wb').write(art)
 EOF
 
 # text
-{ echo "Pockette test corpus for Commander."; echo; echo "Every file here was made by tools/make-commander-corpus.sh; nothing was copied."
+{ echo "Pockette test corpus for NTTFiles."; echo; echo "Every file here was made by tools/make-nttfiles-corpus.sh; nothing was copied."
   echo; for i in $(seq 1 200); do echo "line $i: the quick brown fox jumps over the lazy dog"; done; } > text/readme.txt
 
-# archives: the same few files in the formats Commander lists itself and through bsdtar
+# archives: the same few files in the formats NTTFiles lists itself and through bsdtar
 mkdir -p "$TMPDIR/pk-corpus-src" && cp text/readme.txt pictures/testsrc.png music/scale.mid "$TMPDIR/pk-corpus-src/"
 ( cd "$TMPDIR/pk-corpus-src" && bsdtar -cf "$OUT/archives/sample.zip" --format zip readme.txt testsrc.png scale.mid \
   && bsdtar -cf "$OUT/archives/sample.7z" --format 7zip readme.txt testsrc.png scale.mid \

@@ -14,11 +14,12 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|Commander|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
+TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >"
+SETTINGS="CPU speed for games|Data card >|Boot card >"
+BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 
 run_report() {   # the quick device report on screen and on the boot drive
@@ -268,7 +269,7 @@ run_runtime_check() {   # every runtime's benchmark game, unattended (docs/RUNTI
   { echo "Saved: $f"; sed -n '/^== summary/,$p' "$f"; } > "$RUN/rtcheck.txt"
   pager "$RUN/rtcheck.txt"
 }
-# ---- an SDL program in place of the menu (Commander, the DOS shell): the splash at once, then its own screen; errors stay until a key
+# ---- an SDL program in place of the menu (NTTFiles, the DOS shell): the splash at once, then its own screen; errors stay until a key
 run_program() {   # run_program NAME LOG CMD...: NAME's exit status, its output in LOG
   _pn=$1; _pl=$2; shift 2
   "$@" > "$_pl" 2>&1; _rc=$?
@@ -278,10 +279,10 @@ run_program() {   # run_program NAME LOG CMD...: NAME's exit status, its output 
     *) pockette-cue error; cls; echo "$_pn stopped with an error ($_rc)."; echo; tail -n 8 "$_pl" | cut -c1-"$((COLS-1))"; echo; echo "Press a button."; wait_key ;;
   esac
 }
-run_commander() {   # r3i6nos's two-panel file manager (docs/COMMANDER.md); it opens on the data card when one is in
-  have pockette-run-commander || { cls; echo "Commander: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
-  cls; echo "Starting Commander..."; echo; echo "Leave it from its Start menu (Quit), or hold Select and Start."
-  run_program Commander "$RUN/commander.log" pockette-run-commander
+run_nttfiles() {   # the two-panel file manager (docs/NTTFILES.md); it opens on the data card when one is in
+  have pockette-run-nttfiles && pockette-run-nttfiles --have || { cls; echo "NTTFiles: not in this image (a build with NTTFiles.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Starting NTTFiles..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit), or hold Select and Start."
+  run_program NTTFiles "$RUN/nttfiles.log" pockette-run-nttfiles
 }
 run_playfont() {   # PlayFont, the SoundFont and synth host (docs/PLAYFONT.md); its files go on the data card when one is in
   have pockette-run-playfont || { cls; echo "PlayFont: not in this image (a build with PlayFont.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
@@ -290,6 +291,11 @@ run_playfont() {   # PlayFont, the SoundFont and synth host (docs/PLAYFONT.md); 
 }
 run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the data card if one is in (docs/DOS-RUNTIME.md)
   have pockette-dos-shell || { cls; echo "DOS: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  # with LAUNCHER in the image, DOS goes straight into it (its DOS prompt is inside)
+  if have pockette-dos-launcher && pockette-dos-launcher --have; then
+    cls; echo "Starting DOS..."
+    run_program DOS "$RUN/dos-launcher.log" pockette-dos-launcher; return 0
+  fi
   cls; echo "DOS"; echo; pockette-dos-shell --where 2>/dev/null | sed 's/^/  /'
   echo; echo "A USB keyboard types at the prompt; the pad's buttons are keys"; echo "and its left stick the mouse. Type EXIT, or hold Select and"; echo "Start for 2 seconds, to come back."
   echo; echo "A = start     B = back"
@@ -341,6 +347,65 @@ card_format() {   # card_format exfat|ext4: erase the data card, after saying wh
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   cls; sed 's/^pockette-cards: //' "$RUN/card-format.txt"; echo; echo "Press a button."; wait_key
 }
+prog_count() {   # prog_count FILE: "DONE TOTAL TEXT"
+  P_DONE=0; P_TOTAL=1; P_TEXT=
+  [ -r "$1" ] || return 0
+  read -r _d _n P_TEXT < "$1" 2>/dev/null || return 0
+  case "$_d$_n" in *[!0-9]*|'') P_TEXT=; return 0;; esac
+  P_DONE=$_d; P_TOTAL=$_n
+}
+grow_plan() {   # CAN, WHY, NOW_MB, NEW_MB, USED_MB from pockette-bootcard
+  CAN=; WHY=; NOW_MB=0; NEW_MB=0; USED_MB=
+  pockette-bootcard plan > "$RUN/bootcard.plan" 2>/dev/null
+  while IFS='=' read -r _k _v; do case $_k in CAN) CAN=$_v;; WHY) WHY=$_v;; NOW_MB) NOW_MB=$_v;; NEW_MB) NEW_MB=$_v;; USED_MB) USED_MB=$_v;; esac; done < "$RUN/bootcard.plan"
+}
+grow_run() {   # pockette-bootcard grow, with the bar and the ping; its status
+  rm -f "$RUN/bootcard.progress"
+  pockette-bootcard grow --yes > "$RUN/bootcard.out" 2>&1 & gp=$!
+  watch_job "$gp" 6 prog_count "$RUN/bootcard.progress"; drop_keys
+  wait "$gp"
+}
+grow_done() {   # restart_how: "key" waits for a button, anything else restarts after a moment
+  pockette-cue 'done'; cls; echo "Done: EASYROMS is now $((NEW_MB / 1024)) GB."; echo
+  if [ "$1" = key ]; then echo "Press a button to restart."; wait_key; else echo "Restarting..."; nap 3; fi
+  sync; ui_stop; reboot
+}
+grow_failed() { pockette-cue error; cls; echo "EASYROMS was not grown:"; echo; sed 's/^pockette-bootcard: //' "$RUN/bootcard.out" | tail -n 6; echo; echo "Press a button."; wait_key; }
+first_boot_grow() {   # once per card, by itself: EASYROMS takes the card's free space while it holds next to nothing (docs/BOOT-CARD.md)
+  have pockette-bootcard || return 0
+  _done=$R/boot/pockette/grow-first-boot-done
+  [ -e "$_done" ] || [ -e "$R/boot/pockette/no-grow" ] && return 0
+  grow_plan
+  # marked before anything else: a run that fails or loses power is never repeated by itself, so the unit cannot loop
+  mkdir -p "$R/boot/pockette" 2>/dev/null; { : > "$_done"; } 2>/dev/null || return 0
+  sync
+  [ "$CAN" = yes ] || return 0
+  case $USED_MB in ''|*[!0-9]*) return 0;; esac
+  [ "$USED_MB" -le "${PK_AUTOGROW_MAX_MB:-256}" ] || return 0
+  cls; echo "First start: giving EASYROMS the whole card"; echo "($((NOW_MB / 1024)) GB to $((NEW_MB / 1024)) GB)."; echo "Leave the unit on. It restarts when done."
+  # the boot's tidy may still have a file open on EASYROMS: a refusal changes nothing, so try again
+  _try=1
+  while ! grow_run; do
+    if [ "$_try" -ge 3 ] || ! grep -q 'in use' "$RUN/bootcard.out"; then grow_failed; return 0; fi
+    _try=$((_try+1)); nap 5
+  done
+  grow_done auto
+}
+card_grow() {   # the boot card's games partition into the card's free space (docs/BOOT-CARD.md); the answer starts on No
+  have pockette-bootcard || { cls; echo "Boot card: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Looking at the boot card..."
+  grow_plan
+  if [ "$CAN" != yes ]; then cls; echo "Grow EASYROMS"; echo; echo "Not possible: ${WHY:-the card could not be read}."; echo; echo "Press a button."; wait_key; return 0; fi
+  cls; echo "Grow EASYROMS to fill the card"; echo
+  echo "Now:   $((NOW_MB / 1024)) GB ($((USED_MB)) MB used)"; echo "After: $((NEW_MB / 1024)) GB"; echo
+  echo "Your files are copied to a new, bigger"; echo "partition and checked one by one before the"; echo "old one is given up. The shader cache and"; echo "boot logs start again from empty."; echo
+  echo "Plug in the charger. The unit restarts after."
+  echo; echo "B = no     A = go on"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  confirm "Grow EASYROMS now" || return 0
+  cls; echo "Growing EASYROMS..."; echo "Leave the unit on until it says it is done."
+  if grow_run; then grow_done key; else grow_failed; fi
+}
 confirm() {  # confirm WHAT: A yes, B no
   cls; echo "$1?"; echo; echo "A = yes     B = no"
   while :; do wait_key; case $KEY in a) return 0;; b) return 1;; esac; [ "$EOF_SEEN" = 1 ] && return 1; done
@@ -388,10 +453,12 @@ do_item() {   # do_item NAME: what each item does
     "DOS IO Check") run_dos_check ;;
     "Memory check") run_mem_check ;;
     "CPU speed for games") run_cpu_speed ;;
-    "Commander") run_commander ;;
+    "NTTFiles") run_nttfiles ;;
     "DOS") run_dos_shell ;;
     "PlayFont") run_playfont ;;
     "Data card >") sub_menu "Data card" "$DATACARD" ;;
+    "Boot card >") sub_menu "Boot card" "$BOOTCARD" ;;
+    "Grow EASYROMS to fill card") card_grow ;;
     "Data card status") card_status ;;
     "Eject data card") card_eject ;;
     "Format as exFAT") card_format exfat ;;
@@ -416,6 +483,7 @@ lab_ok() {
   echo "This test writes the sound chip's settings or plays loud tones,"; echo "which can over-drive the speaker on some clones."; echo; echo "Press a button."; wait_key; return 1
 }
 trap 'keys_stop; ui_stop; exit 0' TERM INT
+first_boot_grow
 while [ "$EOF_SEEN" = 0 ]; do
   menu_list Pockette "$TOP"
   case $CHOICE in

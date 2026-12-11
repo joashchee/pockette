@@ -57,7 +57,7 @@ numbers on mainline (blocked on r3i6nos).
 | Set the date once a card, keep it across restarts (RK817's RTC) | not in the image | open (below) |
 | Battery history | not in the image | open (below) |
 | Two TF slots, the data card | the second slot in our kernel (patch 0014), cards mounted by role, put in and taken out while on, Settings > Data card (status, eject, format), games and saves on both cards (2026-12-09, `DATA-CARD.md`, its parity table) | carried; tidy at boot, the card id and moving data between cards open |
-| Commander, with nttplay, ffmpeg-min and bsdtar | built unchanged from r3i6nos's source at a pinned commit; nttplay and nttview as r3i6nos's binaries at build time (2026-12-09, `COMMANDER.md`) | carried |
+| Commander (now NTTFiles), with nttplay, ffmpeg-min and bsdtar | NTTFiles from its `.deb`; nttplay and nttview as r3i6nos's binaries at build time (2026-12-10, `NTTFILES.md`) | carried |
 | PortMaster and its ports | ports one at a time after the first slice (roadmap 5) | open |
 | Stock 4.4 only: `Playback Path` values, the BSP's RGA and VPU services, the 1512 MHz table | | not applicable |
 

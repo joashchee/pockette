@@ -174,6 +174,8 @@ Nothing here starts a test: the menu's checks start on A. To use IO Checker by h
 
 ## The DOS item: a DOS prompt (written 2026-12-09, asked by the maintainer)
 
+**Since 2026-12-10 an image with LAUNCHER opens that instead, and the prompt is inside it (`DOS-LAUNCHER.md`).**
+
 The menu's **DOS** opens a DOS prompt with **every setting the DOS IO Check runs with**, by the same path: `pockette-dos-shell` runs
 `pockette-run-game dosshell C D`, which runs `pockette-run-dos --shell C D`. So it gets the runtime's DOSBox settings above (S3 SVGA, 16 MB, the
 dynamic core at 8000 cycles, SB16 with the fast OPL, UltraSound, the printer-port DAC, long file names, changed rows only uploaded, the pad as keys
@@ -182,6 +184,8 @@ after; the GPU driver chosen; Select and Start held 2 s to leave; a log, `runtim
 
 - **C:** is `DOS/DOSBOOT` and **D:** is `DOS/DOSDATA`, on the **data card** when one is open and writable (`DATA-CARD.md`), else on the games card.
   Both are made if missing. The menu says which card before it starts.
+- **A program started from the Games list or LAUNCHER has the same `D:`** (since 2026-12-11), so what it keeps there is in one place however
+  it is started. Not when a batch file or `r3i6nos-dos.conf` in its folder has `mount d` or `imgmount d` (a CD game): the letter is left to it.
 - `C:\AUTOEXEC.BAT` is run if there, so DOSBOOT behaves like a boot drive; a `r3i6nos-dos.conf` there replaces runtime settings (`[cpu] cycles`)
   and a `r3i6nos-pad.txt` remaps the pad, as in a program's folder. `EXIT` at the prompt leaves.
 - **No USB keyboard is needed:** the pad's buttons are keys (Enter, Esc, arrows, ...), its left stick the mouse, and **R3** (the right stick's press)
