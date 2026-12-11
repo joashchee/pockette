@@ -115,6 +115,11 @@ a `_regulator_put` warning at unload. The GPU's supply on this board is `vdd_log
 without a matching enable (its unchecked `regulator_enable`), and the regulator core refuses the extra disable, so nothing is switched
 off. A bug in kbase's devicetree power code to fix before Arm's driver is offered to anyone.
 
+**Fixed in our package (2026-12-11, `package/mali-kbase-pockette/0001-devicetree-balance-gpu-power.patch`, GPL-2.0), not yet run on a unit:**
+runtime PM starts the GPU as "active" without having called the resume code, so the first suspend disabled a supply nothing had enabled, and
+unloading while resumed left an enable behind. The driver now enables at init, disables at unload, and never does either twice. To check:
+neither warning in `dmesg` after a game, a minute idle, and a switch back to Panfrost.
+
 **Also seen:** a kernel warning with a trace through kbase's `disable_gpu_power_control` when the GPU suspends and again at unload (its first
 line was not kept; `kernel.txt` now keeps the whole log), likely the unchecked `regulator_enable` the build warned about; kbase finds no
 `power_model` node and uses its defaults; and one Panfrost `JOB_BUS_FAULT` page fault (AS0, VA `0x0A001200`) during a compare that still

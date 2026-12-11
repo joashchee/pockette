@@ -22,3 +22,7 @@ CONFIG_DMABUF_HEAPS_CMA=y
 # The DDR clock (docs/MEMORY-CLOCK.md): the PX30 DMC driver (patches 0009-0013, from Arch R) asks BL31 to move the DDR from the loader's
 # 332 MHz to 528 MHz. Built in only: BL31 hands out its shared pages once per boot. A BL31 without the interface leaves the DDR as it was.
 CONFIG_ARM_PX30_DMC_DEVFREQ=y
+# A crashed boot's log (patch 0015 reserves 1 MiB of RAM for it): built in so an early crash is caught; the console log too, which is what a
+# freeze leaves. S06unit copies it to the unit's folder on the next boot. RAM keeps it across a reset, perhaps not across a power cut.
+CONFIG_PSTORE_RAM=y
+CONFIG_PSTORE_CONSOLE=y

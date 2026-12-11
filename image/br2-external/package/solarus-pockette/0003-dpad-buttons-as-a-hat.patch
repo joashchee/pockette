@@ -1,0 +1,60 @@
+Pockette: report a D-pad of four buttons as hat 0 too (pockette_dpad.h, copied in by the package's post-patch hook)
+
+--- a/src/core/InputEvent.cpp
++++ b/src/core/InputEvent.cpp
+@@ -21,6 +21,7 @@
+ #include "solarus/core/Rectangle.h"
+ #include "solarus/graphics/Video.h"
+ #include <SDL.h>
++#include "pockette_dpad.h"  // Pockette: a D-pad of four buttons is hat 0 too
+ #include <cstdlib>  // std::abs
+ #include <sstream>
+ 
+@@ -290,12 +291,14 @@
+ 
+     // Track joypad button events for checking button combinations.
+     else if (internal_event.type == SDL_JOYBUTTONDOWN) {
++      pockette_dpad::button(internal_event);
+       jbuttons_pressed.insert(internal_event.jbutton.button);
+       if (jbuttons_pressed == quit_combo) {
+         simulate_window_closing();
+       }
+     }
+     else if (internal_event.type == SDL_JOYBUTTONUP) {
++      pockette_dpad::button(internal_event);
+       jbuttons_pressed.erase(internal_event.jbutton.button);
+     }
+ 
+@@ -316,6 +319,7 @@
+       if (joystick == nullptr and joypad_enabled) {
+         // We had no joystick and one was connected! Try to open it.
+         joystick = SDL_JoystickOpen(internal_event.jdevice.which);
++        pockette_dpad::look(internal_event.jdevice.which, joystick);
+         if (joystick == nullptr) {
+           Logger::error("Failed to open joystick");
+         } else {
+@@ -329,6 +333,7 @@
+         Sint32 id = internal_event.jdevice.which;
+         if (SDL_JoystickInstanceID(joystick) == id) {
+           Logger::info("Joystick disconnected");
++          pockette_dpad::look(0, nullptr);
+           SDL_JoystickClose(joystick);
+           joystick = nullptr;
+         }
+@@ -504,7 +509,7 @@
+     return -1;
+   }
+ 
+-  int state = SDL_JoystickGetHat(joystick, hat);
++  int state = pockette_dpad::hat_value(joystick, hat);
+   int result = -1;
+ 
+   switch (state) {
+@@ -965,6 +970,7 @@
+         SDL_JoystickEventState(SDL_ENABLE);
+         if(SDL_NumJoysticks() > 0) {
+           joystick = SDL_JoystickOpen(0);
++          pockette_dpad::look(0, joystick);
+         }
+     }
+     else {

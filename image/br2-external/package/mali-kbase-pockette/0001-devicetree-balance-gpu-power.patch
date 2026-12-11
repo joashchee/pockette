@@ -1,0 +1,62 @@
+Pockette (GPL-2.0): keep the GPU supply and clock enables balanced on the devicetree platform
+
+Runtime PM starts the device "active" without the resume callback, so the first autosuspend disabled a supply that was never enabled
+(WARN "unbalanced disables for vdd_logic"), and unloading while resumed left an enable behind (_regulator_put warning).
+
+--- a/product/kernel/drivers/gpu/arm/midgard/platform/devicetree/mali_kbase_runtime_pm.c
++++ b/product/kernel/drivers/gpu/arm/midgard/platform/devicetree/mali_kbase_runtime_pm.c
+@@ -41,14 +41,24 @@
+  * (ref-counted) so the count stays balanced regardless of pm_clk
+  * activity.  Same treatment for regulators.
+  */
++/* Whether the supplies and clocks are enabled by this file (one GPU on the SoC). Without it the first runtime suspend disables what was
++ * never enabled: runtime PM starts "active" without the resume callback having run ("unbalanced disables for vdd_logic"), and unloading
++ * while resumed leaves an enable behind (_regulator_put's warning).
++ */
++static bool gpu_power_enabled;
++
+ static void enable_gpu_power_control(struct kbase_device *kbdev)
+ {
+ 	unsigned int i;
+ 
++	if (gpu_power_enabled)
++		return;
++	gpu_power_enabled = true;
++
+ #if defined(CONFIG_REGULATOR)
+ 	for (i = 0; i < kbdev->nr_regulators; i++) {
+-		if (kbdev->regulators[i])
+-			regulator_enable(kbdev->regulators[i]);
++		if (kbdev->regulators[i] && regulator_enable(kbdev->regulators[i]))
++			dev_err(kbdev->dev, "could not enable the GPU supply %u\n", i);
+ 	}
+ #endif
+ 
+@@ -62,6 +72,10 @@
+ {
+ 	unsigned int i;
+ 
++	if (!gpu_power_enabled)
++		return;
++	gpu_power_enabled = false;
++
+ 	for (i = 0; i < kbdev->nr_clocks; i++) {
+ 		if (kbdev->clocks[i])
+ 			clk_disable_unprepare(kbdev->clocks[i]);
+@@ -211,6 +225,8 @@
+ 	pm_runtime_set_autosuspend_delay(kbdev->dev, AUTO_SUSPEND_DELAY);
+ 	pm_runtime_use_autosuspend(kbdev->dev);
+ 
++	/* the device starts as active, so its supplies and clocks must be on */
++	enable_gpu_power_control(kbdev);
+ 	pm_runtime_set_active(kbdev->dev);
+ 	pm_runtime_enable(kbdev->dev);
+ 
+@@ -235,6 +251,7 @@
+ 			 __func__, atomic_read(&kbdev->dev->power.usage_count));
+ 
+ 	pm_runtime_disable(kbdev->dev);
++	disable_gpu_power_control(kbdev);
+ }
+ #endif /* KBASE_PM_RUNTIME */
+ 

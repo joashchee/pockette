@@ -255,9 +255,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   textured -50 %; kbase stayed at 200 MHz), both 78.2 fps on the panel (Arm +0.4 W). No hook needed. `docs/GPU-SWITCH.md`.
 - [ ] [S] Repeat the compare (three runs, cool unit, charger out) so the figures have a spread.
 - [x] Take strace out of the graphics image (2026-12-09: out of the defconfig and `docs/PACKAGES.md`; `pockette-gpu` runs its trace only when strace is there). Untested: an image build.
-- [ ] [M] kbase's power bug: `unbalanced disables for vdd_logic` at every GPU suspend (kbase disables the shared logic rail without enabling it;
-  the regulator core refuses, so nothing turns off). Fix in kbase's devicetree platform (a patch to our package) before Arm's driver is offered
-  to anyone.
+- [x] kbase's power bug fixed in our package (2026-12-11, patch 0001, `docs/GPU-SWITCH.md`): the supply and clocks are enabled at init and never
+  disabled twice. Built into the image.
+- [ ] [S] On the unit under Arm's driver: no `unbalanced disables for vdd_logic` and no `_regulator_put` warning in `dmesg` after a game, idle and
+  a switch back. Needed before Arm's driver is offered to anyone.
 - [x] **`bash` in the graphics image** (decided by the maintainer, 2026-12-07): `pockette-run-dos` is a bash script and the image had none, so the DOS
   runtime could not start there. `BR2_PACKAGE_BASH` (with `BUSYBOX_SHOW_OTHERS`, which Buildroot needs to offer it); `/bin/sh` stays BusyBox; root
   298 MB of 340. Built; the launcher not yet started on a unit.
@@ -404,8 +405,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Ren'Py's compiled scripts on the data partition (2026-12-09): the menu's `pockette-renpy-prepare` used `/tmp` while the start used `/data/cache`, so the game was copied and
   compiled twice; it now picks `/data/cache` itself when `/data` is mounted (`tests/test_runtimes.sh`). Untested on a unit.
 - [x] Keep a crashed boot's log, the userspace half (2026-12-09): `S06unit` copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder and clears it; tested with a fake pstore.
-- [ ] [S] Keep a crashed boot's log, the kernel half: Arch R's patch 047 (1 MiB ramoops at 0x1f000000 and the SoC watchdog; `CONFIG_PSTORE_RAM=m` is
-  in the config already). Waits on fetching that patch and a unit to check the region is free. The 1512 freeze left no kernel log.
+- [x] Keep a crashed boot's log, the kernel half (2026-12-11): Arch R's patch 047 as our 0015, `ramoops` and the console log built in. In the image.
+- [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
 - [ ] [S] On the unit: *DOS IO Check* with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
 - [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
@@ -520,9 +521,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (the built-in game's folder is read only, so the `.rpyc` could not be kept): a read-only game now runs from a copy in the cache (the data
   partition's `cache/renpy-games/`, made once per image version), so only the first start compiles. Card games already kept theirs beside them.
   Tests in `test_runtimes.sh`. **Built 2026-12-09 (graphics image `6a076fb8…`); not run on a unit.**
-- [ ] [M] Solarus 1.6 reads raw joystick buttons, hats and axes, never SDL's gamepad mapping, so a quest's default controls (directions on axis 0/1
-  or a hat) ignore our D-pad, which is four buttons (on the stock kernel too). A Pockette patch to `solarus-pockette` that opens the pad as an
-  SDL game controller and reports the D-pad as hat 0 (as Solarus 2 does) would make every quest's D-pad work.
+- [x] Solarus sees the D-pad (2026-12-11, `docs/RUNTIMES.md`): our patch 0003 reports its four buttons as hat 0 too. Built into the image;
+  `tests/test_solarus_dpad.sh`.
+- [ ] [S] On the unit: Hello_Solarus and a real quest move with the D-pad.
 - [ ] [S] On the unit: each `Hello_*` sample from Games with the pad: A and B, the D-pad (up is up, not Start), sound, Select+Start back to the
   menu, the saves; the menu's own keys and Pong (every button) with the new codes.
 - [x] **The pad has the stock kernel's codes** (2026-12-09, maintainer's choice, `docs/RUNTIMES.md` "The pad"): on the unit `Hello_Love` saw D-pad

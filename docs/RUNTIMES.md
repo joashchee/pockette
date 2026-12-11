@@ -238,3 +238,10 @@ benchmark games and r3i6nos's samples), AGS's included.
   Ren'Py's compile. LÖVE 12's bundled libraries are built into `liblove` (its install step copies only `love` and `liblove`); Solarus 1.6.5
   needs `GLM_ENABLE_EXPERIMENTAL` with Buildroot's GLM 1.0.
 - Ren'Py's first start of a game compiles its scripts (25.7 s for one line on r3i6nos's unit).
+
+## Solarus and the D-pad (2026-12-11)
+
+Solarus 1.6 reads raw buttons, hats and axes, never SDL's gamepad mapping, and the R36S's D-pad is four buttons, so a quest's own directions
+ignored it. Our patch 0003 (with `pockette_dpad.h`) reports those four buttons as hat 0 too, found through the pad's SDL mapping; the button
+events stay, so a quest that reads them still gets them. The header is tested with a virtual pad (`tests/test_solarus_dpad.sh`); the patched
+engine is built and starts in the image. **Not run on a unit.**

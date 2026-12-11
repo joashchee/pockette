@@ -14,6 +14,12 @@ SOLARUS_POCKETTE_CONF_OPTS = -DSOLARUS_GUI=OFF -DSOLARUS_TESTS=OFF -DSOLARUS_GL_
 	-DCMAKE_CXX_FLAGS="$(TARGET_CXXFLAGS) -DGLM_ENABLE_EXPERIMENTAL"
 # Buildroot's GLM (1.0) refuses the gtx headers Solarus 1.6.5 includes unless they are asked for (found building it, 2026-12-08)
 
+# patch 0003 includes this header: the D-pad's four buttons reported as hat 0 too (tests/test_solarus_dpad.sh tests the header itself)
+define SOLARUS_POCKETTE_DPAD
+	cp $(SOLARUS_POCKETTE_PKGDIR)/pockette_dpad.h $(@D)/src/core/pockette_dpad.h
+endef
+SOLARUS_POCKETTE_POST_PATCH_HOOKS += SOLARUS_POCKETTE_DPAD
+
 define SOLARUS_POCKETTE_TRIM
 	rm -rf $(TARGET_DIR)/usr/include/solarus $(TARGET_DIR)/usr/share/applications $(TARGET_DIR)/usr/share/icons $(TARGET_DIR)/usr/share/pixmaps
 endef

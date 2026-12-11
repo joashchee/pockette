@@ -55,7 +55,7 @@ for d in "$BR2_EXTERNAL"/board/r36s/patches/*/; do
 done
 # a package whose own files (its .mk, hash, patches, Cargo.lock) are newer than its last install is built again: Buildroot keeps a build whose
 # version name did not change (Pyxel and Godot went from PortMaster's binaries to source at the same version, 2026-12-09)
-for p in pyxel-pockette godot-frt-pockette renpy-pockette; do
+for p in pyxel-pockette godot-frt-pockette renpy-pockette solarus-pockette mali-kbase-pockette; do
   st=$(ls -d $OUTD/build/$p-[0-9]*/.stamp_extracted 2>/dev/null | head -n 1 || true)
   if [ -n "$st" ] && [ -n "$(find "$BR2_EXTERNAL/package/$p" -type f -newer "$st" 2>/dev/null)" ]; then echo "package files of $p changed: $p-dirclean"; make -C /build/src O=$OUTD $p-dirclean; fi
 done
@@ -74,6 +74,9 @@ if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36
     mkdir -p $OUTD && echo "$MSUM" > $OUTD/.pockette-mididos
   fi
 fi
+# nor BusyBox when its fragment changes (taskset, 2026-12-11)
+BB=$(ls -d $OUTD/build/busybox-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)
+if [ -n "$BB" ] && [ "$BR2_EXTERNAL/board/r36s/busybox.fragment" -nt "$BB" ]; then echo "BusyBox's fragment changed: busybox-dirclean"; make -C /build/src O=$OUTD busybox-dirclean; fi
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
 if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then

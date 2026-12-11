@@ -29,6 +29,8 @@ Vendored in the repository (copies, with their licences):
     0009 e482d05ca70f5dea463983b231b14eabf8b49bac11138fec31d9e09d202110c5, 0010 21c81a41db3faad56e8777a7f04d646467f5ff613c0c8d8646f473c2e9b2641f,
     0011 24a1a3b75737d1072db1bb7c43baa6cf4b1773d821f1aed8c01e6fa32161b170, 0012 4bd9062d8e657e78b802e85ce09bfe95fdcd20c6c59ed594363df9096232cf93,
     0013 27b2f7f33364dee77a89da1767ed169de82dc2cdf8b50a0cfdc35a086a39754d.
+    0015 (a crashed boot's log kept in RAM, and the SoC watchdog's node) is Arch R's kernel patch 047 unchanged, GPL-2.0, same commit and folder;
+    SHA-256 55a9a39eb1848c92a956495e61b7a0f1e699aaec52fbecba3e6f55a161fbecc5.
     0014 (the second card slot, TF2, on the SDIO controller) is Pockette's; its node restates ROCKNIX's rk3326-gameconsole-r3xs.dtsi &sdio
     (distribution commit da6856852cf76e1f04a2ddc4f26119a4258dc12d, GPL-2.0+ OR MIT), SHA-256 e206d5f1a35bb131fb515311690fd14d2288b03621be5fb93e3bff81764e889e. It ships disabled (it stopped the kernel on a unit, 2026-12-09).
     SHA-256: 0001 6cda566b1db24904960b8fd645905af2594fcd5ae1dc56fb07e543b8904922ce (hunk regenerated for no fuzz), 0002 5d770d9d7fd60b54a30746307824ca57ea15bafd26673b27f7c8eef82a7e0244,
@@ -54,13 +56,14 @@ Vendored in the repository (copies, with their licences):
   - installer/app/src-tauri/icons/ : original art drawn by installer/app/scripts/build-icons.mjs, MIT with the app.
   - installer/fetch fetches Arm's Mali-G31 userspace driver and its EULA (LES-PRE-20769) to the user's card at their request; neither is in this repository or the image.
   - mali_kbase (Arm's Mali Bifrost kernel driver r54p2-02eac0, ROCKNIX's fork github.com/rocknix/mali_kbase commit 39da994bb6fc8819e5e8c1873907dd21d17e53c1,
-    GPL-2.0 WITH Linux-syscall-note), downloaded at build time for the graphics image (image/br2-external/package/mali-kbase-pockette), never kept here;
+    GPL-2.0 WITH Linux-syscall-note), downloaded at build time for the graphics image (image/br2-external/package/mali-kbase-pockette), never kept here
+    (Pockette's patch 0001 there, GPL-2.0, keeps the GPU's power enables balanced);
     archive SHA-256 f947b99a1bcb5b86ea270c1ce4cd189f4df26b3c0c8ba92c1ef256bb757afa66. kmscube (MIT) is Buildroot's package, downloaded at build time.
   - The runtimes (docs/RUNTIMES.md), downloaded at build time, never kept here:
     LOVE 11.5 (Zlib; love-11.5-linux-src.tar.gz, SHA-256 066e0843f71aa9fd28b8eaf27d41abb74bfaef7556153ac2e3cf08eafc874c39) and LOVE 12.0 at love2d/love commit
     def245102c67909f9902095af613b1ae05249b62 (Zlib; SHA-256 26a1d9d5fa6f693c455fd0bde89ff6b6fd60f0cdb57bf7b8583d9a6f5d6140eb), the pins r3i6nos's scripts/build_love.sh uses;
     SDL 3.4.20 (Zlib; SHA-256 f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f); LuaJIT at 871db2c84ecefd70a850e03a6c340214a81739f0 (MIT, Buildroot 2026.02.3's pin);
-    Solarus 1.6.5 (GPL-3.0; logos and icons CC-BY-SA, not installed), Buildroot's package copied with its two patches (image/br2-external/package/solarus-pockette).
+    Solarus 1.6.5 (GPL-3.0; logos and icons CC-BY-SA, not installed), Buildroot's package copied with its two patches, and Pockette's 0003 with pockette_dpad.h (MIT): the R36S's D-pad reported as a hat too (image/br2-external/package/solarus-pockette).
     The AGS engine 3.6.3.17 (Artistic-2.0; github.com/adventuregamestudio/ags release v3.6.3.17, ags_3.6.3.17_source.tar.xz, SHA-256
     03d8b0d237ab00c618f3437213efed7f58f3e4dd64565c8112231ed4da4caaf3; its bundled libraries under their own licences, its Copyright.txt), with Pockette's
     patch image/br2-external/package/ags-pockette/0001-opengl-es2-on-linux.patch (Artistic-2.0, as AGS); with SDL_sound (Zlib; github.com/icculus/SDL_sound commit
