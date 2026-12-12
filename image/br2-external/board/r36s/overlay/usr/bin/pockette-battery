@@ -4,11 +4,10 @@
 #   status | apps | history | clear
 # One tab-separated line a sample, "-" for what the battery does not report:
 #   1 boot-id uptime-s epoch event detail percent status mV full design deci-C cycles
-# Kept on the data partition when there is one, else in the unit's folder on BOOT; the newest 1500 lines. The clock may be wrong, so
+# Kept in the unit's folder on BOOT; the newest 1500 lines. The clock may be wrong, so
 # everything is ordered by boot and uptime. A sample never fails its caller.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
-if grep -q ' /data ' "$R/proc/mounts" 2>/dev/null; then LOG=$R/data/battery/history-$(pk_unit_id).tsv
-else LOG=$(pk_unit_dir)/battery-history.tsv; fi
+LOG=$(pk_unit_dir)/battery-history.tsv   # on BOOT, so a Mac can read it (a line every 15 minutes: little wear)
 KEEP=${PK_BATTERY_KEEP:-1500}
 
 find_battery() { for _p in "$R"/sys/class/power_supply/*; do _t=; [ -r "$_p/type" ] && read -r _t < "$_p/type"; [ "$_t" = Battery ] && { B=$_p; return 0; }; done; return 1; }

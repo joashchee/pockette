@@ -59,6 +59,9 @@ for p in pyxel-pockette godot-frt-pockette renpy-pockette solarus-pockette mali-
   st=$(ls -d $OUTD/build/$p-[0-9]*/.stamp_extracted 2>/dev/null | head -n 1 || true)
   if [ -n "$st" ] && [ -n "$(find "$BR2_EXTERNAL/package/$p" -type f -newer "$st" 2>/dev/null)" ]; then echo "package files of $p changed: $p-dirclean"; make -C /build/src O=$OUTD $p-dirclean; fi
 done
+# Ren'Py's folder comes from outside this tree (build-out/renpy-runtime, tools/renpy-build): new again when its library is newer than the package's copy
+RP=$(ls -d $OUTD/build/renpy-pockette-[0-9]*/.stamp_rsynced $OUTD/build/renpy-pockette-[0-9]*/.stamp_extracted 2>/dev/null | head -n 1 || true)
+if [ -n "$RP" ] && [ -n "$(find /artifacts/renpy-runtime -name librenpython.so -newer "$RP" 2>/dev/null)" ]; then echo "Ren'Py's runtime changed: renpy-pockette-dirclean"; make -C /build/src O=$OUTD renpy-pockette-dirclean; fi
 # DOSBox is patched from this package's own folder (r3/: pad.patch and the r3_* files copied in by a post-patch hook): Buildroot does not patch a patched tree
 # again, so a change there (the on-screen keyboard and keymaps, 2026-12-09, were not in the first build after it) means a clean DOSBox
 DB=$(ls -d $OUTD/build/dosbox-staging-pockette-[0-9a-f]*/.stamp_patched 2>/dev/null | head -n 1 || true)

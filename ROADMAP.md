@@ -189,7 +189,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [ ] [S] On the unit: hear `attention` and `carousel-failed` (`pockette-cue attention`), and every cue at the stage 2a boot.
 - [x] **First-run and the panel carousel** (2026-12-11, `docs/FIRST-RUN.md`): without a board file on BOOT the menu asks whether the screen can be
   seen, with the cues; a face button writes the board file. Panel 4 only; switching between panels comes with them (section 5). `tests/test_carousel.sh`.
-- [ ] [S] On the unit: the carousel on a card with no `pockette/board.txt`: the cues, the text, the press, the file.
+- [x] On the unit (2026-12-12, the maintainer): the carousel asked, the tones played over the speaker, a face button wrote `board.txt`
+  (`confirmed-by: carousel`), and the date dialog set UTC+8 (`clock.txt`, `timezone`, `clock-asked` on BOOT). `first-boot.txt` was written 30 s after the boot.
 - [ ] [S] On the unit: the power figures (idle, a game, asleep). The battery and charger readings, the low and critical battery warnings, power
   plugged in and out, the power key (a clean power off) and Sleep are in the image.
 - [x] Self-contained image (2026-12-11): `image/make-card.sh` makes it with its SHA-256 and `.xz`; signing and the release folder are
@@ -358,7 +359,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   its own repository) as a second engine, given the same emulated machine; `pockette-dos-check --engine`, cooling between; package
   `mididos-pockette`, in the image with `image/build.sh --mididos DIR`. Tests pass with fakes; both real engines ran through the check in a
   Debian container (9 of 9 loads each: a Mac's CPU, no guide to the unit); the package cross-builds. **No image built with it, nothing on a unit.**
-- [ ] [S] On the unit: run *DOS IO Check* (about 10 minutes) on the 2026-12-11 image (it has mididos `92c3de1`), listen to both. Needs the unit.
+- [x] On the unit (`dos-check-9`, 2026-12-12, mididos at its 2026-12-11 commit): **DOSBox Staging kept up 5 of 9 loads, mididos 9 of 9**; the maintainer
+  heard stutter in the first half (Staging) and a completely clean second half (mididos), whose 923 underruns (the real count now) were not
+  audible. mididos used 2.54 W against 2.34, 77 C against 68, 112 % of a core against 93 %.
 - [ ] [S] Take mididos from a pinned commit of its repository, so its GPL source is part of a release. Blocked on that repository being
   published; no release may carry mididos before this.
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
@@ -465,7 +468,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   mode change; L2 + a letter types a capital; the legibility of the 8x8 font at 640x480; Ctl/Alt/Sft for the next key only; C:\KEEN1 typed with the pad alone).
 - [x] Sleep, image side (2026-12-11, `docs/MENU.md`): *Settings > Sleep*, the sound set up again on waking, the waking press not a power off.
 - [x] A short press of the power key sleeps, held 2 s it powers off (decided by the maintainer 2026-12-12; `docs/MENU.md`, `tests/test_power.sh`).
-- [ ] [S] On the unit: a short press sleeps and the next wakes; held, it powers off; the screen, pad and sound after waking; the battery over a night.
+- [ ] [S] On the unit (2026-12-12): a short press **blanks the screen with the power LED still lit; the next press wakes the screen "with messages"**:
+  whether the kernel really suspended is not known. `pockette-sleep` now writes `sleep.txt` in the unit's folder (uptime and clock before and after,
+  the kernel's PM lines). Repeat it and read that file. Still to check: held 2 s powers off; the pad and sound after waking; the battery overnight.
 - [x] The fingerprint report reads the board-revision ADC (2026-12-09: SARADC channel 0 through iio, `fp board-revision adc`, not in the model hash; the tester sheet
   already asks for the PCB label); tested against a fake iio device in dash and bash.
 - [ ] [S] On the unit: does `fp board-revision adc` show a value, and does it differ between a V21 and a V30 once a second board reports?
@@ -496,6 +501,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   core or `strace` on the unit), likely on quitting.
 - [x] (done by the cached copy and `pockette-renpy-prepare` above, which compile before the game starts so the in-game first-frame time no longer includes it; to see on the unit) Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
+- [x] Ren'Py 8.3.4 built from source **did not start on the unit** (`runtime-check-6`, 2026-12-12, both drivers: `kmsdrm not available`): renpy-build builds
+  its static SDL2 without KMS/DRM. Fixed 2026-12-11 in `tools/renpy-build/run.sh` (SDL with KMS/DRM, the DRM and GBM headers in the build root, two DRM
+  constants its old libdrm lacks); rebuilt, in the image, and `tests/test_runtimes_image.sh` checks the driver is in `librenpython.so`. Not yet run.
+- [ ] [S] On the unit: the Runtime check's Ren'Py row (the new build): does it draw, the renderer in its bench log, the pad, Select+Start. Then close the
+  "Ren'Py's new build" item below.
+- [ ] [S] The Runtime check's DOS row says `drew:MISMATCH` under Arm's driver: the DOS launcher switches to Panfrost on purpose (`docs/DOS-RUNTIME.md`), so the check should
+  expect that. Say so in its table rather than flagging it.
 - [ ] [M] **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
   3000): PortMaster's build has GL switched off (`gl_enable = False` in its `renpy/config.py`) and lacks its GL renderers' settings, so turning
   it on crashes them (Docker, 2026-12-08). Ren'Py from source (below) is the fix; a patched config is not (more settings are missing). The

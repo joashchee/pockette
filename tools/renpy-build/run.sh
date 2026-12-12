@@ -42,4 +42,19 @@ git -C renpy checkout -q -- module/Setup 2>/dev/null || git -C renpy checkout -q
 sed -i '/renpy.gl2.live2dmodel/d' renpy/module/Setup
 # (3) the Steamworks SDK is not used either: its Python rule is allowed to be unused
 sed -i 's/^    # used_rules.add("steamapi")/    used_rules.add("steamapi")/' tasks/pythonlib.py
+# (4) SDL2 is linked into librenpython.so and renpy-build builds it without KMS/DRM, the only video driver the R36S's console has
+# (the unit, 2026-12-12: "kmsdrm not available"): turn it on, with the DRM and GBM headers in the build root (SDL loads the libraries
+# at run time, from the image's Mesa). A build made before this is brought up to date: SDL and everything that links it run again.
+sed -i '/--disable-video-kmsdrm/d' tasks/sdl2.py
+# the build root's libdrm (Ubuntu 16.04) predates two constants SDL's KMS/DRM mouse code uses; they are the kernel's own values
+grep -q DRM_CAP_CURSOR_WIDTH tasks/sdl2.py || sed -i 's|^    c.env("ac_cv_header_libunwind_h", "no")|&\n    c.env("CFLAGS", "{{ CFLAGS }} -DDRM_CAP_CURSOR_WIDTH=0x8 -DDRM_CAP_CURSOR_HEIGHT=0x9")|' tasks/sdl2.py
+grep -q "'libdrm-dev'" tasks/sysroot.py || sed -i "0,/'libgles1-mesa-dev',/s//'libgles1-mesa-dev',\n    'libdrm-dev',\n    'libgbm-dev',/" tasks/sysroot.py
+SR=tmp/sysroot.linux-aarch64
+if [ -d "$SR/usr" ] && [ ! -e "$SR/usr/include/gbm.h" ]; then
+  sudo cp /etc/resolv.conf "$SR/etc/resolv.conf"
+  sudo mount --bind /proc "$SR/proc" 2>/dev/null || true
+  sudo chroot "$SR" apt-get install -y --no-install-recommends libdrm-dev libgbm-dev
+  sudo umount "$SR/proc" 2>/dev/null || true
+  rm -f tmp/complete/build-sdl2.linux-aarch64 tmp/complete/build-renpython.linux-aarch64-py3 tmp/complete/link_linux-renpython.linux-aarch64-py3
+fi
 ./build.py --platforms linux --archs aarch64 --pythons 3 2>&1

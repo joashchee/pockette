@@ -27,6 +27,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **Solarus games see the D-pad.**
 - Arm's GPU driver no longer unbalances the board's power rail (the kernel warning at every idle).
 - A crash now leaves its log in RAM, copied to the card at the next start.
+- **Fixed: Ren'Py games did not start** (the new Ren'Py had no screen driver for the console). Rebuilt; not yet run on a unit.
+- **Sleep writes a note** (`sleep.txt` in your unit's folder) saying whether the unit really suspended.
 - **A toast names USB devices** (a keyboard, an adapter, a stick) as they are plugged in and out.
 
 (0.0.13 is the checkpoint of what follows, built and tested on a computer; not run on a unit.)

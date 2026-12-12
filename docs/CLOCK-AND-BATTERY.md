@@ -17,7 +17,7 @@ on a unit**: whether the RK817's clock keeps time while the unit is off, and wha
 ## Battery history (`pockette-battery`)
 
 One tab-separated line a sample, r3i6nos's format: boot id, uptime, clock, event, what ran, charge, state, mV, full and design capacity,
-temperature, cycles. On the data partition (`/data/battery/`, one file a unit), else in the unit's folder on BOOT; the newest 1500 lines.
+temperature, cycles. In the unit's folder on BOOT (`battery-history.tsv`, so a computer can read it); the newest 1500 lines.
 
 Sampled at boot, when a game or program starts and ends, every 15 minutes, before sleep and after waking, and at shutdown. Nothing leaves
 the unit.

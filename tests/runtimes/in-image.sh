@@ -22,6 +22,8 @@ v=$(ch /usr/bin/dosbox --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) ec
 rm -rf "$T/tmp/rp"; cp -R "$T/usr/share/pockette/games/Renpy/Pockette_Bench" "$T/tmp/rp"
 ch /usr/lib/pockette-runtimes/renpy/startRENPY /tmp/rp compile > /tmp/rp.out 2>&1
 if [ -s "$T/tmp/rp/game/script.rpyc" ]; then echo "IMG renpy PASS the benchmark game's script compiles"; else echo "IMG renpy FAIL $(tail -n 3 /tmp/rp.out | tr '\n' ' ')"; fi
+# Ren'Py's own SDL must have KMS/DRM, the only video driver the console has (the unit, 2026-12-12: "kmsdrm not available")
+if grep -q KMSDRM_VideoInit "$T/usr/lib/pockette-runtimes/renpy/lib/py3-linux-aarch64/librenpython.so" 2>/dev/null; then echo "IMG renpy-kms PASS Ren'Py's SDL has the KMS/DRM driver"; else echo "IMG renpy-kms FAIL Ren'Py's SDL has no KMS/DRM driver"; fi
 for g in "Love 11.5/Pockette_Bench" "Love 12.0/Pockette_Bench" Pyxel/Pockette_Bench Renpy/Pockette_Bench Solarus/Pockette_Bench Godot/Pockette_Bench.pck DOS/Pockette_Bench/PBENCH.COM AGS/Pockette_Bench/Pockette_Bench.ags; do
   [ -e "$T/usr/share/pockette/games/$g" ] || { echo "IMG games FAIL missing $g"; gbad=1; }
 done
