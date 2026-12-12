@@ -15,9 +15,9 @@ echo "snd_usb_audio 100 0 - Live 0x0
 snd_rawmidi 100 1 - Live 0x0" > "$R/proc/modules"; echo "0.0.14 (out-dos)" > "$R/etc/pockette-version"; echo "100.00 50.00" > "$R/proc/uptime"
 echo " 1 [FM1            ]: USB-Audio - FM-1
                       Acme FM-1 at usb-xhci-1" > "$R/proc/asound/cards"
-echo 1234:abcd > "$R/proc/asound/card1/usbid"; echo FM1 > "$R/proc/asound/card1/id"
+echo 4c4a:c755 > "$R/proc/asound/card1/usbid"; echo FM1 > "$R/proc/asound/card1/id"
 printf 'FM-1\n\nOutput 0\n  Tx bytes     : 0\nInput 0\n  Rx bytes     : 0\n' > "$R/proc/asound/card1/midi0"
-echo 1234 > "$R/sys/bus/usb/devices/1-1/idVendor"; echo abcd > "$R/sys/bus/usb/devices/1-1/idProduct"; echo FM-1 > "$R/sys/bus/usb/devices/1-1/product"; echo Acme > "$R/sys/bus/usb/devices/1-1/manufacturer"
+echo 4c4a > "$R/sys/bus/usb/devices/1-1/idVendor"; echo c755 > "$R/sys/bus/usb/devices/1-1/idProduct"; echo "FM-1 Midi" > "$R/sys/bus/usb/devices/1-1/product"; echo "Jieli Technology" > "$R/sys/bus/usb/devices/1-1/manufacturer"
 : > "$R/dev/snd/midiC1D0"
 cp "$OV/usr/share/pockette/midi-check/MIDICHK.COM" "$R/usr/share/pockette/midi-check/"
 printf '#!/bin/sh\nshift; exec "$@"\n' > "$B/timeout"
@@ -38,10 +38,11 @@ mc() { $SH "$OV/usr/bin/pockette-midi-check" "$@"; }
 
 f=$(mc --out "$W/out" --listen 1 2>"$W/mc.log"); rc=$?
 chk "midi-check-1.txt written, exit 0" "[ \"$f\" = $W/out/midi-check-1.txt ] && [ -r \"$f\" ] && [ $rc = 0 ] || { cat $W/mc.log; false; }"
-chk "the device is found: card, USB name and id, node" "grep -q '^device	PASS	card 1 \[FM1\] Acme FM-1 (USB 1234:abcd), rawmidi device 0: /dev/snd/midiC1D0' $f"
+chk "the device is found: card, USB name and id, node" "grep -q '^device	PASS	card 1 \[FM1\] Jieli Technology FM-1 Midi (USB 4c4a:c755), rawmidi device 0: /dev/snd/midiC1D0' $f"
 chk "the modules are reported" "grep -q '^kernel	PASS	snd_usb_audio is loaded' $f && grep -q '^rawmidi	PASS' $f"
 chk "a device with no playback side is not taken for a sound card" "grep -q '^routing	INFO	not taken for a sound card' $f"
-chk "the notes are written to the node: the GM reset first, 35 bytes" "grep -q '^linux-out	PASS	35 bytes' $f && [ \$(wc -c < $R/dev/snd/midiC1D0 | tr -d ' ') = 35 ]"
+chk "the notes are written to the node: the GM reset first, 35 bytes, then the FM-1's 30" "grep -q '^linux-out	PASS	35 bytes' $f && grep -q '^linux-fm1	PASS	30 bytes' $f && grep -q '^linux-fm1-ask	ASK' $f && [ \$(wc -c < $R/dev/snd/midiC1D0 | tr -d ' ') = 65 ]"
+chk "the FM-1 test ends with the DX7 transpose back to 0 and voice 001, and never the vendor update SysEx" "[ \"\$(tail -c 9 $R/dev/snd/midiC1D0 | od -An -tx1 | tr -s ' \\n' ' ' | sed 's/^ //; s/ \$//')\" = 'f7 c0 00' ] || [ \"\$(tail -c 3 $R/dev/snd/midiC1D0 | od -An -tx1 | tr -s ' \\n' ' ' | sed 's/^ //; s/ \$//')\" = 'c0 00' ]; ! od -An -tx1 $R/dev/snd/midiC1D0 | tr -d ' \\n' | grep -q -e 'f03559f7' -e 'f02224357ff7'"
 chk "what came back in (a linked device) is counted" "grep -q '^linux-in	PASS	35 bytes in 1 s (first: f0 7e 7f 09 01 f7 c0 00 90 3c 64 90); 0 active sensing' $f"
 chk "mididos found the device at start" "grep -q '^mididos-found	PASS' $f"
 chk "reset and UART answered, the notes sent" "grep -q '^mpu-reset	PASS' $f && grep -q '^mpu-uart	PASS' $f && grep -q '^dos-out	INFO	35 bytes' $f"
@@ -56,6 +57,10 @@ chk "no progress file left behind" "[ ! -e $R/run/pockette/midi-check.progress ]
 f=$(mc --out "$W/out" --listen 1 --no-in 2>/dev/null); rc=$?
 chk "data without IRQ 9 fails, and says polling found it" "grep -q '^dos-in	FAIL	3 bytes came in but IRQ 9 never fired (found by polling: 3' $f && [ $rc -ge 1 ]"
 chk "--no-in skips the Linux listen" "! grep -q '^linux-in' $f"
+echo Keystation > "$R/sys/bus/usb/devices/1-1/product"; echo 09e8:0028 > "$R/proc/asound/card1/usbid"; echo 09e8 > "$R/sys/bus/usb/devices/1-1/idVendor"; echo 0028 > "$R/sys/bus/usb/devices/1-1/idProduct"
+f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null)
+chk "another device gets the generic test only, no FM-1 lines" "! grep -q '^linux-fm1' $f && grep -q '^linux-out	PASS' $f"
+echo "FM-1 Midi" > "$R/sys/bus/usb/devices/1-1/product"; echo 4c4a:c755 > "$R/proc/asound/card1/usbid"; echo 4c4a > "$R/sys/bus/usb/devices/1-1/idVendor"; echo c755 > "$R/sys/bus/usb/devices/1-1/idProduct"
 export FAKE_IRQ=0 FAKE_POLL=0 FAKE_IN=0 FAKE_RESET=0 FAKE_SOUND=gus,sb16
 f=$(mc --out "$W/out" --listen 1 2>/dev/null)
 chk "no MPU-401, no input, no device at start: three FAILs named" "grep -q '^mpu-reset	FAIL' $f && grep -q '^dos-in	FAIL	no MIDI input reached' $f && grep -q '^mididos-found	FAIL' $f && grep -q '^FAILED: .*mpu-reset' $f"

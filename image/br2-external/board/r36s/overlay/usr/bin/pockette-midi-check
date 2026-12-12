@@ -70,12 +70,14 @@ else
   prod=; pname=; for ud in "$R"/sys/bus/usb/devices/*; do
     [ "$(rd "$ud/idVendor"):$(rd "$ud/idProduct")" = "$usbid" ] && { pname=$(rd "$ud/product"); prod="$(rd "$ud/manufacturer") $pname"; break; }
   done
+  FM1=0; case "$usbid:$pname" in 4c4a:*|3654:*|*FM-1*|*FM1*) FM1=1;; esac
   r device PASS "card $CARD_N [$cid] ${prod:-${name:-unnamed}} (USB $usbid), rawmidi device $DEV_N: ${NODE#$R}"
   [ -e "$NODE" ] || r node FAIL "no ${NODE#$R}: the kernel made the card but not its MIDI port (the device may be audio only)"
   [ -r "$CD/midi$DEV_N" ] && r ports INFO "$(tr '\n' ' ' < "$CD/midi$DEV_N" | sed 's/  */ /g')"
   # Pockette's USB sound routing (docs/R36S-AUDIO.md): a device with a playback side is taken for headphones, one with MIDI only is not
   pk_usb_scan
-  if [ -n "$PK_USB" ] && [ "${PK_USB%% *}" = "$CARD_N" ]; then r routing INFO "Pockette took this device for USB headphones too (it has audio playback): sound goes to it"
+  if [ -n "$PK_USB" ] && [ "${PK_USB%% *}" = "$CARD_N" ]; then
+    r routing INFO "Pockette took this device for USB headphones too (it has audio playback): the unit's sound goes to it, not to the speaker; unplug it to hear the board again"
   else r routing INFO "not taken for a sound card (no playback side): the board's own sound is kept"; fi
   if [ -n "$pname" ]; then
     ev=$(grep -i -F "$pname" "$RUN/events" 2>/dev/null | tail -n 1 | cut -f3)
@@ -110,6 +112,17 @@ if [ -n "$NODE" ] && [ -e "$NODE" ]; then
       if [ "${total:-0}" -gt 0 ]; then r linux-in PASS "$total bytes in $listen s (this image has no od to show them)"
       else r linux-in FAIL "nothing came in over $listen s: play the device, or link its MIDI out to its MIDI in"; fi
     fi
+  fi
+  # the M-VAVE FM-1 (docs/MIDI-CHECK.md): its stock firmware answers Program Change and the DX7's single-parameter SysEx, so a change in its sound and
+  # screen can be seen and heard: voice 006 on a C, the same C an octave up (transpose, parameter 144, 36 = +12), then back to voice 001. Nothing else
+  # is sent: never the vendor SysEx (F0 35 59 F7, F0 22 24 35 7F F7) that starts a firmware update, download mode or a restart.
+  if [ "${FM1:-0}" = 1 ]; then
+    prog 8 "FM-1: changing its voice and transpose"
+    if { printf '\300\005'; sleep 0.3; printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\044\367'; sleep 0.3
+         printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\030\367'; printf '\300\000'; } >> "$NODE" 2>/dev/null; then
+      r linux-fm1 PASS "30 bytes: Program Change to voice 006 (HonkyTonk1), a C, DX7 transpose +12, the C again, transpose back, voice 001"
+    else r linux-fm1 FAIL "writing the FM-1 test to ${NODE#$R} failed"; fi
+    r linux-fm1-ask ASK "FM-1: did its screen show 006 HonkyTonk1, the second C sound an octave above the first, and 001 PIANO 3 return? (its own speaker or headphones play it; the USB audio goes to the host)"
   fi
 else
   r linux-out INFO "skipped: no device node"

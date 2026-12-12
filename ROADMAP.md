@@ -222,7 +222,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   kernel side, notes written from Linux and what the device sends, then `MIDICHK.COM` (original, nasm) talking to mididos's MPU-401 as a game does
   (reset, UART, 35 bytes out, input by IRQ 9 and by polling). `tests/test_midi_check.sh` (fake root and fake mididos); the COM ran under DOSBox-X
   with an MPU-401 and no device. Not run on a unit or with a real device.
-- [ ] [S] On the unit with the maintainer's FM-1: run the MIDI check. Does the card appear (`device`), do the notes sound from Linux and again from DOS,
+- [ ] [S] On the unit with the maintainer's FM-1 (what is known of it is in `docs/MIDI-CHECK.md`, from FM1-NTT's notes; the check has an FM-1 part): run the MIDI check. Watch `routing`: does "FM-1 Audio" take the unit's sound? Does the card appear (`device`), do the notes sound from Linux and again from DOS,
   does input arrive by IRQ 9? Then fix what fails; its first findings go in `docs/MIDI-CHECK.md`.
 - [ ] [S] The MIDI check on a device plugged in or pulled out while a DOS program runs (mididos serves it; the check does not try it yet), and with two devices.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
