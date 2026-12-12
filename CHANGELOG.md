@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **mididos pinned at `16e0f6f`**, which adds a cell screen a DOS program can ask for (text drawn with ANSIapps Mono). No program uses it yet.
+  The image has not been built with it.
 - **A trimmed kernel to try**: `image/build.sh --trim` builds the kernel cut to this board (41 MB to 21 MB), and `image/reflash.sh --trim` puts it on a
   card. The full kernel stays the default. Built and checked on a computer; not run on a unit.
 - **The graphics image's source archive**: `image/build.sh --config dos --legal` makes `legal-info.tgz` (target sources, with Pyxel's Rust crates), and a
