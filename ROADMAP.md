@@ -390,7 +390,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   sources are in `legal-info.tgz`; `--mididos DIR` stays for work in progress and the release script
   refuses such a build. Its `LICENCES.txt` is in the image's licences folder. Not run on a unit.
 - [ ] [S] mididos `16e0f6f` (its cell screen), pinned 2026-12-12, archive checked against the commit: the graphics image is built with it (2026-12-12,
-  244.4 MB of its 245 MB budget) and the host tests pass; left: `tests/test_runtimes_image.sh` (needs Docker), then a unit session. No DOS program uses the cell screen until ansiapps' DOS kit calls it.
+  244.4 MB of its 245 MB budget) and the host tests and `tests/test_runtimes_image.sh` pass
+  (PlayFont's self-test skipped there: no dummy video driver); left: a unit session. No DOS program uses the cell screen until ansiapps' DOS kit calls it.
 - [x] **`legal-info.tgz` for the graphics image** (2026-12-12): `image/build.sh --config dos --legal` makes it from the target sources (about 835 MB) with
   Pyxel's Rust crates added, and leaves Buildroot's tarball beside it; `image/release.sh` requires both, and the stage 2 archive with a card image.
 - [x] **The `legal-info` manifest read** (2026-12-12): every target package has a licence and saved source; nothing proprietary in it; Ren'Py's own source
