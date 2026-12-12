@@ -3,7 +3,7 @@
 #   sample EVENT [DETAIL]   one line: session (boot), app-start NAME, app-end, tick, sleep, wake, shutdown
 #   status | apps | history | clear
 # One tab-separated line a sample, "-" for what the battery does not report:
-#   1 boot-id uptime-s epoch event detail percent status mV full design deci-C cycles
+#   1 boot-id uptime-s epoch event detail percent status mV full design deci-C cycles [uA]   (the last is Pockette's; readers of 13 fields ignore it)
 # Kept in the unit's folder on BOOT; the newest 1500 lines. The clock may be wrong, so
 # everything is ordered by boot and uptime. A sample never fails its caller.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
@@ -27,8 +27,9 @@ sample() {
   _full=$(val charge_full); _des=$(val charge_full_design)
   if [ "$_full" = - ] || [ "$_des" = - ]; then _full=$(val energy_full); _des=$(val energy_full_design); fi
   mkdir -p "${LOG%/*}" 2>/dev/null
-  { printf '1\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_bid" "${_up:-0}" "$(date +%s)" "$1" "${_name:--}" "$_pct" \
-      "$(val status)" "$_mv" "$_full" "$_des" "$(val temp)" "$(val cycle_count)" >> "$LOG"; } 2>/dev/null || return 0
+  # a 14th field, ours: the current in microamps as the gauge gives it (current_now, else current_avg), so a computer can see what this board reports
+  { printf '1\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_bid" "${_up:-0}" "$(date +%s)" "$1" "${_name:--}" "$_pct" \
+      "$(val status)" "$_mv" "$_full" "$_des" "$(val temp)" "$(val cycle_count)" "$(val2 current_now current_avg)" >> "$LOG"; } 2>/dev/null || return 0
   if [ "$(wc -l < "$LOG")" -gt $((KEEP + 500)) ]; then tail -n "$KEEP" "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"; fi
   return 0
 }

@@ -21,6 +21,13 @@ patchelf --remove-needed libGL.so.1 lib/py3-linux-aarch64/librenpython.so
 cp lib/py3-linux-aarch64/renpy lib/py3-linux-aarch64/startRENPY
 chmod 755 startRENPY lib/py3-linux-aarch64/*
 strip --strip-unneeded lib/py3-linux-aarch64/librenpython.so 2>/dev/null || true
+# the version Ren'Py would read from its git checkout (the build tree has none, so it said "8.4.0.0+unofficial"): the tag this is built from
+cat > renpy/vc_version.py <<'VC'
+official = False
+nightly = False
+version_name = "Pockette build"
+version = "8.3.4.24120703"
+VC
 export RENPY_PLATFORM=linux-aarch64
 # compile the engine now: the image is read only, and a first start would compile it (slowly) into nowhere
 lib/py3-linux-aarch64/python -m compileall -q -j 4 renpy >/dev/null

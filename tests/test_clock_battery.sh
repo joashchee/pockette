@@ -68,7 +68,7 @@ BT="$SH $B/pockette-battery"
 LOG=$R/boot/pockette-units/u-test/battery-history.tsv
 at() { echo "$1.00 0.00" > "$R/proc/uptime"; echo "$2" > "$BAT/capacity"; shift 2; $BT sample "$@"; }
 at 10 90 session
-chk "a sample is r3i6nos's line: 13 fields, the voltage in mV" "[ \$(awk -F'\t' '{print NF}' $LOG) = 13 ] && grep -q \"	11111111	10	.*	session	-	90	Discharging	3912	2700000	3000000	312	-\" $LOG"
+chk "a sample is r3i6nos's line (13 fields) and the current as a 14th, the voltage in mV" "[ \$(awk -F'\t' '{print NF}' $LOG) = 14 ] && grep -q \"	11111111	10	.*	session	-	90	Discharging	3912	2700000	3000000	312	-\" $LOG"
 at 610 88 app-start "Doom"          # the menu: 600 s, 2 %
 at 1510 83 tick                     # Doom: 900 s, 5 %
 at 2410 78 app-end                  # Doom: 900 s, 5 %

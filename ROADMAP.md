@@ -467,9 +467,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   mode change; L2 + a letter types a capital; the legibility of the 8x8 font at 640x480; Ctl/Alt/Sft for the next key only; C:\KEEN1 typed with the pad alone).
 - [x] Sleep, image side (2026-12-11, `docs/MENU.md`): *Settings > Sleep*, the sound set up again on waking, the waking press not a power off.
 - [x] A short press of the power key sleeps, held 2 s it powers off (decided by the maintainer 2026-12-12; `docs/MENU.md`, `tests/test_power.sh`).
-- [ ] [S] On the unit (2026-12-12): a short press **blanks the screen with the power LED still lit; the next press wakes the screen "with messages"**:
-  whether the kernel really suspended is not known. `pockette-sleep` now writes `sleep.txt` in the unit's folder (uptime and clock before and after,
-  the kernel's PM lines). Repeat it and read that file. Still to check: held 2 s powers off; the pad and sound after waking; the battery overnight.
+- [x] On the unit (`sleep.txt`, 2026-12-12): **suspend to RAM works on our kernel**: `PM: suspend entry (deep)` and `PM: suspend exit`, 12 s of wall clock asleep,
+  woken by the next power press. The power LED stays lit in sleep (the board's own behaviour). Not yet looked at: the pad and sound after waking,
+  and the draw while asleep (the battery log has the `sleep` and `wake` lines for it).
+- [ ] [S] On the unit: held 2 s the power key powers off; the battery over a night asleep.
 - [x] The fingerprint report reads the board-revision ADC (2026-12-09: SARADC channel 0 through iio, `fp board-revision adc`, not in the model hash; the tester sheet
   already asks for the PCB label); tested against a fake iio device in dash and bash.
 - [ ] [S] On the unit: does `fp board-revision adc` show a value, and does it differ between a V21 and a V30 once a second board reports?
@@ -482,8 +483,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Battery calibration (asked by the maintainer 2026-12-12, `docs/CLOCK-AND-BATTERY.md`): the discharge current is added up over each unbroken
   10 % fall to measure the real capacity off the charger; Status shows it beside the gauge's, the draw and the time left; *Capacity measurements* and
   *Gauge readings* pages; the gauge's attributes in the device report. `tests/test_battery_calibration.sh`.
-- [ ] [S] On the unit: *Gauge readings*: does the RK817 give `current_now` or `current_avg` (and a voltage)? Then run off the charger through 20 %: do
-  measurements appear, and is the middle one near what the gauge says? If there is no current, a different source is needed.
+- [ ] [S] On the unit: *Gauge readings* (2026-12-12: the maintainer says `current_now` or `current_avg` reads; the history showed voltage, `charge_full` 3380000 of
+  4000000 design (84 % health), and no temperature or cycle count). The history now keeps the current as a 14th field. Then run off the charger through
+  20 %: do measurements appear (they need 10 % unbroken on `Discharging`; the gauge also says `Not charging` now and then, which restarts one), and is
+  the middle one near the gauge's 3380 mAh? If not, what is its sign and unit?
 - [x] The low-battery dot (asked 2026-12-12): under 20 % a small red dot blinks slowly at the top left of every menu screen.
 - [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTTFiles, PlayFont), which the menu cannot draw over: each needs its own few lines
   (mididos and DOSBox have an on-screen layer; the LÖVE and SDL runtimes could take it from a shared overlay file), or a hardware cursor plane if one
@@ -512,12 +515,16 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Ren'Py 8.3.4 built from source **did not start on the unit** (`runtime-check-6`, 2026-12-12, both drivers: `kmsdrm not available`): renpy-build builds
   its static SDL2 without KMS/DRM. Fixed 2026-12-11 in `tools/renpy-build/run.sh` (SDL with KMS/DRM, the DRM and GBM headers in the build root, two DRM
   constants its old libdrm lacks); rebuilt, in the image, and `tests/test_runtimes_image.sh` checks the driver is in `librenpython.so`. Not yet run.
-- [ ] [S] On the unit: the Runtime check's Ren'Py row (the new build): does it draw, the renderer in its bench log, the pad, Select+Start. Then close the
-  "Ren'Py's new build" item below.
+- [x] On the unit (`runtime-check-7`, 2026-12-12, the shorter check): **every runtime passes on Panfrost, Ren'Py included, now with OpenGL ES** (`renderer=gles2`): 77 / 25 /
+  6 / 2 frames a second (software was 96 / 5 / 1 / 1), first frame 24 s (the first compile), 101 MB. The rest as before: LÖVE 78 throughout, Pyxel 60,
+  Solarus 78 / 78 / 78 / 35, AGS 60 / 60 / 41 / 16, Godot 78 / 78 / 72 / 28, DOS 250 / 234 / 196 / 119. Its version string said 8.4.0.0+unofficial (no
+  git checkout to read it from): `vc_version.py` now says 8.3.4.24120703.
+- [ ] [S] On the unit: Ren'Py's pad (is `pockette-padkeys` still needed, or does its own controller module double input?), Select+Start, and the second
+  start's time (the compiled scripts are cached).
 - [x] The Runtime check is Panfrost only and each runtime's own benchmark (asked by the maintainer 2026-12-12: the Arm comparison is no longer wanted and the
   check was too long): about five minutes. `--drivers both` and the AGS tests stay for when they are named (`docs/RUNTIMES.md`). The DOS row's
   `drew:MISMATCH` under Arm's driver no longer comes up in a default run.
-- [ ] [M] **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
+- [ ] [M] (answered 2026-12-12: the new build draws with OpenGL ES, above; rewrite this item once its pad is checked) **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
   3000): PortMaster's build has GL switched off (`gl_enable = False` in its `renpy/config.py`) and lacks its GL renderers' settings, so turning
   it on crashes them (Docker, 2026-12-08). Ren'Py from source (below) is the fix; a patched config is not (more settings are missing). The
   same build is r3i6nos's: told through the maintainer. Its log now goes with the saves (`renpy-logs/`), so a unit run says why.

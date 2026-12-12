@@ -32,6 +32,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **Battery calibration**: running on the battery now measures its real capacity from the current drawn against the charge used, shown in *Settings >
   Battery* beside the gauge's figure, with the time left at your recent draw.
 - **A slow-blinking red dot at the top left of the menu when the battery is under 20 %.** Programs that own the screen do not show it yet.
+- **Seen on the unit:** sleep really suspends the board (about 12 s asleep, woken by the power key); Ren'Py runs, with OpenGL ES, five times faster
+  with 200 pictures than before.
 - **The Runtime check is shorter** (about five minutes): Panfrost only and each runtime's own benchmark. The Arm-driver comparison and AGS's long
   test game run only when asked for.
 - **A toast names USB devices** (a keyboard, an adapter, a stick) as they are plugged in and out.
