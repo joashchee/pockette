@@ -2,16 +2,18 @@
 # pockette-led-check: switches each LED the kernel knows (/sys/class/leds) off, on and blinking in turn, so a person at the unit can say which one
 # on the board it is and which software can reach (docs/LED-CHECK.md). Writes led-check-N.txt in the unit's folder; every LED is put back as it was.
 #
-#   pockette-led-check [--out DIR] [--hold SECONDS]    (3 s a step by default)
+#   pockette-led-check [--steps] [--out DIR] [--hold SECONDS]    (3 s a step by default)
 #
+# --steps (the menu's way): the LED stays in each state until the person has looked and answered. The script writes $RUN/led-check.ask (an id, a kind "go" (A continue,
+# B skip) or "yn" (A yes, B no, X not sure), then the text) and waits for $RUN/led-check.answer (a, b or x). Without it each state is held --hold seconds.
 # Lines are NAME<TAB>PASS|FAIL|INFO|ASK<TAB>text; the exit status is the number of FAIL lines (a write the kernel refused, or a level that did not read back).
-# Whether the LED on the board really changed is for the person to say (an ASK line), because only they can see it.
+# Whether the LED on the board really changed is for the person to say (a "seen" line with --steps, an ASK line without), because only they can see it.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 say() { printf 'pockette-led-check: %s\n' "$*" >&2; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
-out=; hold=3
+out=; hold=3; steps=0
 while [ $# -gt 0 ]; do
-  case $1 in --out) shift; out=$1;; --hold) shift; hold=$1;; *) say "usage: pockette-led-check [--out DIR] [--hold SECONDS]"; exit 2;; esac
+  case $1 in --out) shift; out=$1;; --hold) shift; hold=$1;; --steps) steps=1;; *) say "usage: pockette-led-check [--steps] [--out DIR] [--hold SECONDS]"; exit 2;; esac
   shift
 done
 case $hold in ''|*[!0-9]*) say "not a number of seconds: $hold"; exit 2;; esac
@@ -21,32 +23,75 @@ mkdir -p "$out" || { say "cannot write to $out"; exit 1; }
 n=1; while [ -e "$out/led-check-$n.txt" ]; do n=$((n+1)); done
 F=$out/led-check-$n.txt; RES=$RUN/led-check.results; : > "$RES"
 r() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$RES"; }
+ANSWER=
+ask() {   # ask ID KIND TEXT: with --steps, stops until the person answers (a, b or x; at most 15 minutes); without it, returns at once
+  ANSWER=; [ "$steps" = 1 ] || return 0
+  rm -f "$RUN/led-check.answer" "$RUN/led-check.progress"
+  printf '%s\n%s\n%s\n' "$1" "$2" "$3" > "$RUN/led-check.ask.tmp" && mv "$RUN/led-check.ask.tmp" "$RUN/led-check.ask"
+  _w=0; while [ ! -e "$RUN/led-check.answer" ] && [ "$_w" -lt 4500 ]; do sleep 0.2; _w=$((_w+1)); done
+  ANSWER=$(rd "$RUN/led-check.answer"); [ -n "$ANSWER" ] || ANSWER=b; rm -f "$RUN/led-check.answer" "$RUN/led-check.ask"
+}
 leds=; for l in "$R"/sys/class/leds/*; do [ -e "$l" ] && leds="$leds ${l##*/}"; done
 total=$(echo $leds | wc -w | tr -d ' ')
-trap 'rm -f "$RUN/led-check.progress"; exit 130' INT TERM
-step=0
+trap 'rm -f "$RUN/led-check.progress" "$RUN/led-check.ask" "$RUN/led-check.answer"; exit 130' INT TERM
+step=0; cancel=0
 if [ "$total" -eq 0 ]; then
   r leds INFO "no LED in /sys/class/leds: the lit LED on this board, if any, is wired to the power or charge circuit and software cannot switch it"
+  ask none go "LED check
+
+The kernel knows no LED here: the lit LED on this board, if any, is wired to the power or charge circuit and software cannot switch it.
+
+Nothing to test."
+else
+  ask start go "LED check, step by step
+
+The kernel knows $total LED(s):$leds.
+
+Each is put OFF, then ON, then BLINKING, and stays there while you LOOK AT THE WHOLE BOARD (the front, the top edge, near the buttons) and say whether a LED changed.
+
+A LED wired to the power or charge circuit is not in this list and will not change."
+  [ "$ANSWER" = b ] && { cancel=1; r cancelled INFO "stopped by you before the first LED"; }
 fi
+idx=0
 for name in $leds; do
-  d=$R/sys/class/leds/$name
+  [ "$cancel" = 0 ] || break
+  idx=$((idx+1)); d=$R/sys/class/leds/$name
   trig0=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$d/trigger" 2>/dev/null); b0=$(rd "$d/brightness"); mx=$(rd "$d/max_brightness"); mx=${mx:-1}
-  trigs=$(cat "$d/trigger" 2>/dev/null)   # the list, read once: writing a trigger name is all a real sysfs file keeps of it in this test
+  trigs=$(cat "$d/trigger" 2>/dev/null)   # the list, read once
   r "$name" INFO "start: brightness ${b0:-?} of $mx, trigger ${trig0:-none}, $(readlink "$d/device" 2>/dev/null | sed 's|.*/||' | grep . || echo 'no device link')"
+  ask "led-$idx" go "LED $idx of $total: $name
+
+It is $([ "${b0:-0}" = 0 ] && echo off || echo lit) now (trigger ${trig0:-none}). Next it goes OFF, then ON, then BLINKS; after each you say what you saw on the board.
+
+A = start    B = skip this LED"
+  if [ "$ANSWER" = b ]; then r "$name" INFO "skipped by you"; continue; fi
   setb() { { echo "$1" > "$d/brightness"; } 2>/dev/null; }
   settr() { { echo "$1" > "$d/trigger"; } 2>/dev/null; }
-  # off, on, blinking: each held, announced on the screen through the progress file, read back
   for st in off on blink; do
-    step=$((step+1)); printf '%s %s %s %s %s\n' "$step" "$((total * 3))" "$(pk_cs)" "$hold" "LED $name: $st" > "$RUN/led-check.progress"
+    step=$((step+1))
+    [ "$steps" = 1 ] || printf '%s %s %s %s %s\n' "$step" "$((total * 3))" "$(pk_cs)" "$hold" "LED $name: $st" > "$RUN/led-check.progress"
     case $st in
-      off) settr none; if setb 0 && [ "$(rd "$d/brightness")" = 0 ]; then r "$name" PASS "off: written and read back"; else r "$name" FAIL "off: the kernel refused or the level did not read back ($(rd "$d/brightness"))"; fi ;;
-      on) settr none; if setb "$mx" && [ "$(rd "$d/brightness")" = "$mx" ]; then r "$name" PASS "on ($mx): written and read back"; else r "$name" FAIL "on: the kernel refused or the level did not read back ($(rd "$d/brightness"))"; fi ;;
-      blink) if case " $trigs " in *" timer "*|*" [timer] "*) true;; *) false;; esac && settr timer; then r "$name" PASS "blink: trigger timer set"; else r "$name" INFO "blink: no timer trigger for this LED"; fi ;;
+      off) settr none; if setb 0 && [ "$(rd "$d/brightness")" = 0 ]; then r "$name" PASS "off: written and read back"; else r "$name" FAIL "off: the kernel refused or the level did not read back ($(rd "$d/brightness"))"; fi
+           what="OFF"; q="Did a LED on the board go OFF (or is one off that was lit)?" ;;
+      on) settr none; if setb "$mx" && [ "$(rd "$d/brightness")" = "$mx" ]; then r "$name" PASS "on ($mx): written and read back"; else r "$name" FAIL "on: the kernel refused or the level did not read back ($(rd "$d/brightness"))"; fi
+          what="ON"; q="Did a LED on the board come ON (or is one lit that was off)?" ;;
+      blink) if case " $trigs " in *" timer "*|*" [timer] "*) true;; *) false;; esac && settr timer; then r "$name" PASS "blink: trigger timer set"; what="BLINKING"; q="Is a LED on the board BLINKING?"
+             else r "$name" INFO "blink: no timer trigger for this LED"; what=; fi ;;
     esac
-    sleep "$hold"
+    if [ "$steps" = 1 ]; then
+      [ -n "$what" ] || continue
+      ask "led-$idx-$st" yn "LED $name is set $what.
+
+LOOK AT THE WHOLE BOARD. $q
+
+If you saw one, note its colour and place.
+
+A = yes   B = no   X = not sure"
+      case $ANSWER in a) r "$name" PASS "seen: you saw a LED $what";; b) r "$name" INFO "not seen: no LED on the board showed $what";; *) r "$name" INFO "you were not sure about $what";; esac
+    else sleep "$hold"; fi
   done
   settr "${trig0:-none}"; [ -n "$b0" ] && [ "${trig0:-none}" = none ] && setb "$b0"
-  r "$name" ASK "did a LED on the board go off, then on, then blink during the three steps of $name? which one (colour, place)?"
+  [ "$steps" = 1 ] || r "$name" ASK "did a LED on the board go off, then on, then blink during the three steps of $name? which one (colour, place)?"
 done
 rm -f "$RUN/led-check.progress"
 fails=$(grep -c '	FAIL	' "$RES")
@@ -55,7 +100,7 @@ fails=$(grep -c '	FAIL	' "$RES")
   echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
   echo "leds: ${leds:-none} ($total)"
   echo; echo "== results (tab separated) =="; cat "$RES"
-  echo; echo "== summary =="; echo "$(grep -c '	PASS	' "$RES") passed, $fails failed; the ASK lines are yours to answer"
+  echo; echo "== summary =="; echo "$(grep -c '	PASS	' "$RES") passed, $fails failed$([ "$steps" = 1 ] || echo '; the ASK lines are yours to answer')"
 } > "$F"
 rm -f "$RES"
 echo "$F"

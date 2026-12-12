@@ -143,20 +143,20 @@ run_dos_check() {   # IO Checker's self-run with mididos (DOSBox Pure), on Panfr
   { echo "Saved: $f"; sed -n '/^== compare/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
   pager "$RUN/dos-check.txt"
 }
-midi_ask() {   # answers one stop of the MIDI check (pockette-midi-check --steps): shows its text, waits for A, B or X, writes the answer
-  _ai=$(sed -n 1p "$RUN/midi-check.ask"); _ak=$(sed -n 2p "$RUN/midi-check.ask"); sed '1,2d' "$RUN/midi-check.ask" > "$RUN/midi-check.text"
-  rm -f "$RUN/midi-check.ask"; ui_start; cls; pockette-cue 'done'
-  echo "MIDI check"; echo
-  awk -v w=$((COLS-2)) '{ while (length($0) > w) { i=w; while (i>0 && substr($0,i,1)!=" ") i--; if (i==0) i=w; print substr($0,1,i); $0=substr($0,i+1) } print }' "$RUN/midi-check.text"
-  case $_ak in go) footer "A = continue    B = skip this check";; *) footer "A = yes    B = no    X = not sure";; esac
+step_ask() {   # step_ask PREFIX TITLE: answers one stop of a step-by-step check (pockette-midi-check or pockette-led-check --steps): shows the text in $RUN/PREFIX.ask, waits for A, B or X, writes $RUN/PREFIX.answer
+  _ap=$RUN/$1; _ai=$(sed -n 1p "$_ap.ask"); _ak=$(sed -n 2p "$_ap.ask"); sed '1,2d' "$_ap.ask" > "$_ap.text"
+  rm -f "$_ap.ask"; ui_start; cls; pockette-cue 'done'
+  echo "$2"; echo
+  awk -v w=$((COLS-2)) '{ while (length($0) > w) { i=w; while (i>0 && substr($0,i,1)!=" ") i--; if (i==0) i=w; print substr($0,1,i); $0=substr($0,i+1) } print }' "$_ap.text"
+  case $_ak in go) footer "A = continue    B = skip";; *) footer "A = yes    B = no    X = not sure";; esac
   _ans=
   while [ -z "$_ans" ]; do
     wait_key
     case $KEY in a) _ans=a;; b) _ans=b;; x) [ "$_ak" = yn ] && _ans=x;; esac
     [ "$EOF_SEEN" = 1 ] && _ans=b
   done
-  printf '%s\n' "$_ans" > "$RUN/midi-check.answer.tmp" && mv "$RUN/midi-check.answer.tmp" "$RUN/midi-check.answer"
-  cls; echo "MIDI check: working..."
+  printf '%s\n' "$_ans" > "$_ap.answer.tmp" && mv "$_ap.answer.tmp" "$_ap.answer"
+  cls; echo "$2: working..."
 }
 run_midi_check() {   # a USB MIDI device both ways, one check at a time: each stops before and after for you to look, listen and answer (docs/MIDI-CHECK.md)
   T="MIDI check"
@@ -169,7 +169,7 @@ run_midi_check() {   # a USB MIDI device both ways, one check at a time: each st
   cls; echo "$T: starting..."
   rm -f "$RUN/midi-check.progress" "$RUN/midi-check.ask" "$RUN/midi-check.answer"; pockette-midi-check --steps > "$RUN/midi-check.out" 2> "$RUN/midi-check.log" & mp=$!
   while kill -0 "$mp" 2>/dev/null; do
-    if [ -e "$RUN/midi-check.ask" ]; then midi_ask
+    if [ -e "$RUN/midi-check.ask" ]; then step_ask midi-check "MIDI check"
     else
       prog_read "$RUN/midi-check.progress"; [ -n "$P_TEXT" ] || P_TEXT="working"
       progress_bar 6 "$P_DONE" "$P_TOTAL" "$P_TEXT"; wait_key 1
@@ -182,21 +182,24 @@ run_midi_check() {   # a USB MIDI device both ways, one check at a time: each st
   { echo "Saved: $f"; echo; sed -n '/^== results/,/^== summary/p' "$f" | grep -v '	ASK	' | cut -f1,2,3 | sed 's/\t/  /g; 1d; $d'; sed -n '/^== summary/,/^logs:/p' "$f" | sed 1d; } > "$RUN/midi-check.txt"
   pager "$RUN/midi-check.txt"
 }
-run_led_check() {   # each LED the kernel knows, off, on and blinking, so you can say which one on the board it is (docs/LED-CHECK.md)
+run_led_check() {   # each LED the kernel knows, off, on and blinking, one stop for each state so you can say what you saw (docs/LED-CHECK.md)
   T="LED check"
   have pockette-led-check || { cls; echo "$T: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "$T"; echo
-  echo "Switches every LED the kernel knows off, on and"; echo "blinking, 3 s each, and says which one it is on the"; echo "screen. Watch the board: note the colour and place of"; echo "each LED that changes. A LED wired to the power or"; echo "charge circuit is not listed and does not change."
+  echo "Step by step: every LED the kernel knows is put off,"; echo "on and blinking, and STAYS there while you look at"; echo "the whole board and say if a LED changed. A LED wired"; echo "to the power or charge circuit is not listed."
   echo; echo "Saved: pockette-units/$(pk_unit_id)/led-check-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
-  cls; echo "$T: running. Watch the LEDs on the board."
-  rm -f "$RUN/led-check.progress"; pockette-led-check > "$RUN/led-check.out" 2> "$RUN/led-check.log" & lp=$!
-  watch_job "$lp" 6 prog_read "$RUN/led-check.progress"; wait "$lp"; rc=$?
-  f=$(cat "$RUN/led-check.out" 2>/dev/null)
+  cls; echo "$T: starting..."
+  rm -f "$RUN/led-check.progress" "$RUN/led-check.ask" "$RUN/led-check.answer"; pockette-led-check --steps > "$RUN/led-check.out" 2> "$RUN/led-check.log" & lp=$!
+  while kill -0 "$lp" 2>/dev/null; do
+    if [ -e "$RUN/led-check.ask" ]; then step_ask led-check "LED check"; else wait_key 1; fi
+  done
+  wait "$lp"; rc=$?
+  drop_keys; ui_start; f=$(cat "$RUN/led-check.out" 2>/dev/null)
   if [ ! -r "$f" ]; then pockette-cue error; cls; echo "$T stopped with an error:"; tail -n 5 "$RUN/led-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
-  { echo "Saved: $f"; echo; sed -n '/^== results/,$p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d'; } > "$RUN/led-check.txt"
+  { echo "Saved: $f"; echo; sed -n '/^== results/,/^== summary/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d; $d'; sed -n '/^== summary/,$p' "$f" | sed 1d; } > "$RUN/led-check.txt"
   pager "$RUN/led-check.txt"
 }
 run_mem_check() {   # the DDR clock, a copy speed and memtester (docs/MEMORY-CLOCK.md)

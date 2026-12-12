@@ -35,6 +35,37 @@ chmod u+w "$L/stuck/brightness" "$L/stuck/trigger" 2>/dev/null; rm -rf "$L/stuck
 rep=$($SH "$OV/usr/bin/pockette-report" 2>/dev/null)
 chk "the device report has a leds section with each LED" "printf '%s\n' \"\$rep\" | grep -q '^== leds ==' && printf '%s\n' \"\$rep\" | grep -q 'INFO led led: brightness 0 of 1, trigger none' && printf '%s\n' \"\$rep\" | grep -q 'INFO led mmc0::: brightness 255 of 255, trigger '"
 
+# step by step (--steps): the LED stays in each state until the person answers; a responder stands in for the menu
+responder() {
+  while kill -0 "$1" 2>/dev/null; do
+    if [ -e "$R/run/pockette/led-check.ask" ]; then
+      id=$(sed -n 1p "$R/run/pockette/led-check.ask"); cp "$R/run/pockette/led-check.ask" "$W/ask.$id"; echo "$id $(sed -n 2p "$R/run/pockette/led-check.ask")" >> "$W/asks.log"
+      # what the LED was at the moment of the question (a fake sysfs file): the test answers only after reading it
+      for l in led mmc0::; do echo "$id $l $(cat "$L/$l/brightness" 2>/dev/null) $(cat "$L/$l/trigger" 2>/dev/null)" >> "$W/state.log"; done
+      rm -f "$R/run/pockette/led-check.ask"
+      eval "a=\${ANS_$(echo $id | tr '-' '_'):-a}"; echo "$a" > "$R/run/pockette/led-check.answer"
+    fi
+    sleep 0.1
+  done
+}
+run_steps() { : > "$W/asks.log"; : > "$W/state.log"; $SH "$OV/usr/bin/pockette-led-check" --steps --out "$W/outs" > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder $sp & rp=$!; wait $sp; rc=$?; wait $rp 2>/dev/null; sf=$(cat "$W/steps.out"); }
+echo 0 > "$L/led/brightness"; echo "[none] timer heartbeat" > "$L/led/trigger"; echo 255 > "$L/mmc0::/brightness"; echo "none [mmc0] timer" > "$L/mmc0::/trigger"
+mkdir -p "$L/led" "$L/mmc0::"; echo 1 > "$L/led/max_brightness"; echo 255 > "$L/mmc0::/max_brightness"
+run_steps
+chk "stops: start, then for each LED a go stop and one stop per state (off, on, blink)" "[ \"\$(cut -d' ' -f1 $W/asks.log | tr '\n' ' ')\" = 'start led-1 led-1-off led-1-on led-1-blink led-2 led-2-off led-2-on led-2-blink ' ]"
+chk "the question comes while the LED is in that state (held, not timed)" "grep -q '^led-1-off led 0 ' $W/state.log && grep -q '^led-1-on led 1 ' $W/state.log && grep -q '^led-2-off mmc0:: 0 ' $W/state.log"
+chk "the text says to look at the whole board, and what to answer" "grep -qi 'LOOK AT THE WHOLE BOARD' $W/ask.led-1-off && grep -q 'A = yes' $W/ask.led-1-off"
+chk "yes is a PASS line for each state; the answers are results, not ASK lines" "grep -q '^led	PASS	seen: you saw a LED OFF' $sf && grep -q '^led	PASS	seen: you saw a LED ON' $sf && grep -q '^led	PASS	seen: you saw a LED BLINKING' $sf && ! grep -q '	ASK	' $sf"
+chk "LEDs are put back" "[ \"\$(cat $L/led/brightness)\" = 0 ] && [ \"\$(cat $L/mmc0::/brightness)\" = 255 ]"
+ANS_led_1_on=b ANS_led_2_on=x run_steps
+chk "no is INFO (the LED may not be one you can see), not sure is INFO" "grep -q '^led	INFO	not seen: no LED on the board showed ON' $sf && grep -q '^mmc0::	INFO	you were not sure about ON' $sf"
+ANS_led_1=b run_steps
+chk "B at a LED skips it and goes on to the next" "grep -q '^led	INFO	skipped by you' $sf && ! grep -q '^led-1-off' $W/asks.log && grep -q '^led-2-off' $W/asks.log"
+ANS_start=b run_steps
+chk "B at the start cancels: one stop, nothing switched" "[ \"\$(cat $W/asks.log)\" = 'start go' ] && grep -q '^cancelled	INFO' $sf && ! grep -q 'PASS' $sf"
+rm -f "$W"/ask.*
+rm -rf "$L"/*
+
 # none at all
 rm -rf "$L"/*
 f=$(lc --out "$W/out" --hold 1 2>/dev/null); rc=$?

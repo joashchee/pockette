@@ -14,9 +14,11 @@ a kernel trigger needs the CPU, the RK817 has no LED output, and a pulse would n
 ## What it does
 
 - The device report has a **leds** section: each LED in `/sys/class/leds` with its level, trigger and device link, or "none". Nothing is written.
-- *Checks and reports > LED check* (`pockette-led-check [--hold SECONDS]`) takes each LED through **off, on (its maximum) and blinking** (the `timer` trigger), 3 s a step, says the step on the
-  screen, reads each level back, and puts every LED back as it was. It writes `led-check-N.txt` in the unit's folder. A write the kernel refuses, or a level that does not read back, is a FAIL;
-  **what changed on the board is for the person to say** (an ASK line per LED: which colour and where).
+- *Checks and reports > LED check* (`pockette-led-check`) goes **step by step** (asked by the maintainer 2026-12-12). It names the LEDs, then for each one stops before it (A starts, B skips that LED) and puts it
+  **OFF, then ON (its maximum), then BLINKING (the `timer` trigger)**, each state **held until you have looked and answered**: the screen says LOOK AT THE WHOLE BOARD and asks "did a LED go off / come on / blink?"
+  (A yes, B no, X not sure). Each write is read back (a refusal or a level that does not read back is a FAIL); your answers are result lines (`seen:` PASS, or INFO when no LED showed it: the LED in
+  `/sys/class/leds` may not be one you can see). B at the first stop cancels. Every LED is put back as it was. It writes `led-check-N.txt` in the unit's folder. Without `--steps` each state is held
+  3 s and an ASK line is left instead.
 - A LED wired straight to the power or charge circuit is not in `/sys/class/leds`, so it is not touched; the check says so when there are none.
 
 ## Next
