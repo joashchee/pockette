@@ -17,7 +17,7 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Memory check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Boot card >"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
@@ -142,6 +142,24 @@ run_dos_check() {   # IO Checker's self-run with DOSBox Staging and then with mi
   pockette-cue 'done'
   { echo "Saved: $f"; sed -n '/^== compare/,/^(\*/p' "$f"; } > "$RUN/dos-check.txt"
   pager "$RUN/dos-check.txt"
+}
+run_midi_check() {   # a USB MIDI device both ways: Linux, then mididos's MPU-401 (docs/MIDI-CHECK.md)
+  T="MIDI check"
+  have pockette-midi-check || { cls; echo "$T: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "$T"; echo
+  echo "Plug a USB MIDI device in first (a synth or a keyboard;"; echo "a hub if a USB keyboard is in too). It plays a chord and"; echo "a drum on the device from Linux, then again from a DOS"; echo "program through mididos, and listens to the device"; echo "each time for 10 s: play it, or link its MIDI out to"; echo "its MIDI in. About 1 minute. Listen, and note what you hear."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/midi-check-N.txt"
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "$T: running. Listen to the device; play it when it asks."; echo "A soft ping every 4 s while it works."
+  rm -f "$RUN/midi-check.progress"; pockette-midi-check > "$RUN/midi-check.out" 2> "$RUN/midi-check.log" & mp=$!
+  watch_job "$mp" 6 prog_read "$RUN/midi-check.progress"; wait "$mp"; rc=$?
+  drop_keys
+  ui_start; f=$(cat "$RUN/midi-check.out" 2>/dev/null)
+  if [ ! -r "$f" ]; then pockette-cue error; cls; echo "$T stopped with an error:"; tail -n 5 "$RUN/midi-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  { echo "Saved: $f"; echo; sed -n '/^== results/,/^logs:/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d' ; } > "$RUN/midi-check.txt"
+  pager "$RUN/midi-check.txt"
 }
 run_mem_check() {   # the DDR clock, a copy speed and memtester (docs/MEMORY-CLOCK.md)
   have pockette-mem-check || { cls; echo "Memory check: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
@@ -548,6 +566,7 @@ do_item() {   # do_item NAME: what each item does
     "Graphics driver") run_gpu_switch ;;
     "Graphics compare") run_gpu_compare ;;
     "DOS IO Check") run_dos_check ;;
+    "MIDI check") run_midi_check ;;
     "Memory check") run_mem_check ;;
     "CPU speed for games") run_cpu_speed ;;
     "NTTFiles") run_nttfiles ;;

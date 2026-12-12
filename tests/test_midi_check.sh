@@ -1,0 +1,79 @@
+#!/bin/sh
+# Tests pockette-midi-check (docs/MIDI-CHECK.md) against a fake root: a USB MIDI card in /proc/asound and a plain file as its rawmidi node
+# (what the check writes comes back when it listens, so it stands for a device whose MIDI out is linked to its MIDI in), the real
+# pockette-run-dos with a fake mididos that answers as MIDICHK.COM would. Also checks that the committed MIDICHK.COM is what nasm makes of
+# its source. Says nothing about a real R36S, a real device or a real MPU-401.
+# usage: sh tests/test_midi_check.sh [shell]
+SH=${1:-sh}
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd); OV="$REPO/image/br2-external/board/r36s/overlay"
+W=$(mktemp -d "${TMPDIR:-/tmp}/pk-midi.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXIT
+fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
+chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+R=$W/root; B=$W/bin; mkdir -p "$R/boot" "$R/run" "$R/proc/asound/card1" "$R/dev/snd" "$R/etc" "$R/usr/lib" "$R/usr/share/pockette/midi-check" "$R/sys/bus/usb/devices/1-1" "$B" "$W/out"
+mkdir -p "$R/sys/devices/system/cpu/cpu0/cpufreq"; echo schedutil > "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
+echo "snd_usb_audio 100 0 - Live 0x0
+snd_rawmidi 100 1 - Live 0x0" > "$R/proc/modules"; echo "0.0.14 (out-dos)" > "$R/etc/pockette-version"; echo "100.00 50.00" > "$R/proc/uptime"
+echo " 1 [FM1            ]: USB-Audio - FM-1
+                      Acme FM-1 at usb-xhci-1" > "$R/proc/asound/cards"
+echo 1234:abcd > "$R/proc/asound/card1/usbid"; echo FM1 > "$R/proc/asound/card1/id"
+printf 'FM-1\n\nOutput 0\n  Tx bytes     : 0\nInput 0\n  Rx bytes     : 0\n' > "$R/proc/asound/card1/midi0"
+echo 1234 > "$R/sys/bus/usb/devices/1-1/idVendor"; echo abcd > "$R/sys/bus/usb/devices/1-1/idProduct"; echo FM-1 > "$R/sys/bus/usb/devices/1-1/product"; echo Acme > "$R/sys/bus/usb/devices/1-1/manufacturer"
+: > "$R/dev/snd/midiC1D0"
+cp "$OV/usr/share/pockette/midi-check/MIDICHK.COM" "$R/usr/share/pockette/midi-check/"
+printf '#!/bin/sh\nshift; exec "$@"\n' > "$B/timeout"
+# the fake mididos: finds C: in its conf and writes what MIDICHK would, and the host report; FAKE_* choose what the "device" did
+cat > "$W/mididos" <<'M'
+#!/bin/sh
+[ "$1" = --version ] && { echo "mididos 0.2.1 (fake)"; exit 0; }
+c=$(sed -n 's/^mount c "\(.*\)"$/\1/p' "$1"); prog=$(sed -n '/^c:$/{n;p;}' "$1"); echo "program: $prog" >> "$FAKE/calls"
+[ -r "$c/MIDICHK.COM" ] || exit 3
+echo "AH_SOUND=${FAKE_SOUND:-gus,sb16,opl,speaker,lpt,midi}" > "$MIDIDOS_HOST_REPORT"
+[ "${FAKE_NORES:-0}" = 1 ] && { echo "mididos: no midi" >&2; exit 0; }
+printf 'pockette midi check 1\r\nreset_ack=%s\r\nuart_ack=1\r\nout_bytes=35\r\nin_bytes=%s\r\nin_active_sensing=2\r\nin_irq=%s\r\nin_polled=%s\r\nin_first=90 3C 64\r\nend\r\n' "${FAKE_RESET:-1}" "${FAKE_IN:-3}" "${FAKE_IRQ:-3}" "${FAKE_POLL:-0}" > "$c/MIDIRES.TXT"
+echo "mididos: MIDI output opened" >&2
+M
+chmod +x "$B/timeout" "$W/mididos"; mkdir -p "$W/fake"
+export PATH="$OV/usr/bin:$B:$PATH" PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" TMPDIR="$W" POCKETTE_MIDIDOS="$W/mididos" FAKE="$W/fake" POCKETTE_PLAYFONT="$W/none" PK_MIDICHK="$R/usr/share/pockette/midi-check/MIDICHK.COM"
+mc() { $SH "$OV/usr/bin/pockette-midi-check" "$@"; }
+
+f=$(mc --out "$W/out" --listen 1 2>"$W/mc.log"); rc=$?
+chk "midi-check-1.txt written, exit 0" "[ \"$f\" = $W/out/midi-check-1.txt ] && [ -r \"$f\" ] && [ $rc = 0 ] || { cat $W/mc.log; false; }"
+chk "the device is found: card, USB name and id, node" "grep -q '^device	PASS	card 1 \[FM1\] Acme FM-1 (USB 1234:abcd), rawmidi device 0: /dev/snd/midiC1D0' $f"
+chk "the modules are reported" "grep -q '^kernel	PASS	snd_usb_audio is loaded' $f && grep -q '^rawmidi	PASS' $f"
+chk "a device with no playback side is not taken for a sound card" "grep -q '^routing	INFO	not taken for a sound card' $f"
+chk "the notes are written to the node: the GM reset first, 35 bytes" "grep -q '^linux-out	PASS	35 bytes' $f && [ \$(wc -c < $R/dev/snd/midiC1D0 | tr -d ' ') = 35 ]"
+chk "what came back in (a linked device) is counted" "grep -q '^linux-in	PASS	35 bytes in 1 s (first: f0 7e 7f 09 01 f7 c0 00 90 3c 64 90); 0 active sensing' $f"
+chk "mididos found the device at start" "grep -q '^mididos-found	PASS' $f"
+chk "reset and UART answered, the notes sent" "grep -q '^mpu-reset	PASS' $f && grep -q '^mpu-uart	PASS' $f && grep -q '^dos-out	INFO	35 bytes' $f"
+chk "input by IRQ 9 passes with its first bytes" "grep -q '^dos-in	PASS	3 bytes came in by IRQ 9 (3 interrupts; first: 90 3C 64; 2 active sensing)' $f"
+chk "MIDICHK ran as the program from the DOS folder" "grep -q '^program: MIDICHK 1\$' $W/fake/calls"
+chk "the logs and the DOS result are kept" "[ -r $W/out/midi-check-1/MIDIRES.TXT ] && [ -r $W/out/midi-check-1/host-report.txt ] && [ -r $W/out/midi-check-1/mididos.log ]"
+chk "DOSBox Staging is said to have no MIDI" "grep -q '^staging	INFO	DOSBox Staging has no MIDI' $f"
+chk "the summary counts" "grep -q '^[0-9]* passed, 0 failed' $f && grep -q '^all the checks that could be made passed' $f"
+chk "no progress file left behind" "[ ! -e $R/run/pockette/midi-check.progress ]"
+
+: > "$R/dev/snd/midiC1D0"; export FAKE_IRQ=0 FAKE_POLL=3
+f=$(mc --out "$W/out" --listen 1 --no-in 2>/dev/null); rc=$?
+chk "data without IRQ 9 fails, and says polling found it" "grep -q '^dos-in	FAIL	3 bytes came in but IRQ 9 never fired (found by polling: 3' $f && [ $rc -ge 1 ]"
+chk "--no-in skips the Linux listen" "! grep -q '^linux-in' $f"
+export FAKE_IRQ=0 FAKE_POLL=0 FAKE_IN=0 FAKE_RESET=0 FAKE_SOUND=gus,sb16
+f=$(mc --out "$W/out" --listen 1 2>/dev/null)
+chk "no MPU-401, no input, no device at start: three FAILs named" "grep -q '^mpu-reset	FAIL' $f && grep -q '^dos-in	FAIL	no MIDI input reached' $f && grep -q '^mididos-found	FAIL' $f && grep -q '^FAILED: .*mpu-reset' $f"
+unset FAKE_IRQ FAKE_POLL FAKE_IN FAKE_RESET FAKE_SOUND
+f=$(FAKE_NORES=1 mc --out "$W/out" --listen 1 2>/dev/null)
+chk "MIDICHK writing nothing is a FAIL, not a pass" "grep -q '^mididos	FAIL	MIDICHK wrote no MIDIRES.TXT' $f"
+f=$(POCKETTE_MIDIDOS="$W/absent" mc --out "$W/out" --listen 1 --no-in 2>/dev/null)
+chk "no mididos in the image is a FAIL; the Linux parts still ran" "grep -q '^mididos	FAIL	mididos is not in this image' $f && grep -q '^linux-out	PASS' $f"
+f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null)
+chk "--no-dos skips mididos" "! grep -q '^mpu-reset' $f && ! grep -q '^mididos-found' $f"
+mv "$R/dev/snd/midiC1D0" "$R/dev/snd/gone"; mv "$R/proc/asound/card1" "$R/proc/asound/gone1"
+f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null); rc=$?
+chk "no device: a FAIL that says what to do, and the rest skipped" "grep -q '^device	FAIL	no USB MIDI device: plug it in' $f && grep -q '^linux-out	INFO	skipped' $f && [ $rc -ge 1 ]"
+chk "refuses a bad --listen" "! $SH $OV/usr/bin/pockette-midi-check --listen abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-midi-check --listen 0 2>/dev/null"
+
+# the committed MIDICHK.COM is what its source makes
+if command -v nasm >/dev/null 2>&1; then
+  nasm -f bin -o "$W/MIDICHK.new" "$REPO/tools/midi-check/midichk.asm" && chk "the committed MIDICHK.COM is nasm's output of midichk.asm" "cmp -s $W/MIDICHK.new $OV/usr/share/pockette/midi-check/MIDICHK.COM"
+else echo "skip the MIDICHK.COM rebuild (no nasm)"; fi
+chk "MIDICHK.COM is a small DOS program" "[ \$(wc -c < $OV/usr/share/pockette/midi-check/MIDICHK.COM | tr -d ' ') -lt 4000 ]"
+[ $fail = 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; exit 1; }

@@ -3,6 +3,11 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **A MIDI check** (*Checks and reports > MIDI check*): with a USB MIDI device plugged in, it plays a chord and a drum from Linux and again from a DOS program
+  through mididos, and listens to the device each time, in the kernel, in Linux and at the MPU-401 (reset, UART mode, IRQ 9). Not run on a unit yet.
+
 ## 0.0.14
 
 (After 0.0.13, built and tested on a computer; not run on a unit unless an entry says so.)

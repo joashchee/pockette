@@ -218,6 +218,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Build the graphics image with `--launcher` and `--mididos` (2026-12-11; built again the same day with mididos `92c3de1`: 0.2.1's copy fix
   and USB MIDI used by itself; 262.2 MB). `snd_usb_audio` is loaded at every boot (`modules.allow`), its MIDI modules in the image. Not run on a unit.
 - [ ] [S] On the unit: a USB MIDI device plugged in before a DOS program starts under mididos plays on it.
+- [x] **A MIDI check** (asked by the maintainer 2026-12-12, `docs/MIDI-CHECK.md`): *Checks and reports > MIDI check* tests a USB MIDI device both ways: the
+  kernel side, notes written from Linux and what the device sends, then `MIDICHK.COM` (original, nasm) talking to mididos's MPU-401 as a game does
+  (reset, UART, 35 bytes out, input by IRQ 9 and by polling). `tests/test_midi_check.sh` (fake root and fake mididos); the COM ran under DOSBox-X
+  with an MPU-401 and no device. Not run on a unit or with a real device.
+- [ ] [S] On the unit with the maintainer's FM-1: run the MIDI check. Does the card appear (`device`), do the notes sound from Linux and again from DOS,
+  does input arrive by IRQ 9? Then fix what fails; its first findings go in `docs/MIDI-CHECK.md`.
+- [ ] [S] The MIDI check on a device plugged in or pulled out while a DOS program runs (mididos serves it; the check does not try it yet), and with two devices.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
 - [x] A release image carries LAUNCHER, as a binary only (decided by the maintainer 2026-12-10). So release images are built with `--launcher`.

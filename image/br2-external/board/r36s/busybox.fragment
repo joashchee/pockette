@@ -20,3 +20,5 @@ CONFIG_CMP=y
 CONFIG_FEATURE_DATE_NANO=y
 # the DOS launcher can pin the emulator to cores (an opt-in to measure, docs/DOS-RUNTIME.md)
 CONFIG_TASKSET=y
+# the MIDI check shows the bytes that came in from a USB MIDI device (docs/MIDI-CHECK.md); without it only their count
+CONFIG_OD=y
