@@ -4,19 +4,15 @@
 (r3i6nos's `docs/DOS-APPS.md`, checkpoint 0.3.0, which ran on an R36S through temporary menu entries). Pockette's rule: the DOS runtime is reused with its GPL notice and source (`ROADMAP.md`, section 1).
 
 ## What it is
-DOSBox Staging **0.81.2** (commit `10de14255b48900d631985d7ffaf33ad7a9f707b`, GPL-2.0-or-later) with **r3i6nos's changes** (`image/br2-external/package/dosbox-staging-pockette/`):
-- built for the Cortex-A35 (Buildroot's `cortex-a35` flags; **never `-march=native`**, which killed the first trial with SIGILL on the unit), with the ARM64 recompiler (`core = dynamic`), **8000 cycles**;
-- UltraSound, Sound Blaster 16, OPL3 (classic DOSBox's lighter DBOPL via `r3_fast_opl`), and an 8-bit DAC on the printer port (`lpt_dac = covox`);
-- only the rows of the picture that changed are uploaded (`r3_partial_upload`), through SDL2's OpenGL ES renderer on KMS;
-- long file names (INT 21h AH=71h) and the pad as keys and a mouse.
-Nothing from r3i6nos's repository is edited: the patch files are **copies** (`r3/`, `0001-r3i6nos.patch`), recorded in `NOTICE`. Pockette's one change: `r3_pad.cpp` can translate the mainline gamepad's button numbers (below; unused since 2026-12-09).
+**mididos is the only DOS engine (decided by the maintainer 2026-12-12; DOSBox Staging, which came from r3i6nos's runtime, was taken out of the image, the build and the checks).**
+mididos is the [DOSBox Pure](https://codeberg.org/schelling/dosbox-pure) core under a small host of its own (GPL-2.0-or-later, its own repository, package
+`mididos-pockette`, about 3 MB); the graphics image is built with `image/build.sh --config dos --mididos DIR` and refuses to build without it. It gives the programs the
+emulated machine below, with the pad as keys and a mouse, an on-screen keyboard (R3), a menu (L1 + R1), keymaps, long file names, and USB MIDI in and out (`MIDI-CHECK.md`).
+Before 2026-12-12 DOSBox Staging 0.81.2 (r3i6nos's patches) was the default's alternative; sections below that describe its code (`r3_pad.cpp`, `r3_osk.h`) say how the
+behaviour was first made; mididos reads the same keymap files.
 
-## The pad on Pockette's kernel
-**Since 2026-12-09 our pad has the stock kernel's codes (`RUNTIMES.md`, "The pad"), so the stock numbers apply, `pockette-run-dos` no longer sets `R3I6NOS_PAD_LAYOUT` and the translation below is unused.** What follows is the layout before that.
-r3i6nos's patch reads the pad by SDL's raw button numbers measured on the stock 4.4 kernel. The mainline `r36s_Gamepad` driver numbered buttons by ascending evdev code instead. From the codes measured on this unit
-(`SPIKE-RESULTS.md`), SDL's indexes are: 0 B (`BTN_SOUTH`), 1 A (`BTN_EAST`), 2 X (`BTN_NORTH`), 3 Y (`BTN_WEST`), 4 L1, 5 R1, 6 L2, 7 R2, 8 Select, 9 Start, 10 Fn (`BTN_MODE`), 11 L3, 12 R3, 13 to 16 D-pad up, down, left, right
-(the D-pad is four buttons there too). `R3I6NOS_PAD_LAYOUT=mainline` (set by `pockette-run-dos`) selects this; without it the stock numbers are used. **Both the codes and this arithmetic are untested on a running DOSBox**
-(SDL's numbering rule is read from its source, not observed); the sticks are assumed to be axes 0 to 3 as on the stock kernel.
+- the machine: S3 SVGA, 16 MB, the ARM64 recompiler (`core = dynamic`), **8000 cycles fixed**, Sound Blaster 16, OPL3 by DBOPL, UltraSound, an 8-bit DAC on the printer port, 48 kHz;
+- built for the Cortex-A35 (**never `-march=native`**, which killed the first trial with SIGILL on the unit); only the changed rows of the picture are uploaded, through SDL2's OpenGL ES renderer on KMS.
 
 ## The pad and the on-screen keyboard (written 2026-12-09, asked by the maintainer: everything works with no USB device)
 
@@ -91,12 +87,6 @@ back, reset, names, which file belongs to which program, collisions of names and
 not run in DOSBox or on a unit: the drawing, the menu's feel, that `DOS_Execute`'s path is the host path described above for a game started from the Games list, from a batch file and at the prompt (and that no
 started program is left without its end), and that the card takes the writes are all untested.**
 
-## Cross-build changes (r3i6nos built DOSBox natively on arm64; Pockette cross-compiles)
-- `-Dpagesize=4096`: DOSBox's Meson file runs a program to read the page size, which a cross build cannot; 4 KB is the arm64 kernels' page size.
-- `0002-pockette-cross-speexdsp.patch`: DOSBox trusts the system speexdsp only after running a test; in a cross build it trusts Buildroot's
-  (1.2.1, a floating-point build, which is what the test checks) instead of falling back to its own copy, which would need a download.
-- iir1 1.9.3 builds with `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` (its CMake minimum is older than CMake 4 accepts).
-
 ## Running it
 `pockette-run-dos <folder or program>` is r3i6nos's launcher with Pockette's paths (a bash script; the image has carried `bash` since 2026-12-07, before which the launcher could not start). The folder is the program's `C:`; `r3i6nos-run.txt`, `r3i6nos-dos.conf` and `r3i6nos-pad.txt` in it work as in r3i6nos. DOS programs live on the games card, which the image mounts at `/roms`
 (exFAT, partition 3), in `/roms/DOS/`. Select and Start held for two seconds leave.
@@ -132,35 +122,16 @@ figures below).
 runs it once a clock, lowest first, cooling down between them, each run labelled `panfrost@1416` and so on, with a narrow table for the menu's
 *Clock check*. Without `--mhz` it runs at the game clock (`pockette/game-mhz.txt`), as games do. Not yet run on a unit.
 
-## Two engines: DOSBox Staging and mididos (written 2026-12-10, asked by the maintainer)
+## mididos, the only engine (written 2026-12-10, the only one since 2026-12-12)
 
-**mididos** is a second DOS engine: the [DOSBox Pure](https://codeberg.org/schelling/dosbox-pure) core under a small host of its own
-(GPL-2.0-or-later, its own repository). It is in the graphics image only when built with `image/build.sh --config dos --mididos DIR` (a mididos
-checkout; package `mididos-pockette`, DOSBox Pure downloaded at its pinned commit, about 3 MB).
+On the unit mididos kept 9 of 9 sound loads against Staging's 4 and sounded much better (`dos-check-8`, `dos-check-9`: 5 of 9 against 9 of 9, 2.54 W against 2.34, 77 C against 68);
+that is why it became the default on 2026-12-10 and then the only engine. `pockette-dos-check` runs IO Checker's self-run with it and keeps its own figures for tuning
+(`dos-check-N/<run>-stats/run.txt`, `DOS-TUNING.md`). `pockette-run-dos <folder>` runs any program; there is no other engine to ask for (the folder file `pockette-engine.txt` and
+`POCKETTE_DOS_ENGINE` are gone).
 
-**mididos is the default engine (decided by the maintainer 2026-12-10)** for the DOS prompt and every program, when the image has it: on the
-unit it kept 9 of 9 sound loads against Staging's 4, and sounded much better (`dos-check-8`). It cost 6 % more power and peaked at 70 C against
-60. A program that misbehaves gets DOSBox Staging with a file `pockette-engine.txt` in its folder whose first line is `staging`. An image built
-without mididos runs Staging. It has the same on-screen keyboard (R3), menu (L1 + R1) and keymaps as below, reading the same keymap files;
-It has long file names too (in mounted folders, as Staging's). Its keyboard, keymaps and long file names were tested in a container, not on a unit.
+**Not run on a unit since the removal.**
 
-With it in the image, *DOS IO Check* runs IO Checker's self-run **with DOSBox Staging and then with mididos**, on Panfrost, letting the unit cool
-between, and shows the two side by side (about 10 minutes). Without it the menu says the check is not in this image. It is the only IO check in the menu. By hand:
-`pockette-dos-check --engine staging|mididos|both [--driver ...] [--mhz ...]`; `POCKETTE_DOS_ENGINE=mididos pockette-run-dos <folder>` runs any program.
-
-**The same for both** (one launcher, `pockette-run-dos`; the test compares the two configurations): S3 SVGA, 16 MB, the ARM64 recompiler, 8000
-cycles fixed, SB16 at 220/7/1/5, FM by DBOPL, UltraSound at 240/5/3, a printer-port DAC, 48 kHz, only changed rows uploaded, SDL2 on OpenGL ES,
-the sound thread at real-time priority, the governor, clock and GPU driver.
-
-**Not the same:** the emulators (DOSBox Pure grew from DOSBox SVN, with its own mixer and drawing); Pure emulates on one thread while the host
-draws and mixes on another, so compare **"CPU, one core=100"** (the whole process), not the busiest thread; underruns are counted differently and
-do not compare.
-
-**Not run on a unit.** In a Debian container on a Mac (virtual display, no sound card) both kept all nine loads and IO Checker measured the same
-machine on each (59 redraws a second at 640x480, 24 voices mixable in software). The package cross-builds with the image's toolchain; no image has
-been built with it.
-
-## DOSBox runs flat out (decided by the maintainer 2026-12-10)
+## The engine runs flat out (decided by the maintainer 2026-12-10)
 
 `pockette-run-dos` (so the DOS prompt, every program from the DOS list and the manual IO Checker) does three things before DOSBox starts and
 undoes them when it ends: **Panfrost** (`pockette-gpu use panfrost` if Arm's driver ran; the caller's libmali library path is dropped); the **performance
@@ -201,7 +172,7 @@ Pockette uses Panfrost, not the blob, so the picture path and these figures can 
 ## Costs and caveats
 - **Graphics stack:** SDL2 on KMS needs Mesa. Buildroot 2026.02.3's Mesa requires LLVM for Panfrost (a long host build and a large LLVM on the target), which is against the bare-bones rule; a Mesa without target LLVM is a follow-up (roadmap).
 - **Sound:** the speaker on this board needs the headphone charge pump (`R36S-AUDIO.md`); **the speaker was still silent for short sounds in the latest tests, so use headphones for the IO Check until that is solved.**
-- Licences: DOSBox Staging and DBOPL GPL-2.0-or-later; iir1 MIT; r3i6nos's launcher MIT; the libraries from Buildroot keep theirs (`make legal-info`).
+- Licences: mididos and DOSBox Pure GPL-2.0-or-later; r3i6nos's launcher MIT; the libraries from Buildroot keep theirs (`make legal-info`).
 
 ## Cores, to try (2026-12-11)
 

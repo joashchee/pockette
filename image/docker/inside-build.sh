@@ -62,12 +62,6 @@ done
 # Ren'Py's folder comes from outside this tree (build-out/renpy-runtime, tools/renpy-build): new again when its library is newer than the package's copy
 RP=$(ls -d $OUTD/build/renpy-pockette-[0-9]*/.stamp_rsynced $OUTD/build/renpy-pockette-[0-9]*/.stamp_extracted 2>/dev/null | head -n 1 || true)
 if [ -n "$RP" ] && [ -n "$(find /artifacts/renpy-runtime -name librenpython.so -newer "$RP" 2>/dev/null)" ]; then echo "Ren'Py's runtime changed: renpy-pockette-dirclean"; make -C /build/src O=$OUTD renpy-pockette-dirclean; fi
-# DOSBox is patched from this package's own folder (r3/: pad.patch and the r3_* files copied in by a post-patch hook): Buildroot does not patch a patched tree
-# again, so a change there (the on-screen keyboard and keymaps, 2026-12-09, were not in the first build after it) means a clean DOSBox
-DB=$(ls -d $OUTD/build/dosbox-staging-pockette-[0-9a-f]*/.stamp_patched 2>/dev/null | head -n 1 || true)
-if [ -n "$DB" ] && [ -n "$(find "$BR2_EXTERNAL/package/dosbox-staging-pockette" -type f -newer "$DB" 2>/dev/null)" ]; then
-  echo "DOSBox's package files changed since it was patched: dosbox-staging-pockette-dirclean"; make -C /build/src O=$OUTD dosbox-staging-pockette-dirclean
-fi
 # mididos comes from outside this tree: build it again when its sources, our package files or whether it was given have changed
 if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
   MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; [ -d /mididos ] && cat /mididos/VERSION /mididos/Makefile /mididos/core/* /mididos/host/linux/*; } | sha256sum | cut -d' ' -f1)
@@ -86,6 +80,12 @@ if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -t
   echo "kernel config changed since the last build: linux-reconfigure"; make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}" linux-reconfigure
   # and out-of-tree modules built against the old kernel are built again (Buildroot keeps them: mali_kbase stayed stale, 2026-12-07)
   grep -q '^BR2_PACKAGE_MALI_KBASE_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD mali-kbase-pockette-dirclean
+fi
+# Buildroot never removes a deselected package's files from an old target folder: DOSBox Staging (removed 2026-12-12) and its libraries stayed in the image. The
+# target is made again, from the packages' installs (nothing is compiled again), the first time it is found to hold them
+if [ -e $OUTD/target/usr/bin/dosbox ]; then
+  echo "the target holds DOSBox Staging from an earlier build: making the target again"
+  rm -rf $OUTD/target; find $OUTD/build -maxdepth 2 -name .stamp_target_installed -delete
 fi
 make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget

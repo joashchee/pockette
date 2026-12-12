@@ -3,6 +3,15 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
+## Unreleased
+
+- **DOSBox Staging is gone; everything DOS is mididos** (maintainer, 2026-12-12). The image no longer builds or carries it (nor iir1, opusfile or speexdsp); `pockette-engine.txt` and
+  `POCKETTE_DOS_ENGINE` are gone; the DOS IO Check runs mididos alone (its figures for tuning first); the graphics image needs `--mididos`. The image is 26.7 MB smaller (235.4 MB). Not run on a unit yet.
+- **USB sound cards with a MIDI port (a synth such as the FM-1) are no longer taken for headphones.** On the unit the FM-1's USB audio played PlayFont with heavy distortion and noise.
+  `POCKETTE_USB_AUDIO=any` takes such a card anyway.
+- **MIDI check, first unit run** (the FM-1: MIDI works both ways through Linux and mididos): `mididos-found` read the wrong key and the FM-1 part's write failed; both fixed.
+  PlayFont's own report is now opt-in (`--playfont`).
+
 ## 0.0.15
 
 (After 0.0.14, built and tested on a computer, with mididos f5dde1c; not run on a unit unless an entry says so.)

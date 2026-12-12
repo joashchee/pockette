@@ -6,7 +6,7 @@ space than bare bones allows, the space is allowed** (`PACKAGES.md`, the graphic
 
 **Status (2026-12-08): built into the graphics image (`image/build.sh --config dos`, 452.3 MB of its 480 MB budget). In the built root
 (`tests/test_runtimes_image.sh`, a chroot in the build container): every runtime's programs and libraries resolve, LÖVE 11.5 and 12.0,
-Solarus, AGS (engine 3.6.3.17, built from source), Godot (3.6.stable.frt), Pyxel 2.2.8 on Python 3.14.5 and DOSBox Staging 0.81.2 start and say their version,
+Solarus, AGS (engine 3.6.3.17, built from source), Godot (3.6.stable.frt), Pyxel 2.2.8 on Python 3.14.5 and mididos 0.2.1 start and say their version,
 and Ren'Py compiles the benchmark game's script. The benchmark games ran on real engines in Docker (below). Nothing here has run on a unit.**
 
 ## What is in the image
@@ -16,7 +16,7 @@ and Ren'Py compiles the benchmark game's script. The benchmark games ran on real
 | LÖVE | 11.5 | **built from source** (the release tarball r3i6nos pins, same hash), LuaJIT | `/usr/lib/love-11.5/` | Zlib | `Love 11.5/` |
 | LÖVE | 12.0 | **built from source** (love2d/love `def2451`, the commit r3i6nos pins), LuaJIT, SDL 3.4.20 | `/usr/lib/love-12.0/` | Zlib | `Love 12.0/` |
 | Solarus | 1.6.5 | **built from source** (Buildroot's package, copied to use our LuaJIT), OpenGL ES | `/usr/bin/solarus-run` | GPL-3.0 | `Solarus/` |
-| DOS (DOSBox Staging) | 0.81.2 + r3i6nos's changes | **built from source** (`DOS-RUNTIME.md`) | `/usr/bin/dosbox` | GPL-2.0+ | `DOS/` |
+| DOS (mididos, DOSBox Pure) | 0.2.1 | **built from source**, from the mididos checkout given to the build (`DOS-RUNTIME.md`) | `/usr/bin/mididos` | GPL-2.0+ | `DOS/` |
 | AGS engine | 3.6.3.17 | **built from source** (AGS's release source, OpenGL ES 2, our patch; below) | `/usr/lib/pockette-runtimes/ags/` | Artistic-2.0 | `AGS/` |
 | Godot player (FRT) | 3.6.3 | built from source (efornara's Godot 3 and FRT, `-mcpu=cortex-a35`) | `/usr/lib/pockette-runtimes/godot/` | MIT | `Godot/` |
 | Ren'Py | 8.3.4 | built from source with renpy-build (`tools/renpy-build`): Python 3.9.10, SDL and the libraries inside `librenpython.so`; no Live2D, no Steamworks | `/usr/lib/pockette-runtimes/renpy/` | MIT, LGPL-2.1+ and Zlib parts | `Renpy/` |
@@ -161,7 +161,7 @@ r3i6nos's DOS `Pad_Test`), so they need nothing on the card.
   "open source" games state no licence (source "to learn from"), and AGSQuest (the community demo) has 0BSD scripts but CC BY-NC-ND art.
 - **Run on real engines (2026-12-08, `tests/test_runtime_games.sh`):** Debian 12 arm64 in Docker, a virtual X display, Mesa's software GL,
   1 s phases. **Pass:** LÖVE (Debian's 11.4 standing in for 11.5), Pyxel 2.2.8, Ren'Py 8.3.4, Godot 3.6 (FRT), DOS (Debian's DOSBox 0.74
-  standing in for DOSBox Staging). **Skip:** Solarus, because PortMaster's build carries the old LuaJIT that panics on Docker's 48-bit
+  standing in for mididos). **Skip:** Solarus, because PortMaster's build carries the old LuaJIT that panics on Docker's 48-bit
   address space (the image's own Solarus has our LuaJIT). **Not run anywhere:** LÖVE 12 (Debian 12 has no SDL3). These figures are a
   desktop's software renderer, not the R36S: they prove the games run and log, nothing about speed.
 - **AGS on a real engine (2026-12-08, `tests/test_ags_games.sh`):** AGS 3.6.3.17 built in Debian 12 arm64 from the image's source and patch,

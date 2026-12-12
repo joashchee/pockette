@@ -4,7 +4,7 @@
 # --ntt: a folder with nttplay/ and nttview/ as r3i6nos builds them (never committed here: proprietary, R36S-only grant); the graphics image installs them
 # --playfont: a folder with PlayFont.deb as PlayFont's own build makes it (closed source, sold: never committed here; releases carry it as a binary, decided 2026-12-12); the graphics image installs it
 # --nttfiles: a folder with NTTFiles.deb as NTTFiles's own build makes it; the graphics image installs it (docs/NTTFILES.md)
-# --mididos: a mididos checkout (GPL-2.0-or-later, the DOS check's second engine); the graphics image builds and installs it (docs/DOS-RUNTIME.md)
+# --mididos: a mididos checkout (GPL-2.0-or-later, the only DOS engine); the graphics image (--config dos) needs it and builds and installs it (docs/DOS-RUNTIME.md)
 # --launcher: a folder with LAUNCHER.EXE and its notices as its own build makes it (ansiapps' DOS launcher, closed source: never committed here); the graphics image installs it and the menu's DOS item opens it (docs/DOS-LAUNCHER.md)
 # --jobs: parallel compiles per package (default: CPUs + 1). The dos config builds host clang for Panfrost: use --jobs 2 in an 8 GB VM (5 jobs ran out of memory, exit 137).
 set -euo pipefail
@@ -13,6 +13,7 @@ BR_VERSION=2026.02.3
 BR_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb   # buildroot.org's own .sign file for that tarball
 MODULES=""; NTT=""; PLAYFONT=""; NTTFILES=""; MIDIDOS=""; LAUNCHER=""; CONFIG=stage1; JOBS=0
 while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --ntt) shift; NTT=$1;; --playfont) shift; PLAYFONT=$1;; --nttfiles) shift; NTTFILES=$1;; --mididos) shift; MIDIDOS=$1;; --launcher) shift; LAUNCHER=$1;; --config) shift; CONFIG=$1;; --jobs) shift; JOBS=$1;; *) echo "usage: $0 [--modules FILE] [--ntt DIR] [--playfont DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N]"; exit 2;; esac; shift; done
+[ "$CONFIG" = dos ] && [ -z "$MIDIDOS" ] && { echo "the graphics image needs --mididos DIR: mididos is its only DOS engine"; exit 2; }
 # a Docker config that names a credential helper which is not installed (docker-credential-desktop) breaks every pull: use an empty config then
 if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -v "docker-credential-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.docker/config.json'))).get('credsStore',''))")" >/dev/null 2>&1; then
   DH=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)

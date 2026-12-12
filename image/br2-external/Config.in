@@ -1,5 +1,3 @@
-source "$BR2_EXTERNAL_POCKETTE_PATH/package/iir1/Config.in"
-source "$BR2_EXTERNAL_POCKETTE_PATH/package/dosbox-staging-pockette/Config.in"
 source "$BR2_EXTERNAL_POCKETTE_PATH/package/mididos-pockette/Config.in"
 source "$BR2_EXTERNAL_POCKETTE_PATH/package/pockette-rkbin/Config.in"
 source "$BR2_EXTERNAL_POCKETTE_PATH/package/pockette-pong/Config.in"

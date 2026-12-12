@@ -2,16 +2,16 @@
 # pockette-midi-check: a USB MIDI device, both ways, through everything Pockette does with MIDI (docs/MIDI-CHECK.md), for a person at the unit
 # with a class-compliant USB MIDI device plugged in (a synth, a keyboard, an interface). Writes midi-check-N.txt in the unit's folder.
 #
-#   pockette-midi-check [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps]
+#   pockette-midi-check [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps] [--playfont]
 #
 #   1 the kernel: snd_usb_audio and snd_rawmidi loaded, the card, its rawmidi device node, the USB name, whether Pockette's USB sound
 #     routing took the device for headphones, what the toast said, the kernel's lines about it
 #   2 straight out of Linux: a General MIDI reset, a chord and a drum written to the device node (you should hear them), then --listen
 #     seconds (10) of what the device sends (press keys; or link its MIDI out to its MIDI in)
 #   3 through mididos: MIDICHK.COM, a DOS program, talks to the MPU-401 at 330h as a game does: reset and UART mode answered, the same notes
-#     out, the same listening in by IRQ 9 and by polling; and whether mididos found the device when it started (AH_SOUND has "midi")
+#     out, the same listening in by IRQ 9 and by polling; and whether mididos found the device when it started (its host report says "midi")
 #   4 the programs that take a MIDI device: PlayFont's own report and nttplay's probe, as far as the image has them
-# DOSBox Staging has no MIDI here (mididevice = none), so it is only said so. Lines are NAME<TAB>PASS|FAIL|INFO|ASK<TAB>text; the exit status
+# Lines are NAME<TAB>PASS|FAIL|INFO|ASK<TAB>text; the exit status
 # is the number of FAIL lines. Nothing is written to the device but the notes above.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/unit.sh"
@@ -19,10 +19,10 @@
 say() { printf 'pockette-midi-check: %s\n' "$*" >&2; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
 export POCKETTE_DOS_PERF=keep   # the check needs neither the GPU switch nor the top clock
-out=; listen=10; dev=; doin=1; dodos=1; doapps=1
+out=; listen=10; dev=; doin=1; dodos=1; doapps=1; dopf=0
 while [ $# -gt 0 ]; do
-  case $1 in --out) shift; out=$1;; --listen) shift; listen=$1;; --device) shift; dev=$1;; --no-in) doin=0;; --no-dos) dodos=0;; --no-apps) doapps=0;;
-    *) say "usage: pockette-midi-check [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps]"; exit 2;; esac
+  case $1 in --out) shift; out=$1;; --listen) shift; listen=$1;; --device) shift; dev=$1;; --no-in) doin=0;; --no-dos) dodos=0;; --no-apps) doapps=0;; --playfont) dopf=1;;
+    *) say "usage: pockette-midi-check [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps] [--playfont]"; exit 2;; esac
   shift
 done
 case $listen in ''|*[!0-9]*) say "not a number of seconds: $listen"; exit 2;; esac
@@ -76,9 +76,12 @@ else
   [ -r "$CD/midi$DEV_N" ] && r ports INFO "$(tr '\n' ' ' < "$CD/midi$DEV_N" | sed 's/  */ /g')"
   # Pockette's USB sound routing (docs/R36S-AUDIO.md): a device with a playback side is taken for headphones, one with MIDI only is not
   pk_usb_scan
+  hasplay=; for _x in "$CD"/pcm[0-9]*p; do [ -e "$_x" ] && hasplay=1; done
   if [ -n "$PK_USB" ] && [ "${PK_USB%% *}" = "$CARD_N" ]; then
     r routing INFO "Pockette took this device for USB headphones too (it has audio playback): the unit's sound goes to it, not to the speaker; unplug it to hear the board again"
-  else r routing INFO "not taken for a sound card (no playback side): the board's own sound is kept"; fi
+  elif [ -n "$hasplay" ]; then
+    r routing INFO "it has audio playback too, and a MIDI port: it is an instrument, so Pockette does not send the unit's sound to it (POCKETTE_USB_AUDIO=any would; the FM-1's USB audio distorted on 2026-12-12)"
+  else r routing INFO "no audio playback: the board's own sound is kept"; fi
   if [ -n "$pname" ]; then
     ev=$(grep -i -F "$pname" "$RUN/events" 2>/dev/null | tail -n 1 | cut -f3)
     [ -n "$ev" ] && r toast INFO "the menu's toast said: $ev" || r toast INFO "no toast for it in the last 40 events (plugged in before the menu's watcher began?)"
@@ -119,9 +122,9 @@ if [ -n "$NODE" ] && [ -e "$NODE" ]; then
   if [ "${FM1:-0}" = 1 ]; then
     prog 8 "FM-1: changing its voice and transpose"
     if { printf '\300\005'; sleep 0.3; printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\044\367'; sleep 0.3
-         printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\030\367'; printf '\300\000'; } >> "$NODE" 2>/dev/null; then
+         printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\030\367'; printf '\300\000'; } > "$NODE" 2> "$LOGS/linux-fm1.err"; then
       r linux-fm1 PASS "30 bytes: Program Change to voice 006 (HonkyTonk1), a C, DX7 transpose +12, the C again, transpose back, voice 001"
-    else r linux-fm1 FAIL "writing the FM-1 test to ${NODE#$R} failed"; fi
+    else r linux-fm1 FAIL "writing the FM-1 test to ${NODE#$R} failed: $(tr '\n' ' ' < "$LOGS/linux-fm1.err" | head -c 100)"; fi
     r linux-fm1-ask ASK "FM-1: did its screen show 006 HonkyTonk1, the second C sound an octave above the first, and 001 PIANO 3 return? (its own speaker or headphones play it; the USB audio goes to the host)"
   fi
 else
@@ -132,7 +135,6 @@ fi
 # ---- 3 mididos -------------------------------------------------------------------------------------------------------------------------
 MIDIDOS=${POCKETTE_MIDIDOS:-/usr/bin/mididos}
 COM=${PK_MIDICHK:-$R/usr/share/pockette/midi-check/MIDICHK.COM}
-r staging INFO "DOSBox Staging has no MIDI here (mididevice = none in its runtime settings): a DOS program under it hears no device"
 if [ "$dodos" = 1 ]; then
   if [ ! -x "$MIDIDOS" ]; then r mididos FAIL "mididos is not in this image"
   elif [ ! -r "$COM" ]; then r mididos FAIL "MIDICHK.COM is not in this image (${COM#$R})"
@@ -141,7 +143,7 @@ if [ "$dodos" = 1 ]; then
     prog $((listen + 40)) "mididos: a DOS program plays and listens"
     C=$W/C; rm -rf "$C"; mkdir -p "$C"; cp "$COM" "$C/MIDICHK.COM"; echo "MIDICHK $listen" > "$C/r3i6nos-run.txt"
     : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
-    MIDIDOS_HOST_REPORT="$W/host-report.txt" POCKETTE_DOS_ENGINE=mididos XDG_CACHE_HOME=$W/cache timeout $((listen + 90)) pockette-run-dos "$C" > "$LOGS/mididos.log" 2>&1; rc=$?
+    MIDIDOS_HOST_REPORT="$W/host-report.txt" XDG_CACHE_HOME=$W/cache timeout $((listen + 90)) pockette-run-dos "$C" > "$LOGS/mididos.log" 2>&1; rc=$?
     rm -f "$RUN/sound-held"
     [ -r "$C/MIDIRES.TXT" ] && cp "$C/MIDIRES.TXT" "$LOGS/MIDIRES.TXT"
     [ -r "$W/host-report.txt" ] && cp "$W/host-report.txt" "$LOGS/host-report.txt"
@@ -149,9 +151,9 @@ if [ "$dodos" = 1 ]; then
     if [ ! -r "$C/MIDIRES.TXT" ]; then
       r mididos FAIL "MIDICHK wrote no MIDIRES.TXT (exit $rc): ${LOGS##*/}/mididos.log"
     else
-      snd=$(sed -n 's/^AH_SOUND=//p' "$W/host-report.txt" 2>/dev/null | tr -d '\r' | head -n 1)
-      case ",$snd," in *,midi,*) r mididos-found PASS "mididos found the device when it started (AH_SOUND: $snd)";;
-        *) r mididos-found FAIL "mididos did not find a device when it started (AH_SOUND: ${snd:-not reported}); a device plugged in after the start is still served";; esac
+      snd=$(sed -n 's/^sound=//p' "$W/host-report.txt" 2>/dev/null | tr -d '\r' | head -n 1)
+      case ",$snd," in *,midi,*) r mididos-found PASS "mididos found the device when it started (sound: $snd)";;
+        *) r mididos-found FAIL "mididos did not find a device when it started (sound: ${snd:-not reported}); a device plugged in after the start is still served";; esac
       [ "$(kv reset_ack)" = 1 ] && r mpu-reset PASS "the MPU-401 answered reset (FFh) with FEh" || r mpu-reset FAIL "no answer to reset at 330h/331h: the MPU-401 is not there"
       [ "$(kv uart_ack)" = 1 ] && r mpu-uart PASS "UART mode (3Fh) answered" || r mpu-uart FAIL "no answer to UART mode"
       r dos-out INFO "$(kv out_bytes) bytes sent to port 330h: the same GM reset, chord, drum and all-notes-off as from Linux (you should have heard them again)"
@@ -167,15 +169,17 @@ fi
 # ---- 4 the programs that take a device -------------------------------------------------------------------------------------------------
 if [ "$doapps" = 1 ]; then
   prog 30 "Asking PlayFont and nttplay"
-  if have pockette-run-playfont && [ -x "${POCKETTE_PLAYFONT:-/usr/bin/playfont}" ]; then
-    timeout 40 pockette-run-playfont --report > "$LOGS/playfont-report.txt" 2>&1
-    m=$(grep -i -E 'midi|usb' "$LOGS/playfont-report.txt" | head -n 6 | tr '\t' ' ')
-    r playfont INFO "its own report is ${LOGS##*/}/playfont-report.txt; MIDI lines: ${m:-none}"
-  else r playfont INFO "PlayFont is not in this image"; fi
+  if [ "$dopf" = 1 ] && have pockette-run-playfont && [ -x "${POCKETTE_PLAYFONT:-/usr/bin/playfont}" ]; then
+    # PlayFont's report is long (about 2 minutes) and writes to playfont.log in the unit's folder; it listens to MIDI for 15 s near the end: play the device then
+    timeout 200 pockette-run-playfont --report > "$LOGS/playfont-report.txt" 2>&1
+    m=$(sed -n '/^== midi ==/,/^== memory/p' "$out/playfont.log" 2>/dev/null | grep -i -E 'midi' | head -n 4 | tr '\t' ' ')
+    r playfont INFO "its report is in playfont.log in the unit's folder; MIDI lines: ${m:-none}"
+  elif [ "$dopf" = 1 ]; then r playfont INFO "PlayFont is not in this image"
+  else r playfont INFO "not run (about 2 minutes, and it asks you to play the device for 15 s): --playfont runs its own report"; fi
   if have nttplay; then
-    timeout 20 nttplay probe > "$LOGS/nttplay-probe.txt" 2>&1
-    m=$(grep -i -E 'midi' "$LOGS/nttplay-probe.txt" | head -n 6 | tr '\t' ' ')
-    r nttplay INFO "probe in ${LOGS##*/}/nttplay-probe.txt; MIDI lines: ${m:-none}"
+    timeout 20 nttplay formats > "$LOGS/nttplay-formats.txt" 2>&1
+    m=$(grep -i -E 'midi|\.mid' "$LOGS/nttplay-formats.txt" | head -n 3 | tr '\t' ' ')
+    r nttplay INFO "nttplay plays MIDI files (to the board's sound, not to the device): ${m:-no MIDI format listed}"
   else r nttplay INFO "nttplay is not in this image"; fi
 fi
 rm -f "$RUN/midi-check.progress"
@@ -184,7 +188,7 @@ pass=$(grep -c '	PASS	' "$RES"); fails=$(grep -c '	FAIL	' "$RES")
 {
   echo "# pockette MIDI check, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
   echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
-  echo "mididos: $([ -x "$MIDIDOS" ] && POCKETTE_DOS_ENGINE=mididos pockette-run-dos --version 2>/dev/null | head -n 1 || echo 'not in this image')"
+  echo "mididos: $([ -x "$MIDIDOS" ] && pockette-run-dos --version 2>/dev/null | head -n 1 || echo 'not in this image')"
   echo "listened: $listen s on each input test"
   echo
   echo "== results (tab separated) =="

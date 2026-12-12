@@ -11,7 +11,7 @@ file against the shipping rules (`CLAUDE.md`) before the first release is publis
 | Binary files tracked | only the installer's icons (original art from `scripts/build-icons.mjs`) and ANSIapps Mono's `.woff`/`.woff2` (MIT, licence beside them). No kernel, module, firmware, `rkbin`, Mali, ROM, BIOS, nttplay or nttview file |
 | File over 1 MB ever committed | none (checked 2026-12-07) |
 | Build output | `build-out/` ignored; nothing from it tracked |
-| Vendored code, each in `NOTICE` with licence and commit | DOSBox Staging patches (GPL-2.0-or-later), `pockette-run-dos` (MIT), the card code (MIT), the UI kit (MIT), ANSIapps Mono (MIT), the icons (MIT). Downloaded at build time, pinned by hash: Buildroot, DOSBox Staging, DBOPL, iir1, and later the kernel, U-Boot and `rkbin` |
+| Vendored code, each in `NOTICE` with licence and commit | mididos (GPL-2.0-or-later, built from its own repository), `pockette-run-dos` (MIT), the card code (MIT), the UI kit (MIT), ANSIapps Mono (MIT), the icons (MIT). Downloaded at build time, pinned by hash: Buildroot, DOSBox Staging, DBOPL, iir1, and later the kernel, U-Boot and `rkbin` |
 | GPL source with every release | `image/release.sh` refuses a release without `legal-info.tgz`; `docs/SOURCE-OFFER.md` |
 | Stage 1 root file system | holds six **TreeOS kernel modules** (GPL binaries): not releasable until TreeOS's kernel source and config go in the release as an extra archive (`SOURCE-OFFER.md`). Stage 2 builds its own kernel, so this ends there |
 | Panel data | Panel 4 only, from TreeOS's GPL driver once vendored; the rest waits on the maintainer (`PANELS.md`) |

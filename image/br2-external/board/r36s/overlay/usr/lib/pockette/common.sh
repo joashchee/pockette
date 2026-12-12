@@ -32,13 +32,17 @@ fi
 # USB headphones and sound cards (2026-12-09, docs/R36S-AUDIO.md, "USB audio"): the first USB sound card that can play. pk_usb_scan sets PK_USB to
 # "<index> <id> <device>" (or nothing) without a process, so a watcher can call it every second; pk_usb_card prints it (status 1 when none).
 # The kernel makes /proc/asound/cardN/usbid only for a USB card and pcmDp only for a playback device (a microphone alone has none).
-# POCKETTE_USB_AUDIO or a one-line file pockette-usb-audio on the boot drive: auto (the default) or off (sound stays on the board's own output).
+# POCKETTE_USB_AUDIO or a one-line file pockette-usb-audio on the boot drive: auto (the default: headphones and sound cards, not instruments), any (a USB card
+# with a MIDI port too) or off (sound stays on the board's own output).
 pk_usb_scan() {
   PK_USB=
   _ua=${POCKETTE_USB_AUDIO:-}; [ -z "$_ua" ] && [ -r "$R/boot/pockette-usb-audio" ] && read -r _ua < "$R/boot/pockette-usb-audio"
   [ "$_ua" = off ] && return 1
   for _ud in "$R"/proc/asound/card[0-9]*; do
     [ -e "$_ud/usbid" ] || continue
+    # a USB card with a MIDI port is an instrument (a synth, a keyboard), not headphones: sound is not sent to it on its own (the FM-1's USB audio
+    # distorted, 2026-12-12; docs/MIDI-CHECK.md). POCKETTE_USB_AUDIO=any (or the file) takes it anyway.
+    [ "$_ua" = any ] || [ -z "$(ls "$_ud"/midi[0-9]* 2>/dev/null)" ] || continue
     _up=; for _ux in "$_ud"/pcm[0-9]*p; do [ -e "$_ux" ] && { _up=${_ux##*/pcm}; _up=${_up%p}; break; }; done
     [ -n "$_up" ] || continue
     _ui=; read -r _ui < "$_ud/id" 2>/dev/null
@@ -47,7 +51,7 @@ pk_usb_scan() {
   return 1
 }
 pk_usb_card() { pk_usb_scan; [ -n "$PK_USB" ] && echo "$PK_USB"; }
-pk_usb_policy() { _up=${POCKETTE_USB_AUDIO:-}; [ -z "$_up" ] && [ -r "$R/boot/pockette-usb-audio" ] && read -r _up < "$R/boot/pockette-usb-audio"; [ "$_up" = off ] && echo off || echo auto; }
+pk_usb_policy() { _up=${POCKETTE_USB_AUDIO:-}; [ -z "$_up" ] && [ -r "$R/boot/pockette-usb-audio" ] && read -r _up < "$R/boot/pockette-usb-audio"; case $_up in off) echo off;; any) echo any;; *) echo auto;; esac; }
 # pk_writable DIR: can a file be made in DIR. Not "test -w": busybox's says yes to root even on a read-only mount (the built-in games, 0.0.8)
 pk_writable() { _wt=$1/.pockette-w.$$; ( : > "$_wt" ) 2>/dev/null && rm -f "$_wt"; }
 mkdir -p "$RUN" 2>/dev/null

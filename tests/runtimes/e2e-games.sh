@@ -3,7 +3,7 @@
 # Each benchmark game (docs/RUNTIMES.md, "The benchmark games") runs on a real engine under a virtual X display with Mesa's software GL, finishes by
 # itself (POCKETTE_BENCH_SECONDS=1, four phases) and must write a whole "pockette runtime bench 1" log. Engines: the same PortMaster files
 # Pockette's image takes (pinned, hash-checked) for Ren'Py, Godot (FRT), Solarus and Pyxel; Debian's LÖVE 11.4 and DOSBox 0.74 stand in for
-# Pockette's LÖVE 11.5 and DOSBox Staging (LÖVE 12 needs SDL3, which Debian 12 lacks). Prints "GAME <name> PASS|FAIL ...".
+# Pockette's LÖVE 11.5 and mididos (a Debian container cannot run mididos) (LÖVE 12 needs SDL3, which Debian 12 lacks). Prints "GAME <name> PASS|FAIL ...".
 set -u
 apt-get update -qq >/dev/null 2>&1
 apt-get install -y -qq --no-install-recommends ca-certificates curl squashfs-tools xvfb xauth python3 libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \

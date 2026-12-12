@@ -1,8 +1,0 @@
-config BR2_PACKAGE_IIR1
-	bool "iir1"
-	depends on BR2_INSTALL_LIBSTDCPP
-	help
-	  A C++ infinite impulse response filter library (MIT), which
-	  DOSBox Staging uses.
-
-	  https://github.com/berndporr/iir1

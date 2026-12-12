@@ -1,9 +1,0 @@
-IIR1_VERSION = 1.9.3
-IIR1_SITE = $(call github,berndporr,iir1,$(IIR1_VERSION))
-IIR1_LICENSE = MIT
-IIR1_LICENSE_FILES = COPYING
-IIR1_INSTALL_STAGING = YES
-# iir1 1.9.3 asks for CMake < 3.5, which CMake 4 (Buildroot 2026.02's host CMake) refuses without this
-IIR1_CONF_OPTS = -DIIR1_BUILD_TESTING=OFF -DIIR1_BUILD_DEMO=OFF -DIIR1_INSTALL_STATIC=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-
-$(eval $(cmake-package))

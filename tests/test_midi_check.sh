@@ -9,7 +9,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd); OV="$REPO/ima
 W=$(mktemp -d "${TMPDIR:-/tmp}/pk-midi.XXXXXX") || exit 1; trap 'rm -rf "$W"' EXIT
 fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-R=$W/root; B=$W/bin; mkdir -p "$R/boot" "$R/run" "$R/proc/asound/card1" "$R/dev/snd" "$R/etc" "$R/usr/lib" "$R/usr/share/pockette/midi-check" "$R/sys/bus/usb/devices/1-1" "$B" "$W/out"
+R=$W/root; B=$W/bin; mkdir -p "$R/proc/asound/card1/pcm0p" "$R/boot" "$R/run" "$R/proc/asound/card1" "$R/dev/snd" "$R/etc" "$R/usr/lib" "$R/usr/share/pockette/midi-check" "$R/sys/bus/usb/devices/1-1" "$B" "$W/out"
 mkdir -p "$R/sys/devices/system/cpu/cpu0/cpufreq"; echo schedutil > "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"
 echo "snd_usb_audio 100 0 - Live 0x0
 snd_rawmidi 100 1 - Live 0x0" > "$R/proc/modules"; echo "0.0.14 (out-dos)" > "$R/etc/pockette-version"; echo "100.00 50.00" > "$R/proc/uptime"
@@ -27,7 +27,7 @@ cat > "$W/mididos" <<'M'
 [ "$1" = --version ] && { echo "mididos 0.2.1 (fake)"; exit 0; }
 c=$(sed -n 's/^mount c "\(.*\)"$/\1/p' "$1"); prog=$(sed -n '/^c:$/{n;p;}' "$1"); echo "program: $prog" >> "$FAKE/calls"
 [ -r "$c/MIDICHK.COM" ] || exit 3
-echo "AH_SOUND=${FAKE_SOUND:-gus,sb16,opl,speaker,lpt,midi}" > "$MIDIDOS_HOST_REPORT"
+echo "sound=${FAKE_SOUND:-gus,sb16,opl,speaker,lpt,midi}" > "$MIDIDOS_HOST_REPORT"
 [ "${FAKE_NORES:-0}" = 1 ] && { echo "mididos: no midi" >&2; exit 0; }
 printf 'pockette midi check 1\r\nreset_ack=%s\r\nuart_ack=1\r\nout_bytes=35\r\nin_bytes=%s\r\nin_active_sensing=2\r\nin_irq=%s\r\nin_polled=%s\r\nin_first=90 3C 64\r\nend\r\n' "${FAKE_RESET:-1}" "${FAKE_IN:-3}" "${FAKE_IRQ:-3}" "${FAKE_POLL:-0}" > "$c/MIDIRES.TXT"
 echo "mididos: MIDI output opened" >&2
@@ -40,8 +40,8 @@ f=$(mc --out "$W/out" --listen 1 2>"$W/mc.log"); rc=$?
 chk "midi-check-1.txt written, exit 0" "[ \"$f\" = $W/out/midi-check-1.txt ] && [ -r \"$f\" ] && [ $rc = 0 ] || { cat $W/mc.log; false; }"
 chk "the device is found: card, USB name and id, node" "grep -q '^device	PASS	card 1 \[FM1\] Jieli Technology FM-1 Midi (USB 4c4a:c755), rawmidi device 0: /dev/snd/midiC1D0' $f"
 chk "the modules are reported" "grep -q '^kernel	PASS	snd_usb_audio is loaded' $f && grep -q '^rawmidi	PASS' $f"
-chk "a device with no playback side is not taken for a sound card" "grep -q '^routing	INFO	not taken for a sound card' $f"
-chk "the notes are written to the node: the GM reset first, 35 bytes, then the FM-1's 30" "grep -q '^linux-out	PASS	35 bytes' $f && grep -q '^linux-fm1	PASS	30 bytes' $f && grep -q '^linux-fm1-ask	ASK' $f && [ \$(wc -c < $R/dev/snd/midiC1D0 | tr -d ' ') = 65 ]"
+chk "a USB card with playback and a MIDI port (the FM-1) is an instrument: sound is not sent to it" "grep -q '^routing	INFO	it has audio playback too, and a MIDI port: it is an instrument' $f && ! grep -q 'took this device' $f"
+chk "the notes are written to the node: the GM reset first, 35 bytes, then the FM-1's 30" "grep -q '^linux-out	PASS	35 bytes' $f && grep -q '^linux-fm1	PASS	30 bytes' $f && grep -q '^linux-fm1-ask	ASK' $f && [ \$(wc -c < $R/dev/snd/midiC1D0 | tr -d ' ') = 30 ]"
 chk "the FM-1 test ends with the DX7 transpose back to 0 and voice 001, and never the vendor update SysEx" "[ \"\$(tail -c 9 $R/dev/snd/midiC1D0 | od -An -tx1 | tr -s ' \\n' ' ' | sed 's/^ //; s/ \$//')\" = 'f7 c0 00' ] || [ \"\$(tail -c 3 $R/dev/snd/midiC1D0 | od -An -tx1 | tr -s ' \\n' ' ' | sed 's/^ //; s/ \$//')\" = 'c0 00' ]; ! od -An -tx1 $R/dev/snd/midiC1D0 | tr -d ' \\n' | grep -q -e 'f03559f7' -e 'f02224357ff7'"
 chk "what came back in (a linked device) is counted" "grep -q '^linux-in	PASS	35 bytes in 1 s (first: f0 7e 7f 09 01 f7 c0 00 90 3c 64 90); 0 active sensing' $f"
 chk "mididos found the device at start" "grep -q '^mididos-found	PASS' $f"
@@ -49,7 +49,7 @@ chk "reset and UART answered, the notes sent" "grep -q '^mpu-reset	PASS' $f && g
 chk "input by IRQ 9 passes with its first bytes" "grep -q '^dos-in	PASS	3 bytes came in by IRQ 9 (3 interrupts; first: 90 3C 64; 2 active sensing)' $f"
 chk "MIDICHK ran as the program from the DOS folder" "grep -q '^program: MIDICHK 1\$' $W/fake/calls"
 chk "the logs and the DOS result are kept" "[ -r $W/out/midi-check-1/MIDIRES.TXT ] && [ -r $W/out/midi-check-1/host-report.txt ] && [ -r $W/out/midi-check-1/mididos.log ]"
-chk "DOSBox Staging is said to have no MIDI" "grep -q '^staging	INFO	DOSBox Staging has no MIDI' $f"
+chk "mididos is the only DOS engine: no Staging line" "! grep -qi staging $f"
 chk "the summary counts" "grep -q '^[0-9]* passed, 0 failed' $f && grep -q '^all the checks that could be made passed' $f"
 chk "no progress file left behind" "[ ! -e $R/run/pockette/midi-check.progress ]"
 
@@ -75,6 +75,16 @@ mv "$R/dev/snd/midiC1D0" "$R/dev/snd/gone"; mv "$R/proc/asound/card1" "$R/proc/a
 f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null); rc=$?
 chk "no device: a FAIL that says what to do, and the rest skipped" "grep -q '^device	FAIL	no USB MIDI device: plug it in' $f && grep -q '^linux-out	INFO	skipped' $f && [ $rc -ge 1 ]"
 chk "refuses a bad --listen" "! $SH $OV/usr/bin/pockette-midi-check --listen abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-midi-check --listen 0 2>/dev/null"
+
+# the sound routing: a USB card with a MIDI port is an instrument, not headphones (the FM-1's USB audio distorted on the unit, 2026-12-12)
+U=$W/usb; mkdir -p "$U/proc/asound/card2/pcm0p" "$U/proc/asound/card3/pcm0p"
+echo 4c4a:c755 > "$U/proc/asound/card2/usbid"; echo FM1 > "$U/proc/asound/card2/id"; : > "$U/proc/asound/card2/midi0"
+echo 0d8c:0014 > "$U/proc/asound/card3/usbid"; echo Headset > "$U/proc/asound/card3/id"
+scan() { ( PK_ROOT="$U" PK_LIB="$OV/usr/lib/pockette"; . "$OV/usr/lib/pockette/common.sh"; pk_usb_scan; echo "$PK_USB" ); }
+chk "a headset is taken, the FM-1 (playback and a MIDI port) is passed over" "[ \"\$(scan)\" = '3 Headset 0' ]"
+rm -rf "$U/proc/asound/card3"
+chk "the FM-1 alone: no USB sound card" "[ -z \"\$(scan)\" ]"
+chk "POCKETTE_USB_AUDIO=any takes it anyway" "[ \"\$(POCKETTE_USB_AUDIO=any scan)\" = '2 FM1 0' ]"
 
 # the committed MIDICHK.COM is what its source makes
 if command -v nasm >/dev/null 2>&1; then

@@ -3,15 +3,12 @@
 # pockette-run-dos --version
 # pockette-run-dos --shell C_FOLDER D_FOLDER   (Pockette's: the menu's DOS item, through pockette-dos-shell)
 # (from r3i6nos's tools/dos-runtime/run, MIT, by the same maintainer; the paths and the pad layout changed for Pockette's image)
-# Runs a DOS program with mididos (DOSBox Pure) or DOSBox Staging (docs/DOS-RUNTIME.md). No root, no mount. The folder is the program's C:.
+# Runs a DOS program with mididos (DOSBox Pure; docs/DOS-RUNTIME.md), the only DOS engine. No root, no mount. The folder is the program's C:.
 #
 # In a folder the program is: the one named in r3i6nos-run.txt (its first line, with any arguments); else the .EXE named as the folder;
 # else the only .EXE; else RUN.BAT, START.BAT or GO.BAT; else the only program there. A folder may also hold r3i6nos-dos.conf (DOSBox
 # settings that replace the runtime's, e.g. [cpu] cycles) and r3i6nos-pad.txt (pad buttons as other keys). The program writes where it
 # is, on the card. Select and Start held for two seconds leave.
-# The engine is mididos when the image has it (the default since 2026-12-10), else DOSBox Staging. A program that misbehaves can ask
-# for the other with a file pockette-engine.txt in its folder (first line: staging or mididos); POCKETTE_DOS_ENGINE wins over both.
-# Both get the same emulated machine, each in its setting names, so pockette-dos-check can compare them.
 # For one start (LAUNCHER's settings, pockette-dos-launcher): POCKETTE_DOS_CYCLES (a number or max), POCKETTE_DOS_MEMSIZE (MB) and
 # POCKETTE_DOS_MACHINE replace the runtime's and the folder's; POCKETTE_DOS_PAD names a pad file read after the folder's, so it wins;
 # POCKETTE_DOS_MOUNTS adds drives, a line "e=/folder" each.
@@ -27,20 +24,7 @@
 set -u
 die() { echo "pockette-run-dos: $*" >&2; exit 2; }
 MIDIDOS="${POCKETTE_MIDIDOS:-/usr/bin/mididos}"
-ENGINE="${POCKETTE_DOS_ENGINE:-}"
-if [ -z "$ENGINE" ]; then
-    # the program's folder (the C: folder of a prompt) may name its engine
-    asked="${1:-}"; [ "$asked" = --shell ] && asked="${2:-}"
-    [ -d "$asked" ] || asked="$(dirname "$asked" 2>/dev/null)"
-    [ -f "$asked/pockette-engine.txt" ] && ENGINE="$(head -n 1 "$asked/pockette-engine.txt" | tr -d '\r ' | tr '[:upper:]' '[:lower:]')"
-    case $ENGINE in staging|mididos) ;; *) ENGINE=mididos ;; esac
-    [ -x "$MIDIDOS" ] || ENGINE=staging
-fi
-case $ENGINE in
-    staging) DOSBOX="${POCKETTE_DOSBOX:-/usr/bin/dosbox}" ;;
-    mididos) DOSBOX="$MIDIDOS"; [ -x "$DOSBOX" ] || die "mididos is not in this image" ;;
-    *) die "no such DOS engine: $ENGINE (staging or mididos)" ;;
-esac
+DOSBOX="$MIDIDOS"; [ -x "$DOSBOX" ] || die "mididos is not in this image"
 if [ "${1:-}" = "--version" ]; then exec "$DOSBOX" --version; fi
 [ -n "${1:-}" ] || die "usage: pockette-run-dos <program folder | program.exe | program.com | program.bat> | --shell C_FOLDER D_FOLDER"
 shell=0; ddir=
@@ -104,46 +88,8 @@ case "$dir$ddir" in *\"*) die "the folder's name has a quote in it" ;; esac
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/r3i6nos-dos.XXXXXX")" || die "no temporary folder"
 trap 'rm -rf "$work"' EXIT
-if [ "$ENGINE" = staging ]; then
-# the runtime's settings: measured on the unit (docs/DOS-APPS.md)
-cat > "$work/runtime.conf" <<'CONF'
-[sdl]
-fullscreen = true
-output = texturenb
-texture_renderer = opengles2
-[dosbox]
-machine = svga_s3
-memsize = 16
-r3_partial_upload = true
-[dos]
-r3_lfn = true
-[cpu]
-core = dynamic
-cycles = 8000
-[sblaster]
-sbtype = sb16
-sbbase = 220
-irq = 7
-dma = 1
-hdma = 5
-oplmode = auto
-r3_fast_opl = true
-[speaker]
-lpt_dac = covox
-[gus]
-gus = true
-gusbase = 240
-gusirq = 5
-gusdma = 3
-ultradir = C:\ULTRASND
-[mouse]
-mouse_capture = onstart
-[joystick]
-joysticktype = disabled
-CONF
-else
-# the same machine in DOSBox Pure's setting names (mididos's config/r36s.conf). Its changed-rows upload is the host's own, and long
-# file names are always on. oplemu = default is DBOPL, as r3_fast_opl above; disney = true takes the plain 8-bit writes covox does above.
+# the runtime's machine, in DOSBox Pure's setting names (mididos's config/r36s.conf). Its changed-rows upload is the host's own, and long
+# file names are always on. oplemu = default is DBOPL; disney = true is the printer-port DAC.
 cat > "$work/runtime.conf" <<'CONF'
 [dosbox]
 machine = svga_s3
@@ -175,7 +121,6 @@ disney = true
 [joystick]
 joysticktype = none
 CONF
-fi
 mounts=
 while IFS='=' read -r letter path; do
     [ -n "$letter" ] || continue
@@ -194,7 +139,7 @@ else
 fi
 # figures for tuning (mididos only): a folder for this start, and the settings this start was given
 statsdir=; mdopts=()
-if [ "$ENGINE" = mididos ] && [ "${POCKETTE_DOS_STATS:-on}" != off ]; then
+if [ "${POCKETTE_DOS_STATS:-on}" != off ]; then
     statsdir="${POCKETTE_DOS_STATS_DIR:-}"
     if [ -z "$statsdir" ]; then
         base="$(pk_unit_dir)/dos-runs"
@@ -214,7 +159,7 @@ if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); f
 {
     cycles="${POCKETTE_DOS_CYCLES:-}"
     if [ -n "$cycles" ]; then
-        [ "$ENGINE" = mididos ] && [ "$cycles" != max ] && cycles="fixed $cycles"
+        [ "$cycles" != max ] && cycles="fixed $cycles"
         printf '[cpu]\ncycles = %s\n' "$cycles"
     fi
     if [ -n "${POCKETTE_DOS_MEMSIZE:-}" ]; then printf '[dosbox]\nmemsize = %s\n' "$POCKETTE_DOS_MEMSIZE"; fi
@@ -257,19 +202,17 @@ irq_restore() { local f old; while read -r f old; do [ -n "$f" ] && { echo "$old
 dos_restore() { irq_restore; pk_ddr_restore; pk_clock_restore; [ -n "$gpu0" ] && pockette-gpu use "$gpu0" >/dev/null 2>&1; gpu0=; }
 # the GPU driver that runs (docs/GPU-SWITCH.md): under Arm's Mali driver, SDL loads libmali from the card instead of Mesa
 if command -v pockette-gpu >/dev/null 2>&1; then eval "$(pockette-gpu env)"; echo "pockette-run-dos: GPU driver ${POCKETTE_GPU:-?}"; fi
-export R3I6NOS_PAD=1   # the pad has the stock kernel's codes (since 2026-12-09), so r3_pad.cpp's layout is the identity
 # the person's own keymaps, one file for each program (DOSDATA/KEYMAPS/<PROGRAM>.TXT, made by the menu's Keymap page): the prompt's D: has the folder;
 # a program started from the Games list gets it from pockette-run-game (POCKETTE_DOS_KEYMAPS)
 if [ "$shell" = 1 ]; then POCKETTE_DOS_KEYMAPS="$ddir/KEYMAPS"; fi
-# (both engines read the same files; R3I6NOS_* are Staging's names for them, MIDIDOS_* mididos's)
-if [ -n "${POCKETTE_DOS_KEYMAPS:-}" ]; then mkdir -p "$POCKETTE_DOS_KEYMAPS" 2>/dev/null; export R3I6NOS_KEYMAPS="$POCKETTE_DOS_KEYMAPS" MIDIDOS_KEYMAPS="$POCKETTE_DOS_KEYMAPS"; fi
+if [ -n "${POCKETTE_DOS_KEYMAPS:-}" ]; then mkdir -p "$POCKETTE_DOS_KEYMAPS" 2>/dev/null; export MIDIDOS_KEYMAPS="$POCKETTE_DOS_KEYMAPS"; fi
 padfile=
 if [ -f "$dir/r3i6nos-pad.txt" ]; then padfile="$dir/r3i6nos-pad.txt"; fi
 if [ -n "${POCKETTE_DOS_PAD:-}" ] && [ -f "$POCKETTE_DOS_PAD" ]; then
     { [ -z "$padfile" ] || { cat "$padfile"; echo; }; cat "$POCKETTE_DOS_PAD"; } > "$work/pad.txt"
     padfile="$work/pad.txt"
 fi
-if [ -n "$padfile" ]; then export R3I6NOS_PAD_MAP="$padfile" MIDIDOS_PAD_MAP="$padfile"; fi
+if [ -n "$padfile" ]; then export MIDIDOS_PAD_MAP="$padfile"; fi
 export XDG_CONFIG_HOME="${POCKETTE_DOS_CONFIG:-/tmp/dos-config}"   # the root is read-only
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/dos-cache}"           # Mesa's shader cache (it tried //.cache on the read-only root)
 mkdir -p "$XDG_CONFIG_HOME" 2>/dev/null || XDG_CONFIG_HOME="$work"
@@ -299,17 +242,13 @@ fi
 run_began=$(cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null)
 # DOSBox is started from the work folder, so that a dosbox.conf in the program's folder (made for other hosts) is not picked up
 cd "$work" || { dos_restore; die "cannot enter $work"; }
-if [ "$ENGINE" = staging ]; then
-    ${pin[@]+"${pin[@]}"} "$DOSBOX" --noprimaryconf --nolocalconf "${conf[@]}" &
+# one file: the runtime's settings, the folder's own over them, then the autoexec
+: > "$work/mididos.conf"
+for f in "${conf[@]}"; do [ "$f" = -conf ] || { cat "$f"; echo; } >> "$work/mididos.conf"; done
+if [ -n "$statsdir" ]; then
+    ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" 2> "$statsdir/engine.log" &
 else
-    # one file: the runtime's settings, the folder's own over them, then the autoexec
-    : > "$work/mididos.conf"
-    for f in "${conf[@]}"; do [ "$f" = -conf ] || { cat "$f"; echo; } >> "$work/mididos.conf"; done
-    if [ -n "$statsdir" ]; then
-        ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" 2> "$statsdir/engine.log" &
-    else
-        ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" &
-    fi
+    ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" &
 fi
 child=$!
 trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT

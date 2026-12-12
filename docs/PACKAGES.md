@@ -31,12 +31,8 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_SDL2` | dos | the DOS runtime's window, input and sound |
 | `BR2_PACKAGE_SDL2_KMSDRM` | dos | no window system: straight to KMS |
 | `BR2_PACKAGE_SDL2_OPENGLES` | dos | the DOS runtime's GLES output |
-| `BR2_PACKAGE_LIBPNG` | dos | DOSBox Staging's screenshots and shaders need it to build |
-| `BR2_PACKAGE_OPUSFILE` | dos | DOSBox Staging's CD audio (a build requirement) |
-| `BR2_PACKAGE_SPEEXDSP` | dos | DOSBox Staging's resampler |
-| `BR2_PACKAGE_ZLIB` | dos | DOSBox Staging and libpng |
-| `BR2_PACKAGE_IIR1` | dos | DOSBox Staging's audio filters (our package, MIT) |
-| `BR2_PACKAGE_DOSBOX_STAGING_POCKETTE` | dos | the DOS runtime itself, with r3i6nos's patches (`DOS-RUNTIME.md`) |
+| `BR2_PACKAGE_LIBPNG` | dos | the graphics runtimes' pictures |
+| `BR2_PACKAGE_ZLIB` | dos | libpng and the runtimes |
 | `BR2_PACKAGE_MIDIDOS_POCKETTE` | dos | mididos (DOSBox Pure), the second DOS engine the DOS IO Check compares sound loads on (`DOS-RUNTIME.md`); about 3 MB; installed only with `image/build.sh --mididos` |
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
 | `BR2_PACKAGE_MEMTESTER` | dos | proof (2026-12-08): the menu's *Memory check* runs it after the DDR clock moves to 528 MHz (`MEMORY-CLOCK.md`); a faster DDR clock that corrupts memory does so silently. A few tens of kB |
@@ -78,7 +74,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 |---|---|---|---|
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
 | `stage2` | **40 MB** | 9.2 to 11.0 MB target tree (2026-12-07 builds) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
-| `dos` | **265 MB** | **Raised from 260 MB on 2026-12-10** for mididos, about 3 MB, so the DOS IO Check can compare it with DOSBox Staging (built: 261.6 MB with nttplay, nttview and PlayFont). **built 2026-12-09 without target LLVM: 231 MB target tree** (was 478.7 MB; the 157 MB of LLVM and clang and the rest of their development files are gone; nttplay and nttview, 9 MB, are not in that figure). Before: 320 MB ext4 used (2026-12-07 build); 452.3 MB target tree with every runtime (2026-12-08 build, AGS from source and its two games) | the graphics image. Mesa is built without target LLVM (`BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY`, below). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 3.3 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase`. **Raised to 510 MB on 2026-12-09** for Commander and what it runs (the maintainer: "port Commander and anything else Commander needs"): nttplay 8.7 MB, ffmpeg-min 5.3 MB, Commander 1.0 MB, nttview 0.5 MB, bsdtar and its compressors, exfatprogs; **built 2026-12-09: 478.7 MB** |
+| `dos` | **245 MB** | **Lowered from 265 MB on 2026-12-12** when DOSBox Staging, iir1, opusfile and speexdsp were removed: built **235.4 MB** (it was 262.1 MB) with nttplay, nttview, PlayFont, NTTFiles, mididos and LAUNCHER. (265 MB was raised from 260 MB on 2026-12-10 for mididos, about 3 MB.) **built 2026-12-09 without target LLVM: 231 MB target tree** (was 478.7 MB; the 157 MB of LLVM and clang and the rest of their development files are gone; nttplay and nttview, 9 MB, are not in that figure). Before: 320 MB ext4 used (2026-12-07 build); 452.3 MB target tree with every runtime (2026-12-08 build, AGS from source and its two games) | the graphics image. Mesa is built without target LLVM (`BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY`, below). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 3.3 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase`. **Raised to 510 MB on 2026-12-09** for Commander and what it runs (the maintainer: "port Commander and anything else Commander needs"): nttplay 8.7 MB, ffmpeg-min 5.3 MB, Commander 1.0 MB, nttview 0.5 MB, bsdtar and its compressors, exfatprogs; **built 2026-12-09: 478.7 MB** |
 | kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41 MB (2026-12-07) | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)

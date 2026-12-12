@@ -124,16 +124,16 @@ run_gpu_compare() {   # the same kmscube runs on both drivers; figures in gpu-co
   { echo "Saved: $f"; sed -n '/^arm driver:/p; /^== summary/,$p' "$f"; } > "$RUN/gpu-compare.txt"
   pager "$RUN/gpu-compare.txt"
 }
-run_dos_check() {   # IO Checker's self-run with DOSBox Staging and then with mididos (DOSBox Pure), on Panfrost (docs/DOS-RUNTIME.md)
+run_dos_check() {   # IO Checker's self-run with mididos (DOSBox Pure), on Panfrost, with mididos's own figures for tuning (docs/DOS-RUNTIME.md, DOS-TUNING.md)
   T="DOS IO Check"
-  have pockette-dos-check && have pockette-run-dos && [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ] || { cls; echo "$T: not in this image."; echo; echo "It compares DOSBox Staging with mididos, and needs both."; echo; echo "Press a button."; wait_key; return 0; }
+  have pockette-dos-check && have pockette-run-dos && [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ] || { cls; echo "$T: not in this image."; echo; echo "It needs the DOS runtime with mididos."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "$T"; echo
-  echo "Runs IO Checker for DOS by itself (IOCHECK /A) with DOSBox"; echo "Staging, then with mididos, to compare their sound loads:"; echo "about 5 minutes each, cooling down between. It plays loud"; echo "sound tests: headphones or a low volume. Unplug the charger."
+  echo "Runs IO Checker for DOS by itself (IOCHECK /A) with mididos"; echo "and measures its sound loads: about 5 minutes. It plays loud"; echo "sound tests: headphones or a low volume. Unplug the charger."
   echo; echo "IO Checker goes in DOS/IOCHECK on the games card."; echo "Saved: pockette-units/$(pk_unit_id)/dos-check-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   cls; echo "$T: running. Leave the unit alone."; echo "A soft ping every 4 s while it works (not while a game plays)."
-  rm -f "$RUN/dos-check.progress"; pockette-dos-check --driver panfrost --engine both > "$RUN/dos-check.out" 2> "$RUN/dos-check.log" & dp=$!
+  rm -f "$RUN/dos-check.progress"; pockette-dos-check --driver panfrost > "$RUN/dos-check.out" 2> "$RUN/dos-check.log" & dp=$!
   watch_job "$dp" 6 prog_read "$RUN/dos-check.progress"; wait "$dp"; rc=$?
   # the pad presses made while DOSBox had the screen (Select+Start to leave) queued up for the menu: drop them
   drop_keys

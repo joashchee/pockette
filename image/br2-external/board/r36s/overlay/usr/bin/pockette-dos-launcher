@@ -20,7 +20,7 @@ nl='
 tell() { echo "pockette-dos-launcher: $1"; printf '%s\n' "$1" > "$L/ERROR.TXT"; }   # LAUNCHER shows it when it opens again
 
 run_request() {   # run_request FILE
-  what=; card=; folder=; program=; args=; speed=; memory=; video=; engine=
+  what=; card=; folder=; program=; args=; speed=; memory=; video=
   : > "$RUN/program-pad.txt"
   cr=$(printf '\r')
   while IFS= read -r line || [ -n "$line" ]; do
@@ -30,7 +30,6 @@ run_request() {   # run_request FILE
       speed) case $v in max) speed=$v ;; *[!0-9]*|'') ;; *) speed=$v ;; esac ;;
       memory) case $v in 1|4|8|32|63) memory=$v ;; esac ;;
       video) case $v in vgaonly|ega|cga|tandy|hercules) video=$v ;; esac ;;
-      engine) case $v in staging|mididos) engine=$v ;; esac ;;
       key) case ${v%%=*} in up|down|left|right|a|b|x|y|select|start|l1|l2|r2|l3|fn)
              case ${v#*=} in ''|*[!a-z0-9-]*) ;; *) echo "${v%%=*} = ${v#*=}" >> "$RUN/program-pad.txt" ;; esac ;; esac ;;
     esac
@@ -55,7 +54,6 @@ run_request() {   # run_request FILE
     [ -n "$speed" ] && export POCKETTE_DOS_CYCLES="$speed"
     [ -n "$memory" ] && export POCKETTE_DOS_MEMSIZE="$memory"
     [ -n "$video" ] && export POCKETTE_DOS_MACHINE="$video"
-    [ -n "$engine" ] && export POCKETTE_DOS_ENGINE="$engine"
     [ -s "$RUN/program-pad.txt" ] && export POCKETTE_DOS_PAD="$RUN/program-pad.txt"
     pockette-run-game dos "$dir"
   )

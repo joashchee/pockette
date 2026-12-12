@@ -37,15 +37,11 @@ Vendored in the repository (copies, with their licences):
     0003 a8b4c5e01acf88c524c6afd02c5c320a163342dd1b5d6b8c29521b67828b1e97, 0004 cac77802e3902951d11e02e9443eb53a19e9b7d0e729c4b3ba708a8ebe09a4c2.
   - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256
     378346e2ab8fe3eab9aebf98008077af670f702170abccfbadd085a2baa61287; Pockette's changes are in pockette.fragment beside it.
-  - image/br2-external/package/dosbox-staging-pockette/ : r3i6nos's changes to DOSBox Staging 0.81.2 (0001-r3i6nos.patch, r3/lfn.patch, r3/pad.patch, r3/import-dbopl.py, r3/r3_lfn.*, r3/r3_pad.*),
-    GPL-2.0-or-later like the files they change, from github.com/ansiapps r3i6nos tools/dos-runtime/patches (checkpoint 0.3.0), by the same maintainer; Pockette's own changes are the button translation and the on-screen keyboard (r3/r3_osk.h, the keymaps in r3/r3_keymap.h, the menu and drawing in r3/r3_pad.cpp, GPL-2.0-or-later like the file they join) in r3/r3_pad.cpp and 0002-pockette-cross-speexdsp.patch (cross build).
-    DOSBox Staging itself (commit 10de14255b48900d631985d7ffaf33ad7a9f707b, GPL-2.0-or-later) and DOSBox 0.74-3's DBOPL (Debian's pinned source, GPL-2.0-or-later) are downloaded at build time, never kept here.
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-run-dos : adapted from r3i6nos's tools/dos-runtime/run (MIT, same maintainer).
   - mididos (GPL-2.0-or-later, same maintainer), only when image/build.sh --mididos DIR gives its checkout: its host, and DOSBox Pure
     1.0-preview8 (GPL-2.0-or-later, https://codeberg.org/schelling/dosbox-pure) at commit 34362414999c5cf55e1481d93c3332d460df539d,
     downloaded at build time, archive SHA-256 50dc19b2e2362b5dde39456105a405bc5b33093344c6329f738dc17ddc1df8ae. Nothing of either is kept
-    in this repository. No release may carry mididos until its source is published and pinned (ROADMAP.md).
-  - iir1 1.9.3 (MIT), downloaded at build time.
+    in this repository. Its source is public (github.com/joashchee/mididos); no release may carry mididos until it is built from a pinned commit (ROADMAP.md).
   - installer/app/src-tauri/vendor/card/ : ansiapps-card 0.1.0 (MIT, same maintainer; its LICENSE is with it), a committed copy of the
     maintainer's shared card code at commit dbde78d (see the lock file); every file's SHA-256 in ansiapps-packages.lock.json. Never edited here.
   - installer/app/src/ui/ : the ansiapps UI kit (errors, progress, startup, theme, glyphs), MIT, same maintainer; committed copies at

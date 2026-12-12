@@ -9,7 +9,7 @@ piece as the maintainer decides (`CLAUDE.md`).
 
 | r3i6nos | Pockette | State |
 |---|---|---|
-| DOSBox Staging 0.81.2 at commit `10de1425` | the same commit (`package/dosbox-staging-pockette`) | carried |
+| DOSBox Staging 0.81.2 at commit `10de1425` | was carried (`package/dosbox-staging-pockette`); **removed 2026-12-12**: mididos is the only DOS engine (`DOS-RUNTIME.md`) | dropped |
 | `r3i6nos.patch`: `r3_linecache`, `r3_partial_upload` (changed rows only: the change that made IO Checker keep real time on the unit) | `0001-r3i6nos.patch`, byte for byte | carried |
 | `import-dbopl.py`: classic DBOPL as `r3_fast_opl` (FM about 250 ms of a core lighter at 18 channels) | the same script, DOSBox 0.74-3's source pinned | carried |
 | `lfn.patch`, `r3_lfn.*`: long file names (45 calls as DOSBox-X answers them) | byte for byte | carried |

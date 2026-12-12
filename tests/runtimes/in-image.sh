@@ -18,7 +18,7 @@ v=$(ch /usr/bin/solarus-run -help 2>&1 | head -n 3 | tr '\n' ' '); case $v in *[
 v=$(ch /usr/lib/pockette-runtimes/ags/ags --version 2>&1 | grep -m1 -i 'version'); case $v in *"3.6.3.17"*) echo "IMG ags PASS $v";; *) echo "IMG ags FAIL $v";; esac
 v=$(ch /usr/lib/pockette-runtimes/godot/frt_3.6 --version 2>&1 | tail -n 1); case $v in *frt*|*3.6*) echo "IMG godot PASS $v";; *) echo "IMG godot FAIL $v";; esac
 v=$(ch /usr/bin/pockette-run-pyxel --version 2>&1 | tail -n 1); case $v in "pyxel 2.2.8") echo "IMG pyxel PASS $v on $(ch python3 --version 2>&1)";; *) echo "IMG pyxel FAIL $v";; esac
-v=$(ch /usr/bin/dosbox --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) echo "IMG dos PASS $v";; *) echo "IMG dos FAIL $v";; esac
+v=$(ch /usr/bin/mididos --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) echo "IMG dos PASS $v";; *) echo "IMG dos FAIL $v";; esac
 rm -rf "$T/tmp/rp"; cp -R "$T/usr/share/pockette/games/Renpy/Pockette_Bench" "$T/tmp/rp"
 ch /usr/lib/pockette-runtimes/renpy/startRENPY /tmp/rp compile > /tmp/rp.out 2>&1
 if [ -s "$T/tmp/rp/game/script.rpyc" ]; then echo "IMG renpy PASS the benchmark game's script compiles"; else echo "IMG renpy FAIL $(tail -n 3 /tmp/rp.out | tr '\n' ' ')"; fi

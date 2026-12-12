@@ -2,11 +2,11 @@
 # pockette-dos-check: the DOS runtime with IO Checker for DOS's self-run (IOCHECK /A), once on each GPU driver (Panfrost, then Arm's Mali
 # driver when it is on the card), and the figures side by side in dos-check-N.txt in the unit's folder. docs/DOS-RUNTIME.md.
 #
-#   pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--engine staging|mididos|both] [--limit SECONDS]
+#   pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--limit SECONDS]
 #                      [--mhz "1296 1416 ..."|tops|untested] [--plan]
 #
-# --engine both (the default when the image has mididos, except with --mhz): each run is done with DOSBox Staging and then with mididos
-# (DOSBox Pure), same emulated machine, cycles, clock and driver, letting the unit cool between them, so their sound loads compare.
+# The engine is mididos (DOSBox Pure), the only DOS engine on Pockette (decided by the maintainer 2026-12-12); each run leaves mididos's own figures for
+# tuning in dos-check-N/<run>-stats/ (run.txt first).
 #
 # --mhz untested (was the menu's Clock check, asked by the maintainer 2026-12-08): the tops not yet proven on this unit at the memory clock it
 # runs at now. A combination (driver, CPU clock, DDR clock) is proven by any earlier run of it that finished (run PASS in a dos-check-N/
@@ -27,25 +27,17 @@ say() { printf 'pockette-dos-check: %s\n' "$*" >&2; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
 KEPT=97   # percent: IO Checker's clock against real time at or above which the emulator kept up (as r3i6nos's spikes read it)
 
-out=; which=both; limit=600; mhzs=; plan=0; engine=
+out=; which=both; limit=600; mhzs=; plan=0
 while [ $# -gt 0 ]; do
-  case $1 in --out) shift; out=$1;; --driver) shift; which=$1;; --engine) shift; engine=$1;; --limit) shift; limit=$1;; --mhz) shift; mhzs=$1;; --plan) plan=1;;
-    *) say "usage: pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--engine staging|mididos|both] [--limit SECONDS] [--mhz \"1296 1416 ...\"|tops|untested] [--plan]"; exit 2;; esac
+  case $1 in --out) shift; out=$1;; --driver) shift; which=$1;; --limit) shift; limit=$1;; --mhz) shift; mhzs=$1;; --plan) plan=1;;
+    *) say "usage: pockette-dos-check [--out DIR] [--driver panfrost|mali|both] [--limit SECONDS] [--mhz \"1296 1416 ...\"|tops|untested] [--plan]"; exit 2;; esac
   shift
 done
 [ -n "$out" ] || out=$(pk_unit_dir)
 has_mididos() { [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ]; }
-[ -n "$engine" ] || { if [ -z "$mhzs" ] && has_mididos; then engine=both; else engine=staging; fi; }
-case $engine in
-  staging) engines=staging ;;
-  mididos) engines=mididos ;;
-  both) engines="staging mididos" ;;
-  *) say "no such DOS engine: $engine (staging, mididos or both)"; exit 2 ;;
-esac
-[ "$engines" = staging ] || has_mididos || { say "mididos is not in this image"; exit 1; }
-# the proven clocks (--mhz untested) are DOSBox Staging's
-[ "$mhzs" != untested ] || [ "$engines" = staging ] || { say "--mhz untested is for DOSBox Staging only"; exit 2; }
-NE=$(echo $engines | wc -w | tr -d ' ')
+has_mididos || { say "mididos is not in this image"; exit 1; }
+engines=mididos
+NE=1
 # the memory clock now: the DMC driver's devfreq device, or the loader's (no driver)
 ddr_now() { for _d in "$R"/sys/class/devfreq/*; do case ${_d##*/} in *dmc*) _f=$(rd "$_d/cur_freq"); [ -n "$_f" ] && { echo "$((_f / 1000000))"; return; };; esac; done; echo loader; }
 DDR=$(ddr_now)
@@ -154,16 +146,14 @@ cool() {
   echo "$1	cooled	INFO	waited ${_w} s, $((_c0 / 1000)) C to $(($(temp) / 1000)) C (first run started at $((T0 / 1000)) C)"
 }
 
-label() {   # label DRIVER MHZ ENGINE: the driver; with another engine than Staging alone, the engine (DRIVER+ENGINE with two drivers);
-  # @MHZ when several clocks run
+label() {   # label DRIVER MHZ ENGINE: the driver, then @MHZ when several clocks run
   _l=$1
-  if [ "$engines" != staging ]; then if [ "$(echo $drivers | wc -w)" -gt 1 ]; then _l=$1+$3; else _l=$3; fi; fi
   { [ "$clocks" -gt 1 ] || [ "$clockmode" = 1 ]; } && _l=$_l@$2
   echo "$_l"
 }
 one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's name, kept in $LOGS
   d=$1; mz=${2:-}; e=$3; L=$(label "$d" "$mz" "$e")
-  pn=dosbox; [ "$e" = mididos ] && pn=mididos
+  pn=mididos
   S=$W/samples-$L; : > "$S"
   if ! pockette-gpu use "$d" > "$W/use-$d.txt" 2>&1; then echo "$L	switch	FAIL	$(tr '\n' ' ' < "$W/use-$d.txt")"; return; fi
   [ -n "$mz" ] && step "$L: setting $mz MHz"
@@ -171,7 +161,7 @@ one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's
   step "$L: $(pk_clock_now); starting IO Checker"
   echo "$L	clock	INFO	$(pk_clock_now)"
   echo "$L	ddr	INFO	$DDR"
-  [ "$engines" = staging ] || echo "$L	engine	INFO	$e on $d"
+  echo "$L	engine	INFO	$e on $d"
   echo "$L	heat	INFO	start $(($(temp | grep . || echo 0) / 1000)) C"
   rm -f "$IOC/IOCHECK.TXT" "$IOC/BENCH.TXT"
   sampler "$S" "$pn" & sp=$!
@@ -180,7 +170,7 @@ one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's
   # ping meanwhile (pockette-cue), and a ping playing now is let finish first
   STEP=$((STEP+1)); printf '%s %s %s 175 IO Checker on %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$L" > "$RUN/dos-check.progress"
   : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
-  POCKETTE_DOS_STATS_DIR=$LOGS/$L-stats POCKETTE_DOS_ENGINE=$e POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
+  POCKETTE_DOS_STATS_DIR=$LOGS/$L-stats POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
   rm -f "$RUN/sound-held"
   t1=$(cut -d' ' -f1 "$R/proc/uptime")
   kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
@@ -201,14 +191,12 @@ one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's
   echo "$L	gpu clock	INFO	$(awk '$1=="P" && $4!="-" {s+=$4; n++} END{if (n) printf "%.0f MHz mean", s/n/1e6; else print "not seen"}' "$S")"
   echo "$L	cpu clock	INFO	$(awk '$1=="P" && $5!="-" {s+=$5; n++; if (!lo || $5<lo) lo=$5} END{if (n) printf "%.0f MHz mean, %.0f lowest", s/n/1000, lo/1000; else print "not seen"}' "$S")"
   echo "$L	heat	INFO	$(awk '$1=="P" && $6!="-" {if ($6>m) m=$6; s+=$6; n++} END{if (n) printf "peak %.0f C, mean %.0f C", m/1000, s/n/1000; else print "not seen"}' "$S")"
-  if [ "$e" = mididos ]; then
-    # mididos logs only its first 200 underruns one by one; its last line has the real count. Without that line (it was killed), say "or more".
-    un=$(sed -n 's/^mididos: ended after .* \([0-9][0-9]*\) sound underruns.*/\1/p' "$LOGS/$L-dosbox.log" | tail -n 1)
-    if [ -z "$un" ]; then un=$(grep -c '^mididos: sound underrun ' "$LOGS/$L-dosbox.log"); [ "$un" -ge 200 ] && un="$un or more"; fi
-  else un=$(grep -c -i 'underrun' "$LOGS/$L-dosbox.log"); fi
+  # mididos logs only its first 200 underruns one by one; its last line has the real count. Without that line (it was killed), say "or more".
+  un=$(sed -n 's/^mididos: ended after .* \([0-9][0-9]*\) sound underruns.*/\1/p' "$LOGS/$L-dosbox.log" | tail -n 1)
+  if [ -z "$un" ]; then un=$(grep -c '^mididos: sound underrun ' "$LOGS/$L-dosbox.log"); [ "$un" -ge 200 ] && un="$un or more"; fi
   echo "$L	underruns	INFO	$un"
   # mididos's own figures for tuning (its run.txt, timeline.tsv and underruns.tsv are in $LOGS/$L-stats): the lines worth having beside the loads
-  if [ "$e" = mididos ] && [ -r "$LOGS/$L-stats/run.txt" ]; then
+  if [ -r "$LOGS/$L-stats/run.txt" ]; then
     _r=$LOGS/$L-stats/run.txt
     echo "$L	underruns by cause	INFO	$(sed -n 's/^  underruns [0-9]*: //p' "$_r" | head -n 1)"
     echo "$L	frame time	INFO	$(sed -n 's/^  time to run a frame *//p' "$_r" | head -n 1)"
@@ -248,14 +236,8 @@ rm -f "$RUN/dos-check.progress"
   echo "# pockette DOS check (IO Checker for DOS, self-run), $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
   echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
   echo "io checker: $IOC ($(head -c 64 "$IOC/README.TXT" 2>/dev/null | head -n 1))"
-  echo "dosbox: $(POCKETTE_DOS_ENGINE=staging pockette-run-dos --version 2>/dev/null | head -n 1)"
-  if [ "$engines" != staging ]; then
-    echo "mididos: $(POCKETTE_DOS_ENGINE=mididos pockette-run-dos --version 2>/dev/null | head -n 1)"
-    echo "engines: $engines"
-    echo "the same for both: S3 SVGA, 16 MB, ARM64 recompiler, 8000 cycles fixed, SB16, DBOPL, UltraSound, printer-port DAC, 48 kHz, changed rows only"
-    echo "not the same: DOSBox Staging 0.81.2 against DOSBox Pure (older DOSBox base, own mixer and drawing; emulates on one thread and shows on"
-    echo "another); underruns are each program's own count and do not compare"
-  fi
+  echo "mididos: $(pockette-run-dos --version 2>/dev/null | head -n 1)"
+  echo "the machine: S3 SVGA, 16 MB, ARM64 recompiler, 8000 cycles fixed, SB16, DBOPL, UltraSound, printer-port DAC, 48 kHz, changed rows only"
   echo "drivers: $drivers$([ "$st" = checked ] || echo " (Arm's driver: $st)")"
   echo "battery: ${BAT##*/} ($(rd "$BAT/status"))"
   C0=$R/sys/devices/system/cpu/cpu0/cpufreq
@@ -279,9 +261,9 @@ rm -f "$RUN/dos-check.progress"
         print line }
       for (j=1; j<=nr; j++) { dr=runs[j]; m=0; t=0; for (i=1; i<=n; i++) { k=order[i]; if ((dr SUBSEP k) in c) { t++; if (c[dr SUBSEP k]>=kept) m++ } }
         printf "%s: %d of %d loads kept up\n", dr, m, t } }' "$W/results"
-  if [ "$clocks" -gt 1 ] || [ "$clockmode" = 1 ] || [ "$NE" -gt 1 ]; then
+  if true; then
     echo
-    what=clocks; head=MHz; [ "$NE" -gt 1 ] && { what=compare; head=run; }
+    what=clocks; head=MHz; { [ "$clocks" -le 1 ] && [ "$clockmode" != 1 ]; } && { what=compare; head=run; }
     echo "== $what: IO Checker's clock % of real time per load, then heat and draw (narrow, for the menu) =="
     [ -n "${KNOWN:-}" ] && echo "proven before, not run again: ${KNOWN}MHz (DDR $DDR)"
     awk -F'\t' -v kept="$KEPT" -v head="$head" '$2=="clock" && !($1 in d) {d[$1]=1; runs[++nr]=$1}

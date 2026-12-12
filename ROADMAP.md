@@ -221,12 +221,20 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Build the graphics image with `--launcher` and `--mididos` (2026-12-11; built again the same day with mididos `92c3de1`: 0.2.1's copy fix
   and USB MIDI used by itself; 262.2 MB). `snd_usb_audio` is loaded at every boot (`modules.allow`), its MIDI modules in the image. Not run on a unit.
 - [ ] [S] On the unit: a USB MIDI device plugged in before a DOS program starts under mididos plays on it.
+- [x] **DOSBox Staging removed** (decided by the maintainer 2026-12-12): everything that touches DOS is mididos. Gone: the `dosbox-staging-pockette` and `iir1` packages (and opusfile, speexdsp from the config),
+  `pockette-engine.txt`, `POCKETTE_DOS_ENGINE`, the DOS IO Check's Staging column and `--engine` (it stays as a mididos-only check, `dos-check-N/<run>-stats/run.txt` first), the Staging on-screen keyboard test; `image/build.sh --config dos` needs `--mididos`.
+  `tests/test_dos_check.sh` and the others pass. **Image rebuilt: 235.4 MB (was 262.1), no Staging file in it (the build script now makes the target again when it finds one); budget lowered to 245 MB. Not run on a unit.**
+- [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
+- [ ] [S] ansiapps-dos: LAUNCHER may still offer an engine setting; it is ignored now (`pockette-dos-launcher` takes no `engine=` line): tell it through the hub.
 - [x] **A MIDI check** (asked by the maintainer 2026-12-12, `docs/MIDI-CHECK.md`): *Checks and reports > MIDI check* tests a USB MIDI device both ways: the
   kernel side, notes written from Linux and what the device sends, then `MIDICHK.COM` (original, nasm) talking to mididos's MPU-401 as a game does
   (reset, UART, 35 bytes out, input by IRQ 9 and by polling). `tests/test_midi_check.sh` (fake root and fake mididos); the COM ran under DOSBox-X
   with an MPU-401 and no device. Not run on a unit or with a real device.
-- [ ] [S] On the unit with the maintainer's FM-1 (what is known of it is in `docs/MIDI-CHECK.md`, from FM1-NTT's notes; the check has an FM-1 part): run the MIDI check. Watch `routing`: does "FM-1 Audio" take the unit's sound? Does the card appear (`device`), do the notes sound from Linux and again from DOS,
-  does input arrive by IRQ 9? Then fix what fails; its first findings go in `docs/MIDI-CHECK.md`.
+- [x] On the unit with the maintainer's FM-1 (2026-12-12, `midi-check-1`, `docs/MIDI-CHECK.md`): **MIDI works both ways**, through Linux (54 bytes in) and through mididos (114 bytes by IRQ 9). Found: Pockette
+  routed the unit's sound to the FM-1's USB audio, which played PlayFont with heavy distortion and noise (the maintainer); `pk_usb_scan` now passes over a USB card with a MIDI port.
+  Two faults in the check fixed (the host-report key, the FM-1 write). Facts went to the FM-1 and R36S notes.
+- [ ] [S] On the unit: run the MIDI check again with the fixes: the FM-1 part (`linux-fm1`), `mididos-found`, and the two ASK lines (chord and drum; the FM-1's screen); play a key during `--playfont`'s 15 s.
+- [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] The MIDI check on a device plugged in or pulled out while a DOS program runs (mididos serves it; the check does not try it yet), and with two devices.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
@@ -371,8 +379,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] On the unit (`dos-check-9`, 2026-12-12, mididos at its 2026-12-11 commit): **DOSBox Staging kept up 5 of 9 loads, mididos 9 of 9**; the maintainer
   heard stutter in the first half (Staging) and a completely clean second half (mididos), whose 923 underruns (the real count now) were not
   audible. mididos used 2.54 W against 2.34, 77 C against 68, 112 % of a core against 93 %.
-- [ ] [S] Take mididos from a pinned commit of its repository, so its GPL source is part of a release. Blocked on that repository being
-  published; no release may carry mididos before this.
+- [ ] [M] Build mididos from a pinned commit of its public repository (github.com/joashchee/mididos, public since 2026-12-12: unblocked), so its GPL source is part of a release:
+  a build option that fetches the commit by hash (checked, as `rkbin` is) instead of a local checkout, the hash in `NOTICE`, the source offer and the release notes. Since 2026-12-12 mididos is
+  the **only** DOS engine, so a release with DOS needs this; a release without a pinned mididos still may not carry it.
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
   patch 0007 has 1512 at 1.40 V with `vdd_arm`'s ceiling at 1.40 V (Arch R allows 1.45); `clock.sh` refuses clocks above 1416 without
   `pockette/cpu-overvolt.txt`; *Settings > CPU speed for games* (1296, 1416, 1512) writes the game clock and, for 1512, the opt-in after a warning
