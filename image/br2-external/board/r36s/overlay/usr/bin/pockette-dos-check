@@ -180,7 +180,7 @@ one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's
   # ping meanwhile (pockette-cue), and a ping playing now is let finish first
   STEP=$((STEP+1)); printf '%s %s %s 175 IO Checker on %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$L" > "$RUN/dos-check.progress"
   : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
-  POCKETTE_DOS_ENGINE=$e POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
+  POCKETTE_DOS_STATS_DIR=$LOGS/$L-stats POCKETTE_DOS_ENGINE=$e POCKETTE_DOS_PERF=keep POCKETTE_DOS_PROGRAM="IOCHECK /A" XDG_CACHE_HOME=$W/cache timeout "$limit" pockette-run-dos "$IOC" > "$LOGS/$L-dosbox.log" 2>&1; rc=$?
   rm -f "$RUN/sound-held"
   t1=$(cut -d' ' -f1 "$R/proc/uptime")
   kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
@@ -207,6 +207,15 @@ one_run() {   # one_run DRIVER MHZ ENGINE: a block of result lines under label's
     if [ -z "$un" ]; then un=$(grep -c '^mididos: sound underrun ' "$LOGS/$L-dosbox.log"); [ "$un" -ge 200 ] && un="$un or more"; fi
   else un=$(grep -c -i 'underrun' "$LOGS/$L-dosbox.log"); fi
   echo "$L	underruns	INFO	$un"
+  # mididos's own figures for tuning (its run.txt, timeline.tsv and underruns.tsv are in $LOGS/$L-stats): the lines worth having beside the loads
+  if [ "$e" = mididos ] && [ -r "$LOGS/$L-stats/run.txt" ]; then
+    _r=$LOGS/$L-stats/run.txt
+    echo "$L	underruns by cause	INFO	$(sed -n 's/^  underruns [0-9]*: //p' "$_r" | head -n 1)"
+    echo "$L	frame time	INFO	$(sed -n 's/^  time to run a frame *//p' "$_r" | head -n 1)"
+    echo "$L	room left	INFO	$(sed -n 's/^  the loop was idle \(.*\) of the run.*/\1 idle/p' "$_r" | head -n 1)"
+    echo "$L	sound queue	INFO	$(sed -n 's/^  queue when a batch arrived *//p' "$_r" | head -n 1)"
+    echo "$L	what to try	INFO	$(sed -n '/^WHAT TO TRY/,/^timeline/p' "$_r" | grep '^  - ' | cut -c5-90 | tr '\n' ';' | head -c 400)"
+  fi
   echo "$L	renderer	INFO	$(grep -i -m 1 -E 'renderer|opengl|gles' "$LOGS/$L-dosbox.log" | tr '\t' ' ' | head -c 160)"
   [ -n "$res" ] || return
   # the sound loads: level, voices ... clock% frames verdict (IO Checker's table)

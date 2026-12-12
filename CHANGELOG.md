@@ -12,6 +12,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 (After 0.0.13, built and tested on a computer; not run on a unit unless an entry says so.)
 
+- **Figures for tuning DOS sound and MIDI** (`docs/DOS-TUNING.md`): every start with mididos leaves `run.txt` (with what to try),
+  `timeline.tsv`, `underruns.tsv`, `launcher.txt` and `engine.log` in the unit's `dos-runs/` folder (newest 30 kept; the DOS IO Check
+  keeps them with its run and lists the key lines). `POCKETTE_DOS_SOUND_QUEUE` and `POCKETTE_DOS_SOUND_BUFFER` change the sound delay for
+  one start. Tested with a fake engine; **not run on a unit**, and it needs mididos with `--stats` (a new image).
 - **The DOS IO Check's underrun count for mididos is the real one**, not the first 200.
 - **The Solarus sample works with the pad**: Start quits, the D-pad moves.
 - ANSIapps Mono is credited as MIT, with its `LICENSE-MIT`.

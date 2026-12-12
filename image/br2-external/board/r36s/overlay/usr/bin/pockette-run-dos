@@ -15,6 +15,11 @@
 # For one start (LAUNCHER's settings, pockette-dos-launcher): POCKETTE_DOS_CYCLES (a number or max), POCKETTE_DOS_MEMSIZE (MB) and
 # POCKETTE_DOS_MACHINE replace the runtime's and the folder's; POCKETTE_DOS_PAD names a pad file read after the folder's, so it wins;
 # POCKETTE_DOS_MOUNTS adds drives, a line "e=/folder" each.
+# mididos also writes figures for tuning the sound (run.txt with what to change, timeline.tsv, underruns.tsv) and this launcher adds
+# launcher.txt (clock, memory clock, GPU driver, kernel, battery, the settings, whether the sound thread got real-time priority) and
+# engine.log (the engine's messages, shown when the run ends), in the unit's folder on BOOT under dos-runs/<date>-<program>/ (the newest 30 are kept). POCKETTE_DOS_STATS=off turns it off;
+# POCKETTE_DOS_STATS_DIR names the folder (pockette-dos-check does). POCKETTE_DOS_SOUND_QUEUE (ms) and POCKETTE_DOS_SOUND_BUFFER (frames)
+# change mididos's sound delay for one start, to try what a report suggests. docs/DOS-TUNING.md.
 # --shell gives a DOS prompt instead, with the same settings: C_FOLDER as C: (its AUTOEXEC.BAT is run if there; its r3i6nos-dos.conf and
 # r3i6nos-pad.txt count as a program folder's do) and D_FOLDER as D:. EXIT at the prompt leaves.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
@@ -187,6 +192,22 @@ else
     case "$(printf '%s' "$first" | tr '[:upper:]' '[:lower:]')" in *.bat) run="call $program" ;; esac
     printf '[autoexec]\n@echo off\nmount c "%s"\n%sc:\n%s\nexit\n' "$dir" "$mounts" "$run" > "$work/start.conf"
 fi
+# figures for tuning (mididos only): a folder for this start, and the settings this start was given
+statsdir=; mdopts=()
+if [ "$ENGINE" = mididos ] && [ "${POCKETTE_DOS_STATS:-on}" != off ]; then
+    statsdir="${POCKETTE_DOS_STATS_DIR:-}"
+    if [ -z "$statsdir" ]; then
+        base="$(pk_unit_dir)/dos-runs"
+        stem="$(printf '%s' "${program:-prompt}" | tr -c 'A-Za-z0-9\n' '_' | head -c 24)"
+        statsdir="$base/$(date +%Y%m%d-%H%M%S 2>/dev/null || echo run)-$stem"
+        # keep the newest 30 runs (a run is some tens of kB)
+        ls -1d "$base"/*/ 2>/dev/null | sort -r | awk 'NR>29' | while read -r old; do rm -rf "$old"; done
+    fi
+    mkdir -p "$statsdir" 2>/dev/null || statsdir=
+fi
+if [ -n "$statsdir" ]; then export MIDIDOS_STATS_DIR="$statsdir"; fi
+[ -z "${POCKETTE_DOS_SOUND_QUEUE:-}" ] || mdopts+=(--sound-queue "$POCKETTE_DOS_SOUND_QUEUE")
+[ -z "${POCKETTE_DOS_SOUND_BUFFER:-}" ] || mdopts+=(--sound-buffer "$POCKETTE_DOS_SOUND_BUFFER")
 conf=(-conf "$work/runtime.conf")
 if [ -f "$dir/r3i6nos-dos.conf" ]; then conf+=(-conf "$dir/r3i6nos-dos.conf"); fi
 # this start's own settings, over the folder's
@@ -254,6 +275,28 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/dos-cache}"           # Mesa's sha
 mkdir -p "$XDG_CONFIG_HOME" 2>/dev/null || XDG_CONFIG_HOME="$work"
 if [ "$shell" = 1 ]; then echo "pockette-run-dos: a DOS prompt, C: $dir, D: $ddir"; else echo "pockette-run-dos: $program in $dir"; fi
 
+launcher_note() { [ -z "$statsdir" ] || echo "$*" >> "$statsdir/launcher.txt"; }
+if [ -n "$statsdir" ]; then
+    {
+        echo "launcher report: what the unit and this start were like, to read beside run.txt"
+        echo "date: $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+        echo "program: ${program:-a DOS prompt}   folder: $dir"
+        echo "engine: $("$DOSBOX" --version 2>/dev/null | head -n 1)"
+        echo "kernel: $(uname -r 2>/dev/null)"
+        echo "cpu: $(pk_clock_now), now $(( $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo 0) / 1000 )) MHz; online $(cat "$R/sys/devices/system/cpu/online" 2>/dev/null)"
+        echo "memory clock: $(pk_ddr_mhz 2>/dev/null || echo unknown) MHz"
+        echo "gpu driver: ${POCKETTE_GPU:-?}"
+        echo "temperature: $(( $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo 0) / 1000 )) C"
+        for b in "$R"/sys/class/power_supply/*; do [ "$(cat "$b/type" 2>/dev/null)" = Battery ] && echo "battery: $(cat "$b/capacity" 2>/dev/null) %, $(cat "$b/status" 2>/dev/null)"; done
+        echo "cycles: ${POCKETTE_DOS_CYCLES:-from the settings below}   memsize: ${POCKETTE_DOS_MEMSIZE:-default}   machine: ${POCKETTE_DOS_MACHINE:-default}"
+        echo "sound queue: ${POCKETTE_DOS_SOUND_QUEUE:-default (40)} ms   sound buffer: ${POCKETTE_DOS_SOUND_BUFFER:-default (1024)} frames"
+        echo "cores pinned: $([ ${#pin[@]} -gt 0 ] && echo yes || echo no)"
+        echo "load average at start: $(cut -d' ' -f1-3 "$R/proc/loadavg" 2>/dev/null)"
+    } > "$statsdir/launcher.txt"
+    cp "$work/runtime.conf" "$statsdir/runtime.conf" 2>/dev/null
+    [ -f "$dir/r3i6nos-dos.conf" ] && cp "$dir/r3i6nos-dos.conf" "$statsdir/program-dos.conf" 2>/dev/null
+fi
+run_began=$(cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null)
 # DOSBox is started from the work folder, so that a dosbox.conf in the program's folder (made for other hosts) is not picked up
 cd "$work" || { dos_restore; die "cannot enter $work"; }
 if [ "$ENGINE" = staging ]; then
@@ -262,7 +305,11 @@ else
     # one file: the runtime's settings, the folder's own over them, then the autoexec
     : > "$work/mididos.conf"
     for f in "${conf[@]}"; do [ "$f" = -conf ] || { cat "$f"; echo; } >> "$work/mididos.conf"; done
-    ${pin[@]+"${pin[@]}"} "$DOSBOX" "$work/mididos.conf" &
+    if [ -n "$statsdir" ]; then
+        ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" 2> "$statsdir/engine.log" &
+    else
+        ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" &
+    fi
 fi
 child=$!
 trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT
@@ -275,13 +322,26 @@ trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT
         for t in /proc/"$child"/task/*; do
             case "$(cat "$t/comm" 2>/dev/null)" in
                 SDLAudio*)
-                    if chrt -f -p 10 "${t##*/}" 2>/dev/null; then echo "pockette-run-dos: sound thread at real-time priority"; fi
+                    if chrt -f -p 10 "${t##*/}" 2>/dev/null; then echo "pockette-run-dos: sound thread at real-time priority"; launcher_note "sound thread: real-time priority (FIFO 10) set after $((i / 2)) s"
+                    else launcher_note "sound thread: real-time priority refused (a normal thing; run.txt shows the policy it ran with)"; fi
                     exit 0 ;;
             esac
         done
     done
+    if kill -0 "$child" 2>/dev/null; then launcher_note "sound thread: not found in 10 s, so no real-time priority was asked for"
+    else launcher_note "sound thread: the program ended before one was looked for"; fi
 ) &
 wait "$child"
 rc=$?
+if [ -n "$statsdir" ]; then
+    [ -f "$statsdir/engine.log" ] && cat "$statsdir/engine.log" >&2   # the engine's messages, after the run (they went to a file meanwhile)
+    {
+        echo "ended: exit $rc after $(awk -v a="${run_began:-0}" -v b="$(cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null)" 'BEGIN{printf "%.0f", b-a}') s"
+        echo "cpu at the end: $(( $(cat "$R/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq" 2>/dev/null || echo 0) / 1000 )) MHz, $(( $(cat "$R/sys/class/thermal/thermal_zone0/temp" 2>/dev/null || echo 0) / 1000 )) C"
+        echo "kernel messages about sound, USB or throttling since boot:"
+        dmesg 2>/dev/null | grep -i -E 'underrun|xrun|snd_usb|usb.*(disconnect|reset)|thermal|throttl|oom|Out of memory' | tail -n 12
+    } >> "$statsdir/launcher.txt"
+    [ -f "$statsdir/run.txt" ] && echo "pockette-run-dos: figures for tuning: $statsdir"
+fi
 dos_restore
 exit "$rc"

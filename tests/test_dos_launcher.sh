@@ -23,11 +23,12 @@ command -v setsid >/dev/null 2>&1 || printf '#!/bin/sh\nexec perl -MPOSIX -e "PO
 cat > "$B/mididos" <<EOF
 #!/bin/sh
 [ "\$1" = --version ] && { echo "mididos (fake)"; exit 0; }
+for a; do cf=\$a; done
 n=1; while [ -e "$W/runs/\$n.conf" ]; do n=\$((n+1)); done
-cp "\$1" "$W/runs/\$n.conf"
+cp "\$cf" "$W/runs/\$n.conf"; echo "\$*" | sed "s|\$cf||" > "$W/runs/\$n.args"; echo "\$MIDIDOS_STATS_DIR" > "$W/runs/\$n.stats"
 if [ -n "\${MIDIDOS_PAD_MAP:-}" ]; then cp "\$MIDIDOS_PAD_MAP" "$W/runs/\$n.pad"; fi
-if grep -q '^LAUNCHER\$' "\$1"; then
-  d=\$(sed -n 's/^mount d "\\(.*\\)"\$/\\1/p' "\$1")
+if grep -q '^LAUNCHER\$' "\$cf"; then
+  d=\$(sed -n 's/^mount d "\\(.*\\)"\$/\\1/p' "\$cf")
   k=1; while [ -e "$W/runs/launcher.\$k" ]; do k=\$((k+1)); done; : > "$W/runs/launcher.\$k"
   [ -f "\$d/LAUNCHER/ERROR.TXT" ] && mv "\$d/LAUNCHER/ERROR.TXT" "$W/runs/error.\$k"
   [ -f "$W/q/\$k" ] && cp "$W/q/\$k" "\$d/LAUNCHER/RUN.REQ"
@@ -89,6 +90,17 @@ chk "a folder whose batch file mounts its own D: keeps the letter" "[ -f $(c 1) 
 printf '@echo off\r\nmount dd somewhere\r\nrem mount d\r\n' > "$CD/GO.BAT"
 go; listed "$CD"
 chk "another drive, or a remark about D:, does not count" "grep -q '^mount d ' $(c 1)"
+
+# figures for tuning: a folder for the start under the unit's folder, told to the engine; off on request; the sound delay passed on
+st1() { cat "$W/runs/1.stats" 2>/dev/null; }
+rm -rf "$R/boot/pockette-units"; go; listed "$G"
+chk "a start gets a folder for the engine's figures and launcher.txt in it" '[ -f "$(st1)/launcher.txt" ] && grep -q "^program: " "$(st1)/launcher.txt" && case "$(st1)" in */dos-runs/*) true;; *) false;; esac'
+go; (POCKETTE_DOS_STATS=off; export POCKETTE_DOS_STATS; listed "$G")
+chk "POCKETTE_DOS_STATS=off gives the engine no folder" '[ -z "$(st1)" ]'
+go; (POCKETTE_DOS_SOUND_QUEUE=90 POCKETTE_DOS_SOUND_BUFFER=2048; export POCKETTE_DOS_SOUND_QUEUE POCKETTE_DOS_SOUND_BUFFER; listed "$G")
+chk "the sound queue and buffer asked for reach the engine" "grep -q -- '--sound-queue 90 --sound-buffer 2048' $W/runs/1.args"
+go; listed "$G"
+chk "nothing asked: no sound options are passed" "! grep -q -- '--sound' $W/runs/1.args"
 
 echo x > "$R/roms2/x"; go; PK_CARDS_FAKE=1 run
 chk "with a data card: it is F:, and DOSDATA is on it" "grep -q '^mount f \"$R/roms2\"$' $(c 1) && grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"

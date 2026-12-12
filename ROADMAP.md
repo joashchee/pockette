@@ -200,6 +200,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 
 Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not need them:
 
+- [x] **Figures for tuning DOS sound and MIDI** (2026-12-12, `docs/DOS-TUNING.md`): `pockette-run-dos` makes a `dos-runs/` folder per start for mididos's
+  `--stats` figures and adds `launcher.txt`; the DOS IO Check lists the key lines; `POCKETTE_DOS_SOUND_QUEUE` and `POCKETTE_DOS_SOUND_BUFFER`. Fake-engine
+  tests pass. Needs a new image with mididos's `--stats` build, then [S] a unit session to see whether the figures answer the questions.
 - [x] **The DOS check** (2026-12-07, `docs/DOS-RUNTIME.md`): `pockette-dos-check` and the menu's *DOS IO Check* run IO Checker for DOS's self-run
   (`IOCHECK /A`) through the DOS launcher on Panfrost and on Arm's driver, and log per driver the kept-up sound loads, clock and frames, run time,
   thread CPU, memory, draw and underruns; `pockette-run-dos` takes a program line with arguments. `tests/test_dos_check.sh` (18 checks, fake DOSBox).
