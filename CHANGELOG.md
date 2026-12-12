@@ -3,9 +3,9 @@
 Pockette is pre-release: no release has been published. Versions here are the repository's checkpoints (`VERSION`, tags).
 What ran on a real R36S is said in each entry; everything else is untested on a unit.
 
-## Unreleased
+## 0.0.14
 
-(After 0.0.13, built and tested on a computer; not run on a unit.)
+(After 0.0.13, built and tested on a computer; not run on a unit unless an entry says so.)
 
 - **The DOS IO Check's underrun count for mididos is the real one**, not the first 200.
 - **The Solarus sample works with the pad**: Start quits, the D-pad moves.
