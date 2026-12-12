@@ -314,6 +314,7 @@ Unit `u-a1a10604`, image 0.0.15 `--trim`. From `runtime-check-8.txt`, `dos-check
   `.rpyc` files; the check also saw no GPU device open for it, though its rates are the GPU's. Not known to be the kernel's doing.
 - **DOS:** 9 of 9 loads kept up, 800 underruns (922 in `dos-check-11`, full kernel); LAUNCHER and the prompt ran.
 - **Apps:** NTTFiles and PlayFont started and left cleanly.
+- **Keyboard:** typing on the USB keyboard worked (the maintainer).
 - **USB:** a keyboard, a card reader and a Belkin USB-C Ethernet adapter enumerated. **No SSH**: the adapter was plugged in long after boot, and
   `S20devnet` asked for an address only at boot (fixed, not yet run on a unit). The kernel also asked for `rtl_nic/rtl8153a-3.fw`, a Realtek patch
   file the image does not carry.

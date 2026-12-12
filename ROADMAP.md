@@ -165,8 +165,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `Image` 41.0 to 21.3 MB, `tools/check-kernel-trim.py` passes. Stage 2 built both ways; the graphics image not built with it. **Not run on a unit.**
 - [x] On the unit (2026-12-12, `docs/SPIKE-RESULTS.md`): the trimmed kernel's stage 2 image boots to the menu; screen, pad, speaker, clocks, sleep and
   USB devices work.
-- [ ] [S] The graphics image with `--trim` (on the unit 2026-12-13, `docs/SPIKE-RESULTS.md`: GPU, runtimes, DOS and apps work). Left: SSH over the
-  adapter with the fixed `S20devnet`, and typing on a USB keyboard. Then `--trim` becomes the default, with an `Image` budget.
+- [ ] [S] The graphics image with `--trim` (on the unit 2026-12-13, `docs/SPIKE-RESULTS.md`: GPU, runtimes, DOS and apps work). A USB keyboard types (the maintainer). Left: SSH over
+  the adapter with the fixed `S20devnet`. Then `--trim` becomes the default, with an `Image` budget.
 - [ ] [M] Ren'Py's first frame took 49.7 s (24 s before), with `Read-only file system` for its own `.rpyc` files: compile them into the image; see
   why the check saw no GPU device for it.
 - [ ] [S] The USB Ethernet adapter asks for `rtl_nic/rtl8153a-3.fw`: if it does not work without it, whether the image may carry Realtek's binary
