@@ -291,3 +291,17 @@ null device in a container took both the old and the new config, so it is not pr
 - **USB host not yet tried on our kernel:** no USB device was connected on this boot (the maintainer), so no device line is expected; the
   dwc2 controller registers bus 1. Whether the first stage 2a boot had the USB Ethernet adapter in is not recorded. Still to try with the
   adapter in (stage 1 on TreeOS's 6.15.6 enumerated it at about 1.2 s); the tree sets `dr_mode = "otg"`.
+
+## The trimmed kernel on the unit (2026-12-12)
+
+Unit `u-a1a10604`, stage 2 image 0.0.15 built with `--trim` (`Image` 21.3 MB; the card's read-back hash matched `rootfs-stage2-trim.ext4`), TreeOS's loader.
+From `first-boot.txt`, `device-report-11.txt`, `sound-check-3/4.txt`, `pong-1/2.txt` and `sleep.txt`.
+
+- **Boot:** our boot scripts end 4.17 s after the kernel starts; the only kernel-log lines the report picks as errors are ramoops' own start messages.
+- **Board:** panel, pad (19 of 19 controls, both sticks to 100 percent), speaker (heard), DDR 528 MHz, the CPU clock table up to 1416, 44 to 51 C.
+- **Sleep:** suspend and resume work; the sound check and Pong run afterwards were normal.
+- **USB host:** a card reader, a USB-C adapter's "billboard" device and an FM-1 (USB audio, rightly passed over) enumerated. A keyboard and a USB Ethernet adapter are not shown in any report.
+- **Sound check:** 7 PASS, 2 SKIP, and `volume keys` FAIL both times (as with the full kernel since 0.0.8), though Pong saw both keys and the menu said `Volume 94%`.
+- **Pong:** 77.7 frames a second (37 s), press to framebuffer p50 18 ms; the second run's vblank probe read 95 Hz and so called 19 percent of normal frames late.
+- **Not tried by this image:** a GPU driver (stage 2 has no GL), the data card slot (off), idle power.
+

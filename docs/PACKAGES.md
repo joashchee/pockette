@@ -87,7 +87,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | Memory in use when idle | under 100 MB | 67 MB: met |
 | Idle draw, menu showing, backlight 105 | at or below 1.3 W | about 2.7 W with the USB Ethernet adapter in: **not met**; to measure with it out |
 
-## The trimmed kernel (`--trim`, built 2026-12-12, not run on a unit)
+## The trimmed kernel (`--trim`, built 2026-12-12; stage 2 booted on a unit the same day, `SPIKE-RESULTS.md`)
 
 `image/build.sh --config stage2 --trim` (or `dos`) applies `image/br2-external/board/r36s/trim.fragment` after `pockette.fragment`: other makers' SoCs,
 PCI, SATA, ACPI, raw flash, RAID, radios, wired NICs, cameras, virtual machines, the firewall and other GPUs go. Outputs end in `-trim`;

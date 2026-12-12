@@ -116,13 +116,15 @@ the runtimes and DOS (mididos). Our own loader (stage 2b) has not run on a unit,
   package in stage 1 and 2), a pad diagram that lights every control, a row of figures a second and a summary in `pong-N.txt` in the unit's
   folder; a menu item. `tests/test_pong.sh` (17 checks, built and run in the build container with recorded input) and two menu checks;
   **not run on a unit**.
-- [ ] [S] On the unit: Pad test (Pong), every control pressed once and both sticks round their range, then two minutes of play: does the
-  game show (framebuffer format, writes seen at once), which pacing it chose and the vblank period (77.378 Hz stated), late frames, press
-  latency, the copy's cost, battery draw; any `WARN unknown key code` (the X button). Figures to the README Performance section.
+- [ ] [S] On the unit: Pad test (Pong). Done 2026-12-12: every control and both sticks, 77.7 frames a second, press latency p50 18 ms, no unknown key.
+  Left: two minutes of play, the copy's cost and the battery draw (the log's `mw` column was empty). Figures to the README Performance section.
 - [ ] [S] On the unit: rebuilt stage 2a with patch 0006: Full report: is there a `fp panel id` line, are the RK817 ID, GPIO and pad axes read,
   what is the model hash.
 - [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
-- [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (postponed by the maintainer, 2026-12-07) (not yet tried: no device was connected on the second stage 2a boot,
+- [ ] [S] Pong's vblank probe is unreliable (81 and 95 Hz read for a 77.4 Hz panel, 2026-12-12), so it reports false late frames: probe longer, or use the median.
+- [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12): find out whether the keys were pressed in its
+  window; if so, find the fault.
+- [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (USB devices do enumerate, 2026-12-12: a card reader and an FM-1; the adapter and SSH are not shown) (postponed by the maintainer, 2026-12-07) (not yet tried: no device was connected on the second stage 2a boot,
   and the first boot's state is not recorded): does it enumerate and does SSH work? If not, try `dr_mode = "host"` for the OTG port in our
   dts (Gizlet OS runs the OTG port as a host with `dr_mode = "host"`, `otg_switch` on from boot and `usb_host0_ehci`/`ohci` enabled, read
   2026-12-09), then compare dwc2 and the USB PHY with TreeOS's 6.15.6 and ROCKNIX's dwc2 patches.
@@ -161,8 +163,10 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   stopped on patch 0001 (GNU `patch` needed fuzz; regenerated). **Booted on the unit 2026-12-07** (section 3, "Stage 2a booted").
 - [x] **Kernel config trimmed to this board, opt-in** (2026-12-12, `docs/PACKAGES.md`, "The trimmed kernel"): `image/build.sh --trim`, `trim.fragment`;
   `Image` 41.0 to 21.3 MB, `tools/check-kernel-trim.py` passes. Stage 2 built both ways; the graphics image not built with it. **Not run on a unit.**
-- [ ] [S] On the unit: `image/reflash.sh DISK --stage2 --trim`, then the menu, sound, pad, a USB Ethernet adapter and keyboard, sleep, the SD slot,
-  the clocks in the Device report. Then make it the default, and enforce an `Image` budget. Blocked: the unit.
+- [x] On the unit (2026-12-12, `docs/SPIKE-RESULTS.md`): the trimmed kernel's stage 2 image boots to the menu; screen, pad, speaker, clocks, sleep and
+  USB devices work.
+- [ ] [M] The graphics image with `--trim`: build it, then on the unit the GPU (Panfrost loads from a module), the runtimes, DOS, a USB keyboard and
+  Ethernet adapter. If all work, `--trim` becomes the default, with an `Image` budget.
 - [ ] [M] Trim further towards 16 MB (from 21.3), `PREEMPT` level, cpufreq governor, zram; a `-mcpu=cortex-a35` kernel build is to try, never
   `-march=native`. After the trimmed kernel has run on a unit.
 - [x] **Stage 2b's loader built** (2026-12-07, `docs/PINS.md`): U-Boot 2026.01 `odroid-go2_defconfig` with rkbin's DDR v2.12 and BL31
