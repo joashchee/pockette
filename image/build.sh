@@ -14,6 +14,12 @@ BR_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb   # b
 MODULES=""; NTT=""; PLAYFONT=""; NTTFILES=""; MIDIDOS=""; LAUNCHER=""; CONFIG=stage1; JOBS=0
 while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --ntt) shift; NTT=$1;; --playfont) shift; PLAYFONT=$1;; --nttfiles) shift; NTTFILES=$1;; --mididos) shift; MIDIDOS=$1;; --launcher) shift; LAUNCHER=$1;; --config) shift; CONFIG=$1;; --jobs) shift; JOBS=$1;; *) echo "usage: $0 [--modules FILE] [--ntt DIR] [--playfont DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N]"; exit 2;; esac; shift; done
 [ "$CONFIG" = dos ] && [ -z "$MIDIDOS" ] && { echo "the graphics image needs --mididos DIR: mididos is its only DOS engine"; exit 2; }
+# the build runs in a Docker VM that shares only the home folder: an input folder elsewhere (a temp folder) is mounted EMPTY, and the build then quietly leaves that part out
+for _d in "$MODULES" "$NTT" "$PLAYFONT" "$NTTFILES" "$MIDIDOS" "$LAUNCHER"; do
+  [ -n "$_d" ] || continue
+  _p=$(cd "$(dirname "$_d")" 2>/dev/null && pwd)/$(basename "$_d")
+  case $_p in "$HOME"/*) ;; *) echo "$_d is outside $HOME: the Docker VM would see it empty. Put it under your home folder (build-out/inputs/ is fine)."; exit 2;; esac
+done
 # a Docker config that names a credential helper which is not installed (docker-credential-desktop) breaks every pull: use an empty config then
 if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -v "docker-credential-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.docker/config.json'))).get('credsStore',''))")" >/dev/null 2>&1; then
   DH=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)

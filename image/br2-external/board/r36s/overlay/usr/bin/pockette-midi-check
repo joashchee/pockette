@@ -110,7 +110,8 @@ if [ -n "$NODE" ] && [ -e "$NODE" ]; then
       real=$(grep -c -v '^fe$' "$W/in.hex"); first=$(grep -v '^fe$' "$W/in.hex" | head -n 12 | tr '\n' ' ' | sed 's/ $//')
       sense=$((total - real))
       if [ "$real" -gt 0 ]; then r linux-in PASS "$real bytes in $listen s (first: ${first}); $sense active sensing"
-      else r linux-in FAIL "nothing came in over $listen s ($total bytes, all active sensing): play the device, or link its MIDI out to its MIDI in"; fi
+      elif [ "${total:-0}" = 0 ]; then r linux-in FAIL "nothing came in over $listen s: play the device while it listens (the screen says when), or link its MIDI out to its MIDI in"
+      else r linux-in FAIL "only active sensing came in over $listen s ($total bytes): play the device while it listens"; fi
     else
       if [ "${total:-0}" -gt 0 ]; then r linux-in PASS "$total bytes in $listen s (this image has no od to show them)"
       else r linux-in FAIL "nothing came in over $listen s: play the device, or link its MIDI out to its MIDI in"; fi

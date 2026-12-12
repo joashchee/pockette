@@ -223,7 +223,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: a USB MIDI device plugged in before a DOS program starts under mididos plays on it.
 - [x] **DOSBox Staging removed** (decided by the maintainer 2026-12-12): everything that touches DOS is mididos. Gone: the `dosbox-staging-pockette` and `iir1` packages (and opusfile, speexdsp from the config),
   `pockette-engine.txt`, `POCKETTE_DOS_ENGINE`, the DOS IO Check's Staging column and `--engine` (it stays as a mididos-only check, `dos-check-N/<run>-stats/run.txt` first), the Staging on-screen keyboard test; `image/build.sh --config dos` needs `--mididos`.
-  `tests/test_dos_check.sh` and the others pass. **Image rebuilt: 235.4 MB (was 262.1), no Staging file in it (the build script now makes the target again when it finds one); budget lowered to 245 MB. Not run on a unit.**
+  `tests/test_dos_check.sh` and the others pass. **Image rebuilt with every input: 243.9 MB (was 262.2), no Staging file in it (the build script now makes the target again when it finds one); budget lowered to 245 MB. Not run on a unit.**
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [ ] [S] ansiapps-dos: LAUNCHER may still offer an engine setting; it is ignored now (`pockette-dos-launcher` takes no `engine=` line): tell it through the hub.
 - [x] **A LED probe** (asked by the maintainer 2026-12-12, `docs/LED-CHECK.md`): the device report lists `/sys/class/leds`, and *Checks and reports > LED check* takes each LED off, on and blinking and reads it back.
