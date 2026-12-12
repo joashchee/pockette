@@ -389,7 +389,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   refuses such a build. Its `LICENCES.txt` is in the image's licences folder. Not run on a unit.
 - [x] **`legal-info.tgz` for the graphics image** (2026-12-12): `image/build.sh --config dos --legal` makes it from the target sources (about 835 MB) with
   Pyxel's Rust crates added, and leaves Buildroot's tarball beside it; `image/release.sh` requires both, and the stage 2 archive with a card image.
-- [ ] [S] Before the first graphics release: Ren'Py's extra source archives (`tools/fetch-renpy-source.sh`) and a read of the `legal-info` manifest.
+- [x] **The `legal-info` manifest read** (2026-12-12): every target package has a licence and saved source; nothing proprietary in it; Ren'Py's own source
+  archives fetched. One gap, below.
+- [x] **Source for the Python packages inside Ren'Py** (2026-12-12): the 13 that renpy-build installs with pip and the image ships are in
+  `tools/fetch-renpy-source.sh`, pinned by SHA-256 (`certifi` 2026.11.20, read from the built files). A rebuilt Ren'Py may take a newer `certifi`: check then.
 - [ ] [S] A further DOS program of the maintainer's on the unit, from `DOS/<name>/` on the games card with its own `r3i6nos-pad.txt` (no image change
   needed: the folder rules are the Games list's). Blocked: that program's keymap, then a unit session.
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
