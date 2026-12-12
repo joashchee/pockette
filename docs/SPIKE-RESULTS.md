@@ -312,7 +312,7 @@ Unit `u-a1a10604`, image 0.0.15 `--trim`. From `runtime-check-8.txt`, `dos-check
 - **Runtime check:** every runtime passes on Panfrost (loaded as a module) at the frame rates of `runtime-check-7` (full kernel, image 0.0.13); Solarus
   still exits 139 after its benchmark. Ren'Py's first frame took 49.7 s (24 s in check 7) and its log has `Read-only file system` for the engine's own
   `.rpyc` files; the check also saw no GPU device open for it, though its rates are the GPU's. Not known to be the kernel's doing.
-- **DOS:** 9 of 9 loads kept up, 800 underruns (922 in `dos-check-11`, full kernel); LAUNCHER and the prompt ran.
+- **DOS:** 9 of 9 loads kept up, 800 underruns (922 in `dos-check-11`, full kernel and the earlier mididos `f5dde1c`; this image has `16e0f6f`, so the two do not compare the kernels alone); LAUNCHER and the prompt ran.
 - **Apps:** NTTFiles and PlayFont started and left cleanly.
 - **Keyboard:** typing on the USB keyboard worked (the maintainer).
 - **USB:** a keyboard, a card reader and a Belkin USB-C Ethernet adapter enumerated. **No SSH**: the adapter was plugged in long after boot, and
