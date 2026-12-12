@@ -166,7 +166,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] On the unit (2026-12-12, `docs/SPIKE-RESULTS.md`): the trimmed kernel's stage 2 image boots to the menu; screen, pad, speaker, clocks, sleep and
   USB devices work.
 - [ ] [S] The graphics image with `--trim` (on the unit 2026-12-13, `docs/SPIKE-RESULTS.md`: GPU, runtimes, DOS and apps work). A USB keyboard types (the maintainer). Left: SSH over
-  the adapter with the fixed `S20devnet`. Then `--trim` becomes the default, with an `Image` budget.
+  the adapter: with the fixed `S20devnet` the router saw the unit but it did not answer a ping (2026-12-13); the next image's Device report says why
+  (a `network` section). Then `--trim` becomes the default, with an `Image` budget.
 - [ ] [M] Ren'Py's first frame took 49.7 s (24 s before), with `Read-only file system` for its own `.rpyc` files: compile them into the image; see
   why the check saw no GPU device for it.
 - [ ] [S] The USB Ethernet adapter asks for `rtl_nic/rtl8153a-3.fw`: if it does not work without it, whether the image may carry Realtek's binary

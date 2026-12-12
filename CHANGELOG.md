@@ -5,6 +5,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The device report says what the wired network adapter is doing** (link, address, traffic, the address request's log). Tested with fakes; not run on a unit.
 - **SSH (the development switch) works with an adapter plugged in at any time**, not only one already there at boot. Tested with fakes; not run on a unit.
 - **mididos pinned at `16e0f6f`**, which adds a cell screen a DOS program can ask for (text drawn with ANSIapps Mono). No program uses it yet.
   The graphics image is built with it (244.4 MB of 245) and the host tests pass; not run on a unit.

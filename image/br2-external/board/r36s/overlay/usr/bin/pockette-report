@@ -89,6 +89,22 @@ for _l in "$R"/sys/class/leds/*; do
   E INFO "led $_n" "brightness $(rd "$_l/brightness") of $(rd "$_l/max_brightness"), trigger ${_t:-none}, $(readlink "$_l/device" 2>/dev/null | sed 's|.*/||' | grep . || echo 'no device link')"
 done
 [ "$_nl" -gt 0 ] || E INFO leds "none in /sys/class/leds: the lit LED, if any, is not under software control"
+S network
+# the wired adapters (the SSH development switch, S20devnet): what a report needs to say why there is no connection. Private addresses, on the card only
+_nn=0
+for _i in "$R"/sys/class/net/eth* "$R"/sys/class/net/usb*; do
+  [ -e "$_i" ] || continue
+  _nn=$((_nn+1)); _n=${_i##*/}
+  E INFO "net $_n" "state $(rd "$_i/operstate"), carrier $(rd "$_i/carrier" | grep . || echo '?'), $(rd "$_i/speed" | grep . || echo '?') Mb/s, received $(rd "$_i/statistics/rx_packets") sent $(rd "$_i/statistics/tx_packets") errors $(rd "$_i/statistics/rx_errors")+$(rd "$_i/statistics/tx_errors")"
+  _a=$(ip -4 -o addr show "$_n" 2>/dev/null | awk '{ print $4 }' | tr '\n' ' ')
+  E INFO "net $_n address" "${_a:-none}"
+done
+[ "$_nn" -gt 0 ] || E INFO network "no wired adapter"
+if [ -e "$R/boot/ssh-on" ]; then
+  for _p in dropbear udhcpc; do E INFO "net $_p" "$(pidof "$_p" >/dev/null 2>&1 && echo running || echo 'not running')"; done
+  [ -r "$R/run/pockette/devnet.log" ] && tail -n 8 "$R/run/pockette/devnet.log" | while read -r l; do E INFO "net dhcp" "$l"; done
+  dmesg 2>/dev/null | grep -E 'r8152|cdc_ether|eth0' | tail -n 8 | while read -r l; do E INFO "net kernel" "$l"; done
+fi
 S storage
 for m in /boot /roms; do grep -q " $m " "$R/proc/mounts" 2>/dev/null && E PASS "mounted $m" "yes" || E INFO "mounted $m" "no"; done
 # the two slots (docs/DATA-CARD.md): every mmc disk the kernel has, what pockette-cards found, and each card's free space
