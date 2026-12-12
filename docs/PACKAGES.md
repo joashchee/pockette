@@ -75,7 +75,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
 | `stage2` | **40 MB** | 9.2 to 11.0 MB target tree (2026-12-07 builds) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
 | `dos` | **245 MB** | **Lowered from 265 MB on 2026-12-12** when DOSBox Staging, iir1, opusfile and speexdsp were removed: built **243.9 MB** (it was 262.2 MB on 2026-12-12 before, both with nttplay, nttview, PlayFont, NTTFiles, mididos and LAUNCHER). (265 MB was raised from 260 MB on 2026-12-10 for mididos, about 3 MB.) **built 2026-12-09 without target LLVM: 231 MB target tree** (was 478.7 MB; the 157 MB of LLVM and clang and the rest of their development files are gone; nttplay and nttview, 9 MB, are not in that figure). Before: 320 MB ext4 used (2026-12-07 build); 452.3 MB target tree with every runtime (2026-12-08 build, AGS from source and its two games) | the graphics image. Mesa is built without target LLVM (`BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY`, below). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 3.3 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase`. **Raised to 510 MB on 2026-12-09** for Commander and what it runs (the maintainer: "port Commander and anything else Commander needs"): nttplay 8.7 MB, ffmpeg-min 5.3 MB, Commander 1.0 MB, nttview 0.5 MB, bsdtar and its compressors, exfatprogs; **built 2026-12-09: 478.7 MB** |
-| kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41.0 MB; **21.3 MB trimmed** (2026-12-12, below) | the stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); `--trim` cuts it to this board |
+| kernel `Image` | **23 MB** (target 16 MB) | 21.3 MB; 41.0 MB with `--full-kernel` | enforced by `inside-build.sh`; the base is TreeOS's Debian-derived config, cut by `trim.fragment` |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)
 
@@ -87,11 +87,12 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | Memory in use when idle | under 100 MB | 67 MB: met |
 | Idle draw, menu showing, backlight 105 | at or below 1.3 W | about 2.7 W with the USB Ethernet adapter in: **not met**; to measure with it out |
 
-## The trimmed kernel (`--trim`, built 2026-12-12; stage 2 booted on a unit the same day, `SPIKE-RESULTS.md`)
+## The trimmed kernel
 
-`image/build.sh --config stage2 --trim` (or `dos`) applies `image/br2-external/board/r36s/trim.fragment` after `pockette.fragment`: other makers' SoCs,
-PCI, SATA, ACPI, raw flash, RAID, radios, wired NICs, cameras, virtual machines, the firewall and other GPUs go. Outputs end in `-trim`;
-`image/reflash.sh DISK --stage2 --trim` puts them on a card. The full kernel stays the default until a unit has run the trimmed one.
+`image/br2-external/board/r36s/trim.fragment`, applied after `pockette.fragment`, takes out other makers' SoCs, PCI, SATA, ACPI, raw flash, RAID,
+radios, wired NICs, cameras, virtual machines, the firewall and other GPUs. **The default since 2026-12-13**, after the unit ran it: the menu, sound, pad,
+sleep, every runtime on Panfrost, DOS, NTTFiles, PlayFont, a USB keyboard, and SSH over a USB Ethernet adapter (`SPIKE-RESULTS.md`).
+`image/build.sh --full-kernel` leaves the fragment out (outputs end in `-full`; `image/reflash.sh DISK --dos --full-kernel`).
 
 | | full | trimmed |
 |---|---|---|

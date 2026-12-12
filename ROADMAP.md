@@ -124,10 +124,7 @@ the runtimes and DOS (mididos). Our own loader (stage 2b) has not run on a unit,
 - [ ] [S] Pong's vblank probe is unreliable (81 and 95 Hz read for a 77.4 Hz panel, 2026-12-12), so it reports false late frames: probe longer, or use the median.
 - [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12): find out whether the keys were pressed in its
   window; if so, find the fault.
-- [ ] [S] **USB host on our kernel, with the USB Ethernet adapter in** (USB devices do enumerate, 2026-12-12: a card reader and an FM-1; the adapter and SSH are not shown) (postponed by the maintainer, 2026-12-07) (not yet tried: no device was connected on the second stage 2a boot,
-  and the first boot's state is not recorded): does it enumerate and does SSH work? If not, try `dr_mode = "host"` for the OTG port in our
-  dts (Gizlet OS runs the OTG port as a host with `dr_mode = "host"`, `otg_switch` on from boot and `usb_host0_ehci`/`ohci` enabled, read
-  2026-12-09), then compare dwc2 and the USB PHY with TreeOS's 6.15.6 and ROCKNIX's dwc2 patches.
+- [x] **USB host on our kernel** (2026-12-13): a keyboard, a card reader, an FM-1 and a USB-C Ethernet adapter work; SSH over the adapter.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
 - [ ] [S] Thermal: the trip points are read from the tree (2026-12-08, `docs/CLOCK.md`: passive 70 and 85 C, critical 115 C, the CPU cooled from
@@ -165,13 +162,11 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `Image` 41.0 to 21.3 MB, `tools/check-kernel-trim.py` passes. Stage 2 built both ways; the graphics image not built with it. **Not run on a unit.**
 - [x] On the unit (2026-12-12, `docs/SPIKE-RESULTS.md`): the trimmed kernel's stage 2 image boots to the menu; screen, pad, speaker, clocks, sleep and
   USB devices work.
-- [ ] [S] The graphics image with `--trim` (on the unit 2026-12-13, `docs/SPIKE-RESULTS.md`: GPU, runtimes, DOS and apps work). A USB keyboard types (the maintainer). Left: SSH over
-  the adapter: with the fixed `S20devnet` the router saw the unit but it did not answer a ping (2026-12-13); the next image's Device report says why
-  (a `network` section). Then `--trim` becomes the default, with an `Image` budget.
+- [x] **The trimmed kernel is the default** (2026-12-13, `docs/PACKAGES.md`, `docs/SPIKE-RESULTS.md`): on the unit the graphics image with it works,
+  SSH over the adapter included; `Image` budget 23 MB enforced; `--full-kernel` builds the untrimmed one.
 - [ ] [M] Ren'Py's first frame took 49.7 s (24 s before), with `Read-only file system` for its own `.rpyc` files: compile them into the image; see
   why the check saw no GPU device for it.
-- [ ] [S] The USB Ethernet adapter asks for `rtl_nic/rtl8153a-3.fw`: if it does not work without it, whether the image may carry Realtek's binary
-  from linux-firmware is the maintainer's decision.
+- [x] The USB Ethernet adapter works without the `rtl_nic/rtl8153a-3.fw` it asks for (2026-12-13): no firmware binary is added.
 - [ ] [M] Trim further towards 16 MB (from 21.3), `PREEMPT` level, cpufreq governor, zram; a `-mcpu=cortex-a35` kernel build is to try, never
   `-march=native`. After the trimmed kernel has run on a unit.
 - [x] **Stage 2b's loader built** (2026-12-07, `docs/PINS.md`): U-Boot 2026.01 `odroid-go2_defconfig` with rkbin's DDR v2.12 and BL31

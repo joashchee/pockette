@@ -318,4 +318,6 @@ Unit `u-a1a10604`, image 0.0.15 `--trim`. From `runtime-check-8.txt`, `dos-check
 - **USB:** a keyboard, a card reader and a Belkin USB-C Ethernet adapter enumerated. **No SSH**: the adapter was plugged in long after boot, and
   `S20devnet` asked for an address only at boot (fixed, not yet run on a unit). The kernel also asked for `rtl_nic/rtl8153a-3.fw`, a Realtek patch
   file the image does not carry.
+- **SSH, later the same day:** with the fixed `S20devnet`, the adapter plugged in after boot got an address, answered a ping and took an SSH login
+  (`uname -r`: `6.12.121-pockette`), without the Realtek firmware file it asks for. `--trim` became the default.
 

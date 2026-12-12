@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare a trimmed kernel build with the full one (image/build.sh --config stage2, then again with --trim).
+"""Compare a trimmed kernel build with the full one (image/build.sh --config stage2, and again with --full-kernel).
 
 Fails when the trimmed kernel loses a built-in driver that claims a node of the device tree, or a module in modules.allow.
 It compares what was built, not what runs: only a boot on a unit shows that.
@@ -30,18 +30,18 @@ def drivers(suffix, names):
 
 dtb = read(f"rk3326-r36s-{cfg}.dtb")
 nodes = {s.decode() for s in re.findall(rb"[a-z0-9-]+,[A-Za-z0-9,._+-]+", dtb)}
-full, trim = drivers(cfg, nodes), drivers(cfg + "-trim", nodes)
+full, trim = drivers(cfg + "-full", nodes), drivers(cfg, nodes)
 if not full:
     sys.exit("FAIL no device tree name was found in the full Image: the check cannot tell anything")
 bad = [f"no built-in driver for {c}" for c in sorted(full - trim - set(UNUSED))]
 
-mods = {k: {norm(l) for l in read(f"kernel-{k}.modules").decode().split()} for k in (cfg, cfg + "-trim")}
+mods = {k: {norm(l) for l in read(f"kernel-{k}.modules").decode().split()} for k in (cfg + "-full", cfg)}
 for line in allow.read_text().splitlines():
     name = line.split("#")[0].strip()
-    if name and norm(name) in mods[cfg] and norm(name) not in mods[cfg + "-trim"]:
+    if name and norm(name) in mods[cfg + "-full"] and norm(name) not in mods[cfg]:
         bad.append(f"module {name} (modules.allow) is gone")
 
-for k in (cfg, cfg + "-trim"):
+for k in (cfg + "-full", cfg):
     text = read(f"kernel-{k}.config").decode()
     print(f"{k}: Image {len(read('Image-' + k)) / 1e6:.1f} MB, {text.count('=y' + chr(10))} built in, {len(mods[k])} modules, "
           f"{len(drivers(k, nodes))} device tree names with a built-in driver")

@@ -9,9 +9,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **SSH (the development switch) works with an adapter plugged in at any time**, not only one already there at boot. Tested with fakes; not run on a unit.
 - **mididos pinned at `16e0f6f`**, which adds a cell screen a DOS program can ask for (text drawn with ANSIapps Mono). No program uses it yet.
   The graphics image is built with it (244.4 MB of 245) and the host tests pass; not run on a unit.
-- **A trimmed kernel to try**: `image/build.sh --trim` builds the kernel cut to this board (41 MB to 21 MB), and `image/reflash.sh --trim` puts it on a
-  card. The full kernel stays the default. The stage 2 image with it booted on the unit: screen, pad,
-  speaker, sleep and USB devices worked. Its graphics image is not built yet.
+- **The kernel is cut to this board** (41 MB to 21 MB), now the default; it ran on the unit, SSH included. `image/build.sh --full-kernel` builds the
+  untrimmed one.
 - **The graphics image's source archive**: `image/build.sh --config dos --legal` makes `legal-info.tgz` (target sources, with Pyxel's Rust crates), and a
   release needs it, Buildroot's tarball and, with a card image, the boot loader's. No release has been made.
 - **mididos is built from a pinned commit** of its public repository (no local checkout needed), its `LICENCES.txt` is in the image, and its source and

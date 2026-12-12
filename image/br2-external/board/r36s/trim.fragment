@@ -1,4 +1,4 @@
-# The kernel trimmed to this board: applied after pockette.fragment only by `image/build.sh --trim` (opt-in until a unit has run it).
+# The kernel trimmed to this board: applied after pockette.fragment (stage2 and dos defconfigs; `image/build.sh --full-kernel` leaves it out).
 # tools/check-kernel-trim.py compares the trimmed build with the full one. One reason a group.
 # one SoC: every other maker's platform and its drivers
 # CONFIG_ARCH_ACTIONS is not set

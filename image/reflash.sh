@@ -4,12 +4,12 @@
 # Stage 2 (--stage2): also puts OUR kernel and device tree on BOOT under the names TreeOS's boot.ini loads (Image, rk3326-r36s-treeos.dtb), after keeping
 # TreeOS's own once as Image.treeos and rk3326-r36s-treeos.dtb.treeos; --restore-kernel puts TreeOS's back (and writes nothing else).
 # Graphics (--dos): the graphics image (rootfs-dos.ext4: Mesa, SDL2, the DOS runtime, the GPU switch) with its own build of our kernel, as --stage2 does.
-# --trim: with --stage2 or --dos, the outputs of image/build.sh --trim (the trimmed kernel and its own root file system).
-# usage: image/reflash.sh /dev/diskN [--stage2|--dos] [--no-dmc] [--ssh-on] [--check] [--no-write] [--restore-kernel] [--trim]   (--check reports and writes nothing; --no-write skips the erase and does only the read-back, BOOT files and eject)      (look up N with `diskutil list`; it must be the SPARE card)
+# --full-kernel: with --stage2 or --dos, the outputs of image/build.sh --full-kernel (the untrimmed kernel and its own root file system).
+# usage: image/reflash.sh /dev/diskN [--stage2|--dos] [--no-dmc] [--ssh-on] [--check] [--no-write] [--restore-kernel] [--full-kernel]   (--check reports and writes nothing; --no-write skips the erase and does only the read-back, BOOT files and eject)      (look up N with `diskutil list`; it must be the SPARE card)
 set -euo pipefail
-DISK=${1:?usage: reflash.sh /dev/diskN [--stage2|--dos] [--no-dmc] [--ssh-on] [--check] [--no-write] [--restore-kernel]}; SSH=0; NODMC=0; CHECK=0; NOWRITE=0; STAGE2=0; RESTORE=0; KSUF=-stage2; TRIM=
-for a in "${@:2}"; do case $a in --ssh-on) SSH=1;; --check) CHECK=1;; --no-write) NOWRITE=1;; --stage2) STAGE2=1;; --dos) STAGE2=1; KSUF=-dos;; --restore-kernel) RESTORE=1;; --no-dmc) NODMC=1;; --trim) TRIM=-trim;; *) echo "unknown option $a"; exit 1;; esac; done
-[ -z "$TRIM" ] || { [ "$STAGE2" = 1 ] && KSUF=$KSUF$TRIM; } || { echo "--trim needs --stage2 or --dos"; exit 1; }
+DISK=${1:?usage: reflash.sh /dev/diskN [--stage2|--dos] [--no-dmc] [--ssh-on] [--check] [--no-write] [--restore-kernel]}; SSH=0; NODMC=0; CHECK=0; NOWRITE=0; STAGE2=0; RESTORE=0; KSUF=-stage2; FULL=
+for a in "${@:2}"; do case $a in --ssh-on) SSH=1;; --check) CHECK=1;; --no-write) NOWRITE=1;; --stage2) STAGE2=1;; --dos) STAGE2=1; KSUF=-dos;; --restore-kernel) RESTORE=1;; --no-dmc) NODMC=1;; --full-kernel) FULL=-full;; *) echo "unknown option $a"; exit 1;; esac; done
+[ -z "$FULL" ] || { [ "$STAGE2" = 1 ] && KSUF=$KSUF$FULL; } || { echo "--full-kernel needs --stage2 or --dos"; exit 1; }
 OUTD="${POCKETTE_OUT:-$(cd "$(dirname "$0")/.." && pwd)/build-out}"   # POCKETTE_OUT: another build folder (a kept test image)
 IMG="$OUTD/rootfs.ext4"; [ "$STAGE2" = 1 ] && IMG="$OUTD/rootfs$KSUF.ext4"
 KIMG="$OUTD/Image$KSUF"; KDTB="$OUTD/rk3326-r36s$KSUF.dtb"; [ "$NODMC" = 1 ] && KDTB="$OUTD/rk3326-r36s$KSUF-nodmc.dtb"   # --no-dmc: the tree with the DDR clock driver off (docs/MEMORY-CLOCK.md)
