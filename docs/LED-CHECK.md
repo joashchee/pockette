@@ -1,6 +1,6 @@
 # The LED check
 
-**Status (2026-12-12): written and tested against a fake `/sys/class/leds`; never run on a unit.** It exists to answer one question: which LEDs on the R36S can software reach, and
+**Status (2026-12-12): run once on a unit (below); the baseline stop and the one-LED-at-a-time test were added after it and have not run.** It exists to answer one question: which LEDs on the R36S can software reach, and
 could Pockette switch one off, or pulse it, while the unit sleeps?
 
 **What is known.** The board file Pockette's kernel is built from (TreeOS's, `patches/0004`) declares one `gpio-leds` LED on GPIO2_B5, off at boot; its comment calls it the vendor LED from
@@ -21,7 +21,18 @@ a kernel trigger needs the CPU, the RK817 has no LED output, and a pulse would n
   3 s and an ASK line is left instead.
 - A LED wired straight to the power or charge circuit is not in `/sys/class/leds`, so it is not touched; the check says so when there are none.
 
+## First run (2026-12-12, `led-check-1`) and what it added
+
+The kernel listed **three** LEDs: `red:charging` (GPIO0_B5, active high), `blue:status` (a PWM LED, `heartbeat` by default) and `led` (GPIO2_B5, ours, off by default); all accepted the writes and
+read them back. The maintainer saw: **a blue LED blink**, and **the red LED stay on (the charger was in)**; the check had only asked "did it change?", so it could not say which of the three was which, and
+`led`'s steady states were "not seen". So the check now asks differently:
+
+- **A baseline first**, before anything is touched: is a BLUE LED lit or blinking, is a RED one lit? The screen lists what the kernel says each LED is doing (the blue one blinks on its own from boot).
+- **One LED at a time:** while a LED is tested every other listed LED is switched off (and all are put back at the end), so a light on the board is that LED's.
+- **Absolute questions:** "is any LED lit now, apart from the red charging LED and the power LED?" at OFF and at ON, "is any LED blinking?" at the blink. Lit at OFF with dark at ON is reported as **probably active low**
+  (the board file says active high); dark at OFF and lit at ON as the file says.
+
 ## Next
 
-If a LED changes: say which, then decide whether Pockette switches it off at sleep and back at wake (`pockette-sleep`), or sets it to a slow blink while awake as a status. If none: the lit LED is
-hardware and only a hardware change (or none) helps. `tests/test_led_check.sh`.
+Run it again with the charger out (so the red LED is not the charger's), and read the baseline and the polarity lines: which sysfs LED is the blue one, and is `led` inverted? Then decide: off at sleep, a status
+blink, or leave it. `tests/test_led_check.sh`.

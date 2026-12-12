@@ -52,13 +52,18 @@ run_steps() { : > "$W/asks.log"; : > "$W/state.log"; $SH "$OV/usr/bin/pockette-l
 echo 0 > "$L/led/brightness"; echo "[none] timer heartbeat" > "$L/led/trigger"; echo 255 > "$L/mmc0::/brightness"; echo "none [mmc0] timer" > "$L/mmc0::/trigger"
 mkdir -p "$L/led" "$L/mmc0::"; echo 1 > "$L/led/max_brightness"; echo 255 > "$L/mmc0::/max_brightness"
 run_steps
-chk "stops: start, then for each LED a go stop and one stop per state (off, on, blink)" "[ \"\$(cut -d' ' -f1 $W/asks.log | tr '\n' ' ')\" = 'start led-1 led-1-off led-1-on led-1-blink led-2 led-2-off led-2-on led-2-blink ' ]"
+chk "stops: start, then for each LED a go stop and one stop per state (off, on, blink)" "[ \"\$(cut -d' ' -f1 $W/asks.log | tr '\n' ' ')\" = 'start base-blue base-red led-1 led-1-off led-1-on led-1-blink led-2 led-2-off led-2-on led-2-blink ' ]"
 chk "the question comes while the LED is in that state (held, not timed)" "grep -q '^led-1-off led 0 ' $W/state.log && grep -q '^led-1-on led 1 ' $W/state.log && grep -q '^led-2-off mmc0:: 0 ' $W/state.log"
+chk "the other LED is switched off while one is tested" "grep -q '^led-1-on mmc0:: 0 ' $W/state.log && grep -q '^led-2-on led 0 ' $W/state.log"
+chk "the baseline is asked first, before anything is changed, with the kernel's own states on the screen" "grep -q 'BLUE LED' $W/ask.base-blue && grep -q 'led: brightness 0' $W/ask.base-blue && grep -q 'RED LED' $W/ask.base-red && grep -q '^baseline	PASS	blue:' $sf && grep -q '^baseline	PASS	red:' $sf"
 chk "the text says to look at the whole board, and what to answer" "grep -qi 'LOOK AT THE WHOLE BOARD' $W/ask.led-1-off && grep -q 'A = yes' $W/ask.led-1-off"
-chk "yes is a PASS line for each state; the answers are results, not ASK lines" "grep -q '^led	PASS	seen: you saw a LED OFF' $sf && grep -q '^led	PASS	seen: you saw a LED ON' $sf && grep -q '^led	PASS	seen: you saw a LED BLINKING' $sf && ! grep -q '	ASK	' $sf"
+chk "the answers are results, not ASK lines: lit at ON and blinking pass, lit at OFF is noted" "grep -q '^led	PASS	lit at ON' $sf && grep -q '^led	PASS	blinking: you saw' $sf && grep -q '^led	INFO	lit at OFF' $sf && ! grep -q '	ASK	' $sf"
 chk "LEDs are put back" "[ \"\$(cat $L/led/brightness)\" = 0 ] && [ \"\$(cat $L/mmc0::/brightness)\" = 255 ]"
-ANS_led_1_on=b ANS_led_2_on=x run_steps
-chk "no is INFO (the LED may not be one you can see), not sure is INFO" "grep -q '^led	INFO	not seen: no LED on the board showed ON' $sf && grep -q '^mmc0::	INFO	you were not sure about ON' $sf"
+ANS_led_1_off=a ANS_led_1_on=b ANS_led_2_on=x run_steps
+chk "dark at ON is INFO (not fitted, hidden or active low), not sure is INFO" "grep -q '^led	INFO	dark at ON' $sf && grep -q '^mmc0::	INFO	you were not sure at ON' $sf"
+chk "lit at OFF and dark at ON: the polarity is named (probably active low)" "grep -q '^led	INFO	polarity: lit at brightness 0 and dark at 1: this LED is probably ACTIVE LOW' $sf"
+ANS_led_1_off=b ANS_led_1_on=a run_steps
+chk "dark at OFF and lit at ON: as the board file says" "grep -q '^led	PASS	dark at OFF, as expected' $sf && grep -q '^led	INFO	polarity: dark at 0 and lit at 1, as the board file says' $sf"
 ANS_led_1=b run_steps
 chk "B at a LED skips it and goes on to the next" "grep -q '^led	INFO	skipped by you' $sf && ! grep -q '^led-1-off' $W/asks.log && grep -q '^led-2-off' $W/asks.log"
 ANS_start=b run_steps

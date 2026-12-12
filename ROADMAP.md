@@ -228,7 +228,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] ansiapps-dos: LAUNCHER may still offer an engine setting; it is ignored now (`pockette-dos-launcher` takes no `engine=` line): tell it through the hub.
 - [x] **A LED probe** (asked by the maintainer 2026-12-12, `docs/LED-CHECK.md`): the device report lists `/sys/class/leds`, and *Checks and reports > LED check* takes each LED off, on and blinking and reads it back.
   `tests/test_led_check.sh`. Not run on a unit.
-- [ ] [S] On the unit: run the LED check and read `device-report-N.txt`'s leds section: which LED (if any) is under software, and which one is the lit power LED? Then decide: off at sleep, a status blink, or leave it
+- [x] On the unit (2026-12-12, `led-check-1`): three LEDs in sysfs (`red:charging`, `blue:status`, `led`); the maintainer saw a blue LED blink and the red LED stay on (charging); no steady state of any was seen.
+- [ ] [S] On the unit: run the LED check again (it now has a baseline, tests one LED at a time and asks "is any LED lit?"), **charger out**: which sysfs LED is the blue one, is `led` active low? Then decide: off at sleep, a status blink, or leave it
   (a pulse while the board sleeps is not possible without a PWM LED or a wake-up timer).
 - [x] **A MIDI check** (asked by the maintainer 2026-12-12, `docs/MIDI-CHECK.md`): *Checks and reports > MIDI check* tests a USB MIDI device both ways: the
   kernel side, notes written from Linux and what the device sends, then `MIDICHK.COM` (original, nasm) talking to mididos's MPU-401 as a game does

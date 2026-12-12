@@ -52,12 +52,46 @@ Each is put OFF, then ON, then BLINKING, and stays there while you LOOK AT THE W
 A LED wired to the power or charge circuit is not in this list and will not change."
   [ "$ANSWER" = b ] && { cancel=1; r cancelled INFO "stopped by you before the first LED"; }
 fi
+# every LED's state as the kernel left it, kept for putting back; and a way to switch the others off while one is tested, so a change on the board is that one's
+SAVED=$RUN/led-check.saved; : > "$SAVED"
+for name in $leds; do
+  d=$R/sys/class/leds/$name
+  _t0=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$d/trigger" 2>/dev/null); [ -n "$_t0" ] || _t0=$(rd "$d/trigger")   # a real file shows the active trigger in brackets; the fake test's holds just its name
+  printf '%s\t%s\t%s\n' "$name" "${_t0:-none}" "$(rd "$d/brightness")" >> "$SAVED"   # never an empty field: read would collapse the tabs
+  cat "$d/trigger" > "$SAVED.trig.$name" 2>/dev/null   # the list of triggers, as it was
+done
+quiet_others() {   # quiet_others NAME: every other LED trigger none, brightness 0
+  for _o in $leds; do [ "$_o" = "$1" ] && continue; { echo none > "$R/sys/class/leds/$_o/trigger"; echo 0 > "$R/sys/class/leds/$_o/brightness"; } 2>/dev/null; done
+}
+restore_all() {
+  while IFS='	' read -r _n _t _b; do
+    _d=$R/sys/class/leds/$_n; { echo "${_t:-none}" > "$_d/trigger"; } 2>/dev/null
+    [ -n "$_b" ] && { echo "$_b" > "$_d/brightness"; } 2>/dev/null
+  done < "$SAVED"
+}
+# the baseline: nothing touched yet, which LEDs does the person see lit or blinking? (the kernel's own heartbeat may be one)
+if [ "$cancel" = 0 ] && [ "$total" -gt 0 ] && [ "$steps" = 1 ]; then
+  _st=; for name in $leds; do _st="$_st
+  $name: brightness $(rd "$R/sys/class/leds/$name/brightness"), trigger $(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$R/sys/class/leds/$name/trigger" 2>/dev/null)"; done
+  ask base-blue yn "Before anything is changed: LOOK AT THE WHOLE BOARD.
+$_st
+
+Is a BLUE LED lit or blinking right now?
+
+A = yes   B = no   X = not sure"
+  case $ANSWER in a) r baseline PASS "blue: you saw a blue LED lit or blinking before any change";; b) r baseline INFO "blue: no blue LED lit before any change";; *) r baseline INFO "blue: you were not sure";; esac
+  ask base-red yn "Is a RED LED lit right now (the charging LED if the charger is in)?
+
+A = yes   B = no   X = not sure"
+  case $ANSWER in a) r baseline PASS "red: you saw a red LED lit before any change";; b) r baseline INFO "red: no red LED lit before any change";; *) r baseline INFO "red: you were not sure";; esac
+fi
 idx=0
 for name in $leds; do
   [ "$cancel" = 0 ] || break
   idx=$((idx+1)); d=$R/sys/class/leds/$name
-  trig0=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$d/trigger" 2>/dev/null); b0=$(rd "$d/brightness"); mx=$(rd "$d/max_brightness"); mx=${mx:-1}
-  trigs=$(cat "$d/trigger" 2>/dev/null)   # the list, read once
+  # as the kernel left it (not as the LEDs tested before this one left the others)
+  trig0=$(awk -F'\t' -v n="$name" '$1==n {print $2}' "$SAVED"); b0=$(awk -F'\t' -v n="$name" '$1==n {print $3}' "$SAVED"); mx=$(rd "$d/max_brightness"); mx=${mx:-1}
+  trigs=$(cat "$SAVED.trig.$name" 2>/dev/null)
   r "$name" INFO "start: brightness ${b0:-?} of $mx, trigger ${trig0:-none}, $(readlink "$d/device" 2>/dev/null | sed 's|.*/||' | grep . || echo 'no device link')"
   ask "led-$idx" go "LED $idx of $total: $name
 
@@ -65,6 +99,7 @@ It is $([ "${b0:-0}" = 0 ] && echo off || echo lit) now (trigger ${trig0:-none})
 
 A = start    B = skip this LED"
   if [ "$ANSWER" = b ]; then r "$name" INFO "skipped by you"; continue; fi
+  quiet_others "$name"; offans=; onans=
   setb() { { echo "$1" > "$d/brightness"; } 2>/dev/null; }
   settr() { { echo "$1" > "$d/trigger"; } 2>/dev/null; }
   for st in off on blink; do
@@ -72,27 +107,33 @@ A = start    B = skip this LED"
     [ "$steps" = 1 ] || printf '%s %s %s %s %s\n' "$step" "$((total * 3))" "$(pk_cs)" "$hold" "LED $name: $st" > "$RUN/led-check.progress"
     case $st in
       off) settr none; if setb 0 && [ "$(rd "$d/brightness")" = 0 ]; then r "$name" PASS "off: written and read back"; else r "$name" FAIL "off: the kernel refused or the level did not read back ($(rd "$d/brightness"))"; fi
-           what="OFF"; q="Did a LED on the board go OFF (or is one off that was lit)?" ;;
+           what="OFF (brightness 0)"; q="Is any LED lit now, apart from the red charging LED and the power LED?" ;;
       on) settr none; if setb "$mx" && [ "$(rd "$d/brightness")" = "$mx" ]; then r "$name" PASS "on ($mx): written and read back"; else r "$name" FAIL "on: the kernel refused or the level did not read back ($(rd "$d/brightness"))"; fi
-          what="ON"; q="Did a LED on the board come ON (or is one lit that was off)?" ;;
-      blink) if case " $trigs " in *" timer "*|*" [timer] "*) true;; *) false;; esac && settr timer; then r "$name" PASS "blink: trigger timer set"; what="BLINKING"; q="Is a LED on the board BLINKING?"
+          what="ON (brightness $mx)"; q="Is any LED lit now, apart from the red charging LED and the power LED?" ;;
+      blink) if case " $trigs " in *" timer "*|*" [timer] "*) true;; *) false;; esac && settr timer; then r "$name" PASS "blink: trigger timer set"; what="BLINKING"; q="Is any LED BLINKING now, apart from the red charging LED and the power LED?"
              else r "$name" INFO "blink: no timer trigger for this LED"; what=; fi ;;
     esac
     if [ "$steps" = 1 ]; then
       [ -n "$what" ] || continue
-      ask "led-$idx-$st" yn "LED $name is set $what.
+      ask "led-$idx-$st" yn "LED $name is set $what. Every other listed LED is off.
 
 LOOK AT THE WHOLE BOARD. $q
 
 If you saw one, note its colour and place.
 
 A = yes   B = no   X = not sure"
-      case $ANSWER in a) r "$name" PASS "seen: you saw a LED $what";; b) r "$name" INFO "not seen: no LED on the board showed $what";; *) r "$name" INFO "you were not sure about $what";; esac
+      case $st in
+        off) offans=$ANSWER; case $ANSWER in a) r "$name" INFO "lit at OFF: a LED was lit although this one is at brightness 0 (another one, or this one is ACTIVE LOW)";; b) r "$name" PASS "dark at OFF, as expected";; *) r "$name" INFO "you were not sure at OFF";; esac ;;
+        on) onans=$ANSWER; case $ANSWER in a) r "$name" PASS "lit at ON: a LED on the board lit";; b) r "$name" INFO "dark at ON: no LED lit (not fitted, hidden, or ACTIVE LOW)";; *) r "$name" INFO "you were not sure at ON";; esac ;;
+        blink) case $ANSWER in a) r "$name" PASS "blinking: you saw a LED blink";; b) r "$name" INFO "no LED blinked";; *) r "$name" INFO "you were not sure about the blink";; esac ;;
+      esac
     else sleep "$hold"; fi
   done
-  settr "${trig0:-none}"; [ -n "$b0" ] && [ "${trig0:-none}" = none ] && setb "$b0"
+  [ "$steps" = 1 ] && [ "$offans" = a ] && [ "$onans" = b ] && r "$name" INFO "polarity: lit at brightness 0 and dark at $mx: this LED is probably ACTIVE LOW (the board file says active high)"
+  [ "$steps" = 1 ] && [ "$offans" = b ] && [ "$onans" = a ] && r "$name" INFO "polarity: dark at 0 and lit at $mx, as the board file says (active high)"
   [ "$steps" = 1 ] || r "$name" ASK "did a LED on the board go off, then on, then blink during the three steps of $name? which one (colour, place)?"
 done
+restore_all; rm -f "$SAVED" "$SAVED".trig.*
 rm -f "$RUN/led-check.progress"
 fails=$(grep -c '	FAIL	' "$RES")
 {

@@ -5,7 +5,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
-- **The LED check goes step by step too**: each LED stays OFF, then ON, then BLINKING until you have looked at the board and answered (A yes, B no, X not sure); B skips a LED, B at the start cancels.
+- **The LED check first asks which colours are lit (a baseline), switches the other LEDs off while one is tested, and asks "is any LED lit now?"**, so it can say which LED is which and whether one is active low. Before it: **the LED check goes step by step too**: each LED stays OFF, then ON, then BLINKING until you have looked at the board and answered (A yes, B no, X not sure); B skips a LED, B at the start cancels.
 - **The MIDI check goes step by step** (maintainer, 2026-12-12): in the menu it stops before and after every check, says in capitals what is needed (LISTEN, WATCH ITS SCREEN, PLAY THE DEVICE), and asks what you heard and saw (A yes, B no, X not sure); B skips a check, B at the start cancels. Not run on a unit.
 - **A LED probe**: the device report lists every LED the kernel knows, and *Checks and reports > LED check* takes each off, on and blinking (3 s a step) so you can say which one on the board it is. Not run on a unit.
 - **DOSBox Staging is gone; everything DOS is mididos** (maintainer, 2026-12-12). The image no longer builds or carries it (nor iir1, opusfile or speexdsp); `pockette-engine.txt` and

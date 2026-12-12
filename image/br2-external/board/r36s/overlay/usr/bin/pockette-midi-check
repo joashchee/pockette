@@ -253,7 +253,7 @@ if [ "$doapps" = 1 ]; then
   else r playfont INFO "not run (about 2 minutes, and it asks you to play the device for 15 s): --playfont runs its own report"; fi
   if have nttplay; then
     timeout 20 nttplay formats > "$LOGS/nttplay-formats.txt" 2>&1
-    m=$(grep -i -E 'midi|\.mid' "$LOGS/nttplay-formats.txt" | head -n 3 | tr '\t' ' ')
+    m=$(grep -i -E 'midi|\.mid' "$LOGS/nttplay-formats.txt" | head -n 3 | tr '\t\n' ' ;' | sed 's/;$//')
     r nttplay INFO "nttplay plays MIDI files (to the board's sound, not to the device): ${m:-no MIDI format listed}"
   else r nttplay INFO "nttplay is not in this image"; fi
 fi
