@@ -1,9 +1,9 @@
 # Roadmap
 
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
-less, M a few hours to a day, L several days, XL a week or more. **Where it stands (2026-12-07):** the stage 1 image (our Buildroot userland on
-TreeOS's kernel and loader) boots on the maintainer's unit to the menu in 2.9 s; our own kernel (stage 2a) is built and waits for the unit; nothing of
-our own kernel or loader has run on a unit. The beta needs the first slice (section 4) to boot our own kernel to the menu with sound, input and Panel 4.
+less, M a few hours to a day, L several days, XL a week or more.
+**Where it stands (2026-12-12):** our own 6.12 kernel on TreeOS's loader boots on the maintainer's unit to the menu, with sound, the pad,
+the runtimes and DOS (mididos). Our own loader (stage 2b) has not run on a unit, and the newest graphics image has not either. No release is published.
 
 ## 0. Setup
 
@@ -159,10 +159,12 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `--restore-kernel`. Recorded in `NOTICE`. **Built 2026-12-07** (`Image` 41 MB, dtb 50 KB, root file system 11 MB used, `e2fsck` clean,
   11 modules kept; the config has the panel, pad, codec and Panfrost built in; the dtb routes the speaker from HPOL). The first build
   stopped on patch 0001 (GNU `patch` needed fuzz; regenerated). **Booted on the unit 2026-12-07** (section 3, "Stage 2a booted").
-- [ ] [M] Kernel config trimmed to this board (the TreeOS base is Debian's: 1,133 modules, our `Image` 41 MB). After stage 2a boots, so a
-  known-good config exists to compare with. Only the board's
-  drivers, `PREEMPT` level, cpufreq governor, zram; `Image` budget 16 MB enforced after. A `-mcpu=cortex-a35` kernel build is to try,
-  never `-march=native`.
+- [x] **Kernel config trimmed to this board, opt-in** (2026-12-12, `docs/PACKAGES.md`, "The trimmed kernel"): `image/build.sh --trim`, `trim.fragment`;
+  `Image` 41.0 to 21.3 MB, `tools/check-kernel-trim.py` passes. Stage 2 built both ways; the graphics image not built with it. **Not run on a unit.**
+- [ ] [S] On the unit: `image/reflash.sh DISK --stage2 --trim`, then the menu, sound, pad, a USB Ethernet adapter and keyboard, sleep, the SD slot,
+  the clocks in the Device report. Then make it the default, and enforce an `Image` budget. Blocked: the unit.
+- [ ] [M] Trim further towards 16 MB (from 21.3), `PREEMPT` level, cpufreq governor, zram; a `-mcpu=cortex-a35` kernel build is to try, never
+  `-march=native`. After the trimmed kernel has run on a unit.
 - [x] **Stage 2b's loader built** (2026-12-07, `docs/PINS.md`): U-Boot 2026.01 `odroid-go2_defconfig` with rkbin's DDR v2.12 and BL31
   v1.37 from our pinned `pockette-rkbin` package, as `u-boot-rockchip.bin` (9.5 MB, for sector 64). Built only; never written to a card.
 - [ ] [M] **Bootloader on a card (stage 2b)**: the card image is made (2026-12-11, `image/make-card.sh`, `docs/CARD-IMAGE.md`): our U-Boot at sector
@@ -175,7 +177,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `-Dllvm=disabled`, and the image has no LLVM, clang, libclc or SPIRV translator. **Built 2026-12-09** (graphics image `rootfs-dos.ext4`): `libgallium` needs no libLLVM, nothing in the
   target does, the target tree is 231 MB (478.7 MB before), the `dos` budget is 260 MB, `tests/test_runtimes_image.sh` and the budget tests pass. **Not run on a unit: Panfrost with
   no LLVM must still draw (the GPU check and a GL game), and `libSPIRV-Tools` (12 MB) is still linked by `libgallium`, so it stays.** Reflash the unit and run `pockette-gpu compare` before trusting it.
-- [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision).
+- [ ] [L] The menu and theme from r3i6nos, ported to the image (first-slice reuse decision). The image has Pockette's own menu (`docs/MENU.md`) and
+  r3i6nos's LÖVE theme; r3i6nos's menu is not ported. Whether it still should be is the maintainer's call.
 - [x] **Audio on our kernel** (ticked 2026-12-11): the HP route set at boot, mono for the speaker, the volume keys and USB headphones are in and
   heard on the unit (the speaker; USB untested). The shared mixing output (dmix) is left out on purpose, as r3i6nos does: one program plays at a
   time and benchmarks stay clean (`docs/MENU.md`). No jack toast: gpio 86 never moves. The volume keys on our kernel are their own item (section 5c).
@@ -225,7 +228,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `pockette-engine.txt`, `POCKETTE_DOS_ENGINE`, the DOS IO Check's Staging column and `--engine` (it stays as a mididos-only check, `dos-check-N/<run>-stats/run.txt` first), the Staging on-screen keyboard test; `image/build.sh --config dos` needs `--mididos`.
   `tests/test_dos_check.sh` and the others pass. **Image rebuilt with every input: 243.9 MB (was 262.2), no Staging file in it (the build script now makes the target again when it finds one); budget lowered to 245 MB. Not run on a unit.**
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
-- [ ] [S] ansiapps-dos: LAUNCHER may still offer an engine setting; it is ignored now (`pockette-dos-launcher` takes no `engine=` line): tell it through the hub.
+- [x] LAUNCHER still offers an engine setting, which is ignored now (`pockette-dos-launcher` takes no `engine=` line): its project is told (2026-12-12).
 - [x] **A LED probe** (asked by the maintainer 2026-12-12, `docs/LED-CHECK.md`): the device report lists `/sys/class/leds`, and *Checks and reports > LED check* takes each LED off, on and blinking and reads it back.
   `tests/test_led_check.sh`. Not run on a unit.
 - [x] On the unit (2026-12-12, `led-check-1`): three LEDs in sysfs (`red:charging`, `blue:status`, `led`); the maintainer saw a blue LED blink and the red LED stay on (charging); no steady state of any was seen.
@@ -249,7 +252,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Long file names in mididos (2026-12-10), as DOSBox Staging has them. Tested in a container, not on a unit.
 - [x] The DOS check's mididos underrun count (2026-12-11): taken from mididos's last line; without it (the engine was killed) the lines are counted and
   200 reads "200 or more". `tests/test_dos_check.sh`.
-- [ ] [S] On the unit: DOSBox at 1416 MHz and 528 MHz, on Panfrost, in the DOS prompt and a game: the log lines say what was set and what was put back
+- [ ] [S] On the unit: mididos at 1416 MHz and 528 MHz, on Panfrost, in the DOS prompt and a game: the log lines say what was set and what was put back
   (the Clock check and `mem-check` prove the clocks; this proves the launcher).
 - [x] **Sound-load page** (asked 2026-12-10, built in IO Checker by ansiapps-dos, committed there, not released): checkboxes for UltraSound 14/24/32, FM 9/18, PCM, speaker, LPT 8/16,
   Start by hand, bouncing bars and clock %. From the DOS prompt: `IOCHECK /S`.
@@ -277,7 +280,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `MALI_WSIALLOC_MEMORY_HEAP_NAME` as a path; with `/dev/dma_heap/system` all five runs finish (`Mali-G31`, GLES 3.2). First comparison: Arm's
   driver about twice as fast on GPU-heavy work (shader +101 %, msaa4 +123 % at 0.9 W less), Panfrost ahead on tiny frames (smooth -72 %,
   textured -50 %; kbase stayed at 200 MHz), both 78.2 fps on the panel (Arm +0.4 W). No hook needed. `docs/GPU-SWITCH.md`.
-- [ ] [S] Repeat the compare (three runs, cool unit, charger out) so the figures have a spread.
+- [x] (dropped: the Arm comparison is no longer wanted, the maintainer 2026-12-12) Repeat the compare (three runs, cool unit, charger out) for a spread.
 - [x] Take strace out of the graphics image (2026-12-09: out of the defconfig and `docs/PACKAGES.md`; `pockette-gpu` runs its trace only when strace is there). Untested: an image build.
 - [x] kbase's power bug fixed in our package (2026-12-11, patch 0001, `docs/GPU-SWITCH.md`): the supply and clocks are enabled at init and never
   disabled twice. Built into the image.
@@ -288,9 +291,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   298 MB of 340. Built; the launcher not yet started on a unit.
 - [x] **Stage 2 rebuilt with Panfrost as a module** (v0.0.6, 2026-12-07): the build now reconfigures the kernel when its config or fragment
   changes (Buildroot does not). With no GL library in stage 2, no GPU driver loads there at all; not yet booted that way on a unit.
-- [ ] [M] Measure Panfrost against libmali on the same ports (frame time, power) before calling either the default: `pockette-gpu compare` gives the
-  synthetic side, the DOS IO Check and the Runtime check (every runtime, both drivers, side by side) the real programs; ports as they come.
-  Waits on the Runtime check's run on the unit (section 5c).
+- [x] (dropped: the Arm comparison is no longer wanted, the maintainer 2026-12-12; Panfrost stays the default) Measure Panfrost against libmali on
+  the same ports. `pockette-gpu compare` and the Runtime check's `--drivers both` stay for when they are asked for.
 - [x] **USB headphones** (2026-12-09, `docs/R36S-AUDIO.md`, "USB audio"): a plugged-in USB sound card takes the default device (stereo, straight to `hw:`) and the volume keys (its own playback
   volume, capped at 75 percent of its range, its level kept apart on the boot drive); `pockette-hotplug` follows plug and unplug with a toast; `pockette-sound usb off` is the off switch. Tests with a fake USB card pass
   in sh, dash and bash; **not run on a unit** (needs the new image: `pockette-sound` and `pockette-hotplug` are in the overlay).
@@ -443,9 +445,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Keep a crashed boot's log, the kernel half (2026-12-11): Arch R's patch 047 as our 0015, `ramoops` and the console log built in. In the image.
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
-- [ ] [S] On the unit: *DOS IO Check* with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
-- [ ] [M] DOSBox with link-time optimisation (it has the ARM64 recompiler, `C_DYNREC`, `-O3` and the Cortex-A35 tuning already; no LTO), as r3i6nos
-  plans for its own; measured with the DOS check.
+- [ ] [S] On the unit: *DOS IO Check* (mididos) with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
+- [ ] [M] mididos's core with link-time optimisation (mididos's own build; asked for there if the DOS check shows it is short of CPU on the unit).
 - [x] A setting in the menu for the game clock: *Settings > CPU speed for games* (2026-12-08, default 1416 since 2026-12-09). The menu itself stays on the
   standard clock.
 - [x] **Commander** (2026-12-09, `docs/COMMANDER.md`): r3i6nos's file manager built from r3i6nos's source at a pinned commit (never copied), with
@@ -472,7 +473,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] The graphics image rebuilt with `--playfont` (2026-12-11, v0.0.13: 262.0 MB, within budget). PlayFont's libraries resolve there; its `--selftest`
   cannot run (the image's SDL2 has no dummy video driver; PlayFont's own build runs it), which `tests/test_runtimes_image.sh` now says.
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
-- [ ] [M] On the unit: a USB MIDI keyboard on the OTG port (unanswered even on the stock kernel), a USB sound card, idle power on our kernel.
+- [ ] [M] On the unit: a USB sound card and idle power on our kernel. (USB MIDI is answered: an FM-1 works both ways, `midi-check-1`, 2026-12-12.)
 - [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
@@ -556,10 +557,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] The Runtime check is Panfrost only and each runtime's own benchmark (asked by the maintainer 2026-12-12: the Arm comparison is no longer wanted and the
   check was too long): about five minutes. `--drivers both` and the AGS tests stay for when they are named (`docs/RUNTIMES.md`). The DOS row's
   `drew:MISMATCH` under Arm's driver no longer comes up in a default run.
-- [ ] [M] (answered 2026-12-12: the new build draws with OpenGL ES, above; rewrite this item once its pad is checked) **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
-  3000): PortMaster's build has GL switched off (`gl_enable = False` in its `renpy/config.py`) and lacks its GL renderers' settings, so turning
-  it on crashes them (Docker, 2026-12-08). Ren'Py from source (below) is the fix; a patched config is not (more settings are missing). The
-  same build is r3i6nos's: told through the maintainer. Its log now goes with the saves (`renpy-logs/`), so a unit run says why.
+- [x] Ren'Py drew in software only (PortMaster's build, `runtime-check-2.txt`): fixed by Ren'Py built from source, which draws with OpenGL ES
+  (`runtime-check-7`, above). Its pad is still to check (the item above).
 - [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
   worked on TreeOS's kernel. Find whether the key events reach `event0` on our kernel (Kernel log, Jack watch), then fix.
 - [x] **Godot ran the pad unmapped** (on the unit, 2026-12-09: Start moved down, Select up, A quit): FRT takes SDL 2.32's GUID string, which
@@ -634,9 +633,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   and without Live2D and Steamworks (proprietary SDKs); `assemble.sh` lays out the folder (the unused `libGL.so.1` entry removed, the engine compiled) the `renpy-pockette` package copies.
   Graphics image built (237.3 of 260 MB, PortMaster's 61 MB runtime gone), `tests/test_runtimes_image.sh` passes (every library resolves, the benchmark game compiles). **Not run on a unit**;
   the old Docker benchmark (`tests/test_runtime_games.sh`) still runs PortMaster's binary, so no frame rate of the new build is known.
-- [ ] [M] Ren'Py's new build on the unit: it draws with GL now (PortMaster's had `gl_enable = False`): does it start, which renderer (`renderer=` in the bench log), the frame rates against 96/5/1,
-  the pad (its controller module is on: is `pockette-padkeys` still needed or does it double input), Select+Start, the first compile time, sound. Then rewrite the "draws in software only" item with the result.
-  `tests/test_runtime_games.sh` should run the new folder too (needs it extracted from the image or build-out).
+- [x] Ren'Py's new build on the unit (`runtime-check-7`, 2026-12-12): starts, OpenGL ES, 77 / 25 / 6 / 2 frames a second, first compile 24 s. The pad,
+  Select+Start, sound and the second start are the two Ren'Py items above; `tests/test_runtime_games.sh` still runs PortMaster's binary (item below).
+- [ ] [S] `tests/test_runtime_games.sh` runs the source-built Ren'Py (from `build-out`) instead of PortMaster's.
 - [x] The sources of Ren'Py's build are fetched for the source offer (2026-12-11, `tools/fetch-renpy-source.sh`): Ren'Py, renpy-build (it carries the
   tarballs of Python, SDL2, FFmpeg and the rest), pygame_sdl2, and aom, libavif and libyuv at the commits its tasks name. The Debian packages of its
   build root are not archived.

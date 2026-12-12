@@ -75,7 +75,7 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | `stage1` | **40 MB** | 29 MB ext4 used (2026-12-07 build) | menu, sound, report, SSH switch, six modules |
 | `stage2` | **40 MB** | 9.2 to 11.0 MB target tree (2026-12-07 builds) | stage 1 plus our kernel's modules, cut to `modules.allow` (11 kept) |
 | `dos` | **245 MB** | **Lowered from 265 MB on 2026-12-12** when DOSBox Staging, iir1, opusfile and speexdsp were removed: built **243.9 MB** (it was 262.2 MB on 2026-12-12 before, both with nttplay, nttview, PlayFont, NTTFiles, mididos and LAUNCHER). (265 MB was raised from 260 MB on 2026-12-10 for mididos, about 3 MB.) **built 2026-12-09 without target LLVM: 231 MB target tree** (was 478.7 MB; the 157 MB of LLVM and clang and the rest of their development files are gone; nttplay and nttview, 9 MB, are not in that figure). Before: 320 MB ext4 used (2026-12-07 build); 452.3 MB target tree with every runtime (2026-12-08 build, AGS from source and its two games) | the graphics image. Mesa is built without target LLVM (`BR2_PACKAGE_MESA3D_HOST_LLVM_ONLY`, below). **Raised from 340 MB on 2026-12-08 for runtime parity with r3i6nos (the maintainer: parity is non-negotiable, size allowed past bare bones):** Ren'Py 61 MB, Godot 28 MB, Python 16 MB, Pyxel 7 MB, AGS 3.3 MB, LÖVE, Solarus, SDL3 and their libraries. Also carries our kernel's modules and `mali_kbase`. **Raised to 510 MB on 2026-12-09** for Commander and what it runs (the maintainer: "port Commander and anything else Commander needs"): nttplay 8.7 MB, ffmpeg-min 5.3 MB, Commander 1.0 MB, nttview 0.5 MB, bsdtar and its compressors, exfatprogs; **built 2026-12-09: 478.7 MB** |
-| kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41 MB (2026-12-07) | the first stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); trimming it to this board's drivers is a roadmap item |
+| kernel `Image` (stage 2) | target 16 MB, not enforced yet | 41.0 MB; **21.3 MB trimmed** (2026-12-12, below) | the stage 2 kernel starts from TreeOS's Debian-derived config (TreeOS's was 48 MB); `--trim` cuts it to this board |
 
 ## The on-unit budget (from `BARE-BONES.md`, checked by the first-run report; a release is blocked on it)
 
@@ -86,3 +86,20 @@ Measured as the bytes of the target tree (`du -sb output/target`) at the end of 
 | Processes above 1 percent of a core when idle | none | not listed yet |
 | Memory in use when idle | under 100 MB | 67 MB: met |
 | Idle draw, menu showing, backlight 105 | at or below 1.3 W | about 2.7 W with the USB Ethernet adapter in: **not met**; to measure with it out |
+
+## The trimmed kernel (`--trim`, built 2026-12-12, not run on a unit)
+
+`image/build.sh --config stage2 --trim` (or `dos`) applies `image/br2-external/board/r36s/trim.fragment` after `pockette.fragment`: other makers' SoCs,
+PCI, SATA, ACPI, raw flash, RAID, radios, wired NICs, cameras, virtual machines, the firewall and other GPUs go. Outputs end in `-trim`;
+`image/reflash.sh DISK --stage2 --trim` puts them on a card. The full kernel stays the default until a unit has run the trimmed one.
+
+| | full | trimmed |
+|---|---|---|
+| `Image` | 41.0 MB | 21.3 MB |
+| built in (`=y`) | 3236 | 1707 |
+| modules built | 1279 | 613 |
+
+`tools/check-kernel-trim.py` (run after both builds) passes: every module in `modules.allow` is still built, and every device tree name with a
+built-in driver keeps it but `jedec,spi-nor` (flash under a controller our tree leaves disabled). It looks for names in the two `Image` files, so
+it cannot say a driver works. The video decoder's module (`hantro`) goes with the camera stack; it was not in `modules.allow`, so no image
+ever carried it, and using it would mean bringing `MEDIA_SUPPORT` back.

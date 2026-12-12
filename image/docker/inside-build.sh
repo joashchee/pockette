@@ -27,6 +27,14 @@ OUTD=/build/out; [ "$CONFIG" = stage1 ] || OUTD=/build/out-$CONFIG
 SUF=""; [ "$CONFIG" = stage1 ] || SUF=-$CONFIG
 python3 /repo/tools/check-image-budget.py --config "$CONFIG"   # the allow-list (docs/PACKAGES.md), before any compile
 make -C /build/src O=$OUTD pockette_r36s_${CONFIG}_defconfig
+# --trim: the kernel cut to this board. A change either way reconfigures the kernel below; the outputs get their own names
+TRIM=${TRIM:-}; [ -z "$TRIM" ] || SUF=$SUF-trim
+if [ -n "$TRIM" ]; then
+  sed -i 's#^\(BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES=".*\)"$#\1 $(BR2_EXTERNAL_POCKETTE_PATH)/board/r36s/trim.fragment"#' $OUTD/.config
+  grep -q 'trim\.fragment' $OUTD/.config || { echo "--trim: the fragment line was not changed"; exit 1; }
+fi
+TSUM=$([ -z "$TRIM" ] || sha256sum "$BR2_EXTERNAL/board/r36s/trim.fragment" | cut -d' ' -f1)
+TSTAMP=$OUTD/.pockette-trim
 if [ "$(cat "$PSTAMP" 2>/dev/null)" != "$PSUM" ] && [ -d $OUTD/target ]; then
   echo "Buildroot patches changed: emptying the target folder so every package installs again"
   rm -rf $OUTD/target; find $OUTD/build -maxdepth 2 -name .stamp_target_installed -delete
@@ -76,11 +84,12 @@ BB=$(ls -d $OUTD/build/busybox-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 
 if [ -n "$BB" ] && [ "$BR2_EXTERNAL/board/r36s/busybox.fragment" -nt "$BB" ]; then echo "BusyBox's fragment changed: busybox-dirclean"; make -C /build/src O=$OUTD busybox-dirclean; fi
 # Buildroot does not reconfigure a built kernel when its config or fragment changes (Panfrost as a module stayed built in, 2026-12-07): do it here
 KST=$(ls -d $OUTD/build/linux-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)   # none in stage 1 (no kernel of its own)
-if [ -n "$KST" ] && [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; then
+if [ -n "$KST" ] && { [ "$(cat "$TSTAMP" 2>/dev/null)" != "$TSUM" ] || [ -n "$(find "$BR2_EXTERNAL/board/r36s/linux" -maxdepth 1 -type f -newer "$KST" 2>/dev/null)" ]; }; then
   echo "kernel config changed since the last build: linux-reconfigure"; make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}" linux-reconfigure
   # and out-of-tree modules built against the old kernel are built again (Buildroot keeps them: mali_kbase stayed stale, 2026-12-07)
   grep -q '^BR2_PACKAGE_MALI_KBASE_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig" && make -C /build/src O=$OUTD mali-kbase-pockette-dirclean
 fi
+echo "$TSUM" > "$TSTAMP"
 # Buildroot never removes a deselected package's files from an old target folder: DOSBox Staging (removed 2026-12-12) and its libraries stayed in the image. The
 # target is made again, from the packages' installs (nothing is compiled again), the first time it is found to hold them
 if [ -e $OUTD/target/usr/bin/dosbox ]; then
@@ -91,12 +100,15 @@ make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
 # mididos (GPL): a build from a local checkout leaves a mark that the release script refuses (the pinned build's source is in legal-info)
-if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
+if [ -z "$TRIM" ] && grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
   rm -f /artifacts/mididos-source.tar /artifacts/mididos-unpinned
   if [ -d /mididos ]; then touch /artifacts/mididos-unpinned; fi
 fi
 # our own kernel and device tree (stage 2): Image and the dtb, for BOOT
 if [ -f $OUTD/images/Image ]; then
+  # what the kernel was built with, for tools/check-kernel-trim.py
+  KB=$(ls -d $OUTD/build/linux-[0-9]*/ | head -n 1)
+  cp $KB/.config /artifacts/kernel$SUF.config; cp $KB/modules.builtin.modinfo /artifacts/kernel$SUF.modinfo; cp $KB/modules.order /artifacts/kernel$SUF.modules
   cp $OUTD/images/Image /artifacts/Image$SUF; cp $OUTD/images/rk3326-r36s.dtb /artifacts/rk3326-r36s$SUF.dtb
   ( cd /artifacts && sha256sum Image$SUF rk3326-r36s$SUF.dtb > kernel$SUF.sha256 )
   # the same tree with the DDR clock driver off (docs/MEMORY-CLOCK.md), for a unit that shows memory errors: `reflash.sh --no-dmc`, or copy it over the dtb on BOOT
@@ -116,8 +128,8 @@ fi
 # the source of the free software in this build (docs/SOURCE-OFFER.md), target sources only (no compilers or build tools). The graphics
 # image's is large, so it is made with image/build.sh --legal; an older one is removed, as it would not match this build
 LSUF=$SUF; [ "$CONFIG" = dos ] && LSUF=; [ "$CONFIG" = stage1 ] && LSUF=-stage1
-rm -f /artifacts/legal-info$LSUF.tgz
-DEF=1; [ "$CONFIG" = dos ] && DEF=0
+[ -n "$TRIM" ] || rm -f /artifacts/legal-info$LSUF.tgz
+DEF=1; [ "$CONFIG" = dos ] && DEF=0; [ -z "$TRIM" ] || DEF=0
 if [ "${LEGAL:-$DEF}" = 1 ]; then
   rm -rf $OUTD/legal-info
   make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl > /artifacts/legal-info$SUF.log 2>&1 || { tail -n 20 /artifacts/legal-info$SUF.log; echo "legal-info not made"; exit 1; }

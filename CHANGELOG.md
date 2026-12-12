@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **A trimmed kernel to try**: `image/build.sh --trim` builds the kernel cut to this board (41 MB to 21 MB), and `image/reflash.sh --trim` puts it on a
+  card. The full kernel stays the default. Built and checked on a computer; not run on a unit.
 - **The graphics image's source archive**: `image/build.sh --config dos --legal` makes `legal-info.tgz` (target sources, with Pyxel's Rust crates), and a
   release needs it, Buildroot's tarball and, with a card image, the boot loader's. No release has been made.
 - **mididos is built from a pinned commit** of its public repository (no local checkout needed), its `LICENCES.txt` is in the image, and its source and
