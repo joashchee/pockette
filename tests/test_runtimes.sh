@@ -230,7 +230,7 @@ EOF2
 chmod +x "$B/pockette-gpu" "$B/pockette-run-love"
 export POCKETTE_SAMPLE_EVERY=0.2
 rm -f "$R/run/pockette/fake-gpu" "$R/run/pockette/fake-gpu.log"
-f=$(PK_AGS_TEST=$W/auto-test $SH "$B/pockette-runtime-check" --seconds 1 love115 ags ags-test 2>/dev/null)
+f=$(PK_AGS_TEST=$W/auto-test $SH "$B/pockette-runtime-check" --drivers both --seconds 1 love115 ags ags-test 2>/dev/null)
 chk "AGS's software auto-test runs on the first driver only" "grep -q '^panfrost AGS test ' \"$f\" && grep -q '^mali *AGS test *SKIP run on panfrost' \"$f\""
 chk "both drivers run, Panfrost first, and the driver that ran before is put back" "grep -q '^drivers: panfrost mali' \"$f\" && [ \"\$(tr '\n' ' ' < $R/run/pockette/fake-gpu.log)\" = 'panfrost mali panfrost ' ]"
 chk "a bench file a driver" "[ -s $U/bench-love115-check-4-panfrost.txt ] && [ -s $U/bench-love115-check-4-mali.txt ]"
@@ -240,9 +240,13 @@ chk "gpu_used: the game drew through /dev/mali0 and libmali" "grep -q '^gpu_used
 chk "the summary names the driver and what drew" "grep -q '^panfrost LÖVE 11.5 PASS fps 60 drew:panfrost' \"$f\" && grep -q '^mali *LÖVE 11.5 PASS fps 66 drew:mali' \"$f\""
 chk "the runs table has each driver's phase with frame times, watts and what drew" "grep -q '^mali	LÖVE 11.5	0	66.0	16.6	17.0	18.0	20.0	0	?	?	mali\$' \"$f\""
 chk "Arm's driver against Panfrost, side by side: +10%" "grep -q \"^== Arm's driver against Panfrost\" \"$f\" && grep -q '^LÖVE 11.5 *0 *60.0 *66.0 *+10%' \"$f\""
-f=$(FAKE_ARM=absent $SH "$B/pockette-runtime-check" --seconds 1 love115 2>/dev/null)
+rm -f "$R/run/pockette/fake-gpu.log"
+f=$(PK_AGS_TEST=$W/auto-test $SH "$B/pockette-runtime-check" --seconds 1 2>/dev/null)
+chk "by default: Panfrost only (no Mali run, no switch to it), the driver that ran before put back" "grep -q '^drivers: panfrost\$' \"$f\" && ! grep -q '^mali ' \"$f\" && ! grep -q mali $R/run/pockette/fake-gpu.log"
+chk "by default: each runtime's own benchmark, no AGS OpenGL run and no auto-test (12 minutes)" "grep -q '^panfrost *LÖVE 11.5 *PASS' \"$f\" && grep -q '^panfrost *DOS *PASS' \"$f\" && ! grep -q 'AGS GL' \"$f\" && ! grep -q 'AGS test' \"$f\""
+f=$(FAKE_ARM=absent $SH "$B/pockette-runtime-check" --drivers both --seconds 1 love115 2>/dev/null)
 chk "Arm's driver not on the card: Panfrost only, and the note says why" "grep -q '^drivers: panfrost\$' \"$f\" && grep -q \"^note: Arm's driver is absent\" \"$f\" && ! grep -q '^mali ' \"$f\""
-f=$(FAKE_NOSWITCH=1 $SH "$B/pockette-runtime-check" --seconds 1 love115 2>/dev/null)
+f=$(FAKE_NOSWITCH=1 $SH "$B/pockette-runtime-check" --drivers both --seconds 1 love115 2>/dev/null)
 chk "a switch that fails is in the file, and Panfrost's runs still are" "grep -q '^== mali: switch FAILED: pockette-gpu: the GPU is in use' \"$f\" && grep -q '^panfrost LÖVE 11.5 PASS' \"$f\""
 echo panfrost > "$R/run/pockette/fake-gpu"
 FAKE_GL=mali $SH "$B/pockette-run-game" love115 "$G/Love 11.5/My_Game" > /dev/null 2>&1

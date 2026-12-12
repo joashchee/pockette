@@ -130,16 +130,16 @@ r3i6nos's DOS `Pad_Test`), so they need nothing on the card.
   was opened (software drawing: AGS on its software renderer, or a game that never made a GL context); `MISMATCH` when it is not the driver that was loaded, or both.
   This is what makes a figure trustworthy as "Mali" or "Panfrost": a game that silently fell back to Mesa under Arm's driver says so. Where
   the engine logs its GL renderer (Solarus: its Lua side cannot read it), that line is copied in as `engine_renderer`.
-- **The Runtime check** (menu: *Checks and reports*, or `pockette-runtime-check [--seconds N] [--drivers both|current|panfrost|mali]
-  [TYPE...]`) runs the benchmark game of every runtime in turn, unattended, **on Panfrost and then on Arm's driver** when it is on the card and
-  checked (`--drivers both`, the default; Panfrost only otherwise, and the file says why), then puts back the driver that ran before (about
-  six minutes a driver, AGS running four times). It writes `runtime-check-N.txt` in the unit's folder (format "pockette runtime check 2"): each runtime under each
-  driver PASS (it finished its four phases), FAIL (with the log's tail; the run's log kept as `runtime-<type>-check-N-<driver>.log`) or SKIP
-  (no game in the image), its phases, `gpu_used` and power; a switch that fails is said and the other driver's runs still go. Then **every
-  phase as a tab-separated row** (driver, runtime, objects, fps, frame time p50 p95 p99 max, late frames, battery W, hottest, what drew) for
-  comparisons and tuning, a summary per driver, and **Arm's driver against Panfrost** side by side (fps per phase and the difference in
-  percent, then watts and heat per runtime). Each game's own file is `bench-<type>-check-N-<driver>.txt`.
-  **AGS runs four ways** under each driver: its benchmark game on the software renderer (`AGS`, type `ags`) and on OpenGL ES (`AGS GL`,
+- **The Runtime check** (menu: *Checks and reports*, or `pockette-runtime-check [--seconds N] [--drivers panfrost|both|current|mali] [TYPE...]`)
+  runs the benchmark game of every runtime in turn, unattended, **on Panfrost only** (about five minutes). Since 2026-12-12 (the maintainer no longer
+  compares Arm's driver, and the check had grown too long) it runs by default LÖVE 11.5 and 12.0, Pyxel, Ren'Py, Solarus, AGS (software), Godot
+  and DOS. `--drivers both` brings back Arm's driver after Panfrost (when it is on the card and checked) and the side-by-side table; AGS on OpenGL ES
+  and AGS's own auto-test game (6 minutes each) run only when named (`ags-gl`, `ags-test`, `ags-test-gl`). It writes `runtime-check-N.txt` in the
+  unit's folder (format "pockette runtime check 2"): each runtime PASS (it finished its four phases), FAIL (with the log's tail; the run's log kept
+  as `runtime-<type>-check-N-<driver>.log`) or SKIP (no game in the image), its phases, `gpu_used` and power, then **every phase as a
+  tab-separated row** (driver, runtime, objects, fps, frame time p50 p95 p99 max, late frames, battery W, hottest, what drew) and a summary. Each
+  game's own file is `bench-<type>-check-N-<driver>.txt`.
+  **AGS can run four ways** (the last three only when named): its benchmark game on the software renderer (`AGS`, type `ags`) and on OpenGL ES (`AGS GL`,
   `ags-gl`), and AGS's own auto-test game on each (`AGS test`, `AGS test GL`): PASS when it ran to the end, with the tests passed of those
   planned, its wall time, the failures by name and the renderer it reported; its TAP file is kept as `agstest-check-N-<driver>-<type>.tap`.
   The auto-test plays to SDL's dummy sound driver (a correctness run; the menu's heartbeat ping goes on meanwhile, `MENU.md`), and its

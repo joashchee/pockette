@@ -284,7 +284,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] README Performance section written with every row as used, not used or to try (2026-12-06; all untested).
 - [ ] [M] README Performance section: replace each *to try* with the figures that decided it (needs the benchmark harness and the unit); required before any release.
 
-
 ## 5c. Runtimes: parity with r3i6nos (decided 2026-12-08, `docs/RUNTIMES.md`)
 
 - [x] **Every runtime r3i6nos ships is in the graphics image** (2026-12-08): LÖVE 11.5 and 12.0, Solarus 1.6.5, SDL 3.4.20 and LuaJIT built from
@@ -515,8 +514,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   constants its old libdrm lacks); rebuilt, in the image, and `tests/test_runtimes_image.sh` checks the driver is in `librenpython.so`. Not yet run.
 - [ ] [S] On the unit: the Runtime check's Ren'Py row (the new build): does it draw, the renderer in its bench log, the pad, Select+Start. Then close the
   "Ren'Py's new build" item below.
-- [ ] [S] The Runtime check's DOS row says `drew:MISMATCH` under Arm's driver: the DOS launcher switches to Panfrost on purpose (`docs/DOS-RUNTIME.md`), so the check should
-  expect that. Say so in its table rather than flagging it.
+- [x] The Runtime check is Panfrost only and each runtime's own benchmark (asked by the maintainer 2026-12-12: the Arm comparison is no longer wanted and the
+  check was too long): about five minutes. `--drivers both` and the AGS tests stay for when they are named (`docs/RUNTIMES.md`). The DOS row's
+  `drew:MISMATCH` under Arm's driver no longer comes up in a default run.
 - [ ] [M] **Ren'Py draws in software only** (`runtime-check-2.txt`: `renderer=sw`, 96 frames a second empty but 5 with 200 images and 1 with
   3000): PortMaster's build has GL switched off (`gl_enable = False` in its `renpy/config.py`) and lacks its GL renderers' settings, so turning
   it on crashes them (Docker, 2026-12-08). Ren'Py from source (below) is the fix; a patched config is not (more settings are missing). The
@@ -622,7 +622,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The UI kit says MIT too** (2026-12-07): kit fix committed (`d954189`) and synced; the copy check passes.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
   every port) and where reports go. Waits on the first slice booting on the unit.
-
 
 ## 6. The Pockette installer (macOS first; no original card)
 

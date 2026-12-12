@@ -1,23 +1,26 @@
 #!/bin/sh
-# pockette-runtime-check [--seconds N] [--drivers both|current|panfrost|mali] [TYPE...]: runs the benchmark game of every runtime (or those
-# named), one after the other, unattended, on each GPU driver, and writes runtime-check-N.txt in the unit's folder: each runtime's result
+# pockette-runtime-check [--seconds N] [--drivers panfrost|both|current|mali] [TYPE...]: runs the benchmark game of every runtime (or those
+# named), one after the other, unattended, on Panfrost (the default since 2026-12-12: the maintainer no longer compares Arm's driver, and the
+# check was too long; --drivers both brings the comparison back), and writes runtime-check-N.txt in the unit's folder: each runtime's result
 # under each driver (finished, the bench file, its phases, which driver the game really drew with), every phase as a tab-separated table,
 # a summary, and Arm's driver against Panfrost side by side. The games are the built-in Pockette_Bench ones (docs/RUNTIMES.md); each writes
 # bench-<type>-check-N-<driver>.txt itself. Prints the summary's path.
 #
-# --drivers both (the default): Panfrost, then Arm's Mali driver when it is on the card and checked (pockette-gpu status), then the driver
-# that ran before is put back (docs/GPU-SWITCH.md). current: only the driver that runs, no switch. Each phase lasts N seconds (default 5,
-# four phases), so a check takes about six minutes a driver (AGS runs four times) plus each runtime's start.
+# --drivers panfrost (the default): Panfrost only, then the driver that ran before is put back (docs/GPU-SWITCH.md). both: then Arm's Mali driver
+# too when it is on the card and checked (pockette-gpu status). current: only the driver that runs, no switch. Each phase lasts N seconds
+# (default 5, four phases), so the default check takes about five minutes with each runtime's start.
 #
-# AGS runs four ways (docs/RUNTIMES.md): its benchmark game on the software renderer (ags) and on OpenGL ES (ags-gl), and AGS's own auto-test
+# The types it runs by default are each runtime's benchmark: love115 love120 pyxel renpy solarus ags godot dos. Named on the command line it also
+# runs AGS on OpenGL ES (ags-gl) and AGS's own auto-test game (ags-test, ags-test-gl), which take 6 minutes each and need the maintainer's wish.
+# AGS can run four ways (docs/RUNTIMES.md): its benchmark game on the software renderer (ags) and on OpenGL ES (ags-gl), and AGS's own auto-test
 # game (ags-test, ags-test-gl): a correctness run, not a benchmark, reported as the tests passed of those planned and its wall time. The
 # auto-test takes about 6 minutes on the unit (runtime-check-3); on the software renderer it does not touch the GPU, so it runs on the first
 # driver only. It plays to SDL's dummy sound driver, so the card stays free for the menu's heartbeat through those 6 minutes (a
 # correctness run: 2245 of 2245 either way, Docker and the unit).
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
-usage() { echo "usage: pockette-runtime-check [--seconds N] [--drivers both|current|panfrost|mali] [TYPE...]" >&2; exit 2; }
-SECS=5; DRV=both
+usage() { echo "usage: pockette-runtime-check [--seconds N] [--drivers panfrost|both|current|mali] [TYPE...]" >&2; exit 2; }
+SECS=5; DRV=panfrost
 while [ $# -gt 0 ]; do
   case $1 in
     --seconds) [ -n "${2:-}" ] || usage; SECS=$2; shift 2 ;;
@@ -27,7 +30,7 @@ while [ $# -gt 0 ]; do
     *) break ;;
   esac
 done
-TYPES=${*:-love115 love120 pyxel renpy solarus ags ags-gl ags-test ags-test-gl godot dos}
+TYPES=${*:-love115 love120 pyxel renpy solarus ags godot dos}
 AGS_TEST=${PK_AGS_TEST:-$R/usr/lib/pockette-runtimes/ags/auto-test}
 UD=$(pk_unit_dir)
 n=1; while [ -e "$UD/runtime-check-$n.txt" ]; do n=$((n+1)); done
@@ -50,7 +53,8 @@ case $DRV in
     elif [ "$ARM" = checked ]; then DRIVERS="panfrost mali"
     else DRIVERS=panfrost; NOTE="Arm's driver is ${ARM:-not known} on this card, so Panfrost only (the installer's Faster graphics step puts it on the card)"; fi ;;
   current) DRIVERS=current ;;
-  panfrost|mali) DRIVERS=$DRV ;;
+  panfrost|mali)
+    if have pockette-gpu; then DRIVERS=$DRV; else DRIVERS=current; NOTE="no pockette-gpu in this image: the driver that runs only"; fi ;;
   panfrost,mali|mali,panfrost) DRIVERS=$(echo "$DRV" | tr ',' ' ') ;;
   *) usage ;;
 esac
