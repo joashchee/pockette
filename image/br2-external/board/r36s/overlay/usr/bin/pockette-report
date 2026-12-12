@@ -79,6 +79,16 @@ if ! have pockette-gpu; then E SKIP gpu "pockette-gpu is not installed"; else
   pockette-gpu status 2>&1 | while IFS= read -r l; do E INFO "gpu ${l%%:*}" "${l#*: }"; done
 fi
 
+S leds
+# every LED the kernel knows (docs/LED-CHECK.md): the name, its level, the trigger that drives it and where it hangs; a LED wired straight to the power or charge
+# circuit is not listed (no software reaches it). The LED check (menu: Checks and reports) switches each one in turn.
+_nl=0
+for _l in "$R"/sys/class/leds/*; do
+  [ -e "$_l" ] || continue
+  _nl=$((_nl+1)); _n=${_l##*/}; _t=$(rd "$_l/trigger"); _t=$(printf '%s' "$_t" | sed -n 's/.*\[\([^]]*\)\].*/\1/p')
+  E INFO "led $_n" "brightness $(rd "$_l/brightness") of $(rd "$_l/max_brightness"), trigger ${_t:-none}, $(readlink "$_l/device" 2>/dev/null | sed 's|.*/||' | grep . || echo 'no device link')"
+done
+[ "$_nl" -gt 0 ] || E INFO leds "none in /sys/class/leds: the lit LED, if any, is not under software control"
 S storage
 for m in /boot /roms; do grep -q " $m " "$R/proc/mounts" 2>/dev/null && E PASS "mounted $m" "yes" || E INFO "mounted $m" "no"; done
 # the two slots (docs/DATA-CARD.md): every mmc disk the kernel has, what pockette-cards found, and each card's free space

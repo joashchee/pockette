@@ -226,6 +226,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `tests/test_dos_check.sh` and the others pass. **Image rebuilt: 235.4 MB (was 262.1), no Staging file in it (the build script now makes the target again when it finds one); budget lowered to 245 MB. Not run on a unit.**
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [ ] [S] ansiapps-dos: LAUNCHER may still offer an engine setting; it is ignored now (`pockette-dos-launcher` takes no `engine=` line): tell it through the hub.
+- [x] **A LED probe** (asked by the maintainer 2026-12-12, `docs/LED-CHECK.md`): the device report lists `/sys/class/leds`, and *Checks and reports > LED check* takes each LED off, on and blinking and reads it back.
+  `tests/test_led_check.sh`. Not run on a unit.
+- [ ] [S] On the unit: run the LED check and read `device-report-N.txt`'s leds section: which LED (if any) is under software, and which one is the lit power LED? Then decide: off at sleep, a status blink, or leave it
+  (a pulse while the board sleeps is not possible without a PWM LED or a wake-up timer).
 - [x] **A MIDI check** (asked by the maintainer 2026-12-12, `docs/MIDI-CHECK.md`): *Checks and reports > MIDI check* tests a USB MIDI device both ways: the
   kernel side, notes written from Linux and what the device sends, then `MIDICHK.COM` (original, nasm) talking to mididos's MPU-401 as a game does
   (reset, UART, 35 bytes out, input by IRQ 9 and by polling). `tests/test_midi_check.sh` (fake root and fake mididos); the COM ran under DOSBox-X

@@ -17,7 +17,7 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|Memory check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Boot card >"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
@@ -160,6 +160,23 @@ run_midi_check() {   # a USB MIDI device both ways: Linux, then mididos's MPU-40
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   { echo "Saved: $f"; echo; sed -n '/^== results/,/^logs:/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d' ; } > "$RUN/midi-check.txt"
   pager "$RUN/midi-check.txt"
+}
+run_led_check() {   # each LED the kernel knows, off, on and blinking, so you can say which one on the board it is (docs/LED-CHECK.md)
+  T="LED check"
+  have pockette-led-check || { cls; echo "$T: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "$T"; echo
+  echo "Switches every LED the kernel knows off, on and"; echo "blinking, 3 s each, and says which one it is on the"; echo "screen. Watch the board: note the colour and place of"; echo "each LED that changes. A LED wired to the power or"; echo "charge circuit is not listed and does not change."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/led-check-N.txt"
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "$T: running. Watch the LEDs on the board."
+  rm -f "$RUN/led-check.progress"; pockette-led-check > "$RUN/led-check.out" 2> "$RUN/led-check.log" & lp=$!
+  watch_job "$lp" 6 prog_read "$RUN/led-check.progress"; wait "$lp"; rc=$?
+  f=$(cat "$RUN/led-check.out" 2>/dev/null)
+  if [ ! -r "$f" ]; then pockette-cue error; cls; echo "$T stopped with an error:"; tail -n 5 "$RUN/led-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  { echo "Saved: $f"; echo; sed -n '/^== results/,$p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d'; } > "$RUN/led-check.txt"
+  pager "$RUN/led-check.txt"
 }
 run_mem_check() {   # the DDR clock, a copy speed and memtester (docs/MEMORY-CLOCK.md)
   have pockette-mem-check || { cls; echo "Memory check: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
@@ -567,6 +584,7 @@ do_item() {   # do_item NAME: what each item does
     "Graphics compare") run_gpu_compare ;;
     "DOS IO Check") run_dos_check ;;
     "MIDI check") run_midi_check ;;
+    "LED check") run_led_check ;;
     "Memory check") run_mem_check ;;
     "CPU speed for games") run_cpu_speed ;;
     "NTTFiles") run_nttfiles ;;

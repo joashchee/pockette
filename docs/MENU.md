@@ -17,7 +17,7 @@ shift what another does. B goes back up a level; the top level has no B.
 | **NTTFiles** | ansiapps' two-panel file manager (`NTTFILES.md`; a graphics image built with it) |
 | **DOS** | LAUNCHER, a pad-driven list of your DOS programs, when the image has it (`DOS-LAUNCHER.md`); else a DOS prompt with the DOS IO Check's settings, C: `DOS/DOSBOOT`, D: `DOS/DOSDATA`, on the data card if one is in (`DOS-RUNTIME.md`) |
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
-| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (IO Checker's self-run with mididos, and its figures for tuning), MIDI check (a USB MIDI device both ways, `MIDI-CHECK.md`) |
+| **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (IO Checker's self-run with mididos, and its figures for tuning), MIDI check (a USB MIDI device both ways, `MIDI-CHECK.md`), LED check (each LED off, on and blinking, `LED-CHECK.md`) |
 | **Graphics >** | Graphics driver, Graphics compare |
 | **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`); **Boot card >**: Grow EASYROMS to fill card (`BOOT-CARD.md`) |
 | **Restart**, **Power off** | |

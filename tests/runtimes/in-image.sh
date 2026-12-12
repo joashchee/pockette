@@ -26,6 +26,7 @@ if [ -s "$T/tmp/rp/game/script.rpyc" ]; then echo "IMG renpy PASS the benchmark 
 if grep -q KMSDRM_VideoInit "$T/usr/lib/pockette-runtimes/renpy/lib/py3-linux-aarch64/librenpython.so" 2>/dev/null; then echo "IMG renpy-kms PASS Ren'Py's SDL has the KMS/DRM driver"; else echo "IMG renpy-kms FAIL Ren'Py's SDL has no KMS/DRM driver"; fi
 v=$(ch /usr/lib/pockette-runtimes/renpy/lib/py3-linux-aarch64/python -c 'import sys; sys.path.insert(0, "/usr/lib/pockette-runtimes/renpy"); import renpy.vc_version as v; print(v.version)' 2>&1 | tail -n 1); [ "$v" = 8.3.4.24120703 ] && echo "IMG renpy-version PASS $v" || echo "IMG renpy-version FAIL $v"
 [ -x "$T/usr/bin/pockette-midi-check" ] && [ -s "$T/usr/share/pockette/midi-check/MIDICHK.COM" ] && echo "IMG midi-check PASS the MIDI check and MIDICHK.COM are in the image" || echo "IMG midi-check FAIL the MIDI check or MIDICHK.COM is missing"
+[ -x "$T/usr/bin/pockette-led-check" ] && echo "IMG led-check PASS the LED check is in the image" || echo "IMG led-check FAIL the LED check is missing"
 for g in "Love 11.5/Pockette_Bench" "Love 12.0/Pockette_Bench" Pyxel/Pockette_Bench Renpy/Pockette_Bench Solarus/Pockette_Bench Godot/Pockette_Bench.pck DOS/Pockette_Bench/PBENCH.COM AGS/Pockette_Bench/Pockette_Bench.ags; do
   [ -e "$T/usr/share/pockette/games/$g" ] || { echo "IMG games FAIL missing $g"; gbad=1; }
 done
