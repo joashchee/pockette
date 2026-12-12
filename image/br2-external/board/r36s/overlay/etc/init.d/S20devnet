@@ -1,8 +1,26 @@
 #!/bin/sh
-# DEVELOPMENT SWITCH, off by default: an (empty) file ssh-on on the boot drive starts the USB Ethernet adapter and an SSH server.
+# DEVELOPMENT SWITCH, off by default: an (empty) file ssh-on on the boot drive starts an SSH server and follows the USB Ethernet adapter.
 # Login is root, password pockette. Use only on a trusted network. A release image is built without this file.
-[ -e /boot/ssh-on ] || exit 0
-ip link set eth0 up 2>/dev/null
-udhcpc -b -q -i eth0 >/dev/null 2>&1 &
-mkdir -p /var/run/dropbear
+# PK_ROOT: a fake root and PK_DEVNET_NAP: a shorter wait, for tests/test_devnet.sh.
+R=${PK_ROOT:-}
+[ -e "$R/boot/ssh-on" ] || exit 0
+mkdir -p "$R/var/run/dropbear"
 dropbear -R -E 2>/dev/null
+# The adapter may be plugged in at any time (on the unit, 2026-12-13, it was minutes after boot and never got an address): ask for one
+# each time it appears, and stop asking when it goes. Only runs with the switch on, so the 2 s look costs nothing in a release.
+(
+  pid=
+  while [ -e "$R/boot/ssh-on" ]; do
+    if [ -d "$R/sys/class/net/eth0" ]; then
+      if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+        ip link set eth0 up 2>/dev/null
+        udhcpc -f -i eth0 >/dev/null 2>&1 &
+        pid=$!
+      fi
+    elif [ -n "$pid" ]; then
+      kill "$pid" 2>/dev/null; pid=
+    fi
+    sleep "${PK_DEVNET_NAP:-2}"
+  done
+  [ -z "$pid" ] || kill "$pid" 2>/dev/null
+) >/dev/null 2>&1 &

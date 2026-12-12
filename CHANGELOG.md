@@ -5,6 +5,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **SSH (the development switch) works with an adapter plugged in at any time**, not only one already there at boot. Tested with fakes; not run on a unit.
 - **mididos pinned at `16e0f6f`**, which adds a cell screen a DOS program can ask for (text drawn with ANSIapps Mono). No program uses it yet.
   The graphics image is built with it (244.4 MB of 245) and the host tests pass; not run on a unit.
 - **A trimmed kernel to try**: `image/build.sh --trim` builds the kernel cut to this board (41 MB to 21 MB), and `image/reflash.sh --trim` puts it on a
