@@ -11,6 +11,11 @@ RENPY_POCKETTE_SITE = /artifacts/renpy-runtime/renpy-8.3.4-aarch64
 RENPY_POCKETTE_SITE_METHOD = local
 RENPY_POCKETTE_LICENSE = MIT, LGPL-2.1+, Zlib
 RENPY_POCKETTE_LICENSE_FILES = LICENSE.txt
+# the licence text is kept beside this file, not in the built tree that legal-info reads
+define RENPY_POCKETTE_LEGAL_LICENSE
+	cp $(RENPY_POCKETTE_PKGDIR)/LICENSE.txt $(RENPY_POCKETTE_DIR)/LICENSE.txt
+endef
+RENPY_POCKETTE_PRE_LEGAL_INFO_HOOKS += RENPY_POCKETTE_LEGAL_LICENSE
 
 define RENPY_POCKETTE_INSTALL_TARGET_CMDS
 	rm -rf $(TARGET_DIR)/usr/lib/pockette-runtimes/renpy

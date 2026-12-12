@@ -49,6 +49,14 @@ define PYXEL_POCKETTE_RELOCATE
 endef
 PYXEL_POCKETTE_POST_INSTALL_TARGET_HOOKS += PYXEL_POCKETTE_RELOCATE
 
+# legal-info saves only the downloaded tarball, which has no crates: add the vendored ones, as built, to the source it keeps
+define PYXEL_POCKETTE_LEGAL_CRATES
+	test -d $(PYXEL_POCKETTE_DIR)/VENDOR
+	mkdir -p $(PYXEL_POCKETTE_REDIST_SOURCES_DIR)
+	tar czf $(PYXEL_POCKETTE_REDIST_SOURCES_DIR)/pyxel-$(PYXEL_POCKETTE_VERSION)-crates.tar.gz -C $(PYXEL_POCKETTE_DIR) VENDOR rust/Cargo.lock
+endef
+PYXEL_POCKETTE_POST_LEGAL_INFO_HOOKS += PYXEL_POCKETTE_LEGAL_CRATES
+
 $(eval $(python-package))
 
 # the infrastructure vendors crates at download time, which needs a Cargo.lock in the tarball (this one has none): done in the pre-configure hook above

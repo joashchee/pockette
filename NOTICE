@@ -38,10 +38,11 @@ Vendored in the repository (copies, with their licences):
   - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256
     378346e2ab8fe3eab9aebf98008077af670f702170abccfbadd085a2baa61287; Pockette's changes are in pockette.fragment beside it.
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-run-dos : adapted from r3i6nos's tools/dos-runtime/run (MIT, same maintainer).
-  - mididos (GPL-2.0-or-later, same maintainer), only when image/build.sh --mididos DIR gives its checkout: its host, and DOSBox Pure
+  - mididos (GPL-2.0-or-later, same maintainer), its host (https://github.com/joashchee/mididos at commit f5dde1c7d5e4c406bc3dd7830fc82cc5188c25a6, archive
+    SHA-256 f1b3bc16078bac7fe29ef7062aa6ae7cb6940b9611c0f259d4669b776181cc4e), and DOSBox Pure
     1.0-preview8 (GPL-2.0-or-later, https://codeberg.org/schelling/dosbox-pure) at commit 34362414999c5cf55e1481d93c3332d460df539d,
     downloaded at build time, archive SHA-256 50dc19b2e2362b5dde39456105a405bc5b33093344c6329f738dc17ddc1df8ae. Nothing of either is kept
-    in this repository. Its source is public (github.com/joashchee/mididos); no release may carry mididos until it is built from a pinned commit (ROADMAP.md).
+    in this repository. A release carries both sources in legal-info.tgz. (image/build.sh --mididos DIR builds a local checkout instead; not for a release.)
   - installer/app/src-tauri/vendor/card/ : ansiapps-card 0.1.0 (MIT, same maintainer; its LICENSE is with it), a committed copy of the
     maintainer's shared card code at commit dbde78d (see the lock file); every file's SHA-256 in ansiapps-packages.lock.json. Never edited here.
   - installer/app/src/ui/ : the ansiapps UI kit (errors, progress, startup, theme, glyphs), MIT, same maintainer; committed copies at

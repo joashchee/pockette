@@ -384,9 +384,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] On the unit (`dos-check-9`, 2026-12-12, mididos at its 2026-12-11 commit): **DOSBox Staging kept up 5 of 9 loads, mididos 9 of 9**; the maintainer
   heard stutter in the first half (Staging) and a completely clean second half (mididos), whose 923 underruns (the real count now) were not
   audible. mididos used 2.54 W against 2.34, 77 C against 68, 112 % of a core against 93 %.
-- [ ] [M] Build mididos from a pinned commit of its public repository (github.com/joashchee/mididos, public since 2026-12-12: unblocked), so its GPL source is part of a release:
-  a build option that fetches the commit by hash (checked, as `rkbin` is) instead of a local checkout, the hash in `NOTICE`, the source offer and the release notes. Since 2026-12-12 mididos is
-  the **only** DOS engine, so a release with DOS needs this; a release without a pinned mididos still may not carry it.
+- [x] **mididos built from a pinned commit** (2026-12-12): the host is downloaded at commit `f5dde1c` and checked by hash, as DOSBox Pure is; both
+  sources are in `legal-info.tgz`; `--mididos DIR` stays for work in progress and the release script
+  refuses such a build. Its `LICENCES.txt` is in the image's licences folder. Not run on a unit.
+- [x] **`legal-info.tgz` for the graphics image** (2026-12-12): `image/build.sh --config dos --legal` makes it from the target sources (about 835 MB) with
+  Pyxel's Rust crates added, and leaves Buildroot's tarball beside it; `image/release.sh` requires both, and the stage 2 archive with a card image.
+- [ ] [S] Before the first graphics release: Ren'Py's extra source archives (`tools/fetch-renpy-source.sh`) and a read of the `legal-info` manifest.
+- [ ] [S] A further DOS program of the maintainer's on the unit, from `DOS/<name>/` on the games card with its own `r3i6nos-pad.txt` (no image change
+  needed: the folder rules are the Games list's). Blocked: that program's keymap, then a unit session.
 - [x] **1512 MHz at 1.40 V, opt-in, image side** (decided by the maintainer 2026-12-08: test it, and if it works a user opt-in with the warnings):
   patch 0007 has 1512 at 1.40 V with `vdd_arm`'s ceiling at 1.40 V (Arch R allows 1.45); `clock.sh` refuses clocks above 1416 without
   `pockette/cpu-overvolt.txt`; *Settings > CPU speed for games* (1296, 1416, 1512) writes the game clock and, for 1512, the opt-in after a warning

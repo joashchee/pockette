@@ -5,6 +5,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The graphics image's source archive**: `image/build.sh --config dos --legal` makes `legal-info.tgz` (target sources, with Pyxel's Rust crates), and a
+  release needs it, Buildroot's tarball and, with a card image, the boot loader's. No release has been made.
+- **mididos is built from a pinned commit** of its public repository (no local checkout needed), its `LICENCES.txt` is in the image, and its source and
+  DOSBox Pure's are in the release's `legal-info`. `--mididos DIR` still builds a checkout, which the release script refuses. Not run on a unit.
 - **The LED check first asks which colours are lit (a baseline), switches the other LEDs off while one is tested, and asks "is any LED lit now?"**, so it can say which LED is which and whether one is active low. Before it: **the LED check goes step by step too**: each LED stays OFF, then ON, then BLINKING until you have looked at the board and answered (A yes, B no, X not sure); B skips a LED, B at the start cancels.
 - **The MIDI check goes step by step** (maintainer, 2026-12-12): in the menu it stops before and after every check, says in capitals what is needed (LISTEN, WATCH ITS SCREEN, PLAY THE DEVICE), and asks what you heard and saw (A yes, B no, X not sure); B skips a check, B at the start cancels. Not run on a unit.
 - **A LED probe**: the device report lists every LED the kernel knows, and *Checks and reports > LED check* takes each off, on and blinking (3 s a step) so you can say which one on the board it is. Not run on a unit.

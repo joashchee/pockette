@@ -33,7 +33,7 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_SDL2_OPENGLES` | dos | the DOS runtime's GLES output |
 | `BR2_PACKAGE_LIBPNG` | dos | the graphics runtimes' pictures |
 | `BR2_PACKAGE_ZLIB` | dos | libpng and the runtimes |
-| `BR2_PACKAGE_MIDIDOS_POCKETTE` | dos | mididos (DOSBox Pure), the second DOS engine the DOS IO Check compares sound loads on (`DOS-RUNTIME.md`); about 3 MB; installed only with `image/build.sh --mididos` |
+| `BR2_PACKAGE_MIDIDOS_POCKETTE` | dos | mididos (DOSBox Pure), the only DOS engine (`DOS-RUNTIME.md`); about 3 MB; built from pinned commits |
 | `BR2_PACKAGE_BUSYBOX_SHOW_OTHERS` | dos | only lets Buildroot offer bash beside BusyBox (it hides bash otherwise); it adds nothing to the image itself |
 | `BR2_PACKAGE_MEMTESTER` | dos | proof (2026-12-08): the menu's *Memory check* runs it after the DDR clock moves to 528 MHz (`MEMORY-CLOCK.md`); a faster DDR clock that corrupts memory does so silently. A few tens of kB |
 | `BR2_PACKAGE_FFMPEG_MIN_POCKETTE` | dos | what NTTFiles's Play and Picture tabs need: r3i6nos's minimal ffmpeg (one binary, 5.3 MB; Debian's is 161 MB) |

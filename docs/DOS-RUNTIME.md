@@ -6,7 +6,7 @@
 ## What it is
 **mididos is the only DOS engine (decided by the maintainer 2026-12-12; DOSBox Staging, which came from r3i6nos's runtime, was taken out of the image, the build and the checks).**
 mididos is the [DOSBox Pure](https://codeberg.org/schelling/dosbox-pure) core under a small host of its own (GPL-2.0-or-later, its own repository, package
-`mididos-pockette`, about 3 MB); the graphics image is built with `image/build.sh --config dos --mididos DIR` and refuses to build without it. It gives the programs the
+`mididos-pockette`, about 3 MB); `image/build.sh --config dos` builds it from its pinned commit (`--mididos DIR`: a local checkout instead, not for a release) and puts its `LICENCES.txt` in `/usr/share/pockette/licences/mididos/`. It gives the programs the
 emulated machine below, with the pad as keys and a mouse, an on-screen keyboard (R3), a menu (L1 + R1), keymaps, long file names, and USB MIDI in and out (`MIDI-CHECK.md`).
 Before 2026-12-12 DOSBox Staging 0.81.2 (r3i6nos's patches) was the default's alternative; sections below that describe its code (`r3_pad.cpp`, `r3_osk.h`) say how the
 behaviour was first made; mididos reads the same keymap files.

@@ -5,7 +5,6 @@ config BR2_PACKAGE_MIDIDOS_POCKETTE
 	depends on BR2_PACKAGE_ALSA_LIB
 	help
 	  mididos (GPL-2.0-or-later): the DOSBox Pure core with a small
-	  SDL2 host, the second DOS engine the DOS IO Check compares with
-	  DOSBox Staging (docs/DOS-RUNTIME.md). The host's sources come
-	  from a mididos checkout given to image/build.sh --mididos;
-	  without one nothing is installed.
+	  SDL2 host, the only DOS engine (docs/DOS-RUNTIME.md). Both are
+	  downloaded at pinned commits; image/build.sh --mididos DIR builds
+	  a local checkout's host instead (not for a release).

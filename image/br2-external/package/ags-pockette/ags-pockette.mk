@@ -19,7 +19,7 @@ AGS_POCKETTE_SDLSOUND_COMMIT = 3a41c3de5b90355745333041b96e142ba8f5fbdf
 AGS_POCKETTE_AUTOTEST = ags3-auto-test.zip
 AGS_POCKETTE_EXTRA_DOWNLOADS = https://github.com/icculus/SDL_sound/archive/$(AGS_POCKETTE_SDLSOUND_COMMIT).tar.gz \
 	https://github.com/adventuregamestudio/ags-test-games/releases/download/v0.5.15/$(AGS_POCKETTE_AUTOTEST)
-AGS_POCKETTE_LICENSE = Artistic-2.0 (AGS), Zlib (SDL_sound), Artistic (SDL_sound's TiMidity), public domain or MIT-0 (SDL_sound's decoders), bundled libraries per Copyright.txt
+AGS_POCKETTE_LICENSE = Artistic-2.0 (AGS), Zlib (SDL_sound), Artistic (TiMidity in SDL_sound), public domain or MIT-0 (decoders in SDL_sound), bundled libraries per Copyright.txt
 AGS_POCKETTE_LICENSE_FILES = License.txt Copyright.txt
 AGS_POCKETTE_DEPENDENCIES = sdl2 libogg libvorbis libtheora host-pkgconf
 AGS_POCKETTE_SUPPORTS_IN_SOURCE_BUILD = NO

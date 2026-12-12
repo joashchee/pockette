@@ -64,7 +64,7 @@ RP=$(ls -d $OUTD/build/renpy-pockette-[0-9]*/.stamp_rsynced $OUTD/build/renpy-po
 if [ -n "$RP" ] && [ -n "$(find /artifacts/renpy-runtime -name librenpython.so -newer "$RP" 2>/dev/null)" ]; then echo "Ren'Py's runtime changed: renpy-pockette-dirclean"; make -C /build/src O=$OUTD renpy-pockette-dirclean; fi
 # mididos comes from outside this tree: build it again when its sources, our package files or whether it was given have changed
 if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
-  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; [ -d /mididos ] && cat /mididos/VERSION /mididos/Makefile /mididos/core/* /mididos/host/linux/*; } | sha256sum | cut -d' ' -f1)
+  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; if [ -d /mididos ]; then cat /mididos/VERSION /mididos/Makefile /mididos/core/* /mididos/host/linux/*; fi; } | sha256sum | cut -d' ' -f1)
   if [ "$(cat $OUTD/.pockette-mididos 2>/dev/null)" != "$MSUM" ]; then
     make -C /build/src O=$OUTD mididos-pockette-dirclean
     rm -rf $OUTD/target/usr/bin/mididos $OUTD/target/usr/lib/mididos $OUTD/target/usr/share/pockette/licences/mididos
@@ -90,7 +90,11 @@ fi
 make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
-( cd /artifacts && sha256sum rootfs$SUF.ext4 > rootfs$SUF.ext4.sha256 )
+# mididos (GPL): a build from a local checkout leaves a mark that the release script refuses (the pinned build's source is in legal-info)
+if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
+  rm -f /artifacts/mididos-source.tar /artifacts/mididos-unpinned
+  if [ -d /mididos ]; then touch /artifacts/mididos-unpinned; fi
+fi
 # our own kernel and device tree (stage 2): Image and the dtb, for BOOT
 if [ -f $OUTD/images/Image ]; then
   cp $OUTD/images/Image /artifacts/Image$SUF; cp $OUTD/images/rk3326-r36s.dtb /artifacts/rk3326-r36s$SUF.dtb
@@ -109,5 +113,15 @@ if [ -f $OUTD/images/u-boot-rockchip.bin ]; then
   cp $OUTD/images/u-boot-rockchip.bin /artifacts/u-boot-rockchip$SUF.bin; cp $OUTD/images/rkbin-LICENSE /artifacts/rkbin-LICENSE
   ( cd /artifacts && sha256sum u-boot-rockchip$SUF.bin > u-boot$SUF.sha256 )
 fi
-if [ "${LEGAL:-1}" = 1 ] && [ "$CONFIG" != dos ]; then make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl >/dev/null 2>&1 && tar czf /artifacts/legal-info$SUF.tgz -C $OUTD legal-info || echo "legal-info not made"; fi
+# the source of the free software in this build (docs/SOURCE-OFFER.md), target sources only (no compilers or build tools). The graphics
+# image's is large, so it is made with image/build.sh --legal; an older one is removed, as it would not match this build
+LSUF=$SUF; [ "$CONFIG" = dos ] && LSUF=; [ "$CONFIG" = stage1 ] && LSUF=-stage1
+rm -f /artifacts/legal-info$LSUF.tgz
+DEF=1; [ "$CONFIG" = dos ] && DEF=0
+if [ "${LEGAL:-$DEF}" = 1 ]; then
+  rm -rf $OUTD/legal-info
+  make -C /build/src O=$OUTD legal-info BR2_DL_DIR=/dl > /artifacts/legal-info$SUF.log 2>&1 || { tail -n 20 /artifacts/legal-info$SUF.log; echo "legal-info not made"; exit 1; }
+  tar czf /artifacts/legal-info$LSUF.tgz --exclude=legal-info/host-sources -C $OUTD legal-info
+  cp "$TAR" /artifacts/
+fi
 ls -l /artifacts
