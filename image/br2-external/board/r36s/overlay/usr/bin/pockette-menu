@@ -20,7 +20,7 @@ SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Boot card >"
-BATTERY="Battery status|Use by app|Battery history|Clear battery history"
+BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 
@@ -500,7 +500,7 @@ battery_view() {   # battery_view status|apps|history
   pockette-battery "$1" > "$RUN/battery.txt" 2>&1; pager "$RUN/battery.txt"
 }
 battery_clear() {
-  confirm "Delete the battery history" || return 0
+  confirm "Delete the battery history and measurements" || return 0
   pockette-battery clear; cls; echo "The battery history is empty."; echo; echo "Press a button."; wait_key
 }
 confirm() {  # confirm WHAT: A yes, B no
@@ -565,6 +565,8 @@ do_item() {   # do_item NAME: what each item does
     "Date and time") set_date ;;
     "Battery >") sub_menu Battery "$BATTERY" ;;
     "Battery status") battery_view status ;;
+    "Capacity measurements") battery_view calibration ;;
+    "Gauge readings") battery_view gauge ;;
     "Use by app") battery_view apps ;;
     "Battery history") battery_view history ;;
     "Clear battery history") battery_clear ;;

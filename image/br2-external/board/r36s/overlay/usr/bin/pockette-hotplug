@@ -16,6 +16,7 @@
 # An error (an event the person must see) stays on screen until a key; the route that did not stick and a jack whose two readings
 # disagree are errors, because that is the clue the audio bug leaves.   usage: pockette-hotplug [run|status]
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/gauge.sh"
 POLL=${PK_POLL:-4}
 FIFO=$RUN/q
 SOUND=${PK_SOUND:-pockette-sound}
@@ -123,6 +124,8 @@ poll_watch() {
       if [ "$t" = Battery ]; then
         cap=; st=; read -r cap < "$p/capacity" 2>/dev/null; read -r st < "$p/status" 2>/dev/null
         [ -n "$cap" ] || continue
+        cur=; for _cf in current_now current_avg; do [ -r "$p/$_cf" ] && { read -r cur < "$p/$_cf"; break; }; done
+        pk_gauge_poll "$cap" "$st" "$cur"   # the capacity calibration (docs/CLOCK-AND-BATTERY.md)
         [ "$cap" -gt 20 ] && low=1; [ "$cap" -gt 8 ] && crit=1
         if [ "$first" = 1 ]; then [ "$cap" -le 15 ] && low=0; [ "$cap" -le 5 ] && crit=0
         elif [ "$cap" -le 5 ] && [ "$crit" = 1 ] && [ "$st" != Charging ]; then crit=0; low=0; q error "Battery critically low: $cap%. Plug in power or save now. Press a key"

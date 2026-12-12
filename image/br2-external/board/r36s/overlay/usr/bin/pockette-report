@@ -38,6 +38,9 @@ for p in "$R"/sys/class/power_supply/*; do
   E INFO "${p##*/}" "type $(rd "$p/type"), status $(rd "$p/status"), capacity $(rd "$p/capacity"), online $(rd "$p/online"), voltage_uV $(rd "$p/voltage_now")"
 done
 
+# every figure the fuel gauge offers (current, voltage, charge counters): the calibration needs to know which this board reports
+if have pockette-battery; then pockette-battery gauge | sed -n '2,$p' | while IFS= read -r l; do E INFO "gauge ${l%% *}" "${l#* }"; done; fi
+
 S sound
 if ! have pockette-sound; then E SKIP sound "pockette-sound is not installed"; else
   st=$(pockette-sound status 2>&1)

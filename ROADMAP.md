@@ -480,6 +480,15 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: set the date, power off for an hour, boot: does the Device report say the RTC kept it?
 - [x] Battery history, as r3i6nos's (decided by the maintainer 2026-12-12, `docs/CLOCK-AND-BATTERY.md`): *Settings > Battery* with status, use by
   app (and asleep), history, clear. `tests/test_clock_battery.sh`.
+- [x] Battery calibration (asked by the maintainer 2026-12-12, `docs/CLOCK-AND-BATTERY.md`): the discharge current is added up over each unbroken
+  10 % fall to measure the real capacity off the charger; Status shows it beside the gauge's, the draw and the time left; *Capacity measurements* and
+  *Gauge readings* pages; the gauge's attributes in the device report. `tests/test_battery_calibration.sh`.
+- [ ] [S] On the unit: *Gauge readings*: does the RK817 give `current_now` or `current_avg` (and a voltage)? Then run off the charger through 20 %: do
+  measurements appear, and is the middle one near what the gauge says? If there is no current, a different source is needed.
+- [x] The low-battery dot (asked 2026-12-12): under 20 % a small red dot blinks slowly at the top left of every menu screen.
+- [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTTFiles, PlayFont), which the menu cannot draw over: each needs its own few lines
+  (mididos and DOSBox have an on-screen layer; the LÖVE and SDL runtimes could take it from a shared overlay file), or a hardware cursor plane if one
+  can be had alongside SDL's. Pick one, then do each runtime.
 - [ ] [S] On the unit: what the fuel gauge reports (voltage, temperature, health, cycles), and a first drain figure.
 - [x] **The second card slot, the data card, parity with r3i6nos** (2026-12-09, `docs/DATA-CARD.md` with its parity table): kernel patch 0014 turns on
   the SDIO controller as TF2 (TreeOS's tree left it off: no card in TF2 was ever seen), `mmc1` so the boot card stays `mmcblk0`, `vcc_sd` kept on;

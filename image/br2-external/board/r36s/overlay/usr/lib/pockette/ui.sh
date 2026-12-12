@@ -86,13 +86,35 @@ toast_draw() {
   elif [ "$T_SHOW" = 1 ]; then printf "\\033[30;102m %-$((w-2)).$((w-2))s \\033[0m" "$T_TEXT"
   else printf "\\033[97;44m %-$((w-2)).$((w-2))s \\033[0m" "$(top_text)"; fi
   printf '\0338'
+  DOT_ON=0; dot_draw
+}
+
+# ---- the low-battery dot (asked by the maintainer 2026-12-12): under 20 % a small red dot blinks slowly at the top left, on any menu screen.
+# One cell, drawn over the bar's first space: on for a second and a half, off for a second and a half. The bullet is in the console font (CP437 7).
+DOT_LOW=${PK_LOW_PCT:-20}; DOT_ON=0
+dot_low() {   # true when the battery is under DOT_LOW percent
+  for _dp in "$R"/sys/class/power_supply/*; do
+    _dt=; [ -r "$_dp/type" ] && read -r _dt < "$_dp/type"
+    [ "$_dt" = Battery ] || continue
+    _dc=; [ -r "$_dp/capacity" ] && read -r _dc < "$_dp/capacity"
+    case $_dc in ''|*[!0-9]*) return 1 ;; esac
+    [ "$_dc" -lt "$DOT_LOW" ]; return
+  done
+  return 1
+}
+dot_draw() {   # the dot as it should be now: printed only when it changes, and again after the bar is redrawn (which sets DOT_ON=0)
+  _dw=0; dot_low && [ $(( $(now_cs) / 150 % 2 )) = 0 ] && _dw=1
+  [ "$_dw" = "$DOT_ON" ] && return 0
+  if [ "$_dw" = 1 ]; then printf '\0337\033[1;1H\033[91;40m\342\200\242\033[0m\0338'
+  else printf '\0337\033[1;1H\033[97;44m \033[0m\0338'; fi
+  DOT_ON=$_dw
 }
 
 # wait_key [seconds]: until a key (in KEY) or the time is up (KEY empty), serving the toast meanwhile; a key that clears an error toast is used up
 wait_key() {
   _end=$(( $(now_cs) + ${1:-0} * 100 ))
   while :; do
-    toast_poll; toast_draw
+    toast_poll; toast_draw; dot_draw
     getkey 1
     [ "$EOF_SEEN" = 1 ] && { KEY=; return 0; }
     if [ -n "$KEY" ]; then toast_key && continue; return 0; fi

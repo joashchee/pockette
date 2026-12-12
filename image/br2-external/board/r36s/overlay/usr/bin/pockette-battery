@@ -11,7 +11,10 @@ LOG=$(pk_unit_dir)/battery-history.tsv   # on BOOT, so a Mac can read it (a line
 KEEP=${PK_BATTERY_KEEP:-1500}
 
 find_battery() { for _p in "$R"/sys/class/power_supply/*; do _t=; [ -r "$_p/type" ] && read -r _t < "$_p/type"; [ "$_t" = Battery ] && { B=$_p; return 0; }; done; return 1; }
-val() { _v=; [ -r "$B/$1" ] && read -r _v < "$B/$1" 2>/dev/null; echo "${_v:--}"; }
+val() { _v=; [ -r "$B/$1" ] && read -r _v < "$B/$1"; echo "${_v:--}"; }
+# the first of several names the gauge may use (the RK817's driver has "_avg" for some)
+val2() { _v=$(val "$1"); [ "$_v" = - ] && _v=$(val "$2"); echo "$_v"; }
+CAL=$(dirname "$LOG")/battery-calibration.tsv
 
 sample() {
   case ${1:-} in session|app-start|app-end|tick|sleep|wake|shutdown) ;; *) echo "pockette-battery: unknown event ${1:-}" >&2; return 2 ;; esac
@@ -20,7 +23,7 @@ sample() {
   _up=; [ -r "$R/proc/uptime" ] && read -r _up _ < "$R/proc/uptime"; _up=${_up%.*}
   _bid=; [ -r "$R/proc/sys/kernel/random/boot_id" ] && read -r _bid < "$R/proc/sys/kernel/random/boot_id"; _bid=$(printf '%s' "${_bid:-unknown}" | tr -d '-' | cut -c1-8)
   _name=$(printf '%s' "${2:-}" | tr '\t\n' '  ' | cut -c1-60)
-  _uv=$(val voltage_now); case $_uv in *[!0-9]*) _mv=- ;; *) _mv=$((_uv / 1000)) ;; esac
+  _uv=$(val2 voltage_now voltage_avg); case $_uv in *[!0-9]*) _mv=- ;; *) _mv=$((_uv / 1000)) ;; esac
   _full=$(val charge_full); _des=$(val charge_full_design)
   if [ "$_full" = - ] || [ "$_des" = - ]; then _full=$(val energy_full); _des=$(val energy_full_design); fi
   mkdir -p "${LOG%/*}" 2>/dev/null
@@ -75,12 +78,52 @@ figures() {   # figures VIEW (status|apps) PCT_NOW STATE_NOW
     }' "$LOG" 2>/dev/null
 }
 
+# the capacity calibration: pk_gauge_poll (usr/lib/pockette/gauge.sh) hands over each window of an unbroken discharge
+#   1 boot epoch pct-from pct-to seconds microamp-seconds capacity-mAh mean-mA
+calib() {   # calib FROM TO SECONDS UAS
+  case "$1$2$3$4" in ''|*[!0-9]*) return 2 ;; esac
+  _d=$(($1 - $2)); [ "$_d" -gt 0 ] && [ "$3" -ge 60 ] || return 0
+  _bid=; [ -r "$R/proc/sys/kernel/random/boot_id" ] && read -r _bid < "$R/proc/sys/kernel/random/boot_id"; _bid=$(printf '%s' "${_bid:-unknown}" | tr -d '-' | cut -c1-8)
+  _used=$(($4 / 3600000)); _full=$((_used * 100 / _d)); _ma=$(($4 / $3 / 1000))
+  mkdir -p "${CAL%/*}" 2>/dev/null
+  { printf '1\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$_bid" "$(date +%s)" "$1" "$2" "$3" "$4" "$_full" "$_ma" >> "$CAL"; } 2>/dev/null
+  if [ "$(wc -l < "$CAL" 2>/dev/null || echo 0)" -gt 500 ]; then tail -n 300 "$CAL" > "$CAL.tmp" && mv "$CAL.tmp" "$CAL"; fi
+  return 0
+}
+calibration_summary() {   # calibration_summary PCT GAUGE_FULL GAUGE_DESIGN (µAh)
+  [ -s "$CAL" ] || { echo "Capacity: not measured yet."; echo "Unplug the charger and use the unit; every 10 % it"; echo "drains while running adds a measurement."; return; }
+  awk -F'\t' -v pct="$1" -v gfull="$2" -v gdes="$3" '
+    $1 == "1" && NF >= 9 { n++; cap[n] = $8 + 0; ma[n] = $9 + 0; sec += $6 + 0 }
+    END {
+      if (!n) exit
+      m = n; for (i = 1; i <= m; i++) s[i] = cap[i]
+      for (i = 1; i <= m; i++) for (j = i + 1; j <= m; j++) if (s[j] < s[i]) { t = s[i]; s[i] = s[j]; s[j] = t }
+      med = (m % 2) ? s[(m + 1) / 2] : (s[m / 2] + s[m / 2 + 1]) / 2
+      printf "%-16s%d mAh (middle of %d measurement%s, %.1f h)\n", "Measured", med, n, (n == 1 ? "" : "s"), sec / 3600
+      printf "%-16s%d to %d mAh\n", "Range", s[1], s[m]
+      if (gfull ~ /^[0-9]+$/ && gfull > 0) printf "%-16s%d mAh full, %d mAh when new\n", "The gauge says", gfull / 1000, (gdes ~ /^[0-9]+$/ ? gdes / 1000 : 0)
+      k = 0; tot = 0; for (i = n; i >= 1 && k < 3; i--) { tot += ma[i]; k++ }
+      if (k && tot > 0 && pct + 0 > 0) { draw = tot / k; left = med * pct / 100 / draw
+        printf "%-16s%d mA lately; about %d h %02d min left at that\n", "Draw", draw, left, (left - int(left)) * 60 }
+    }' "$CAL"
+}
+gauge() {   # every figure the fuel gauge offers, to see what this board reports
+  find_battery || { echo "This unit reports no battery."; return; }
+  echo "Gauge: ${B##*/}"
+  for _f in "$B"/*; do [ -f "$_f" ] || continue; _n=${_f##*/}; case $_n in uevent|subsystem) continue ;; esac; _x=; read -r _x < "$_f" 2>/dev/null; printf '%-22s%s\n' "$_n" "${_x:--}"; done
+}
+calibration() {
+  if [ ! -s "$CAL" ]; then echo "Nothing measured yet."; echo; echo "Unplug the charger and use the unit. A measurement"; echo "needs an unbroken run on the battery in which the"; echo "charge falls 10 %. Charging, sleep or a restart"; echo "start it again."; return; fi
+  printf '%-10s %-8s %-8s %s\n\n' "Charge" "Time" "Draw" "Capacity"
+  tail -n 30 "$CAL" | awk -F'\t' '$1 == "1" { line[++n] = sprintf("%3d > %-4d %-8s %-8s %d mAh", $4, $5, sprintf("%d min", $6 / 60), $9 " mA", $8) }
+    END { for (i = n; i >= 1; i--) print line[i] }'
+}
 status() {
   _pct=0; _st=
   if find_battery; then
     _pct=$(val capacity); _st=$(val status)
     printf '%-16s%s %% (%s)\n' Charge "$_pct" "$_st"
-    _uv=$(val voltage_now); case $_uv in *[!0-9]*) _v="not reported" ;; *) _v="$((_uv / 1000000)).$(printf '%02d' $((_uv % 1000000 / 10000))) V" ;; esac
+    _uv=$(val2 voltage_now voltage_avg); case $_uv in *[!0-9]*) _v="not reported" ;; *) _v="$((_uv / 1000000)).$(printf '%02d' $((_uv % 1000000 / 10000))) V" ;; esac
     printf '%-16s%s\n' Voltage "$_v"
     _tp=$(val temp); case $_tp in *[!0-9]*) _v="not reported" ;; *) _v="$((_tp / 10)).$((_tp % 10)) C" ;; esac
     printf '%-16s%s\n' Temperature "$_v"
@@ -88,7 +131,11 @@ status() {
     case "$_full$_des" in *[!0-9]*) _v="not reported" ;; *) if [ "$_des" -gt 0 ]; then _v="$(( (_full * 100 + _des / 2) / _des )) % of its design capacity"; else _v="not reported"; fi ;; esac
     printf '%-16s%s\n' Health "$_v"
     _cy=$(val cycle_count); case $_cy in *[!0-9]*) _cy="not reported" ;; esac
-    printf '%-16s%s\n\n' "Charge cycles" "$_cy"
+    printf '%-16s%s\n' "Charge cycles" "$_cy"
+    _ua=$(val2 current_now current_avg); _ua=${_ua#-}; case $_ua in ''|*[!0-9]*) ;; *) printf '%-16s%s mA\n' "Current" "$((_ua / 1000))" ;; esac
+    echo
+    calibration_summary "$_pct" "$_full" "$_des"
+    echo
   else echo "This unit reports no battery."; echo; fi
   if [ -s "$LOG" ]; then figures status "$_pct" "$_st"; else echo "Nothing recorded yet."; fi
 }
@@ -104,6 +151,9 @@ case ${1:-} in
   status) status ;;
   apps) if [ -s "$LOG" ]; then figures apps 0 ""; else echo "Nothing recorded yet."; fi ;;
   history) history ;;
-  clear) rm -f "$LOG" ;;
+  clear) rm -f "$LOG" "$CAL" ;;
+  calib) shift; calib "$@" ;;
+  gauge) gauge ;;
+  calibration) calibration ;;
   *) echo "usage: pockette-battery sample EVENT [DETAIL]|status|apps|history|clear" >&2; exit 2 ;;
 esac
