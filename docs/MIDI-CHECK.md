@@ -3,8 +3,14 @@
 **Status (2026-12-12): first run on a unit with an M-VAVE FM-1 (below): MIDI works both ways through Linux and through mididos; two bugs in the check and a sound-routing problem found and fixed, not yet run again.**
 
 *Checks and reports > MIDI check* (`pockette-midi-check`) tests a class-compliant USB MIDI device, in and out, through everything the image
-does with MIDI. It is for a person at the unit with the device plugged in (a hub if a USB keyboard is in too). It takes about a minute and
-writes `midi-check-N.txt` and a folder `midi-check-N/` in the unit's folder. Its exit status is the number of FAIL lines.
+does with MIDI. It is for a person at the unit with the device plugged in (a hub if a USB keyboard is in too).
+
+**It goes step by step (asked by the maintainer 2026-12-12).** In the menu it stops before every check and after it, and the screen says what is needed in capitals: LISTEN, WATCH ITS SCREEN,
+PLAY THE DEVICE. Before a check: **A** starts it, **B** skips it. After it the screen shows its result (and, for what only you can judge, asks "did you hear...?": **A** yes, **B** no,
+**X** not sure); your answers are result lines (`linux-heard`, `linux-fm1-saw`, `dos-heard`), not notes to write down. **B at the first stop cancels the whole check.** The stops are:
+start, device found (check 1), Linux out + heard (2), Linux in + result (3), FM-1 voice + what you saw (3b), mididos + result + heard (4). The script does it with files
+(`pockette-midi-check --steps`: it writes `$RUN/midi-check.ask` and waits for `$RUN/midi-check.answer`); without `--steps` it runs straight through and leaves ASK lines. About 3 minutes.
+It writes `midi-check-N.txt` and a folder `midi-check-N/` in the unit's folder. Its exit status is the number of FAIL lines.
 
 | Part | What it does | Passes when |
 |---|---|---|

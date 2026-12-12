@@ -2,7 +2,10 @@
 # pockette-midi-check: a USB MIDI device, both ways, through everything Pockette does with MIDI (docs/MIDI-CHECK.md), for a person at the unit
 # with a class-compliant USB MIDI device plugged in (a synth, a keyboard, an interface). Writes midi-check-N.txt in the unit's folder.
 #
-#   pockette-midi-check [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps] [--playfont]
+#   pockette-midi-check [--steps] [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps] [--playfont]
+#
+#   --steps  stops before and after each check and asks the person (the menu's way): the script writes $RUN/midi-check.ask (an id, a kind "go" (A continue, B skip) or
+#            "yn" (A yes, B no, X not sure), then the text) and waits for $RUN/midi-check.answer (a, b or x). What was heard or seen is then a result line, not a note to write down.
 #
 #   1 the kernel: snd_usb_audio and snd_rawmidi loaded, the card, its rawmidi device node, the USB name, whether Pockette's USB sound
 #     routing took the device for headphones, what the toast said, the kernel's lines about it
@@ -19,10 +22,10 @@
 say() { printf 'pockette-midi-check: %s\n' "$*" >&2; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
 export POCKETTE_DOS_PERF=keep   # the check needs neither the GPU switch nor the top clock
-out=; listen=10; dev=; doin=1; dodos=1; doapps=1; dopf=0
+out=; listen=10; dev=; doin=1; dodos=1; doapps=1; dopf=0; steps=0
 while [ $# -gt 0 ]; do
-  case $1 in --out) shift; out=$1;; --listen) shift; listen=$1;; --device) shift; dev=$1;; --no-in) doin=0;; --no-dos) dodos=0;; --no-apps) doapps=0;; --playfont) dopf=1;;
-    *) say "usage: pockette-midi-check [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps] [--playfont]"; exit 2;; esac
+  case $1 in --out) shift; out=$1;; --listen) shift; listen=$1;; --device) shift; dev=$1;; --no-in) doin=0;; --no-dos) dodos=0;; --no-apps) doapps=0;; --playfont) dopf=1;; --steps) steps=1;;
+    *) say "usage: pockette-midi-check [--steps] [--out DIR] [--listen SECONDS] [--device CARD,DEV] [--no-in] [--no-dos] [--no-apps] [--playfont]"; exit 2;; esac
   shift
 done
 case $listen in ''|*[!0-9]*) say "not a number of seconds: $listen"; exit 2;; esac
@@ -36,10 +39,34 @@ RES=$W/results; : > "$RES"
 r() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$RES"; }   # r NAME STATUS TEXT
 STEP=0; STEPS=$((2 + doin + dodos + doapps))
 prog() { STEP=$((STEP+1)); printf '%s %s %s %s %s\n' "$STEP" "$STEPS" "$(pk_cs)" "$1" "$2" > "$RUN/midi-check.progress"; }
-trap 'rm -f "$RUN/midi-check.progress" "$RUN/sound-held"; exit 130' INT TERM
+trap 'rm -f "$RUN/midi-check.progress" "$RUN/sound-held" "$RUN/midi-check.ask" "$RUN/midi-check.answer"; exit 130' INT TERM
+MIDIDOS=${POCKETTE_MIDIDOS:-/usr/bin/mididos}
+COM=${PK_MIDICHK:-$R/usr/share/pockette/midi-check/MIDICHK.COM}
+# ask ID KIND TEXT: with --steps, stops until the person answers (ANSWER is a, b or x; at most 15 minutes); without it, answers nothing and returns at once
+ANSWER=
+ask() {
+  ANSWER=; [ "$steps" = 1 ] || return 0
+  rm -f "$RUN/midi-check.answer" "$RUN/midi-check.progress"
+  printf '%s\n%s\n%s\n' "$1" "$2" "$3" > "$RUN/midi-check.ask.tmp" && mv "$RUN/midi-check.ask.tmp" "$RUN/midi-check.ask"
+  _w=0; while [ ! -e "$RUN/midi-check.answer" ] && [ "$_w" -lt 4500 ]; do sleep 0.2; _w=$((_w+1)); done
+  ANSWER=$(rd "$RUN/midi-check.answer"); [ -n "$ANSWER" ] || ANSWER=b; rm -f "$RUN/midi-check.answer" "$RUN/midi-check.ask"
+}
+mark() { MK=$(wc -l < "$RES" | tr -d ' '); }
+shown() {   # the result lines added since mark, PASS and FAIL ones (and any named in $1), one line each, for the screen
+  tail -n +$((MK+1)) "$RES" | awk -F'\t' -v keep=" ${1:-} " '$2=="PASS" || $2=="FAIL" || index(keep, " " $1 " ") {printf "%s %s: %s\n", $2, $1, $3}'
+}
+CANCEL=0
 
+ask start go "MIDI check, step by step
+
+Plug the USB MIDI device in now (a hub if a USB keyboard is in too) and switch it on. Turn its volume up: you will hear it play, and you will be asked what you heard and saw.
+
+Four checks follow, each with a stop before it and after it."
+[ "$ANSWER" = b ] && { CANCEL=1; r cancelled INFO "stopped by you before the first check"; }
+if [ "$CANCEL" = 0 ]; then
 # ---- 1 the kernel ------------------------------------------------------------------------------------------------------------------
 prog 8 "Looking for the MIDI device"
+mark
 mod() { [ -d "$R/sys/module/$1" ] || grep -q "^$1 " "$R/proc/modules" 2>/dev/null; }
 mod snd_usb_audio && r kernel PASS "snd_usb_audio is loaded (the image loads it at every boot)" || r kernel FAIL "snd_usb_audio is not loaded: no USB MIDI or sound device can work (modules.allow, the image's kernel)"
 mod snd_rawmidi && r rawmidi PASS "snd_rawmidi is loaded" || r rawmidi FAIL "snd_rawmidi is not loaded"
@@ -90,8 +117,17 @@ else
   r kernel-lines INFO "the kernel's lines about USB and sound: ${LOGS##*/}/kernel-lines.txt"
 fi
 
+ask found go "Check 1 of 4: is the device there?
+
+$(shown "routing")
+
+If it says FAIL, the device is not seen: plug it in again and run the check again after this."
 # ---- 2 straight out of Linux -------------------------------------------------------------------------------------------------------
 if [ -n "$NODE" ] && [ -e "$NODE" ]; then
+  ask out go "Check 2 of 4: from Linux, out
+
+In a moment the unit sends the device a reset, a C major chord and a drum hit (about 4 s). LISTEN to the device."
+  if [ "$ANSWER" = b ]; then r linux-out INFO "skipped by you"; else
   prog 18 "Playing a chord from Linux: listen"
   # GM reset, C major, a kick on channel 10, all notes off; printf's octal escapes (busybox and bash both take them)
   if { printf '\360\176\177\011\001\367'; sleep 0.5; printf '\300\000'; printf '\220\074\144\220\100\144\220\103\144'; sleep 1.2
@@ -100,9 +136,20 @@ if [ -n "$NODE" ] && [ -e "$NODE" ]; then
   else
     r linux-out FAIL "writing to ${NODE#$R} failed: $(tr '\n' ' ' < "$W/out.err" | head -c 120)"
   fi
-  r linux-out-ask ASK "did the device play a chord and then a drum? (not asked by this program; write it on the tester sheet)"
+  if [ "$steps" = 1 ]; then
+    ask heard yn "Did the device play a chord and then a drum?
+
+A = yes   B = no   X = not sure"
+    case $ANSWER in a) r linux-heard PASS "you heard the chord and the drum";; b) r linux-heard FAIL "you did not hear them";; *) r linux-heard INFO "you were not sure";; esac
+  else r linux-out-ask ASK "did the device play a chord and then a drum? (not asked in this mode; write it on the tester sheet)"; fi
+  fi
   if [ "$doin" = 1 ]; then
-    prog "$listen" "Play the device now (keys, or MIDI out linked to MIDI in)"
+    ask in go "Check 3 of 4: from Linux, in
+
+When you press A the unit listens for $listen seconds. PLAY THE DEVICE the whole time: press keys, or send notes."
+    if [ "$ANSWER" = b ]; then r linux-in INFO "skipped by you"; else
+    mark
+    prog "$listen" "NOW play the device: keys, notes ($listen s)"
     timeout "$listen" cat "$NODE" > "$W/in.bin" 2> "$W/in.err"
     total=$(wc -c < "$W/in.bin" | tr -d ' ')
     if have od; then
@@ -116,17 +163,31 @@ if [ -n "$NODE" ] && [ -e "$NODE" ]; then
       if [ "${total:-0}" -gt 0 ]; then r linux-in PASS "$total bytes in $listen s (this image has no od to show them)"
       else r linux-in FAIL "nothing came in over $listen s: play the device, or link its MIDI out to its MIDI in"; fi
     fi
+    ask in-res go "Check 3 of 4, result
+
+$(shown)"
+    fi
   fi
   # the M-VAVE FM-1 (docs/MIDI-CHECK.md): its stock firmware answers Program Change and the DX7's single-parameter SysEx, so a change in its sound and
   # screen can be seen and heard: voice 006 on a C, the same C an octave up (transpose, parameter 144, 36 = +12), then back to voice 001. Nothing else
   # is sent: never the vendor SysEx (F0 35 59 F7, F0 22 24 35 7F F7) that starts a firmware update, download mode or a restart.
   if [ "${FM1:-0}" = 1 ]; then
+    ask fm1 go "Check 3b: the FM-1's voice
+
+The unit now changes the FM-1 to voice 006, plays a C, moves it up an octave, plays the C again and returns to voice 001. WATCH ITS SCREEN and listen."
+    if [ "$ANSWER" = b ]; then r linux-fm1 INFO "skipped by you"; else
     prog 8 "FM-1: changing its voice and transpose"
     if { printf '\300\005'; sleep 0.3; printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\044\367'; sleep 0.3
          printf '\220\074\144'; sleep 1; printf '\200\074\100'; printf '\360\103\020\001\020\030\367'; printf '\300\000'; } > "$NODE" 2> "$LOGS/linux-fm1.err"; then
       r linux-fm1 PASS "30 bytes: Program Change to voice 006 (HonkyTonk1), a C, DX7 transpose +12, the C again, transpose back, voice 001"
     else r linux-fm1 FAIL "writing the FM-1 test to ${NODE#$R} failed: $(tr '\n' ' ' < "$LOGS/linux-fm1.err" | head -c 100)"; fi
-    r linux-fm1-ask ASK "FM-1: did its screen show 006 HonkyTonk1, the second C sound an octave above the first, and 001 PIANO 3 return? (its own speaker or headphones play it; the USB audio goes to the host)"
+    if [ "$steps" = 1 ]; then
+      ask fm1-saw yn "Did the FM-1's screen show 006 HonkyTonk1, the second C sound an octave above the first, and 001 PIANO 3 come back?
+
+A = yes   B = no   X = not sure"
+      case $ANSWER in a) r linux-fm1-saw PASS "you saw 006, heard the octave and saw 001 return";; b) r linux-fm1-saw FAIL "you did not see or hear all of it";; *) r linux-fm1-saw INFO "you were not sure";; esac
+    else r linux-fm1-ask ASK "FM-1: did its screen show 006 HonkyTonk1, the second C sound an octave above the first, and 001 PIANO 3 return? (its own speaker or headphones play it; the USB audio goes to the host)"; fi
+    fi
   fi
 else
   r linux-out INFO "skipped: no device node"
@@ -134,13 +195,16 @@ else
 fi
 
 # ---- 3 mididos -------------------------------------------------------------------------------------------------------------------------
-MIDIDOS=${POCKETTE_MIDIDOS:-/usr/bin/mididos}
-COM=${PK_MIDICHK:-$R/usr/share/pockette/midi-check/MIDICHK.COM}
-if [ "$dodos" = 1 ]; then
+if [ "$dodos" = 1 ] && [ "$CANCEL" = 0 ]; then
   if [ ! -x "$MIDIDOS" ]; then r mididos FAIL "mididos is not in this image"
   elif [ ! -r "$COM" ]; then r mididos FAIL "MIDICHK.COM is not in this image (${COM#$R})"
   elif ! have pockette-run-dos; then r mididos FAIL "the DOS runtime is not in this image"
   else
+    ask dos go "Check 4 of 4: through mididos
+
+A DOS program takes the screen for about $((listen + 25)) seconds. It plays the same notes again (LISTEN), then says NOW PLAY THE DEVICE: play it for $listen seconds. The menu comes back by itself."
+    if [ "$ANSWER" = b ]; then r mididos INFO "skipped by you"; else
+    mark
     prog $((listen + 40)) "mididos: a DOS program plays and listens"
     C=$W/C; rm -rf "$C"; mkdir -p "$C"; cp "$COM" "$C/MIDICHK.COM"; echo "MIDICHK $listen" > "$C/r3i6nos-run.txt"
     : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
@@ -164,6 +228,16 @@ if [ "$dodos" = 1 ]; then
       else r dos-in FAIL "no MIDI input reached the DOS program in $listen s (compare linux-in above): play the device while it listens"; fi
     fi
     grep -i -E 'midi|rawmidi|alsa' "$LOGS/mididos.log" | head -n 8 | while IFS= read -r l; do r mididos-log INFO "$l"; done
+    ask dos-res go "Check 4 of 4, result
+
+$(shown)"
+    if [ "$steps" = 1 ]; then
+      ask dos-heard yn "Did the device play the notes again, from the DOS program?
+
+A = yes   B = no   X = not sure"
+      case $ANSWER in a) r dos-heard PASS "you heard the DOS program play the device";; b) r dos-heard FAIL "you did not hear it";; *) r dos-heard INFO "you were not sure";; esac
+    fi
+    fi
   fi
 fi
 
@@ -183,6 +257,7 @@ if [ "$doapps" = 1 ]; then
     r nttplay INFO "nttplay plays MIDI files (to the board's sound, not to the device): ${m:-no MIDI format listed}"
   else r nttplay INFO "nttplay is not in this image"; fi
 fi
+fi
 rm -f "$RUN/midi-check.progress"
 
 pass=$(grep -c '	PASS	' "$RES"); fails=$(grep -c '	FAIL	' "$RES")
@@ -197,7 +272,9 @@ pass=$(grep -c '	PASS	' "$RES"); fails=$(grep -c '	FAIL	' "$RES")
   echo
   echo "== summary =="
   echo "$pass passed, $fails failed"
-  [ "$fails" = 0 ] && echo "all the checks that could be made passed; what you heard is still yours to say" || echo "FAILED: $(grep '	FAIL	' "$RES" | cut -f1 | tr '\n' ' ')"
+  if [ "$CANCEL" = 1 ]; then echo "cancelled: no check was made"
+  elif [ "$fails" = 0 ]; then echo "all the checks that could be made passed; what you heard is still yours to say"
+  else echo "FAILED: $(grep '	FAIL	' "$RES" | cut -f1 | tr '\n' ' ')"; fi
   echo
   echo "logs: ${LOGS##*/}/"
 } > "$F"

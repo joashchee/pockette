@@ -5,6 +5,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The MIDI check goes step by step** (maintainer, 2026-12-12): in the menu it stops before and after every check, says in capitals what is needed (LISTEN, WATCH ITS SCREEN, PLAY THE DEVICE), and asks what you heard and saw (A yes, B no, X not sure); B skips a check, B at the start cancels. Not run on a unit.
 - **A LED probe**: the device report lists every LED the kernel knows, and *Checks and reports > LED check* takes each off, on and blinking (3 s a step) so you can say which one on the board it is. Not run on a unit.
 - **DOSBox Staging is gone; everything DOS is mididos** (maintainer, 2026-12-12). The image no longer builds or carries it (nor iir1, opusfile or speexdsp); `pockette-engine.txt` and
   `POCKETTE_DOS_ENGINE` are gone; the DOS IO Check runs mididos alone (its figures for tuning first); the graphics image needs `--mididos`. The image is 18 MB smaller (243.9 MB with every input). Not run on a unit yet.

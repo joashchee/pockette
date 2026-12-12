@@ -76,6 +76,36 @@ f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null); rc=$?
 chk "no device: a FAIL that says what to do, and the rest skipped" "grep -q '^device	FAIL	no USB MIDI device: plug it in' $f && grep -q '^linux-out	INFO	skipped' $f && [ $rc -ge 1 ]"
 chk "refuses a bad --listen" "! $SH $OV/usr/bin/pockette-midi-check --listen abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-midi-check --listen 0 2>/dev/null"
 
+# step by step (--steps, the menu's way): every check stops before and after; a responder stands in for the menu and answers from ANS_<id> (default a)
+responder() {   # responder PID: until PID ends, answer each stop and log its id and kind
+  while kill -0 "$1" 2>/dev/null; do
+    if [ -e "$R/run/pockette/midi-check.ask" ]; then
+      id=$(sed -n 1p "$R/run/pockette/midi-check.ask"); kind=$(sed -n 2p "$R/run/pockette/midi-check.ask"); cp "$R/run/pockette/midi-check.ask" "$W/ask.$id"
+      echo "$id $kind" >> "$W/asks.log"; rm -f "$R/run/pockette/midi-check.ask"
+      eval "a=\${ANS_$(echo $id | tr '-' '_'):-a}"; echo "$a" > "$R/run/pockette/midi-check.answer"
+    fi
+    sleep 0.1
+  done
+}
+run_steps() { : > "$W/asks.log"; $SH "$OV/usr/bin/pockette-midi-check" --steps --out "$W/outs" --listen 1 > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder $sp & rp=$!; wait $sp; rc=$?; wait $rp 2>/dev/null; sf=$(cat "$W/steps.out"); }
+mv "$R/dev/snd/gone" "$R/dev/snd/midiC1D0" 2>/dev/null; mv "$R/proc/asound/gone1" "$R/proc/asound/card1" 2>/dev/null
+echo 4c4a:c755 > "$R/proc/asound/card1/usbid"; echo "FM-1 Midi" > "$R/sys/bus/usb/devices/1-1/product"; echo 4c4a > "$R/sys/bus/usb/devices/1-1/idVendor"; echo c755 > "$R/sys/bus/usb/devices/1-1/idProduct"
+run_steps
+chk "the stops come in order, each check with one before and one after" "[ \"\$(cut -d' ' -f1 $W/asks.log | tr '\n' ' ')\" = 'start found out heard in in-res fm1 fm1-saw dos dos-res dos-heard ' ]"
+chk "go stops and yes-no stops are told apart" "grep -q '^heard yn' $W/asks.log && grep -q '^out go' $W/asks.log && grep -q '^fm1-saw yn' $W/asks.log"
+chk "the text says what is needed (listen, play, watch)" "grep -qi 'LISTEN' $W/ask.out && grep -qi 'PLAY THE DEVICE' $W/ask.in && grep -qi 'WATCH ITS SCREEN' $W/ask.fm1 && grep -qi 'PLAY THE DEVICE' $W/ask.dos"
+chk "a stop after a check shows its result" "grep -q 'PASS device' $W/ask.found && grep -q 'PASS linux-in' $W/ask.in-res && grep -q 'PASS mpu-reset' $W/ask.dos-res"
+chk "what you heard and saw is a result line, not a note" "grep -q '^linux-heard	PASS' $sf && grep -q '^linux-fm1-saw	PASS' $sf && grep -q '^dos-heard	PASS' $sf && ! grep -q '	ASK	' $sf"
+chk "the menu's files are gone afterwards" "[ ! -e $R/run/pockette/midi-check.ask ] && [ ! -e $R/run/pockette/midi-check.answer ]"
+ANS_heard=b ANS_fm1_saw=x run_steps
+chk "no is a FAIL, not sure is an INFO" "grep -q '^linux-heard	FAIL' $sf && grep -q '^linux-fm1-saw	INFO' $sf && [ $rc -ge 1 ]"
+ANS_out=b ANS_in=b ANS_fm1=b ANS_dos=b run_steps
+chk "B at a stop skips that check and the check goes on" "grep -q '^linux-out	INFO	skipped by you' $sf && grep -q '^linux-in	INFO	skipped by you' $sf && grep -q '^linux-fm1	INFO	skipped by you' $sf && grep -q '^mididos	INFO	skipped by you' $sf && ! grep -q '^heard' $W/asks.log"
+ANS_start=b run_steps
+chk "B at the very start cancels: one stop, a cancelled line, nothing else ran" "[ \"\$(cat $W/asks.log)\" = 'start go' ] && grep -q '^cancelled	INFO' $sf && ! grep -q '^kernel	' $sf && grep -q '^cancelled: no check was made' $sf"
+rm -f "$W"/ask.*
+mv "$R/dev/snd/midiC1D0" "$R/dev/snd/gone"; mv "$R/proc/asound/card1" "$R/proc/asound/gone1"
+
 # the sound routing: a USB card with a MIDI port is an instrument, not headphones (the FM-1's USB audio distorted on the unit, 2026-12-12)
 U=$W/usb; mkdir -p "$U/proc/asound/card2/pcm0p" "$U/proc/asound/card3/pcm0p"
 echo 4c4a:c755 > "$U/proc/asound/card2/usbid"; echo FM1 > "$U/proc/asound/card2/id"; : > "$U/proc/asound/card2/midi0"
