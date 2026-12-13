@@ -65,15 +65,19 @@ function love.load()
   print("window", w, h, "fullscreen", tostring(flags.fullscreen), "driver", os.getenv("SDL_VIDEODRIVER"))
   print("renderer", love.graphics.getRendererInfo())
   scr = T.screen()
-  state = model.new(lines(RUN .. "/apps"))
+  local opt = { games = model.parseGames(lines(RUN .. "/games.tsv")), pong = read(RUN .. "/have-pong") == "1",
+    developer = read(RUN .. "/developer") == "1" }
+  state = model.new(lines(RUN .. "/apps"), opt)
   local s = lines(STATE) -- come back where the tool was chosen from
   if s[2] then
     local path, sel = {}, {}
     for n in s[1]:gmatch("%d+") do path[#path + 1] = tonumber(n) end
     for n in s[2]:gmatch("%d+") do sel[#sel + 1] = tonumber(n) end
     state.path, state.sel = path, sel
-    if not pcall(model.level, state) or not pcall(model.draw, scr, state, info) then state = model.new(lines(RUN .. "/apps")) end
+    if not pcall(model.level, state) or not pcall(model.draw, scr, state, info) then state = model.new(lines(RUN .. "/apps"), opt) end
   end
+  local v = lines(RUN .. "/view.txt") -- a report the last choice asked to read
+  if #v > 0 then model.view(state, read(RUN .. "/view-title") or "", v) end
   if love.mouse then love.mouse.setVisible(false) end
 end
 

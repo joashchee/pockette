@@ -7,37 +7,82 @@ local N = P.NORD
 local M = {}
 
 local function run(label, name, icon, hint) return { label = label, run = name or label, icon = icon, hint = hint } end
+local function view(label) return { label = label, run = "view:" .. label } end -- read in a window of this menu
+local function sure(label, ask) return { label = label, run = "yes:" .. label, ask = ask } end -- asked here before it runs
 local function group(label, icon, hint, items) return { label = label, icon = icon, hint = hint, items = items } end
 
---- The list and its order are the maintainer's to tune until the first release. apps: names added from a card.
-function M.items(apps)
+local RUNTIMES = { love115 = "LÖVE 11.5", love120 = "LÖVE 12.0", pyxel = "Pyxel", renpy = "Ren'Py", solarus = "Solarus", ags = "AGS",
+  dos = "DOS", godot = "Godot" }
+local ORDER = { "love115", "love120", "pyxel", "renpy", "solarus", "ags", "dos", "godot" }
+local CARDS = { S = "games card", D = "data card", B = "built in" }
+
+--- pockette-games' lines (type, title, path, card) as { n (the line), type, title, path, card }.
+function M.parseGames(lines)
+  local out = {}
+  for n, l in ipairs(lines or {}) do
+    local t, title, path, card = l:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)$")
+    if t then out[#out + 1] = { n = n, type = t, title = title, path = path, card = card } end
+  end
+  return out
+end
+
+-- Games: a window of runtimes, then that runtime's games. With no game at all the item runs the text menu's screen, which says where they go.
+local function games(list)
+  local label, icon, hint = "Games", "icon.sys.pad", "your games, from both cards"
+  if #list == 0 then return run(label, label, icon, hint) end
+  local groups = {}
+  for _, rt in ipairs(ORDER) do
+    local items = {}
+    for _, g in ipairs(list) do
+      if g.type == rt then
+        items[#items + 1] = { label = g.title .. (g.card == "D" and "  D" or ""), run = "game:" .. g.n, game = g }
+      end
+    end
+    if #items > 0 then groups[#groups + 1] = group(("%s (%d)"):format(RUNTIMES[rt], #items), nil, nil, items) end
+  end
+  if #groups == 0 then return run(label, label, icon, hint) end
+  return group(label, icon, hint, groups)
+end
+
+--- The list and its order are the maintainer's to tune until the first release. apps: names added from a card. opt: games (parsed), pong
+--- (the pad test is in the image), developer (the file pockette/developer on BOOT shows the Developer group).
+function M.items(apps, opt)
+  opt = opt or {}
   local added = {}
   for _, a in ipairs(apps or {}) do added[#added + 1] = run(a, "app:" .. a, "icon.sys.packages") end
   if #added == 0 then added[1] = run("Install apps from card", nil, "icon.sys.update") end
-  return {
-    run("Games", "Games", "icon.sys.pad", "your games, from both cards"),
+  local tools = { view("Device report"), run("Sound check") }
+  if opt.pong then tools[#tools + 1] = run("Pad test (Pong)") end
+  for _, it in ipairs({ run("Button check"), run("MIDI check"), view("Use by app"), sure("Clear battery history", "Delete the battery history?") }) do
+    tools[#tools + 1] = it
+  end
+  local top = {
+    games(opt.games or {}),
     run("DOS", "DOS", "icon.file.exec", "programs and the DOS prompt"),
     run("Files", "NTTFiles", "icon.file.folder", "NTTFiles, the file manager"),
     run("PlayFont", "PlayFont", "icon.file.music", "play a SoundFont"),
     group("Apps", "icon.sys.packages", "added from pockette/install", added),
     group("Settings", "icon.sys.settings", "sound, screen, date, cards, battery", {
-      run("Output: mono/stereo"), run("Sound status"), run("CPU speed for games"), run("Date and time"), run("Battery status"),
-      run("Battery history"), run("Data card status"), run("Eject data card"), run("Format as exFAT"), run("Format as ext4"),
+      run("Output: mono/stereo"), view("Sound status"), run("CPU speed for games"), run("Date and time"), view("Battery status"),
+      view("Battery history"), view("Data card status"), run("Eject data card"), run("Format as exFAT"), run("Format as ext4"),
       run("Grow EASYROMS to fill card"), run("Install apps from card"),
     }),
-    group("Tools", "icon.sys.report", "checks and reports", {
-      run("Device report"), run("Sound check"), run("Pad test (Pong)"), run("Runtime check"), run("DOS IO Check"), run("Full report (2 min)"),
-      run("MIDI check"), run("LED check"), run("Memory check"), run("Button check"), run("Kernel log"), run("Graphics driver"), run("Graphics compare"),
-      run("Speaker loud test"), run("Headphone test (forced)"), run("Jack watch"), run("Jack pin scan"), run("Speaker lab"),
-      run("Right earphone lab"), run("Capacity measurements"), run("Gauge readings"), run("Use by app"), run("Clear battery history"),
-    }),
-    group("Power", "icon.sys.power", "sleep and power off", { run("Sleep"), run("Power off") }),
+    group("Tools", "icon.sys.report", "checks and reports", tools),
+    group("Power", "icon.sys.power", "sleep and power off", { run("Sleep"), sure("Power off", "Turn the unit off?") }),
   }
+  if opt.developer then
+    top[#top + 1] = group("Developer", "icon.sys.bug", "for development and debugging", {
+      run("Full report (2 min)"), run("Runtime check"), run("DOS IO Check"), run("LED check"), run("Memory check"), view("Kernel log"),
+      run("Graphics driver"), run("Graphics compare"), run("Speaker loud test"), run("Headphone test (forced)"), run("Jack watch"),
+      run("Jack pin scan"), run("Speaker lab"), run("Right earphone lab"), view("Capacity measurements"), view("Gauge readings"),
+    })
+  end
+  return top
 end
 
 M.ROWS = 12 -- items a window shows
 
-function M.new(apps) return { items = M.items(apps), path = {}, sel = { 1 } } end
+function M.new(apps, opt) return { items = M.items(apps, opt), path = {}, sel = { 1 } } end
 
 local function level(s)
   local list, title = s.items, nil
@@ -46,15 +91,56 @@ local function level(s)
 end
 M.level = level
 
---- A button: "up", "down", "pageup", "pagedown", "home", "end", "accept", "back". Returns the tool to run, or nil.
+M.VIEW_ROWS, M.VIEW_COLS = 16, 58 -- a view window's lines and their width
+
+--- Opens a read-only window over the menu: a report a tool wrote, or what a game is.
+function M.view(s, title, lines)
+  local out = {}
+  for _, l in ipairs(lines) do
+    local g = T.decode((l:gsub("\27%[[%d;]*m", ""):gsub("\t", "  "):gsub("\r", "")))
+    local i = 1
+    repeat
+      local part = {}
+      for k = i, math.min(#g, i + M.VIEW_COLS - 1) do part[#part + 1] = g[k] end
+      out[#out + 1] = part
+      i = i + M.VIEW_COLS
+    until i > #g
+  end
+  s.view = { title = title, lines = out, top = 1 }
+end
+
+local function viewKey(s, action)
+  local v = s.view
+  local last = math.max(1, #v.lines - M.VIEW_ROWS + 1)
+  local step = { up = -1, down = 1, pageup = -M.VIEW_ROWS, pagedown = M.VIEW_ROWS, home = -#v.lines, ["end"] = #v.lines }
+  if action == "back" then s.view = nil
+  elseif step[action] then v.top = math.max(1, math.min(last, v.top + step[action])) end
+end
+
+--- A button: "up", "down", "pageup", "pagedown", "home", "end", "accept", "back", "y". Returns the tool to run, or nil.
 function M.key(s, action)
+  if s.view then viewKey(s, action); return nil end
+  if s.ask then -- a yes or no window: A is yes, B is no, nothing else does anything
+    local tool = s.ask.run
+    if action == "accept" then s.ask = nil; return tool end
+    if action == "back" then s.ask = nil end
+    return nil
+  end
   local list = level(s)
   local d = #s.path + 1
   if action == "accept" then
     local it = list[s.sel[d]]
-    if it.items then s.path[#s.path + 1] = s.sel[d]; s.sel[d + 1] = 1 else return it.run end
+    if it.items then s.path[#s.path + 1] = s.sel[d]; s.sel[d + 1] = 1
+    elseif it.ask then s.ask = it
+    else return it.run end
   elseif action == "back" then
     if #s.path > 0 then s.sel[d] = nil; s.path[#s.path] = nil end
+  elseif action == "y" then
+    local g = list[s.sel[d]].game
+    if g then
+      M.view(s, g.title, { "Runtime:  " .. RUNTIMES[g.type], "Card:     " .. (CARDS[g.card] or g.card), "Path:     " .. g.path, "",
+        "Leave a game: hold Select and Start together for", "2 seconds (or the game's own Quit)." })
+    end
   else
     s.sel[d] = T.listKey(s.sel[d], #list, M.ROWS, action)
   end
@@ -66,6 +152,17 @@ local function battery(scr, col, info)
   local n = info.charging and "sys.bat.charge" or ("sys.bat." .. math.min(4, math.floor((info.battery + 12) / 25)))
   local x = P.text(scr, col, 0, T.glyph(n), P.rgb(info.battery < 20 and not info.charging and N.yellow or N.snow2))
   P.text(scr, x, 0, ("%3d%%"):format(info.battery), P.rgb(N.snow2))
+end
+
+--- The toast's status glyph, from what it says.
+function M.toastIcon(text, isError)
+  if isError then return "icon.sys.warning" end
+  local t = text:lower()
+  if t:find("battery") then return "icon.sys.battery" end
+  if t:find("data card") then return "icon.sys.datacard" end
+  if t:find("headphones") or t:find("volume") or t:find("audio") then return "icon.sys.sound" end
+  if t:find("power") then return "icon.sys.power" end
+  return "icon.sys.check"
 end
 
 --- Draws the whole screen for state s. info: battery (percent), charging, volume (percent), clock (text), toast (text), toastError.
@@ -110,11 +207,31 @@ function M.draw(scr, s, info)
     end
   end
 
+  if s.view then
+    local v = s.view
+    P.window(scr, 1, 1, 61, M.VIEW_ROWS + 4, v.title)
+    if #v.lines > M.VIEW_ROWS then
+      local at = ("%d/%d"):format(math.min(#v.lines, v.top + M.VIEW_ROWS - 1), #v.lines)
+      P.text(scr, 60 - #at, 1, at, P.rgb(N.snow1))
+    end
+    for k = v.top, math.min(#v.lines, v.top + M.VIEW_ROWS - 1) do
+      local x = 3
+      for _, ch in ipairs(v.lines[k]) do scr:put(x, 3 + k - v.top, ch, P.rgb(N.snow1), scr.bg[(3 + k - v.top) * T.COLS + x + 1]); x = x + 1 end
+    end
+  elseif s.ask then
+    P.window(scr, 12, 8, 40, 7, s.ask.label)
+    P.text(scr, 15, 10, T.fit(s.ask.ask, 34), P.rgb(N.snow2))
+    local x = P.text(scr, 15, 12, T.glyph("pad.btn.A.on"), P.rgb(N.green))
+    x = P.text(scr, x, 12, " yes", P.rgb(N.snow0))
+    x = P.text(scr, x + 4, 12, T.glyph("pad.btn.B.on"), P.rgb(N.yellow))
+    P.text(scr, x, 12, " no", P.rgb(N.snow0))
+  end
+
   local foot = T.ROWS - 1
   P.hgradient(scr, 0, foot, T.COLS, N.night3, N.night0, "", P.rgb(N.snow0))
   local x = P.text(scr, 2, foot, T.glyph("pad.btn.A.on"), P.rgb(N.green))
-  x = P.text(scr, x, foot, " open", P.rgb(N.snow0))
-  if #s.path > 0 then
+  x = P.text(scr, x, foot, s.ask and " yes" or " open", P.rgb(N.snow0))
+  if #s.path > 0 or s.view or s.ask then
     x = P.text(scr, x + 3, foot, T.glyph("pad.btn.B.on"), P.rgb(N.yellow))
     P.text(scr, x, foot, " back", P.rgb(N.snow0))
   end
@@ -123,8 +240,9 @@ function M.draw(scr, s, info)
   if info.battery and info.battery < 20 and not info.charging and info.blink then P.text(scr, 0, 0, T.glyph("ui.badge.dot"), P.rgb(N.red)) end
 
   if info.toast then -- over the top bar; an error stays until a button (main.lua)
-    P.hgradient(scr, 0, 0, T.COLS, info.toastError and N.red or N.green, info.toastError and N.night2 or N.teal, "  " .. info.toast,
-      P.rgb(info.toastError and N.snow2 or N.night0))
+    local ink = P.rgb(info.toastError and N.snow2 or N.night0)
+    P.hgradient(scr, 0, 0, T.COLS, info.toastError and N.red or N.green, info.toastError and N.night2 or N.teal, "     " .. info.toast, ink)
+    P.text(scr, 2, 0, T.glyph(M.toastIcon(info.toast, info.toastError)), ink)
   end
 end
 

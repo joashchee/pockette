@@ -11,13 +11,13 @@ shows what the layout hides, Fn next panel; A accept, B back); errors stay until
 | Screen | Today | Meets the rule? |
 |---|---|---|
 | The menu | LOVE on pockette-theme | yes |
-| Its tools (games list, sound check, reports, pagers) | shell scripts on the Linux console: its own 8x16 font, 16 colours | **no** |
+| Its tools (sound check, checks, the date, format and grow dialogs) | shell scripts on the Linux console: its own 8x16 font, 16 colours | **no** |
 | NTTFiles, PlayFont | their own theme screens | yes (their projects' say) |
 | LAUNCHER, the DOS prompt | mididos's picture; LAUNCHER calls its cell screen once built with ansiapps' current DOS kit | partly |
 | Games and runtimes | the game's own graphics | graphics: a third-party game is not an app of ours |
 | Pong (the pad test) | pixels | graphics, a test (to be granted) |
 
-A Linux console cannot meet it: it holds 512 glyphs at most and 16 colours. The games list is the next screen to move into the menu.
+A Linux console cannot meet it: it holds 512 glyphs at most and 16 colours. The games list and the reports are in the menu (2026-12-13).
 
 ## pockette-theme (the maintainer, 2026-12-13)
 
@@ -38,7 +38,16 @@ runs the chosen tool of `pockette-menu` on the console and starts the menu again
 `pockette/console-menu` on BOOT, no first screen in 20 s, or two ends with no choice; `menu.log` in the unit's folder says why).
 
 Top list (the maintainer's to tune until the first release): Games, DOS, Files, PlayFont, Apps; Settings, Tools, Power. Tools holds the checks
-and reports; **before the first release, everything for development and debugging moves to a Developer menu, hidden**.
+and reports a user needs.
 
-`tests/test_menu_ui.lua`; seen in LOVE 11.4 on a computer (screenshots), **not run on a unit**. The console tools it opens (the games list
-included) still use the console's font.
+- **Games** opens a window of runtimes, then that runtime's games (`D`: on the data card); A starts one, Y says what it is.
+- **Reports** (the device report, sound, battery, the cards, the kernel log, gauge readings) open in a scrolling window of the menu: the tool
+  writes its text (`PK_VIEW`), the menu shows it when it comes back.
+- **Power off** and **Clear battery history** ask in a window (`PK_CONFIRMED`). Format, grow and the checks still ask on the console.
+- **Developer** (hidden): the development and debugging tools, and only with the file `pockette/developer` on BOOT. The text menu hides the
+  same items in their places. The split is proposed, the maintainer's to change.
+- The pad test is listed only in an image that has it.
+- A toast carries a status icon.
+
+`tests/test_menu_ui.lua`; the first version was seen in LOVE 11.4 on a computer (screenshots); the games list, views and yes/no windows have only
+the model's tests. **None has run on a unit.** The console tools it opens still use the console's font.

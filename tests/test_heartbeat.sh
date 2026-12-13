@@ -12,6 +12,7 @@ fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 R=$W/root; B=$W/bin; mkdir -p "$R/run/pockette" "$R/proc/asound/card0/pcm0p/sub0" "$R/boot" "$R/etc" "$R/roms" "$B" "$W/cues"
+mkdir -p "$R/boot/pockette"; : > "$R/boot/pockette/developer"   # the checks are development items (docs/UI.md)
 echo "0.0.9 (dos)" > "$R/etc/pockette-version"; echo u-test > "$R/run/pockette/unit-id"; echo "100.00 50.00" > "$R/proc/uptime"
 for c in working 'done' error; do printf 'RIFF' > "$W/cues/$c.wav"; done
 # a fake aplay: logs what it played, takes a while if asked (to catch a game starting meanwhile)

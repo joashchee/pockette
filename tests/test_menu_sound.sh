@@ -12,6 +12,7 @@ fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 R=$W/root; D=$W/codec; B=$W/bin; mkdir -p "$R/proc/asound/card0" "$R/proc/bus/input" "$R/sys/class/power_supply" "$R/run" "$R/boot" "$R/dev/input" "$D" "$B"
+mkdir -p "$R/boot/pockette"; : > "$R/boot/pockette/developer"   # the development items in their places (docs/UI.md)
 echo "0 [rk817_int]: rk817 - rockchip,rk817-codec" > "$R/proc/asound/cards"; echo "123.45 0" > "$R/proc/uptime"
 cat > "$R/proc/bus/input/devices" <<'EOT'
 I: Bus=0019 Vendor=0001 Product=0001 Version=0100
@@ -279,7 +280,6 @@ down
 down
 down
 a
-down
 down
 a
 b

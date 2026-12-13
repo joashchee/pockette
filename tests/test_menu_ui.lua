@@ -9,7 +9,8 @@ local model = require("model")
 local bad = 0
 local function check(name, ok) print((ok and "ok   " or "FAIL ") .. name); if not ok then bad = 1 end end
 
-local scr, s = T.screen(), model.new({})
+local ALL = { pong = true, developer = true }
+local scr, s = T.screen(), model.new({}, ALL)
 local info = { battery = 82, volume = 70, clock = "12:00" }
 model.draw(scr, s, info)
 check("top list: Games first", s.items[1].label == "Games" and model.key(s, "accept") == "Games")
@@ -17,7 +18,7 @@ check("Files runs NTTFiles", s.items[3].label == "Files" and s.items[3].run == "
 -- every window, every page, many battery and volume levels: colours never run out
 for i, it in ipairs(s.items) do
   if it.items then
-    s = model.new({ "myapp" }); s.sel[1] = i; model.key(s, "accept")
+    s = model.new({ "myapp" }, ALL); s.sel[1] = i; model.key(s, "accept")
     for k = 1, #model.level(s) do s.sel[2] = k; info.battery = k * 7 % 100; info.toast = k % 2 == 0 and "a toast" or nil
       info.toastError = k % 4 == 0; model.draw(scr, s, info) end
   end
@@ -46,14 +47,55 @@ local sh = io.open(B .. "board/r36s/overlay/usr/bin/pockette-menu"):read("*a")
 local missing = {}
 local function walk(list)
   for _, it in ipairs(list) do
-    if it.items then walk(it.items) elseif not sh:find('"' .. it.run .. '") ', 1, true) and not sh:find('"' .. it.run .. '")', 1, true) then missing[#missing + 1] = it.run end
+    local tool = it.run and it.run:gsub("^view:", ""):gsub("^yes:", "")
+    if it.items then walk(it.items) elseif not sh:find('"' .. tool .. '")', 1, true) then missing[#missing + 1] = tool end
   end
 end
-walk(model.items({}))
+walk(model.items({}, ALL))
 check("every item is a tool of pockette-menu " .. table.concat(missing, ", "), #missing == 0)
 s = model.new({})
 model.draw(scr, s, { battery = 10, blink = true })
 check("low battery: a red dot at the top left", scr.ch[1] ~= 32 and scr.fg[1] == P.rgb(P.NORD.red))
 model.draw(scr, s, { battery = 10, blink = false })
 check("and it blinks", scr.ch[1] == 32)
+
+-- the games list: a window of runtimes, then the games; A starts one by its line, Y says what it is
+local games = model.parseGames({ "love115\tMaze\t/roms/Love 11.5/Maze\tS", "pyxel\tSnake\t/roms2/Pyxel/Snake.pyxapp\tD", "love115\tZoo\t/roms/Love 11.5/Zoo\tS" })
+check("games parsed", #games == 3 and games[2].n == 2 and games[2].card == "D")
+s = model.new({}, { games = games })
+model.key(s, "accept"); check("Games opens a window of runtimes", s.items[1].items[1].label == "LÖVE 11.5 (2)" and #s.items[1].items == 2)
+model.key(s, "down"); model.key(s, "accept")
+check("a data card game is marked D", model.level(s)[1].label == "Snake  D")
+model.draw(scr, s, {})
+model.key(s, "y"); check("Y says what the game is", s.view and s.view.title == "Snake")
+model.draw(scr, s, {})
+model.key(s, "back"); check("B closes that", not s.view)
+check("A starts it by its line", model.key(s, "accept") == "game:2")
+check("no games: the item runs the text screen that says where they go", model.new({}).items[1].run == "Games")
+-- a view window scrolls and never draws outside itself
+s = model.new({}); local long = {}; for i = 1, 40 do long[i] = "line " .. i .. " " .. string.rep("x", 70) end
+model.view(s, "Report", long)
+check("long lines wrap", #s.view.lines == 80)
+model.key(s, "pagedown"); check("page down", s.view.top == 17)
+model.key(s, "end"); check("end", s.view.top == 80 - model.VIEW_ROWS + 1)
+model.draw(scr, s, {})
+check("B leaves the view", model.key(s, "back") == nil and not s.view)
+-- Power off asks here
+s = model.new({}); s.sel[1] = 8; model.key(s, "accept"); model.key(s, "down")
+check("Power off asks first", model.key(s, "accept") == nil and s.ask ~= nil)
+model.draw(scr, s, {})
+check("other keys do nothing", model.key(s, "down") == nil and s.ask ~= nil)
+check("B says no", model.key(s, "back") == nil and s.ask == nil and #s.path == 1)
+model.key(s, "accept"); check("A says yes", model.key(s, "accept") == "yes:Power off")
+-- development items: only with the developer file, the pad test only where it is
+local function labels(opt)
+  local out = {}
+  local function all(l) for _, it in ipairs(l) do out[it.label] = true; if it.items then all(it.items) end end end
+  all(model.items({}, opt)); return out
+end
+local plain = labels({})
+check("no Developer group, lab or pad test by default", not plain.Developer and not plain["Speaker lab"] and not plain["Kernel log"] and not plain["Pad test (Pong)"])
+check("the developer file shows them", labels({ developer = true, pong = true })["Speaker lab"] and labels({ pong = true })["Pad test (Pong)"])
+check("toast icons", model.toastIcon("Battery low: 15%") == "icon.sys.battery" and model.toastIcon("x", true) == "icon.sys.warning")
+for _, n in ipairs({ "icon.sys.warning", "icon.sys.bug", "icon.sys.datacard", "icon.sys.sound" }) do check("glyph " .. n, T.glyph(n)[1] ~= 63) end
 os.exit(bad)

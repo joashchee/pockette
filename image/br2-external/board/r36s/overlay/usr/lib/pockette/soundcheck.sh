@@ -121,14 +121,19 @@ sound_check() {
   elif [ -n "$r0" ] && [ "$r0" -le 0 ]; then sc_say "A tone plays; press VOLUME UP during it (8 s): the volume is at its bottom."
   else sc_say "A tone plays; press VOLUME UP or DOWN during it (8 s)."; fi
   ev0=$(sc_events)
-  if sc_tone both; then :; fi
+  # the tone repeats for the whole window, so "during it" is true (it played once, then the 8 s began: 2026-12-13)
+  : > "$RUN/sc-tone-on"
+  ( while [ -e "$RUN/sc-tone-on" ]; do aplay -D "plughw:$CARD" -q "${PK_CUES:-/usr/share/pockette/cues}/tone-both.wav" 2>/dev/null || break; sleep 0.3; done ) >/dev/null 2>&1 & tl=$!
   _end=$(( $(now_cs) + 800 )); r1=$r0
   while [ "$r1" = "$r0" ] && [ "$(now_cs)" -lt "$_end" ]; do wait_key 1; [ "$EOF_SEEN" = 1 ] && break; r1=$(pk_val 'name=Master Playback Volume'); r1=${r1%%,*}; done
+  rm -f "$RUN/sc-tone-on"; wait "$tl" 2>/dev/null
+  # what the follower saw in the window, so a FAIL says whether any key press reached it
+  sc_res INFO "volume events" "$(tail -n +"$((ev0+1))" "$EV" 2>/dev/null | grep -c "${TAB}Volume ") 'Volume' events in the window; Master ${r0:-?} then ${r1:-?}"
   if [ "$r1" != "$r0" ]; then
     sc_res PASS "volume keys" "Master $r0 -> $r1"
     nap 1.5; tail -n +"$((ev0+1))" "$EV" 2>/dev/null | grep -q '^[0-9]*'"$TAB"'info'"$TAB"'Volume ' && sc_res PASS "volume toast" "Volume NN% is in the events file" || sc_res FAIL "volume toast" "no Volume event"
     pockette-sound volume save
-  else sc_res FAIL "volume keys" "Master stayed at $r0: the keys are not reaching pockette-hotplug"; fi
+  else sc_res FAIL "volume keys" "Master stayed at $r0: no key pressed in the 8 s, or the keys are not reaching pockette-hotplug"; fi
 
   sc_head "3. Headphones in"
   sc_say "Plug the headphones IN fully, then press A (A is needed only if it is not noticed by itself)."; ev0=$(sc_events)

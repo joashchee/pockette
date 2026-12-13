@@ -129,8 +129,8 @@ from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is publish
 - [x] Facts in the R36S notes say which units they were seen on (2026-12-13: a table of the two units, ID, memory, panel). Neither board name read yet.
 - [x] Pong's vblank probe (2026-12-13): it timed a partial first frame (81 and 95 Hz for the 77.4 Hz panel, 2026-12-12); now it syncs first and takes
   the median of nine. **Not run on a unit**: the next Pong run's `INFO pacing` line should read about 77 Hz.
-- [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12): find out whether the keys were pressed in its
-  window; if so, find the fault.
+- [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12). The window opened only after the tone
+  the prompt says to press during; fixed 2026-12-13 (the tone repeats for the 8 s, the file counts the Volume events). On the unit: run it again.
 - [x] **USB host on our kernel** (2026-12-13): a keyboard, a card reader, an FM-1 and a USB-C Ethernet adapter work; SSH over the adapter.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
@@ -234,15 +234,18 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   press (black until one, fix not yet run), and each group, tool and the way back.
 - [ ] [S] On the unit: the menu appears (how long from power on), pad, windows, each item runs and comes back, the volume and battery figures,
   a toast, idle power against the text menu. `menu.log` if the text menu shows instead.
-- [ ] [M] The games list in the menu (windows by runtime, on pockette-theme), then the pagers and dialogs, so no everyday screen is the console's.
-- [ ] [M] Before the first release: a hidden Developer menu for every development and debug item; the list and order tuned by the maintainer.
+- [x] The games list in the menu (2026-12-13, `docs/UI.md`): windows by runtime, Y for more; reports in a scrolling window; Power off and Clear
+  battery history ask in a window; a toast icon. Model tests; **not run in LOVE or on a unit**.
+- [ ] [M] The console's remaining everyday screens in the menu: the date dialog, Format, Eject and grow, the data-moving questions.
+- [x] A hidden Developer menu (2026-12-13): the file `pockette/developer` on BOOT shows it; the text menu hides the same items.
+- [ ] [S] The maintainer tunes which items are Developer items and their order. **On a unit session, put `pockette/developer` on BOOT first.**
 - [ ] [S] Until then: the console in ANSIapps Mono 10x20, so the menu and its tools are 64x24.
 - [ ] [S] Audit each screen against the rule (`docs/UI.md`) and list the graphics-mode grants.
 - [x] `pockette/install` and apps' files prefer the data card (the data card wins a tie; app data: `pockette-appdata`, 2026-12-13). Untested on a unit.
 - [x] Built at checkpoint 0.0.16: the graphics image with today's fixes except Pong's (the graphics image has no `pockette-pong`: stage 1 and 2 only), NTTFiles 1.3 (the image has 1.2) and PlayFont.deb 0.3.6 (has 0.3.5), and check it against its
   245 MB budget. It is the image for the next unit session.
 
-- [ ] [S] The graphics image's menu lists *Pad test (Pong)* but does not carry it (found 2026-12-13): add `pockette-pong` (0.4 MB of budget left) or hide the item.
+- [x] *Pad test (Pong)* is listed only where `pockette-pong` is (2026-12-13; the graphics image has none).
 
 ## 5. Beyond the first slice
 
@@ -344,8 +347,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
   on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
-- [ ] [S] The toast's status glyph, and a Wi-Fi event once the image has Wi-Fi. (USB devices are named when they come and go, 2026-12-11; card in
-  and out were there. Not seen on a unit.)
+- [x] The toast's status glyph in the menu (2026-12-13; the console has no such glyphs).
+- [ ] [S] A Wi-Fi toast once the image has Wi-Fi.
 - [ ] [M] Built-in Wi-Fi, for boards that have it: a 2 GB unit carries a Realtek RTL8188EU on USB (`0bda:8179`, on the OTG port's controller; read on the unit under stock ArkOS, 2026-12-13). Our trimmed kernel has `CONFIG_WLAN` off. Needs the driver (mainline `rtl8xxxu`, to be confirmed on 6.12), its firmware file (licence and pinned hash in `NOTICE`), any power supply in the device tree, a way to join a network from the menu, and Wi-Fi off unless wanted (idle power). To try on the unit: does a device on the OTG port work beside it (a report on V30 boards says no).
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); the spike report is its start.
@@ -610,8 +613,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `drew:MISMATCH` under Arm's driver no longer comes up in a default run.
 - [x] Ren'Py drew in software only (PortMaster's build, `runtime-check-2.txt`): fixed by Ren'Py built from source, which draws with OpenGL ES
   (`runtime-check-7`, above). Its pad is still to check (the item above).
-- [ ] [M] The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`: "the keys are not reaching pockette-hotplug"); they
-  worked on TreeOS's kernel. Find whether the key events reach `event0` on our kernel (Kernel log, Jack watch), then fix.
+- [x] (merged into the sound check item in section 3: the keys work) The volume keys did nothing during the 0.0.8 sound check (`sound-check-1.txt`).
 - [x] **Godot ran the pad unmapped** (on the unit, 2026-12-09: Start moved down, Select up, A quit): FRT takes SDL 2.32's GUID string, which
   carries a CRC of the pad's name, and looks it up in `SDL_GAMECONTROLLERCONFIG` exactly; ours had the CRC zeroed (SDL falls back to that,
   Godot does not). `pk_pad_sdl_mapping` now gives both GUIDs (`pk_crc16`, checked against the stock pad's known GUID). LÖVE and Pyxel were

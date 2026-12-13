@@ -24,6 +24,15 @@ SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install 
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
+# Without the file pockette/developer on BOOT the development and debugging items are hidden (docs/UI.md); the pad test where it is not in the
+# image is hidden too.
+if [ ! -e "$R/boot/pockette/developer" ]; then
+  TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Settings >|Power off"
+  SOUND="Sound check|Output: mono/stereo|Sound status"
+  CHECKS="Pad test (Pong)|Device report|MIDI check|Button check"
+  BATTERY="Battery status|Use by app|Battery history|Clear battery history"
+fi
+have pockette-pong || CHECKS=$(printf '%s' "$CHECKS" | sed 's/Pad test (Pong)|//')
 
 run_report() {   # the quick device report on screen and on the boot drive
   busy "Device report: reading the unit and its cards..." "$RUN/report.txt" pockette-report --save
@@ -648,6 +657,7 @@ battery_clear() {
   pockette-battery clear; cls; echo "The battery history is empty."; echo; echo "Press a button."; wait_key
 }
 confirm() {  # confirm WHAT: A yes, B no
+  [ -n "${PK_CONFIRMED:-}" ] && return 0   # the graphical menu asked already
   cls; echo "$1?"; echo; echo "A = yes     B = no"
   while :; do wait_key; case $KEY in a) return 0;; b) return 1;; esac; [ "$EOF_SEEN" = 1 ] && return 1; done
 }
@@ -737,6 +747,7 @@ do_item() {   # do_item NAME: what each item does
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
     "Install apps from card") if pockette-apps pending 2>/dev/null; then install_apps; else cls; echo "Nothing new in pockette/install on the cards."; echo; echo "Press a button."; wait_key; fi ;;
     "app:"*) run_app "${1#app:}" ;;
+    "game:"*) GSEL=${1#game:}; [ -s "$RUN/games.tsv" ] || pockette-games > "$RUN/games.tsv"; game_start ;;
     *) run_app "$1" ;;
   esac
 }

@@ -13,6 +13,9 @@ Not run on a unit.
   checking every file before the old one is deleted.
 - **Saved settings are kept on the data card** (date and time, volume, sound choices, battery history) and come back on a fresh card.
 - The device report is also copied to the data card.
+- **The games list is in the menu,** by runtime, and reports open in a window of it instead of the console. Power off asks first.
+- **Development tools are hidden** unless the file `pockette/developer` is on the boot drive. The pad test shows only where the image has it.
+- The sound check's volume-key step plays its tone for the whole time it waits.
 
 ## 0.0.16
 

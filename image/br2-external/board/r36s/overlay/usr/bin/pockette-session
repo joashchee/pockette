@@ -24,6 +24,10 @@ export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} LOVE_GRAPHICS_USE_OPENGLES=1 H
 fails=0
 while :; do
   rm -f "$RUN/next" "$RUN/menu-up"
+  # what the menu lists: the games, whether the pad test is in the image, whether the Developer group shows
+  if have pockette-games; then pockette-games > "$RUN/games.tsv" 2> "$RUN/games.err"; fi
+  if have pockette-pong; then echo 1 > "$RUN/have-pong"; else rm -f "$RUN/have-pong"; fi
+  if [ -e "$R/boot/pockette/developer" ]; then echo 1 > "$RUN/developer"; else rm -f "$RUN/developer"; fi
   if have pockette-apps; then pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont' > "$RUN/apps"; fi
   pockette-sound volume get > "$RUN/volume-pct" 2>/dev/null
   if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
@@ -34,8 +38,14 @@ while :; do
   W=$!
   wait "$P"; rc=$?
   kill "$W" 2>/dev/null
+  rm -f "$RUN/view.txt" "$RUN/view-title"   # read by the menu that just ran
   if [ -s "$RUN/next" ]; then
-    fails=0; item=$(cat "$RUN/next"); keep "chosen: $item"; pockette-menu --item "$item"
+    fails=0; item=$(cat "$RUN/next"); keep "chosen: $item"
+    case $item in
+      view:*) echo "${item#view:}" > "$RUN/view-title"; PK_VIEW="$RUN/view.txt" pockette-menu --item "${item#view:}" ;;
+      yes:*) PK_CONFIRMED=1 pockette-menu --item "${item#yes:}" ;;   # the menu has asked
+      *) pockette-menu --item "$item" ;;
+    esac
   else
     fails=$((fails+1)); echo "pockette-session: the menu ended with no choice (exit $rc)" >> "$RUN/menu.log"
     keep "no choice (exit $rc)"

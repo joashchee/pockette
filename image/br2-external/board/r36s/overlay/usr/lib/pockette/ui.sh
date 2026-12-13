@@ -136,6 +136,7 @@ progress_bar() {   # progress_bar ROW DONE TOTAL TEXT: a bar across the screen w
 }
 footer()   { at "$ROWS" 1; printf "\\033[7m %-$((COLS-3)).$((COLS-3))s\\033[0m" "$1"; }
 pager() {   # pager FILE: Up/Down scroll, L1/R1 page, B leaves
+  [ -n "${PK_VIEW:-}" ] && { cp "$1" "$PK_VIEW"; return 0; }   # the graphical menu shows it (pockette-session)
   total=$(wc -l < "$1"); h=$((ROWS-4)); top=1
   while :; do
     cls; sed -n "${top},$((top+h-1))p" "$1" | cut -c1-"$((COLS-1))"
