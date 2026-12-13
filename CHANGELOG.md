@@ -6,8 +6,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 ## Unreleased
 
 - **Growing EASYROMS keeps room for `/data`:** up to 2 GB (an eighth of a small card). A card made from the whole-card image ended with 64 MB.
-- **Growing EASYROMS now turns the unit off** instead of restarting it, which hung on a black screen. Both tested with fakes and card images; not run
-  on a unit. A card already grown keeps its 64 MB until it is flashed again.
+- **Growing EASYROMS now turns the unit off** instead of restarting it, which hung on a black screen. On a unit (2026-12-13, fresh
+  whole card): `/data` 2048 MB, EASYROMS 116 GB, the unit turned off and stayed off (LED off). A card already grown keeps its 64 MB until it is flashed again.
 - **The bootloader is TreeOS's** (maintainer, 2026-12-13): the Rockchip vendor chain (DDR v2.12, U-Boot 2017.09 `gdd9a5b9`, BL31 v1.34) with `boot.ini`,
   which every run on the unit has booted through (59 boots counted on `u-a1a10604`). `image/make-card.sh` now writes it into the whole-card image by default,
   pinned by SHA-256 and never committed (`--own-loader` for our U-Boot 2026.01, which has not booted a unit). **Not for a release:** its source is not

@@ -182,8 +182,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **The whole-card image booted** (2026-12-13, unit `u-2c9ef08c`): menu, the automatic report, EASYROMS grown from 64 MB to 121 GB; no `logo.bmp`
   was needed.
 - [x] **Room kept for `/data` when growing** (2026-12-13; a card from the image had 64 MB), and the grow powers off instead of restarting (the hang
-  seen on `u-2c9ef08c` too). `tests/test_bootcard.sh`, `tests/test_power.sh`; **not run on a unit**.
-- [ ] [S] On a unit, from a fresh whole card: `/data` is 2 GB after the grow, the unit turns off (also with the charger in) and starts again.
+  seen on `u-2c9ef08c` too). `tests/test_bootcard.sh`, `tests/test_power.sh`.
+- [x] **On a unit, from a fresh whole card** (2026-12-13, `u-2c9ef08c`): `/data` 2048 MB after the grow, the unit turned off, stayed off and started again.
+- [ ] [S] The same power off with the charger plugged in: does it stay off?
 - [ ] [S] The first start still makes a 2 GB data partition that the grow then removes (about 8 s once).
 - [ ] [S] The boot log's first line has no start time (`/proc` is not mounted yet), so the reports print a wrong line for `S01base`.
 - [ ] [S] Unit `u-2c9ef08c` ran hotter and drew more than the first: 84 C busy against 74 C, 1.6 W idle against 1.4 W (one report each, different charge).
