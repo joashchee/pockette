@@ -5,6 +5,9 @@ T=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
 python3 "$HERE/gen-cues.py" "$T/usr/share/pockette/cues"
+# the console's font: ANSIapps Mono 10x20 (MIT, the theme's copy), so the shell tools draw 64x24 cells (docs/UI.md); S01base loads it
+mkdir -p "$T/usr/share/pockette"
+python3 "$HERE/gen-console-font.py" "$REPO/image/br2-external/package/pockette-theme/theme/font/ansiapps-mono/ansiapps_cp437.lua" "$T/usr/share/pockette/console.psf"
 install -m 0644 "$HERE/modules.allow" "$T/etc/pockette-modules"
 # the image's version, for the reports (it was never written before 0.0.7: their "image:" lines were empty)
 printf '%s (%s)\n' "$(cat "$REPO/VERSION")" "${PK_CONFIG:-$(basename "$BASE_DIR" 2>/dev/null)}" > "$T/etc/pockette-version"

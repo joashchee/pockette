@@ -6,18 +6,20 @@
 granted graphics mode.** This includes Pockette's menu. The pad follows the shared mapping (L1 + R1 main menu, L2 + R2 context menu, L1 + R2
 shows what the layout hides, Fn next panel; A accept, B back); errors stay until a key; every wait has a bar.
 
-## Where Pockette stands
+## Where Pockette stands (audit of 2026-12-13, read from the code; not seen on a unit)
 
 | Screen | Today | Meets the rule? |
 |---|---|---|
-| The menu | LOVE on pockette-theme | yes |
-| Its tools (sound check, checks, the date, format and grow dialogs) | shell scripts on the Linux console: its own 8x16 font, 16 colours | **no** |
+| The menu, its games list, report windows and yes/no windows | LOVE on pockette-theme | yes |
+| The console's tools: sound check and labs, the checks, the date, format, eject and grow dialogs, the data-moving questions, the panel carousel | shell scripts on the Linux console with ANSIapps Mono 10x20 (`gen-console-font.py`, loaded by `S01base`): 64x24 cells | cells and font yes; **16 colours, and only code page 437's glyphs** |
+| The boot's messages | the same console | as above |
 | NTTFiles, PlayFont | their own theme screens | yes (their projects' say) |
 | LAUNCHER, the DOS prompt | mididos's picture; LAUNCHER calls its cell screen once built with ansiapps' current DOS kit | partly |
-| Games and runtimes | the game's own graphics | graphics: a third-party game is not an app of ours |
-| Pong (the pad test) | pixels | graphics, a test (to be granted) |
 
-A Linux console cannot meet it: it holds 512 glyphs at most and 16 colours. The games list and the reports are in the menu (2026-12-13).
+**Graphics mode, to be granted by the maintainer** (proposed list): games and runtimes (a third-party game is not an app of ours, so it needs no
+grant), the benchmark games (tests), Pong (the pad test, pixels), Graphics compare (kmscube), DOS programs under mididos (their own machine).
+
+A Linux console cannot meet the rule fully: with 10-wide glyphs it holds 256 or 512 of them and 16 colours. A screen moves into the menu to meet it.
 
 ## pockette-theme (the maintainer, 2026-12-13)
 

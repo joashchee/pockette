@@ -11,7 +11,7 @@ sc_res() {   # sc_res PASS|FAIL|INFO|SKIP key value
   printf '%s %s: %s\n' "$1" "$2" "$3" >> "$SC_OUT"
 }
 sc_head() { printf '\n\033[1m%s\033[0m\n' "$1"; printf '\n== %s ==\n' "$1" >> "$SC_OUT"; }
-sc_say() { printf '%s\n' "$1"; }
+sc_say() { printf '%s\n' "$1" | fold -s -w $(( ${COLS:-64} - 1 )); }   # whole words at 64 cells
 sc_regs() { r=; for x in 0x2f 0x31 0x32 0x38 0x39 0x3a 0x3d 0x3f 0x40 0x41; do r="$r $x=$(pk_reg $x)"; done; echo "$r"; }
 
 sc_route() {   # sc_route LABEL: the route and the pump against the jack, right now

@@ -241,8 +241,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [ ] [M] The console's remaining everyday screens in the menu: the date dialog, Format, Eject and grow, the data-moving questions.
 - [x] A hidden Developer menu (2026-12-13): the file `pockette/developer` on BOOT shows it; the text menu hides the same items.
 - [ ] [S] The maintainer tunes which items are Developer items and their order. **On a unit session, put `pockette/developer` on BOOT first.**
-- [ ] [S] Until then: the console in ANSIapps Mono 10x20, so the menu and its tools are 64x24.
-- [ ] [S] Audit each screen against the rule (`docs/UI.md`) and list the graphics-mode grants.
+- [x] The console in ANSIapps Mono 10x20 (2026-12-13): the font made at build time, loaded at boot; long lines wrapped to 64. No image built.
+- [ ] [S] On the unit: the console font loads (64x24), nothing is cut off on the console's screens.
+- [x] Screens audited against the rule, graphics grants proposed (2026-12-13, `docs/UI.md`; the grants are the maintainer's to give).
 - [x] `pockette/install` and apps' files prefer the data card (the data card wins a tie; app data: `pockette-appdata`, 2026-12-13). Untested on a unit.
 - [x] Built at checkpoint 0.0.16: the graphics image with today's fixes except Pong's (the graphics image has no `pockette-pong`: stage 1 and 2 only), NTTFiles 1.3 (the image has 1.2) and PlayFont.deb 0.3.6 (has 0.3.5), and check it against its
   245 MB budget. It is the image for the next unit session.

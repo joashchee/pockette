@@ -92,9 +92,9 @@ run_full() {   # the spike's full report: about two minutes of measuring, a soft
 run_pong() {   # the pad test and performance log (docs/PONG.md): the game holds the screen and the pad until Start + Select
   have pockette-pong || { cls; echo "Pad test: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "Pad test (Pong)"; echo
-  echo "Left paddle: D-pad or left stick."; echo "Right paddle: X and B or the right stick (the unit plays it after 5 s)."
+  echo "Left paddle: D-pad or left stick."; echo "Right paddle: X and B or the right stick"; echo "(the unit plays it after 5 s)."
   echo "Press every control once: it lights under the court while held"; echo "and stays green once it has been seen."
-  echo; echo "Quit: hold Start and Select together."; echo "Figures: pockette-units/$(pk_unit_id)/pong-N.txt on the boot drive."
+  echo; echo "Quit: hold Start and Select together."; echo "Figures on the boot drive:"; echo "  pockette-units/$(pk_unit_id)/pong-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   f=$(pockette-pong --out "$(pk_unit_dir)" 2> "$RUN/pong.err"); rc=$?
@@ -118,7 +118,7 @@ run_gpu_switch() {   # Panfrost or Arm's Mali driver, now and at every boot (doc
   echo; echo "Press a button."; wait_key
 }
 run_gpu_compare() {   # the same kmscube runs on both drivers; figures in gpu-compare-N.txt in the unit's folder
-  have pockette-gpu && have kmscube || { cls; echo "Graphics compare: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  have pockette-gpu && have kmscube || { cls; echo "Graphics compare: not in this image."; echo "(The graphics image has it.)"; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "Graphics compare"; echo
   echo "Runs the same tests on Panfrost and on Arm's Mali driver"; echo "(if it is on the card), about 3 minutes. The screen shows a"; echo "spinning cube for a few seconds, then stays still."
   echo "Unplug the charger so the power figures mean something."; echo; echo "Saved: pockette-units/$(pk_unit_id)/gpu-compare-N.txt"
@@ -446,13 +446,13 @@ Put it in, or start with separate data on the games card." "Quit|Use the games c
 run_nttfiles() {   # the two-panel file manager (docs/NTTFILES.md); it opens on the data card when one is in
   have pockette-run-nttfiles && pockette-run-nttfiles --have || { cls; echo "NTTFiles: not in this image (a build with NTTFiles.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
   appdata_ask NTTFiles || return 0
-  cls; echo "Starting NTTFiles..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit), or hold Select and Start."
+  cls; echo "Starting NTTFiles..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit),"; echo "or hold Select and Start."
   run_program NTTFiles "$RUN/nttfiles.log" pockette-run-nttfiles
 }
 run_playfont() {   # PlayFont, the SoundFont and synth host (docs/PLAYFONT.md); its files go on the data card when one is in
   have pockette-run-playfont || { cls; echo "PlayFont: not in this image (a build with PlayFont.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
   appdata_ask PlayFont || return 0
-  cls; echo "Starting PlayFont..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit), or hold Select and Start."
+  cls; echo "Starting PlayFont..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit),"; echo "or hold Select and Start."
   run_program PlayFont "$RUN/playfont.log" pockette-run-playfont
 }
 run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the data card if one is in (docs/DOS-RUNTIME.md)
@@ -470,7 +470,7 @@ run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the
   run_program DOS "$RUN/dos-shell.log" pockette-dos-shell
 }
 card_status() {   # what pockette-cards found, in words
-  { if [ ! -r "$RUN/cards" ]; then echo "The cards have not been looked at (pockette-cards is not in this image)."
+  { if [ ! -r "$RUN/cards" ]; then echo "The cards have not been looked at"; echo "(pockette-cards is not in this image)."
     else
       . "$RUN/cards"
       echo "Games card:  ${SYSTEM_DEV:-none} (${SYSTEM_FS:-?})${SYSTEM_AT:+, open at $SYSTEM_AT}"
@@ -494,7 +494,7 @@ card_eject() {
   watch_job "$ep" 6 prog_read "$RUN/no-progress"   # no steps to count: the bar stays empty, the text counts seconds, the ping every 4 s
   if wait "$ep"; then pockette-cue 'done'; else pockette-cue error; fi
   cls; echo "Eject data card"; echo
-  sed 's/^pockette-cards: //' "$RUN/card-eject.txt"; echo; echo "Press a button."; wait_key
+  sed 's/^pockette-cards: //' "$RUN/card-eject.txt" | fold -s -w $((COLS-1)); echo; echo "Press a button."; wait_key
 }
 card_format() {   # card_format exfat|ext4: erase the data card, after saying what is erased; the answer starts on No
   have pockette-cards || return 0
@@ -512,7 +512,7 @@ card_format() {   # card_format exfat|ext4: erase the data card, after saying wh
   watch_job "$fp" 6 prog_read "$RUN/no-progress"   # a count of seconds and the ping every 4 s (the format has no steps to measure)
   wait "$fp"; rc=$?
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
-  cls; sed 's/^pockette-cards: //' "$RUN/card-format.txt"; echo; echo "Press a button."; wait_key
+  cls; sed 's/^pockette-cards: //' "$RUN/card-format.txt" | fold -s -w $((COLS-1)); echo; echo "Press a button."; wait_key
 }
 prog_count() {   # prog_count FILE: "DONE TOTAL TEXT"
   P_DONE=0; P_TOTAL=1; P_TEXT=
@@ -710,7 +710,7 @@ do_item() {   # do_item NAME: what each item does
     "Speaker lab") lab_ok && { sc_speaker_lab; echo; echo "Press a button."; wait_key; } ;;
     "Right earphone lab") lab_ok && { sc_channel_lab; echo; echo "Press a button."; wait_key; } ;;
     "Output: mono/stereo") m=$(pockette-sound mode); if [ "$m" = mono ]; then pockette-sound mode stereo; else pockette-sound mode mono; fi
-       cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one (the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
+       cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one"; echo "(the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
     "Runtime check") run_runtime_check ;;
     "Pad test (Pong)") run_pong ;;
     "Device report") run_report ;;

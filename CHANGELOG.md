@@ -17,6 +17,7 @@ Not run on a unit.
 - **Development tools are hidden** unless the file `pockette/developer` is on the boot drive. The pad test shows only where the image has it.
 - The sound check's volume-key step plays its tone for the whole time it waits.
 - Ren'Py games should start much sooner: the engine's scripts are compiled in the image.
+- The console screens use ANSIapps Mono, 64x24 cells, as the menu does.
 
 ## 0.0.16
 
