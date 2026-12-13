@@ -5,7 +5,12 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
-- **Probing other R36S units** (all tested with fakes; no image built, not run on a unit):
+- **The bootloader is TreeOS's** (maintainer, 2026-12-13): the Rockchip vendor chain (DDR v2.12, U-Boot 2017.09 `gdd9a5b9`, BL31 v1.34) with `boot.ini`,
+  which every run on the unit has booted through (59 boots counted on `u-a1a10604`). `image/make-card.sh` now writes it into the whole-card image by default,
+  pinned by SHA-256 and never committed (`--own-loader` for our U-Boot 2026.01, which has not booted a unit). **Not for a release:** its source is not
+  published, and `image/release.sh` refuses such an image. **Booted on a second unit** (2026-12-13, 2 GB, built-in Wi-Fi): first start, the automatic report, EASYROMS grown, button check 26 of 26, pings and tones heard; the restart after growing EASYROMS hung on a black screen (power off and on).
+  Known with this loader: a restart hangs on a black screen.
+- **Probing other R36S units** (all tested with fakes; in the graphics image built 2026-12-13, 244.1 MB of 245; not run on a unit):
   - A 2 GB unit is no longer taken for a possible clone.
   - The full report runs by itself at each unit's first boot, with a step count and the ping; no `report-on-boot` file needed.
   - It names the USB devices inside (vendor and product IDs, driver) and saves the running device tree, serial numbers and addresses zeroed.

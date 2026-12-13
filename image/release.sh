@@ -36,6 +36,7 @@ have_legal=0; have_stage2=0; have_br=0; have_card=0
 for f in "${FILES[@]}" ${EXTRAS[@]+"${EXTRAS[@]}"}; do
   [ -f "$f" ] || { echo "missing: $f" >&2; exit 1; }
   case $(basename "$f") in SHA256SUMS|SHA256SUMS.minisig|SOURCE-OFFER.txt|NOTICE|LICENSE) echo "$(basename "$f") is made by this script: do not pass it" >&2; exit 1;; esac
+  case $(basename "$f") in *treeosloader*) echo "$(basename "$f") carries TreeOS's loader, whose source is not published: not for a release (docs/CARD-IMAGE.md)" >&2; exit 1;; esac
   case $(basename "$f") in legal-info.tgz) have_legal=1;; legal-info-stage2.tgz) have_stage2=1;; buildroot-*.tar.*) have_br=1;; *.img|*.img.*) have_card=1;; esac
 done
 [ $have_legal = 1 ] || { echo "no legal-info.tgz: every release carries the source of its free software (docs/SOURCE-OFFER.md)" >&2; exit 1; }

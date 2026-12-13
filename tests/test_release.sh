@@ -25,5 +25,7 @@ if POCKETTE_RELEASE_OUT="$W/out5" "$R" "$W/pockette-test.img" "$W/legal-info.tgz
 [ -e "$W/out2" ] && bad "nothing made when refused" || ok "nothing made when refused"
 echo x > "$W/SHA256SUMS"
 if POCKETTE_RELEASE_OUT="$W/out3" "$R" "$W/SHA256SUMS" "$W/legal-info.tgz" "$B" >/dev/null 2>&1; then bad "a file named SHA256SUMS is refused"; else ok "a file named SHA256SUMS is refused"; fi
+echo v > "$W/pockette-test-treeosloader.img"
+if POCKETTE_RELEASE_OUT="$W/out6" "$R" "$W/pockette-test-treeosloader.img" "$W/legal-info.tgz" "$S2" "$B" >"$W/log" 2>&1; then bad "an image with TreeOS's loader is refused"; else grep -q "not for a release" "$W/log" && ok "an image with TreeOS's loader is refused" || bad "refused for another reason: $(cat "$W/log")"; fi
 if POCKETTE_RELEASE_OUT="$W/out" "$R" "$W/pockette-test.img" "$W/legal-info.tgz" "$S2" "$B" >/dev/null 2>&1; then bad "an existing folder is not overwritten"; else ok "an existing folder is not overwritten"; fi
 [ $fail = 0 ] && echo "all passed" || echo "some FAILED"; exit $fail

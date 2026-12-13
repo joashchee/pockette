@@ -2,8 +2,8 @@
 
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (2026-12-12):** our own 6.12 kernel on TreeOS's loader boots on the maintainer's unit to the menu, with sound, the pad,
-the runtimes and DOS (mididos). Our own loader (stage 2b) has not run on a unit, and the newest graphics image has not either. No release is published.
+**Where it stands (2026-12-13):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
+from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published.
 
 ## 0. Setup
 
@@ -121,11 +121,11 @@ the runtimes and DOS (mididos). Our own loader (stage 2b) has not run on a unit,
 - [ ] [S] On the unit: rebuilt stage 2a with patch 0006: Full report: is there a `fp panel id` line, are the RK817 ID, GPIO and pad axes read,
   what is the model hash.
 - [x] **Probing other units** (2026-12-13): 2 GB accepted by both genuine checks; the full report at a unit's first boot; USB IDs and the running
-  device tree in the report; Button check; the original card's screen files in `docs/TESTERS.md`. Tests with fakes; **no image built, not run
-  on a unit**. A card to hand to testers still waits on stage 2b (the whole-card image, below).
-- [ ] [M] Rebuild the graphics image with the probing changes and run it on the unit: the first-boot report and its wait, `running-fdt-bootN.dtb`,
-  the USB lines, Button check (stick ranges and codes), then a second boot goes straight to the menu.
-- [ ] [S] A report from the 2 GB Wi-Fi unit: does our loader and kernel see 2 GB, and does the built-in RTL8188EU appear in the USB lines.
+  device tree in the report; Button check; the original card's screen files in `docs/TESTERS.md`. Tests with fakes; **not run on a unit**. A card for testers is the whole-card image (below).
+- [x] **The probing image on a unit** (2026-12-13, `u-2c9ef08c`): the first-start report ran by itself and not again; `running-fdt-bootN.dtb` saved with
+  no serial number; USB lines; Button check 26 of 26.
+- [x] **The 2 GB Wi-Fi unit's report** (2026-12-13): 2023424 kB with our kernel and TreeOS's loader, accepted as genuine; the RTL8188EU (`0bda:8179`)
+  appears on USB with no change to the device tree.
 - [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
 - [ ] [S] Pong's vblank probe is unreliable (81 and 95 Hz read for a 77.4 Hz panel, 2026-12-12), so it reports false late frames: probe longer, or use the median.
 - [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12): find out whether the keys were pressed in its
@@ -177,7 +177,18 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `-march=native`. After the trimmed kernel has run on a unit.
 - [x] **Stage 2b's loader built** (2026-12-07, `docs/PINS.md`): U-Boot 2026.01 `odroid-go2_defconfig` with rkbin's DDR v2.12 and BL31
   v1.37 from our pinned `pockette-rkbin` package, as `u-boot-rockchip.bin` (9.5 MB, for sector 64). Built only; never written to a card.
-- [ ] [M] **Bootloader on a card (stage 2b)**: the card image is made (2026-12-11, `image/make-card.sh`, `docs/CARD-IMAGE.md`): our U-Boot at sector
+- [x] **The bootloader decided** (maintainer, 2026-12-13): TreeOS's vendor-style loader (`docs/CARD-IMAGE.md`); `image/make-card.sh` writes it by default,
+  `image/release.sh` refuses an image with it. `tests/test_card_image.sh`, `tests/test_release.sh`.
+- [x] **The whole-card image booted** (2026-12-13, unit `u-2c9ef08c`): menu, the automatic report, EASYROMS grown from 64 MB to 121 GB; no `logo.bmp`
+  was needed.
+- [ ] [S] **A card from the image ends with a 64 MB data partition, not 2 GB:** `S04data` makes 2 GB on the first start, the grow removes it, and the old
+  64 MB games space becomes `/data` (shader cache, logs, apps added from a card). Keep 2 GB aside when growing, and do not make it just to remove it.
+- [ ] [S] The boot log's first line has no start time (`/proc` is not mounted yet), so the reports print a wrong line for `S01base`.
+- [ ] [S] Unit `u-2c9ef08c` ran hotter and drew more than the first: 84 C busy against 74 C, 1.6 W idle against 1.4 W (one report each, different charge).
+  Measure both again alike; the Wi-Fi chip is powered with no driver.
+- [ ] [L] A loader a release can carry (blocks the first release): the same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
+  with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.
+- [ ] [M] **Our own loader on a card (stage 2b, `--own-loader`)**: the card image is made (2026-12-11): our U-Boot at sector
   64, BOOT with `extlinux.conf`, the system, EASYROMS; `tests/test_card_image.sh`. Left: write it to a spare card and see whether `odroid-go2`'s
   U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device tree; then U-Boot's log saved on BOOT. **Blocked: the unit.**
 - [x] **Graphics in the menu image** (ticked 2026-12-11; done by section 5c's work): the graphics image has Mesa Panfrost, SDL2 on KMS/DRM, the

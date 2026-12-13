@@ -61,7 +61,8 @@ the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.i
   6.15.6 (its `docs/kernel-patch-mapping.md`, 2026-11-18); its 6.15 path needed ROCKNIX's input patches plus a backport.
 - **Config:** TreeOS's `kernel/config-6.12-r36s` plus `pockette.fragment`. ROCKNIX patches: none yet; they target 6.18 and 7.x, which
   is the argument for 6.18 LTS when they are wanted (`ROADMAP.md`, section 1).
-- **Loader:** TreeOS's, with its `boot.ini` (it loads `Image` and `rk3326-r36s-treeos.dtb` from BOOT); ours is stage 2b.
+- **Loader:** TreeOS's, with its `boot.ini` (it loads `Image` and `rk3326-r36s-treeos.dtb` from BOOT). **Our bootloader since 2026-12-13** (the maintainer;
+  pin and limits in `CARD-IMAGE.md`); ours from source is stage 2b.
 
 ## Stage 2b's loader, built (2026-12-07; never written to a card)
 

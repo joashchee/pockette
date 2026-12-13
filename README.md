@@ -4,8 +4,8 @@ ansiapps' own optimised CFW for the **R36S** handheld (RK3326): pocket computing
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
 installer. Public and **pre-release**: nothing has been published to download yet.
 
-Our own Linux 6.12 kernel and Buildroot userland boot to the menu on the maintainer's unit, still on TreeOS's boot loader. Our own loader
-has not run on a unit. The plan and blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`, what changed in `CHANGELOG.md`,
+Our own Linux 6.12 kernel and Buildroot userland boot to the menu on the maintainer's unit, on TreeOS's boot loader, which Pockette uses for now.
+Its source is not published, so no release can carry it yet. The plan and blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`, what changed in `CHANGELOG.md`,
 and the units it has run on in `docs/UNITS-TESTED.md`.
 
 **Genuine RK3326 R36S boards only.** A wrong image can damage some clones' speakers.
