@@ -5,6 +5,15 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+Not run on a unit.
+
+- **The second card slot is on again.** Its signal supply is now the fixed 3.3 V rail its pins are on, not the boot card's switchable one, the likely
+  cause of the dark screen on 2026-12-09; it runs at high speed, not UHS. If a card with this stays dark, go back to the previous one.
+- **An app's data moves to the data card,** as on r3i6nos: before NTTFiles, PlayFont or an added app starts, the menu offers to move or merge it,
+  checking every file before the old one is deleted.
+- **Saved settings are kept on the data card** (date and time, volume, sound choices, battery history) and come back on a fresh card.
+- The device report is also copied to the data card.
+
 ## 0.0.16
 
 (After 0.0.15. Built as the graphics image with NTTFiles 1.3, PlayFont 0.3.6, nttplay, nttview and LAUNCHER; Pong's fix is not in it (the graphics image has no Pong); not run on a unit unless an entry says so.)

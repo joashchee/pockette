@@ -3,21 +3,21 @@ Subject: [PATCH] arm64: dts: rockchip: r36s: the second card slot (TF2) on the S
 
 TreeOS's tree leaves the SDIO controller (ff380000) disabled, so a card in the R36S's second slot is never seen.
 ROCKNIX's R36S tree (rk3326-gameconsole-r3xs.dtsi, distribution commit da68568, GPL-2.0+ OR MIT) wires TF2 there:
-card detect on GPIO3 B6 (active low), the same supplies as TF1 (vcc_sd, vccio_sd), 4-bit, UHS up to SDR104.
-Gizlet OS (boards/gameconsole/r36, read 2026-12-09) mounts its TF2 from ff380000.mmc on the same tree.
+card detect on GPIO3 B6 (active low), 4-bit. Power is vcc_sd, shared with TF1.
+
+The signal supply differs from ROCKNIX's: the SDIO pins' I/O domain is fed by vcc_3v3 (the tree's io-domains node gives vccio_sd to vccio2,
+TF1's bank, and vcc_3v3 to every other), so vqmmc is vcc_3v3, a fixed rail, and no UHS (1.8 V) mode is offered: high speed, 50 MHz.
+With vqmmc = vccio_sd, as ROCKNIX has it, this kernel stopped before init on a unit (2026-12-09, dark panel; with sdio alone set to fail it
+booted), likely the second slot's power-up putting TF1's rail back to 3.3 V under its SDR104 at 1.8 V. This version has not run on a unit.
 
 The alias keeps the boot card mmcblk0 whatever probes first (the image mounts /dev/mmcblk0p1 and p3 by name).
 vcc_sd stays on: both slots share it, an empty TF2's detect line is pulled up to it, and Gizlet OS found that
 TF1 switching the rail off made the core see a card in TF2 (a wake-up event that cancelled every suspend).
 
-On a unit (2026-12-09) this, enabled, stopped the kernel before init (dark panel, no network); with sdio alone set to fail it booted.
-The boot card runs SDR104 at 1.8 V on the vccio_sd both slots share; the likely cause is TF2's power-up setting it to 3.3 V. Shipped
-disabled until a fix boots on a unit.
-
 diff --git a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
 --- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
 +++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
-@@ -298,6 +298,32 @@
+@@ -298,6 +298,28 @@
  &sdmmc {
  	card-detect-delay = <800>;
  };
@@ -35,13 +35,9 @@ diff --git a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts b/arch/arm64/boot/dts/
 +	card-detect-delay = <800>;
 +	cd-gpios = <&gpio3 RK_PB6 GPIO_ACTIVE_LOW>;
 +	disable-wp;
-+	sd-uhs-sdr12;
-+	sd-uhs-sdr25;
-+	sd-uhs-sdr50;
-+	sd-uhs-sdr104;
 +	vmmc-supply = <&vcc_sd>;
-+	vqmmc-supply = <&vccio_sd>;
-+	status = "disabled";	/* Pockette: off until its fix boots on a unit (it stopped the kernel before init, 2026-12-09) */
++	vqmmc-supply = <&vcc_3v3>;	/* the SDIO bank's own fixed rail; never TF1's vccio_sd */
++	status = "okay";
 +};
 +
 +&vcc_sd {

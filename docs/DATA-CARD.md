@@ -4,15 +4,16 @@ The R36S has two microSD slots. The boot card (TF1) holds BOOT, the system and t
 **data card**: what is added day to day goes there, so the boot card rarely has to come out. Asked by the maintainer 2026-12-09: parity with
 r3i6nos on everything that touches the second slot. Not the same as the **data partition** (`DATA-PARTITION.md`, ext4 `/data` on the boot card).
 
-**Off in the image for now (2026-12-09):** with 0014 on, our kernel stopped before `init` on the unit (dark panel, no network); with only
-the second slot turned off it booted to the menu. The boot card runs SDR104 at 1.8 V on the `vccio_sd` both slots share, and the likely cause is
-the second slot's power-up setting that rail to 3.3 V under it. Stock ArkOS's tree has the same two nodes and works, so the difference is in
-mainline. 0014 ships with `status = "disabled"` until a fix boots on a unit (the first to try: the second slot on its own fixed 3.3 V supply).
+**On in the image since 2026-12-13, not yet booted on a unit.** The first try (2026-12-09) stopped our kernel before `init` (dark panel, no
+network; with only the second slot off it booted): TF2's signal supply was `vccio_sd`, TF1's switchable rail, on which the boot card runs SDR104
+at 1.8 V. But this board feeds `vccio_sd` to TF1's I/O bank only (`vccio2` in the tree's `io-domains`); every other bank, TF2's pins included, is
+on the fixed `vcc_3v3`. 0014 now says so, and offers no 1.8 V mode: TF2 runs at high speed (50 MHz), not UHS. The patch applies and the device
+tree compiles; **if a card flashed with it stays dark, this is the first suspect** (put the previous image back).
 
 ## The hardware (copied from the ansiapps R36S notes, 2026-12-09; see above for the unit)
 
-- TF2 is the RK3326's **SDIO controller** (`mmc@ff380000`), card detect **GPIO3_B6** active low, the same supplies as TF1 (`vcc_sd`, `vccio_sd`),
-  as ROCKNIX's R36S tree (`rk3326-gameconsole-r3xs.dtsi`, commit `da68568`) and Gizlet OS (github.com/gizlet/os, a V30) describe it.
+- TF2 is the RK3326's **SDIO controller** (`mmc@ff380000`), card detect **GPIO3_B6** active low, power `vcc_sd` as TF1, signal voltage the
+  fixed `vcc_3v3` (above; ROCKNIX's tree names `vccio_sd`), as ROCKNIX's R36S tree (`rk3326-gameconsole-r3xs.dtsi`, commit `da68568`) and Gizlet OS (github.com/gizlet/os, a V30) describe it.
 - **TreeOS's device tree, which ours is built from, leaves that controller off**, so until kernel patch 0014 (2026-12-09) no card in TF2 was ever
   seen by Pockette. 0014 turns it on with ROCKNIX's settings, names it `mmc1` so the boot card stays `mmcblk0` (the image mounts `mmcblk0p1` and
   `p3` by name), and keeps `vcc_sd` on (Gizlet OS found that an empty TF2's detect line, pulled up to that rail, cancels every suspend when TF1
@@ -34,11 +35,33 @@ mainline. 0014 ships with `status = "disabled"` until a fix boots on a unit (the
 | Eject (sync, unmount, "safe to remove"; never lazy) | Settings > Data card > Eject data card, the same | carried |
 | Prepare data card (folders, never formats) | Format makes the folders (`DOS/DOSBOOT`, `DOS/DOSDATA`, `DOS/DOSDATA/KEYMAPS` for the DOS keymaps, the runtimes'); the DOS item makes its three | adapted |
 | Housekeeping at boot (`r3i6nos-tidy`): `._*`, `.DS_Store`, `Thumbs.db` checked by content, `.fseventsd` and friends at a volume's root; never a waste bin | `pockette-cards tidy [--dry-run]`, the same rules; run at every boot beside the menu, at `nice 19` (`S01base`); untested on a unit | partly |
-| The data card's `.r3i6nos-card` id and r3i6nos-appdata (moving an app's data between cards, "don't ask again") | not carried: the folder is settled by the launcher, nothing is moved | not yet (roadmap) |
-| Saved settings on the data card (`docs/SAVED-SETTINGS.md`: Wi-Fi, time zone, clock, levels, battery history) | Pockette keeps its few settings on BOOT; it has no Wi-Fi, time zone or battery history yet | not applicable yet |
+| The data card's `.r3i6nos-card` id and r3i6nos-appdata (move or merge an app's data, "don't ask again") | the same engine as `pockette-appdata`, the same card files; the menu asks before NTTFiles, PlayFont and apps added from a card (below) | carried |
+| Saved settings on the data card (`docs/SAVED-SETTINGS.md`: Wi-Fi, time zone, clock, levels, battery history) | `pockette-persist` (below); no Wi-Fi, which Pockette does not have | carried |
 | Packages installed onto a chosen card as squashfs (its step 4), moving apps between cards (step 5) | Pockette installs no packages | not applicable |
-| The device report's storage section: both cards, their file systems, free space, speed | the menu's Data card status (both cards, free space); the report's storage lines | partly (speeds: roadmap) |
+| The device report's storage section: both cards, their file systems, free space, speed; written on the data card | the report's storage lines and card speeds; saved on BOOT and copied to `pockette/r36s-report.txt` on the data card | carried |
 | A setup boot from the original card in TF2 (`docs/TWO-SLOT-SETUP.md`) | r3i6nos's installer keeps the original-card plans; Pockette ships its own installer | not applicable |
+
+## Moving an app's data
+
+An app's data (NTTFiles, PlayFont, an app added from a card: the folder of its name at the root of a card) lives on the data card when one is in.
+Before the app starts the menu asks, when there is something to ask; the first choice always changes nothing, and B takes it:
+
+| Found | Asked |
+|---|---|
+| data on the games card only | Move all, Keep on the games card (not asked again for this data card), Not now |
+| data on both | Merge into the data card or the games card (a file that differs: the newer is used, the other kept in `.merge-conflicts/`), Don't ask again, Not now |
+| a move was interrupted | Finish moving, Not now |
+| the data is on a data card that is not in | Quit, Use the games card |
+
+Each file is copied, synced, checked by SHA-256 and only then deleted at the source; B stops between files; under 20 % battery without power it
+refuses. Only the app's own folder is touched. Games' saves stay on the game's card. It needs Python, so it is in the graphics image.
+
+## Saved settings
+
+`pockette-persist` keeps the time zone, the saved time, the asked-the-date mark, the volume levels, mono or stereo, the USB audio choice and the
+unit's battery history and measurements (under the unit's id) in `pockette/settings/` on the data card, and brings them back onto a fresh system
+card. It runs at boot, when a card is put in, every hour, before Eject and at shutdown. A side that changed wins; with no earlier sync the card
+wins; the losing copy is kept in `.merge-conflicts/`. Settings > Data card > Data card status says what the last sync did.
 
 ## Tests
 
@@ -46,5 +69,6 @@ mainline. 0014 ships with `status = "disabled"` until a fix boots on a unit (the
 `mkfs`: both cards by role, FAT with `flush`, no partition table, no partition 3, an NTFS card, put in and taken out, eject of a busy and a free
 card, format (exFAT and ext4, from 4 MiB, the folders made, the boot card never written, busy, none, two cards), tidy (removes only by content),
 the games list over both cards, saves on the game's card and the DOS item's folders. The menu's items are in `tests/test_menu_sound.sh`.
-**Not run on a unit:** whether the slot works with patch 0014 at all, whether a card is ready when `S01base` runs, insertion and removal while
+`tests/test_appdata.py` (r3i6nos's 41, on our copy), `tests/test_appdata_menu.sh` (the dialogs) and `tests/test_persist.sh` cover the two sections above.
+**Not run on a unit:** whether the slot works with patch 0014 at all, anything in the two sections above, whether a card is ready when `S01base` runs, insertion and removal while
 on, `mkfs.exfat` on a real card and how long it takes, and whether the kernel re-reads the new table without a restart.

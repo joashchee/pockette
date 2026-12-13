@@ -80,7 +80,8 @@ usb_watch() {
 mmc_set() { MMC=; for _b in "$R"/sys/block/mmcblk*; do [ -e "$_b" ] && MMC="$MMC${_b##*/},"; done; }
 card_changed() {
   case $("${PK_CARDS:-pockette-cards}" check 2>/dev/null) in
-    in) q info "Data card in: open at $(sed -n 's/^DATA_AT=//p' "$RUN/cards" 2>/dev/null)" ;;
+    in) have pockette-persist && pockette-persist sync >/dev/null 2>&1
+        q info "Data card in: open at $(sed -n 's/^DATA_AT=//p' "$RUN/cards" 2>/dev/null)" ;;
     in-unreadable) q error "Data card in, but the unit cannot read it (exFAT, FAT or ext4): Settings > Data card can format it. Press a key" ;;
     in-failed) q error "Data card in, but it did not open (a damaged file system?). Press a key" ;;
     gone) q error "Data card taken out while open: files being written may be lost. Use Settings > Data card > Eject first. Press a key" ;;
@@ -146,7 +147,7 @@ poll_watch() {
     # the battery's history every 15 minutes, the time kept every hour (docs/CLOCK-AND-BATTERY.md)
     t=$(pk_cs)
     if [ $((t - ticked)) -ge "${PK_TICK_CS:-90000}" ]; then ticked=$t; have pockette-battery && pockette-battery sample tick; fi
-    if [ $((t - saved)) -ge "${PK_SAVE_CS:-360000}" ]; then saved=$t; have pockette-clock && pockette-clock save; fi
+    if [ $((t - saved)) -ge "${PK_SAVE_CS:-360000}" ]; then saved=$t; have pockette-clock && pockette-clock save; have pockette-persist && pockette-persist sync >/dev/null 2>&1; fi
     first=0; sleep "$POLL"
   done
 }

@@ -112,6 +112,7 @@ cmd_eject() {
   read_state
   [ -n "${DATA_DISK:-}" ] || { say "no data card is in"; return 1; }
   [ "$DATA_STATE" = open ] && [ -n "$DATA_AT" ] || { say "the data card is not open: it can be taken out"; return 0; }
+  have pockette-persist && pockette-persist sync >/dev/null 2>&1   # the settings, before the card goes
   sync
   if umount "$R$DATA_AT" 2>/dev/null; then DATA_STATE=ejected; DATA_AT=; write_state; sync; say "the data card is closed: it is safe to take out"; return 0; fi
   say "the data card is in use (a program has a file open on it): nothing was changed"; return 1
@@ -147,6 +148,7 @@ cmd_format() {   # format FS --yes
   cmd_mount >/dev/null; read_state
   [ "$DATA_STATE" = open ] || { say "formatted, but the card did not open: restart"; return 3; }
   for f in DOS DOS/DOSBOOT DOS/DOSDATA DOS/DOSDATA/KEYMAPS "Love 11.5" "Love 12.0" Pyxel Renpy Solarus AGS Godot; do mkdir -p "$R$DATA_AT/$f" 2>/dev/null; done
+  have pockette-persist && pockette-persist sync >/dev/null 2>&1   # the card's id and the settings
   sync; say "the data card is ready ($fs, $DATA_AT)"
 }
 

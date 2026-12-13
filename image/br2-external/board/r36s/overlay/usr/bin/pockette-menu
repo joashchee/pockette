@@ -7,6 +7,7 @@
 . "${PK_LIB:-/usr/lib/pockette}/ui.sh"
 . "${PK_LIB:-/usr/lib/pockette}/soundcheck.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/appdata.sh"
 . "${PK_LIB:-/usr/lib/pockette}/clock.sh"
 . "${PK_LIB:-/usr/lib/pockette}/panel.sh"
 
@@ -367,13 +368,81 @@ run_program() {   # run_program NAME LOG CMD...: NAME's exit status, its output 
     *) pockette-cue error; cls; echo "$_pn stopped with an error ($_rc)."; echo; tail -n 8 "$_pl" | cut -c1-"$((COLS-1))"; echo; echo "Press a button."; wait_key ;;
   esac
 }
+# ---- an app's data on the two cards (docs/DATA-CARD.md, "Moving an app's data"; r3i6nos's rule 16 dialogs): asked before the app starts.
+# The first choice is always the one that changes nothing, and B takes it.
+appdata_value() { sed -n "s/^$1=//p" "$RUN/appdata.state" | head -n 1; }
+appdata_size() { awk -v n="$1" 'BEGIN { split("B KB MB GB", u, " "); i = 1; while (n >= 1024 && i < 4) { n /= 1024; i++ }; if (i == 1) printf "%d B", n; else printf "%.1f %s", n, u[i] }'; }
+appdata_choose() { MENU_BODY=$2; menu_list "$1's data" "$3"; MENU_BODY=; }
+appdata_run() {   # appdata_run NAME move|merge [data|system]: with a bar and the ping; B stops it between files
+  cls; echo "$1: moving data between the cards"; echo; echo "B stops between files; the rest is finished next time."; echo "Leave both cards in."
+  "$PK_APPDATA" "$2" "$1" ${3:-} > "$RUN/appdata.out" 2>&1 & ap=$!
+  _i=0
+  while kill -0 "$ap" 2>/dev/null; do
+    _p=$(sed -n 's/^PROGRESS //p' "$RUN/appdata.out" | tail -n 1); _p=${_p:-0/1}; _pt=${_p#*/}; [ "$_pt" -gt 0 ] 2>/dev/null || _pt=1
+    progress_bar 9 "${_p%/*}" "$_pt" "${_p%/*} of ${_p#*/} files"
+    [ $((_i % 4)) = 0 ] && pockette-cue working
+    _i=$((_i+1))
+    if [ -n "${PK_KEYFILE:-}" ]; then sleep 0.1; else wait_key 1; [ "$KEY" = b ] && kill -TERM "$ap" 2>/dev/null; fi
+  done
+  wait "$ap"; _rc=$?
+  drop_keys
+  _done=$(grep '^DONE ' "$RUN/appdata.out")
+  if [ "$_rc" -ne 0 ] || [ -z "$_done" ]; then
+    pockette-cue error; cls; echo "$1's data was not all moved:"; echo
+    _why=$(sed -n 's/^FAIL //p' "$RUN/appdata.out"); echo "${_why:-it stopped unexpectedly; it is finished next time}" | fold -s -w $((COLS-1))
+    echo; echo "Nothing was lost. Press a button."; wait_key; return 0
+  fi
+  pockette-cue 'done'
+  case $_done in *"conflicts=0 skipped=0") return 0 ;; esac
+  { echo "$1's data: done."; echo "$_done" | sed 's/^DONE //'; echo
+    echo "A file that differed on the two cards: the newer one is used,"; echo "the other is kept in $1/.merge-conflicts."
+    grep '^STEP ' "$RUN/appdata.out" | sed 's/^STEP //' | grep -v '^Planning'; } > "$RUN/appdata.txt"
+  pager "$RUN/appdata.txt"
+}
+appdata_ask() {   # appdata_ask NAME: status 1 when the app should not start
+  pk_appdata_have || return 0
+  "$PK_APPDATA" state "$1" > "$RUN/appdata.state" 2>/dev/null || return 0
+  case $(appdata_value action) in
+    offer-move)
+      appdata_choose "$1" "$1 has data on the games card: $(appdata_value s_files) files, $(appdata_size "$(appdata_value s_bytes)").
+Move it to the data card? The games card can then
+stay as it is." "Not now|Move all|Keep on the games card"
+      case $CHOICE in "Move all") appdata_run "$1" move ;; "Keep on the games card") "$PK_APPDATA" choice "$1" keep >/dev/null 2>&1 ;; esac ;;
+    offer-merge)
+      appdata_choose "$1" "$1 has data on both cards:
+games card $(appdata_size "$(appdata_value s_bytes)"), data card $(appdata_size "$(appdata_value d_bytes)"),
+$(appdata_value conflicts) files on both that differ.
+Until merged, the data card's is used." "Not now|Merge into the data card|Merge into the games card|Don't ask again"
+      case $CHOICE in
+        "Merge into the data card") appdata_run "$1" merge data ;;
+        "Merge into the games card") appdata_run "$1" merge system ;;
+        "Don't ask again") "$PK_APPDATA" choice "$1" keep >/dev/null 2>&1 ;;
+      esac ;;
+    resume)
+      appdata_choose "$1" "Moving $1's data was interrupted." "Not now|Finish moving"
+      [ "$CHOICE" = "Finish moving" ] && appdata_run "$1" merge data ;;
+    needs-card)
+      appdata_choose "$1" "$1's data is on a data card that is not in.
+Put it in, or start with separate data on the games card." "Quit|Use the games card"
+      [ "$CHOICE" = "Use the games card" ] || return 1 ;;
+    *) case $(appdata_value card) in
+         readonly|full|unsupported) cls; appdata_value reason | fold -s -w $((COLS-1)); echo "Using the games card."; echo; echo "Press a button."; wait_key ;;
+       esac ;;
+  esac
+  # remember where the data is now, for "Needs the data card"
+  _u=$("$PK_APPDATA" path "$1" 2>/dev/null); _d=$(sed -n 's/^DATA_AT=//p' "$RUN/cards" 2>/dev/null); _w=system; [ -n "$_d" ] && case $_u in "${_d%/}"/*|"$R$_d"/*) _w=data ;; esac
+  [ -n "$_u" ] && "$PK_APPDATA" used "$1" "$_w" >/dev/null 2>&1
+  return 0
+}
 run_nttfiles() {   # the two-panel file manager (docs/NTTFILES.md); it opens on the data card when one is in
   have pockette-run-nttfiles && pockette-run-nttfiles --have || { cls; echo "NTTFiles: not in this image (a build with NTTFiles.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  appdata_ask NTTFiles || return 0
   cls; echo "Starting NTTFiles..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit), or hold Select and Start."
   run_program NTTFiles "$RUN/nttfiles.log" pockette-run-nttfiles
 }
 run_playfont() {   # PlayFont, the SoundFont and synth host (docs/PLAYFONT.md); its files go on the data card when one is in
   have pockette-run-playfont || { cls; echo "PlayFont: not in this image (a build with PlayFont.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  appdata_ask PlayFont || return 0
   cls; echo "Starting PlayFont..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit), or hold Select and Start."
   run_program PlayFont "$RUN/playfont.log" pockette-run-playfont
 }
@@ -403,6 +472,7 @@ card_status() {   # what pockette-cards found, in words
         failed) echo "Data card:   $DATA_DEV ($DATA_FS) did not open" ;;
         *) echo "Data card:   none in the second slot" ;;
       esac
+      [ "${DATA_STATE:-}" = open ] && have pockette-persist && echo "Saved settings: $(pockette-persist status)"
       for m in "${SYSTEM_AT:-}" "${DATA_AT:-}"; do [ -n "$m" ] && df -h "$R$m" 2>/dev/null | awk -v m="$m" 'NR==2 { print "  " m ": " $4 " free of " $2 }'; done
     fi
     echo; echo "The data card is for what you add day to day; the games card"; echo "keeps the system. Games, DOS programs and saves go on either."; } > "$RUN/card-status.txt"
@@ -585,6 +655,7 @@ menu_list() {   # menu_list TITLE "a|b|c": Up/Down choose (wrapping), A opens, B
   _t=$1; _items=$2; _n=$(printf '%s' "$_items" | awk -F'|' '{print NF}'); _sel=1; CHOICE=
   while [ "$EOF_SEEN" = 0 ]; do
     cls; echo "  $_t"; echo
+    [ -n "${MENU_BODY:-}" ] && { printf '%s\n' "$MENU_BODY"; echo; }
     i=0; OLDIFS=$IFS; IFS='|'
     for it in $_items; do
       i=$((i+1))
@@ -614,6 +685,7 @@ top_items() {   # the top list, with the added apps that have no item of their o
   printf '%s' "$TOP" | sed "s#|Sound >#|${_added}Sound >#"
 }
 run_app() {   # an app added from a card
+  appdata_ask "$1" || return 0
   cls; echo "Starting $1..."; echo; echo "Leave it from its main menu, or hold Select and Start."
   run_program "$1" "$RUN/app.log" pockette-run-app "$1"
 }

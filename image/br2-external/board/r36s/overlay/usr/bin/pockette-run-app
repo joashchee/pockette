@@ -4,14 +4,13 @@
 # Select and Start held for 2 s end it if it hangs (pockette-quit).
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/appdata.sh"
 NAME=${1:?usage: pockette-run-app NAME}; shift
 BIN=$(pockette-apps bin "$NAME") || { echo "pockette-run-app: $NAME is not installed" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
-USE=${DC:-$ROMS}/$NAME
-mkdir -p "$USE" 2>/dev/null && pk_writable "$USE" || USE=/tmp/pockette-$NAME
-mkdir -p "$USE"
+USE=$(pk_app_dir "$NAME")
 export R3I6NOS_ROMS="$ROMS" R3I6NOS_DATA_CARD="$DC" R3I6NOS_APP_DATA="$USE" HOME="$USE" TMPDIR=${TMPDIR:-/tmp}
 LOG=$(pk_unit_dir 2>/dev/null)/$NAME.log; { : > "$LOG"; } 2>/dev/null || LOG=/tmp/$NAME.log
 echo "== $(date '+%Y-%m-%d %H:%M:%S') $NAME from $BIN, data $USE" >> "$LOG"

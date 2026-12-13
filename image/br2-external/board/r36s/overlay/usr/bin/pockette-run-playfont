@@ -6,15 +6,14 @@
 # to playfont.log in the unit's folder.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/appdata.sh"
 # one added from a card (pockette-apps) that is newer than the image's wins
 BIN=${POCKETTE_PLAYFONT:-$(pockette-apps bin playfont 2>/dev/null || echo /usr/bin/playfont)}
 [ -x "$BIN" ] || { echo "pockette-run-playfont: PlayFont is not in this image" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
-USE=${DC:-$ROMS}/PlayFont
-mkdir -p "$USE" 2>/dev/null && pk_writable "$USE" || USE=/tmp/pockette-playfont
-mkdir -p "$USE"
+USE=$(pk_app_dir PlayFont)
 export HOME="$USE" TMPDIR=${TMPDIR:-/tmp}
 LOG=$(pk_unit_dir 2>/dev/null)/playfont.log; { : > "$LOG"; } 2>/dev/null || LOG=/tmp/playfont.log
 { echo "== $(date '+%Y-%m-%d %H:%M:%S') playfont $*"; echo "data: $USE (data card: ${DC:-none})"; echo "gpu: ${POCKETTE_GPU:-?}"; } >> "$LOG"

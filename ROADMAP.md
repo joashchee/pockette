@@ -238,11 +238,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [ ] [M] Before the first release: a hidden Developer menu for every development and debug item; the list and order tuned by the maintainer.
 - [ ] [S] Until then: the console in ANSIapps Mono 10x20, so the menu and its tools are 64x24.
 - [ ] [S] Audit each screen against the rule (`docs/UI.md`) and list the graphics-mode grants.
-- [ ] [M] The second card slot and r3i6nos parity, so `pockette/install` and apps' files prefer the data card (section 5c's second-slot item,
-  then the data card's id and moving an app's data).
-
-## 4c. The next image (found 2026-12-13)
-
+- [x] `pockette/install` and apps' files prefer the data card (the data card wins a tie; app data: `pockette-appdata`, 2026-12-13). Untested on a unit.
 - [x] Built at checkpoint 0.0.16: the graphics image with today's fixes except Pong's (the graphics image has no `pockette-pong`: stage 1 and 2 only), NTTFiles 1.3 (the image has 1.2) and PlayFont.deb 0.3.6 (has 0.3.5), and check it against its
   245 MB budget. It is the image for the next unit session.
 
@@ -584,14 +580,16 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   is opened (r3i6nos asks for a restart) and one pulled out while open is an error toast; Settings > Data card (status, eject, format as exFAT or
   ext4, the boot card never a target); games listed from both cards (`D`), saves on the game's card; the device report lists both slots.
   `tests/test_cards.sh` (32 checks, sh, dash, bash). Built 2026-12-09 (the dtb has `mmc1` at ff380000). **Not run on a unit.**
-- [ ] [M] **The second slot stopped our kernel before `init`** (2026-12-09: dark panel, no network; the same kernel with only `sdio` set to `fail`
-  booted). Stock ArkOS has the same nodes (shared `vccio_sd`, UHS) and works; on mainline the likely cause is TF2's power-up setting `vccio_sd`
-  to 3.3 V under the boot card's SDR104 at 1.8 V. 0014 ships disabled. First test: `build-out/bisect/tf2-own-3v3.dtb` (TF2 on, reading a
-  fixed 3.3 V supply, so it never switches the shared one); if it boots, make that the fix and check a card in TF2 still works.
+- [x] **Second-slot parity, the rest** (2026-12-13, `docs/DATA-CARD.md`): app data moved or merged between cards (`pockette-appdata`, r3i6nos's
+  engine), saved settings on the data card (`pockette-persist`), the report copied there; 0014 gives TF2 the fixed `vcc_3v3` and is enabled. Tests
+  on a Mac, the dtb compiled; no image built, **nothing run on a unit**.
+- [ ] [S] **The second slot stopped our kernel before `init`** (2026-12-09). Fixed in 0014 (TF2 on `vcc_3v3`, no UHS), **untested**: build a card, check it
+  boots with TF2 empty and with a card in it. If it stays dark, set 0014's `status` back to `disabled`.
 - [ ] [S] On the unit, once the slot boots: a card in TF2: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
   toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
 - [x] Tidy at boot (2026-12-09, `S01base`, `nice 19`, untested on a unit): run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
-- [ ] [M] The data card's id (`.r3i6nos-card`) and moving an app's data between cards, as r3i6nos-appdata does. Waits on the maintainer's choice.
+- [x] The data card's id and moving an app's data between cards (2026-12-13).
+- [ ] [S] On the unit: move and merge NTTFiles's and PlayFont's data with B pressed once (time for 1 GB); settings back after a reflash.
 - [x] Card speeds in the device report (2026-12-09, `pockette-report`; fake-root test only, no unit) (16 MB written and read on each card, as r3i6nos's report does).
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a

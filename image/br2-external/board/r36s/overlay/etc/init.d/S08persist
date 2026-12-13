@@ -1,0 +1,5 @@
+#!/bin/sh
+# S08persist: the saved settings from the data card (docs/DATA-CARD.md), before the sound levels are applied and before the menu asks the date.
+case "${1:-start}" in stop) exit 0;; esac
+command -v pockette-persist >/dev/null 2>&1 && pockette-persist sync >/dev/null 2>&1
+exit 0

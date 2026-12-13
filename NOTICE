@@ -36,11 +36,12 @@ Vendored in the repository (copies, with their licences):
     0015 (a crashed boot's log kept in RAM, and the SoC watchdog's node) is Arch R's kernel patch 047 unchanged, GPL-2.0, same commit and folder;
     SHA-256 55a9a39eb1848c92a956495e61b7a0f1e699aaec52fbecba3e6f55a161fbecc5.
     0014 (the second card slot, TF2, on the SDIO controller) is Pockette's; its node restates ROCKNIX's rk3326-gameconsole-r3xs.dtsi &sdio
-    (distribution commit da6856852cf76e1f04a2ddc4f26119a4258dc12d, GPL-2.0+ OR MIT), SHA-256 e206d5f1a35bb131fb515311690fd14d2288b03621be5fb93e3bff81764e889e. It ships disabled (it stopped the kernel on a unit, 2026-12-09).
+    (distribution commit da6856852cf76e1f04a2ddc4f26119a4258dc12d, GPL-2.0+ OR MIT), SHA-256 9ee18a31ccb8353cc957172498018d18b06a9c6ccb65e5bc62457112453e2400. Its signal supply is vcc_3v3 and it offers no UHS mode, unlike ROCKNIX's (docs/DATA-CARD.md).
     SHA-256: 0001 6cda566b1db24904960b8fd645905af2594fcd5ae1dc56fb07e543b8904922ce (hunk regenerated for no fuzz), 0002 5d770d9d7fd60b54a30746307824ca57ea15bafd26673b27f7c8eef82a7e0244,
     0003 a8b4c5e01acf88c524c6afd02c5c320a163342dd1b5d6b8c29521b67828b1e97, 0004 cac77802e3902951d11e02e9443eb53a19e9b7d0e729c4b3ba708a8ebe09a4c2.
   - image/br2-external/board/r36s/linux/treeos-6.12.config : TreeOS's kernel/config-6.12-r36s (same commit), SHA-256
     378346e2ab8fe3eab9aebf98008077af670f702170abccfbadd085a2baa61287; Pockette's changes are in pockette.fragment beside it and, one level up, trim.fragment.
+  - image/br2-external/board/r36s/overlay/usr/bin/pockette-appdata (and tests/test_appdata.py) : r3i6nos's r3i6nos-appdata and its tests (MIT, same maintainer, commit fb7a264).
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-run-dos : adapted from r3i6nos's tools/dos-runtime/run (MIT, same maintainer).
   - mididos (GPL-2.0-or-later, same maintainer), its host (https://github.com/joashchee/mididos at commit 16e0f6fc9abaa21e514db435735b7d9e96864f03, archive
     SHA-256 1da57b88701bb6aee9f41a81566f07cfb2a130d4b886202a33c8da2231e45e05), and DOSBox Pure

@@ -132,4 +132,9 @@ if [ -r "$RUN/cards" ] && [ -z "${PK_NO_SPEED:-}" ]; then
   done
 fi
 echo end
-if [ $SAVE = 1 ]; then exec 1>&3 3>&-; cat "$F"; fi
+if [ $SAVE = 1 ]; then
+  exec 1>&3 3>&-; cat "$F"
+  # a copy on the data card too, as r3i6nos writes its report there: the boot card can then stay in
+  d=; [ -r "$RUN/cards" ] && [ "$(sed -n 's/^DATA_STATE=//p' "$RUN/cards")" = open ] && d=$(sed -n 's/^DATA_AT=//p' "$RUN/cards")
+  [ -n "$d" ] && mkdir -p "$R$d/pockette" 2>/dev/null && cp "$F" "$R$d/pockette/r36s-report.txt" 2>/dev/null
+fi

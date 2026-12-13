@@ -1,0 +1,85 @@
+#!/bin/sh
+# pockette-persist: keeps the menu's saved settings on the data card, so they survive a reflash (docs/DATA-CARD.md, "Saved settings";
+# r3i6nos's r3i6nos-persist, for parity). usage: pockette-persist [sync|status]
+# Kept, an explicit list: the time zone, the saved time, the mark that the date was asked, the volume levels, mono or stereo, the USB audio
+# choice, and this unit's battery history and measurements (under the unit's id: one card may visit several units). Not kept: the panel
+# choice (the board's, not the card's), the CPU speed opt-ins (asked again on a new system card, on purpose) and each app's data.
+# On the card: pockette/settings/. Per item, against what both sides had at the last sync with this card (on BOOT, pockette/persist/<card id>):
+# only one side has it: copied to the other, unless the unit deleted it since (then the card's copy goes too). One side changed: the other
+# takes it. Both changed: the newer file wins. No last sync to go by: the card wins. The copy that loses is kept in
+# pockette/settings/.merge-conflicts/. What comes off the card is checked first; a bad file, or a link, is left alone.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+OUT=$RUN/persist
+
+valid() {   # valid KIND FILE: may this file from the card be used
+  [ -f "$2" ] && [ ! -L "$2" ] && [ "$(wc -c < "$2")" -le 8388608 ] || return 1
+  _v=$(head -n 1 "$2")
+  case $1 in
+    zone) case $_v in -[0-9]|-1[0-2]|[0-9]|1[0-4]) ;; *) return 1 ;; esac ;;
+    num) case $_v in ''|*[!0-9]*) return 1 ;; esac ;;
+    words) case $_v in ''|*[!0-9a-zA-Z\ ,%=._-]*) return 1 ;; esac ;;
+    output) case $_v in mono|stereo) ;; *) return 1 ;; esac ;;
+    usb) case $_v in auto|any|off) ;; *) return 1 ;; esac ;;
+  esac
+  return 0
+}
+put() { mkdir -p "${2%/*}" 2>/dev/null && cp "$1" "$2.tmp" 2>/dev/null && cmp -s "$1" "$2.tmp" && mv "$2.tmp" "$2" || { rm -f "$2.tmp"; return 1; }; }
+keep_loser() { put "$1" "$DIR/.merge-conflicts/$(date '+%Y%m%d-%H%M%S')/$2"; }
+save() { put "$L" "$C" && put "$L" "$B" && n_saved=$((n_saved+1)); }
+restore() { put "$C" "$L" && put "$C" "$B" && { n_restored=$((n_restored+1)); restored="$restored $name"; }; }
+item() {   # item NAME UNIT-FILE KIND
+  name=$1; L=$2; C=$DIR/$1; B=$BASE/$1
+  [ -L "$L" ] || [ -L "$C" ] && return 0
+  if [ -e "$C" ] && ! valid "$3" "$C"; then n_bad=$((n_bad+1)); return 0; fi
+  if [ ! -f "$C" ]; then [ -f "$L" ] && valid "$3" "$L" && save; return 0; fi
+  if [ ! -f "$L" ]; then
+    if [ -f "$B" ] && cmp -s "$B" "$C"; then rm -f "$C" "$B"; n_removed=$((n_removed+1)); else restore; fi
+    return 0
+  fi
+  if cmp -s "$L" "$C"; then cmp -s "$L" "$B" || put "$L" "$B"; return 0; fi
+  if [ "$name" = clock.txt ]; then   # the later time is the right one, whichever side has it
+    if [ "$(head -n 1 "$L")" -gt "$(head -n 1 "$C")" ] 2>/dev/null; then save; else restore; fi; return 0; fi
+  if [ -f "$B" ] && cmp -s "$B" "$L"; then restore
+  elif [ -f "$B" ] && cmp -s "$B" "$C"; then save
+  elif [ -f "$B" ] && [ "$L" -nt "$C" ]; then keep_loser "$C" "$name" && save
+  else keep_loser "$L" "$name" && restore; fi
+}
+note() { echo "$1" > "$OUT"; }
+
+sync_all() {
+  DATA_AT=; DATA_STATE=
+  [ -r "$RUN/cards" ] && while IFS='=' read -r k v; do case $k in DATA_AT) DATA_AT=$v ;; DATA_STATE) DATA_STATE=$v ;; esac; done < "$RUN/cards"
+  [ "$DATA_STATE" = open ] && [ -n "$DATA_AT" ] || { note "no data card is open"; return 0; }
+  card=$R$DATA_AT
+  pk_writable "$card" || { note "the data card cannot be written"; return 0; }
+  # the card's id, the same file r3i6nos uses
+  id=$(sed -n 's/.*"id": *"\([0-9a-f]*\)".*/\1/p' "$card/.r3i6nos-card" 2>/dev/null | head -n 1)
+  if [ -z "$id" ]; then
+    id=$(od -An -v -tx1 -N8 /dev/urandom | tr -d ' \n')
+    printf '{"id": "%s", "made": "%s"}\n' "$id" "$(date '+%Y-%m-%d')" > "$card/.r3i6nos-card" 2>/dev/null || { note "the data card cannot be written"; return 0; }
+  fi
+  DIR=$card/pockette/settings; BASE=$R/boot/pockette/persist/$id
+  [ -L "$card/pockette" ] || [ -L "$DIR" ] && { note "pockette/settings on the data card is a link: left alone"; return 0; }
+  mkdir -p "$DIR" "$R/boot/pockette" 2>/dev/null
+  pk_writable "$R/boot/pockette" || { note "the boot drive cannot be written"; return 0; }
+  n_saved=0; n_restored=0; n_removed=0; n_bad=0; restored=
+  item timezone "$R/boot/pockette/timezone" zone
+  item clock.txt "$R/boot/pockette/clock.txt" num
+  item clock-asked "$R/boot/pockette/clock-asked" any
+  item volume "$R/boot/pockette-volume" words
+  item volume-usb "$R/boot/pockette-volume-usb" words
+  item output "$R/boot/pockette-output" output
+  item usb-audio "$R/boot/pockette-usb-audio" usb
+  u=$(pk_unit_id); ud=$(pk_unit_dir)
+  for f in battery-history.tsv battery-calibration.tsv; do item "units/$u/$f" "$ud/$f" any; done
+  note "saved $n_saved, restored $n_restored, removed $n_removed, bad files left alone $n_bad"
+  # a restored time or zone takes effect now, not at the next start
+  case $restored in *" timezone"*|*" clock.txt"*) have pockette-clock && pockette-clock restore >/dev/null 2>&1 ;; esac
+  sync
+}
+
+case ${1:-sync} in
+  sync) sync_all; [ -r "$OUT" ] && sed 's/^/pockette-persist: /' "$OUT" ;;
+  status) [ -r "$OUT" ] && cat "$OUT" || echo "not synced yet" ;;
+  *) echo "usage: pockette-persist [sync|status]" >&2; exit 2 ;;
+esac

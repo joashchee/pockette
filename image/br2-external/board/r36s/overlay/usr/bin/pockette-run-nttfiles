@@ -7,6 +7,7 @@
 # (pockette-quit); Quit in its main menu is the usual way out. Its output goes to nttfiles.log in the unit's folder.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/appdata.sh"
 # one added from a card (pockette-apps) that is newer than the image's wins
 BIN=${POCKETTE_NTTFILES:-$(pockette-apps bin nttfiles 2>/dev/null || echo /usr/bin/nttfiles)}
 [ "${1:-}" = --have ] && { [ -x "$BIN" ]; exit; }
@@ -14,10 +15,8 @@ BIN=${POCKETTE_NTTFILES:-$(pockette-apps bin nttfiles 2>/dev/null || echo /usr/b
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
-USE=${DC:-$ROMS}/NTTFiles
-mkdir -p "$USE" 2>/dev/null && pk_writable "$USE" || USE=/tmp/pockette-nttfiles
-mkdir -p "$USE"
-# the folder is settled here, so NTTFiles neither asks nor looks for r3i6nos-appdata (which moves data between cards; not on Pockette)
+USE=$(pk_app_dir NTTFiles)
+# the folder is settled here (the menu has asked about moving it, pockette-appdata), so NTTFiles does not ask itself
 export R3I6NOS_ROMS="$ROMS" R3I6NOS_DATA_CARD="$DC" R3I6NOS_APP_DATA="$USE"
 [ -n "$DC" ] || export R3I6NOS_FM_RIGHT="${R3I6NOS_FM_RIGHT:-/}"
 export HOME="$USE" TMPDIR=${TMPDIR:-/tmp}
