@@ -112,7 +112,8 @@ for b in "$R"/sys/block/mmcblk*; do [ -e "$b" ] || continue; case ${b##*/} in *b
   E INFO "disk ${b##*/}" "$(( $(cat "$b/size" 2>/dev/null || echo 0) / 2048 )) MB, $(ls "$b" | grep -c "^${b##*/}p") partitions"; done
 if grep -q 'mmc@ff380000' "$R/proc/device-tree/aliases/mmc1" 2>/dev/null; then
   st=$(tr -d '\0' < "$R/proc/device-tree/mmc@ff380000/status" 2>/dev/null)
-  case ${st:-okay} in okay|ok) E PASS "second slot" "on (mmc1, ff380000)" ;; *) E INFO "second slot" "described but off in this kernel's tree (status $st)" ;; esac
+  at=$(cat "$R/sys/module/dw_mmc_rockchip/parameters/attach_late" 2>/dev/null)
+  case ${st:-okay} in okay|ok) E PASS "second slot" "on (mmc1, ff380000)${at:+, made after boot: $at}" ;; *) E INFO "second slot" "described but off (status $st; made after boot: ${at:-not asked})" ;; esac
 else E INFO "second slot" "not in this kernel's tree"; fi
 if [ -r "$RUN/cards" ]; then while IFS='=' read -r k v; do E INFO "cards $k" "${v:--}"; done < "$RUN/cards"
   for m in $(grep -E '^(SYSTEM|DATA)_AT=.' "$RUN/cards" | cut -d= -f2); do df -k "$R$m" 2>/dev/null | awk -v m="$m" 'NR==2 { printf "%s\t%d MB free of %d\n", m, $4/1024, $2/1024 }'; done \

@@ -30,7 +30,7 @@ ships, with its input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRY
 - **The handheld's basics:** sleep on a short press of the power key, date and time, battery history and capacity, hot-plug toasts, USB
   headphones, keyboard and Ethernet (SSH behind a development switch).
 - **Two cards** (`docs/DATA-CARD.md`): a card in the second slot is the data card: games from both cards, app data moved or merged to it, saved
-  settings kept on it. The slot is switched off in the kernel: with it on, the unit does not boot.
+  settings kept on it. The kernel makes the slot just after boot (enabled at boot it stops the unit).
 - **Checks that write their figures to the boot drive**, in a folder per unit: the device report, the Runtime check, the DOS IO Check, the
   Memory check, the MIDI and LED checks, the pad test.
 - **Arm's Mali driver, optional:** the installer may fetch it to the user's card (opt-in, its licence shown); the image never ships it
@@ -80,5 +80,5 @@ Required before any release: every *to try* row replaced with figures (`docs/PLA
 earphones; every runtime; DOS, NTTFiles, PlayFont and LAUNCHER; both graphics drivers; sleep; the memory clock; the data partition; a USB
 keyboard, card reader, synth (MIDI both ways) and Ethernet adapter; the new menu.
 
-**Not yet:** our own boot loader, the second card slot (off: it stops the boot), apps from a card, any panel but Panel 4, any second unit. **The installer** has not
+**Not yet:** our own boot loader, the second card slot (worked on a unit when made 30 s after boot; the build that makes it at boot is untested), apps from a card, any panel but Panel 4, any second unit. **The installer** has not
 written a real card. **Nothing has run on Windows or Linux.**

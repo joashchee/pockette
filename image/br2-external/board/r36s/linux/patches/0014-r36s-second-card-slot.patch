@@ -5,11 +5,9 @@ TreeOS's tree leaves the SDIO controller (ff380000) disabled, so a card in the R
 ROCKNIX's R36S tree (rk3326-gameconsole-r3xs.dtsi, distribution commit da68568, GPL-2.0+ OR MIT) wires TF2 there:
 card detect on GPIO3 B6 (active low), 4-bit. Power is vcc_sd, shared with TF1.
 
-The signal supply differs from ROCKNIX's: the SDIO pins' I/O domain is fed by vcc_3v3 (the tree's io-domains node gives vccio_sd to vccio2,
-TF1's bank, and vcc_3v3 to every other), so vqmmc is vcc_3v3, a fixed rail, and no UHS (1.8 V) mode is offered: high speed, 50 MHz.
-With vqmmc = vccio_sd, as ROCKNIX has it, this kernel stopped before init on a unit (2026-12-09, dark panel; with sdio alone set to fail it
-booted). On 2026-12-13 this version, enabled with vcc_3v3 and no UHS, still gave a dark screen with an empty slot, and the same card booted
-with the node disabled: the supply was not (or not only) the cause, which is unknown. Shipped disabled.
+The signal supply differs from ROCKNIX's: vcc_3v3, a fixed rail, and no UHS (1.8 V) mode: high speed, 50 MHz. Enabled in the tree this
+stopped the board before the screen came up (on a unit, 2026-12-09 and 2026-12-13, with either supply), so the node stays disabled and
+carries "pockette,attach-late": patch 0016 enables it after boot, when the boot scripts ask. Made that way it works (2026-12-13).
 
 The alias keeps the boot card mmcblk0 whatever probes first (the image mounts /dev/mmcblk0p1 and p3 by name).
 vcc_sd stays on: both slots share it, an empty TF2's detect line is pulled up to it, and Gizlet OS found that
@@ -18,7 +16,7 @@ TF1 switching the rail off made the core see a card in TF2 (a wake-up event that
 diff --git a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
 --- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
 +++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
-@@ -298,6 +298,28 @@
+@@ -298,6 +298,29 @@
  &sdmmc {
  	card-detect-delay = <800>;
  };
@@ -37,8 +35,9 @@ diff --git a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts b/arch/arm64/boot/dts/
 +	cd-gpios = <&gpio3 RK_PB6 GPIO_ACTIVE_LOW>;
 +	disable-wp;
 +	vmmc-supply = <&vcc_sd>;
-+	vqmmc-supply = <&vcc_3v3>;	/* the SDIO bank's own fixed rail; never TF1's vccio_sd */
-+	status = "disabled";	/* Pockette: enabled it stops the boot, with either signal supply (2026-12-13) */
++	vqmmc-supply = <&vcc_3v3>;	/* fixed 3.3 V; stock and ROCKNIX give it vccio_sd at 1.8 V (UHS): to try */
++	pockette,attach-late;	/* made after boot by patch 0016: enabled in the tree it stops the boot (2026-12-13) */
++	status = "disabled";
 +};
 +
 +&vcc_sd {

@@ -19,7 +19,13 @@ if [ -n "${PK_MODULES_TAR:-}" ] && [ -f "$PK_MODULES_TAR" ]; then
   tar xzf "$PK_MODULES_TAR" -C "$T"
 elif [ ! -d "$T/lib/modules" ]; then echo "post-build: no PK_MODULES_TAR and no kernel of our own, so no kernel modules (no USB Ethernet)"; fi
 # keep only the listed modules (and what they need), whichever kernel they came from (TreeOS's for stage 1, ours for stage 2)
-for d in "$T"/lib/modules/*/; do [ -f "${d}modules.dep" ] && python3 "$HERE/select-modules.py" "${d%/}" "$HERE/modules.allow"; done
+for d in "$T"/lib/modules/*/; do
+  [ -f "${d}modules.dep" ] || continue
+  python3 "$HERE/select-modules.py" "${d%/}" "$HERE/modules.allow"
+  # and the index again, for what is left: it listed all 600 (0.8 MB) after a clean kernel build (2026-12-13)
+  DM=$(ls "${HOST_DIR:-}"/sbin/depmod 2>/dev/null || command -v depmod || true)
+  [ -n "$DM" ] && "$DM" -b "$T" "$(basename "$d")"
+done
 # Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S04data, S05clock, S05modules, S06unit, S07gpu, S08persist, S10sound, S12hotplug, S20devnet, S30firstrun, S90power, S95report).
 # Dropbear in particular must NOT start by itself: SSH is the development switch (S20devnet), off unless /boot/ssh-on exists.
 for f in "$T"/etc/init.d/S*; do

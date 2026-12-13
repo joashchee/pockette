@@ -593,9 +593,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Second-slot parity, the rest** (2026-12-13, `docs/DATA-CARD.md`): app data moved or merged between cards (`pockette-appdata`, r3i6nos's
   engine), saved settings on the data card (`pockette-persist`), the report copied there; 0014 gives TF2 the fixed `vcc_3v3` and is enabled. Tests
   on a Mac, the dtb compiled; no image built, **nothing run on a unit**.
-- [ ] [M] **Enabling the second slot stops our kernel before `init`** (2026-12-09 with `vccio_sd` and UHS; 2026-12-13 with `vcc_3v3`, no UHS, slot
-  empty: dark both times, both boot with the node disabled). Cause unknown; 0014 ships disabled. Next: build the SDIO host so it loads after boot
-  (a module), load it on the unit and keep the kernel log; compare with ROCKNIX's and Gizlet OS's configs.
+- [x] **The second slot works when made after boot** (2026-12-13, unit `u-2c9ef08c`, `docs/DATA-CARD.md`): enabled in the tree it stops the boot
+  every way tried (supplies, no pins, no power domain, probe returning at once); made 30 s after boot by a debug kernel, a data card opened at
+  `/roms2`. Kernel patch 0016 makes it when `S01base` asks.
+- [ ] [S] On the unit: the build that makes the slot from `S01base` (a few seconds after boot, not 30): boots, a card in TF2 opens, put in and
+  taken out while on, Eject, Format on a spare card, moving NTTFiles's data, settings kept across a reflash.
+- [ ] [M] Why enabling the slot in the tree stops the boot (a serial console would show it; the R36S has pads inside). Only if wanted: the
+  late make works.
+- [ ] [M] UHS on TF2: stock and ROCKNIX run both slots on `vccio_sd` held at 1.8 V. Try it with the late make, both cards in, then speeds.
 - [ ] [S] On the unit, once the slot boots: a card in TF2: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
   toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
 - [x] Tidy at boot (2026-12-09, `S01base`, `nice 19`, untested on a unit): run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).

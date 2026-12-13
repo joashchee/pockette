@@ -12,6 +12,9 @@ mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
 # the cards by their role (docs/DATA-CARD.md): the boot card's games partition (exFAT, partition 3) at /roms, a card in the second slot
 # (the data card) at /roms2; a card that comes up later, or is put in while the unit is on, is opened by pockette-hotplug
 mkdir -p /roms /roms2
+# the second slot is made now, not in the tree (enabled there it stops the boot; kernel patch 0016): a card in it comes up a moment later
+# and the hot-plug watcher opens it
+( echo 1 > /sys/module/dw_mmc_rockchip/parameters/attach_late ) 2>/dev/null &
 # a big card can take a while to open: past 3 s, a count and the ping
 . /usr/lib/pockette/common.sh
 pk_wait_start "pockette: opening the cards..." 3

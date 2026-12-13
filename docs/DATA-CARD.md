@@ -4,11 +4,14 @@ The R36S has two microSD slots. The boot card (TF1) holds BOOT, the system and t
 **data card**: what is added day to day goes there, so the boot card rarely has to come out. Asked by the maintainer 2026-12-09: parity with
 r3i6nos on everything that touches the second slot. Not the same as the **data partition** (`DATA-PARTITION.md`, ext4 `/data` on the boot card).
 
-**Off in the image (2026-12-13): enabling the slot stops our kernel before `init`.** Two tries, both with a dark screen and nothing written to
-the card, both booting with only the slot's node disabled: 2026-12-09 with `vccio_sd` and UHS as TF1 has (ROCKNIX's settings), and 2026-12-13
-with the fixed `vcc_3v3` and no UHS mode, the slot empty. So the signal supply was not, or not only, the cause; **the cause is unknown**. Stock
-ArkOS runs the slot on its 4.4 kernel, so the hardware is fine. Next: get the kernel's log of the failing probe (the SDIO host as a module,
-loaded after the system is up). Everything below is in the image and works only once the slot is on.
+**Made after boot (2026-12-13; works on a unit).** Enabled in the device tree, the slot stopped our kernel before the screen came up, every way
+it was tried on unit `u-2c9ef08c` (2026-12-09 and 2026-12-13): with the boot card's `vccio_sd` and UHS, with the fixed `vcc_3v3`, with the
+stock 1.8 V wiring, without its pins, without its power domain, and with its driver returning at once. The same slot made 30 s after boot came
+up, and a card in it opened at `/roms2` (exFAT, 122 GB; 13 MB/s write, 18 MB/s read, against 32 and 42 for the boot card). So the node stays
+disabled with `pockette,attach-late`, and `S01base` asks the kernel to make it (`echo 1 > /sys/module/dw_mmc_rockchip/parameters/attach_late`,
+kernel patch 0016); the hot-plug watcher opens a card a moment later. **Why boot-time fails is still unknown.** The slot runs at high speed
+(50 MHz) on `vcc_3v3`; stock and ROCKNIX run it UHS on `vccio_sd` at 1.8 V, which is to try. Made a few seconds after boot (not 30) is
+untested until the next card.
 
 ## The hardware (copied from the ansiapps R36S notes, 2026-12-09; see above for the unit)
 

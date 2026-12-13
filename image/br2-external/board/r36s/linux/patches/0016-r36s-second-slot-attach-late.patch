@@ -1,0 +1,87 @@
+From: Pockette
+Subject: [PATCH] mmc: dw_mmc-rockchip: make the R36S's second card slot after boot, when asked
+
+The R36S's second slot (TF2, the SDIO controller) stopped the board before the screen came up whenever its node was enabled in the tree,
+with either signal supply, with its pins or its power domain left out, and with its probe returning at once (on a unit, 2026-12-13).
+Made after boot the slot and a card in it work. So the node stays disabled with "pockette,attach-late", and writing 1 to
+/sys/module/dw_mmc_rockchip/parameters/attach_late (the boot scripts do) enables it and makes its device. Not for upstream.
+
+---
+--- a/drivers/mmc/host/dw_mmc-rockchip.c
++++ b/drivers/mmc/host/dw_mmc-rockchip.c
+@@ -11,6 +11,8 @@
+ #include <linux/mmc/slot-gpio.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/slab.h>
++#include <linux/moduleparam.h>
++#include <linux/of_platform.h>
+ 
+ #include "dw_mmc.h"
+ #include "dw_mmc-pltfm.h"
+@@ -626,6 +628,66 @@
+ 	return ret;
+ }
+ 
++/*
++ * Pockette: the R36S's second card slot (TF2, the SDIO controller) is made only when the system asks, once it is up
++ * (echo 1 > /sys/module/dw_mmc_rockchip/parameters/attach_late). Its node is disabled in the tree and carries
++ * "pockette,attach-late". Enabled in the tree, the board stopped before the screen came up, the cause not yet known;
++ * made after boot, the slot and a card in it work (on a unit, 2026-12-13). Reading the file says 1 once it is made.
++ */
++static bool pk_attached;
++static DEFINE_MUTEX(pk_attach_lock);
++
++static int pk_attach_late(void)
++{
++	struct device_node *np;
++	struct property *st;
++	int n = 0;
++
++	for_each_node_with_property(np, "pockette,attach-late") {
++		if (of_device_is_available(np))
++			continue;
++		st = kzalloc(sizeof(*st), GFP_KERNEL);
++		if (!st) {
++			of_node_put(np);
++			return -ENOMEM;
++		}
++		st->name = "status";
++		st->value = "okay";
++		st->length = sizeof("okay");
++		if (of_update_property(np, st) || !of_platform_device_create(np, NULL, NULL)) {
++			pr_err("pockette: %pOF could not be made\n", np);
++			continue;
++		}
++		pr_info("pockette: %pOF made after boot\n", np);
++		n++;
++	}
++	wait_for_device_probe();
++	return n;
++}
++
++static int pk_attach_set(const char *val, const struct kernel_param *kp)
++{
++	bool on;
++	int ret = kstrtobool(val, &on);
++
++	if (ret || !on)
++		return ret;
++	mutex_lock(&pk_attach_lock);
++	if (!pk_attached) {
++		ret = pk_attach_late();
++		pk_attached = ret >= 0;
++	}
++	mutex_unlock(&pk_attach_lock);
++	return ret < 0 ? ret : 0;
++}
++
++static const struct kernel_param_ops pk_attach_ops = {
++	.set = pk_attach_set,
++	.get = param_get_bool,
++};
++module_param_cb(attach_late, &pk_attach_ops, &pk_attached, 0644);
++MODULE_PARM_DESC(attach_late, "write 1 to make the card slots marked pockette,attach-late");
++
+ static const struct dev_pm_ops dw_mci_rockchip_dev_pm_ops = {
+ 	SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend, pm_runtime_force_resume)
+ 	RUNTIME_PM_OPS(dw_mci_rockchip_runtime_suspend, dw_mci_rockchip_runtime_resume, NULL)

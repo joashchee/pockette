@@ -7,8 +7,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
-- **The second card slot is still off.** Turned on with a fixed 3.3 V signal supply it gave a dark screen on a unit (2026-12-13, slot empty), and
-  the same card booted with it off. The rest below works once the slot does.
+- **The second card slot works.** Enabled at boot it stopped the unit before the screen came up, every way it was tried; added by the kernel
+  after boot, a card in it opened at `/roms2` on a unit (2026-12-13). The boot scripts now ask for it, so a data card opens a few seconds after
+  the menu. It runs at high speed (about 18 MB/s read), not the faster UHS modes yet.
 - **An app's data moves to the data card,** as on r3i6nos: before NTTFiles, PlayFont or an added app starts, the menu offers to move or merge it,
   checking every file before the old one is deleted.
 - **Saved settings are kept on the data card** (date and time, volume, sound choices, battery history) and come back on a fresh card.
