@@ -171,8 +171,10 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   USB devices work.
 - [x] **The trimmed kernel is the default** (2026-12-13, `docs/PACKAGES.md`, `docs/SPIKE-RESULTS.md`): on the unit the graphics image with it works,
   SSH over the adapter included; `Image` budget 23 MB enforced; `--full-kernel` builds the untrimmed one.
-- [ ] [M] Ren'Py's first frame took 49.7 s (24 s before), with `Read-only file system` for its own `.rpyc` files: compile them into the image; see
-  why the check saw no GPU device for it.
+- [x] Ren'Py's scripts are compiled at build time (2026-12-13, `post-build.sh`): the engine's 91 common scripts shipped uncompiled, so every start
+  compiled them and the read-only root kept none. Compiled in a container; budget 246 MB. No image built. (The GPU device item ended with the
+  source-built Ren'Py.)
+- [ ] [S] On the unit: Ren'Py's first frame with the next image (49.7 s before).
 - [x] The USB Ethernet adapter works without the `rtl_nic/rtl8153a-3.fw` it asks for (2026-12-13): no firmware binary is added.
 - [ ] [M] Trim further towards 16 MB (from 21.3), `PREEMPT` level, cpufreq governor, zram; a `-mcpu=cortex-a35` kernel build is to try, never
   `-march=native`. After the trimmed kernel has run on a unit.
@@ -688,7 +690,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the old Docker benchmark (`tests/test_runtime_games.sh`) still runs PortMaster's binary, so no frame rate of the new build is known.
 - [x] Ren'Py's new build on the unit (`runtime-check-7`, 2026-12-12): starts, OpenGL ES, 77 / 25 / 6 / 2 frames a second, first compile 24 s. The pad,
   Select+Start, sound and the second start are the two Ren'Py items above; `tests/test_runtime_games.sh` still runs PortMaster's binary (item below).
-- [ ] [S] `tests/test_runtime_games.sh` runs the source-built Ren'Py (from `build-out`) instead of PortMaster's.
+- [x] `tests/test_runtime_games.sh` runs the source-built Ren'Py (2026-12-13; it passes).
 - [x] The sources of Ren'Py's build are fetched for the source offer (2026-12-11, `tools/fetch-renpy-source.sh`): Ren'Py, renpy-build (it carries the
   tarballs of Python, SDL2, FFmpeg and the rest), pygame_sdl2, and aom, libavif and libyuv at the commits its tasks name. The Debian packages of its
   build root are not archived.

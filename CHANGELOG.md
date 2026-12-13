@@ -16,6 +16,7 @@ Not run on a unit.
 - **The games list is in the menu,** by runtime, and reports open in a window of it instead of the console. Power off asks first.
 - **Development tools are hidden** unless the file `pockette/developer` is on the boot drive. The pad test shows only where the image has it.
 - The sound check's volume-key step plays its tone for the whole time it waits.
+- Ren'Py games should start much sooner: the engine's scripts are compiled in the image.
 
 ## 0.0.16
 

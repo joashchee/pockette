@@ -28,6 +28,19 @@ mkdir -p "$T/boot" "$T/data" "$T/roms" "$T/roms2"   # /data: the data partition'
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   rm -rf "$T/usr/share/pockette/games"; mkdir -p "$T/usr/share/pockette"
   cp -R "$REPO/tools/runtimes/games" "$T/usr/share/pockette/games"
+  # Ren'Py's scripts, compiled now: the engine's own common ones and the built-in games'. The unit's root is read-only, so without this Ren'Py
+  # compiled them again at every start and could not keep them (2026-12-13; about 0.8 MB). The build host is arm64, as the unit is.
+  RP=$T/usr/lib/pockette-runtimes/renpy
+  if [ -x "$RP/startRENPY" ] && [ "$(uname -m)" = aarch64 ]; then
+    RH=$(mktemp -d)
+    for g in "$T/usr/share/pockette/games/Renpy"/*; do
+      [ -d "$g/game" ] || continue
+      HOME=$RH RENPY_LOG_BASE=$RH SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 "$RP/startRENPY" "$g" compile > "$RH/compile.log" 2>&1 \
+        || { echo "post-build: Ren'Py could not compile $g:"; tail -n 20 "$RH/compile.log"; exit 1; }
+      rm -rf "$g/game/saves" "$g/log.txt" "$g/errors.txt" "$g/traceback.txt"
+    done
+    rm -rf "$RH"
+  fi
 else rm -f "$T/usr/bin/pockette-runtime-check"; fi
 # bare bones: no docs, man pages, info, locales
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/locale" "$T/usr/share/bash-completion" 2>/dev/null || true

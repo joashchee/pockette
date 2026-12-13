@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs INSIDE a Debian 12 arm64 container (tests/test_runtime_games.sh starts it; /g is tools/runtimes/games, read only).
 # Each benchmark game (docs/RUNTIMES.md, "The benchmark games") runs on a real engine under a virtual X display with Mesa's software GL, finishes by
-# itself (POCKETTE_BENCH_SECONDS=1, four phases) and must write a whole "pockette runtime bench 1" log. Engines: the same PortMaster files
-# Pockette's image takes (pinned, hash-checked) for Ren'Py, Godot (FRT), Solarus and Pyxel; Debian's LÖVE 11.4 and DOSBox 0.74 stand in for
+# itself (POCKETTE_BENCH_SECONDS=1, four phases) and must write a whole "pockette runtime bench 1" log. Engines: Ren'Py as Pockette builds it
+# from source; the PortMaster files (pinned, hash-checked) for Godot (FRT), Solarus and Pyxel; Debian's LÖVE 11.4 and DOSBox 0.74 stand in for
 # Pockette's LÖVE 11.5 and mididos (a Debian container cannot run mididos) (LÖVE 12 needs SDL3, which Debian 12 lacks). Prints "GAME <name> PASS|FAIL ...".
 set -u
 apt-get update -qq >/dev/null 2>&1
@@ -16,7 +16,6 @@ fetch() {   # fetch FILE SHA256 DIR: the pinned squashfs, checked and unpacked
   echo "$2  /cache/$1" | sha256sum -c - >/dev/null || { echo "GAME hash FAIL $1"; return 1; }
   unsquashfs -no-xattrs -q -f -d "$3" "/cache/$1" >/dev/null
 }
-fetch renpy_8.3.4.aarch64.squashfs d4f7263971c1565382b0fce031a628a9bc0de702076ee6f95efd1130ee144f2d /rt/renpy
 fetch frt_3.6.aarch64.squashfs 0907fdda3d78bad97b69ad9fe5084d016a8525a778bd382dd9a9db0f873e493e /rt/godot
 fetch solarus-1.6.5.aarch64.squashfs 922069905930002a2d4fbfba4013f1ac7d8e0f8d25ba304e84be4ea341d36ea9 /rt/solarus
 fetch pyxel_2.2.8_python_3.11_aarch64.squashfs 9d17666211dbfcc73338f0d89e7cdcadda01eaabbd7c06af91df261f50d91210 /rt/pyxel
@@ -35,7 +34,8 @@ check love115 /w/love.txt /w/love.out
 # Pyxel: the wheel on Debian's Python 3.11
 POCKETTE_BENCH_OUT=/w/pyxel.txt PYTHONPATH=/rt/pyxel/lib/python3.11/site-packages timeout 120 xvfb-run -a -s "-screen 0 640x480x24" sh -c 'cd /w/g/Pyxel/Pockette_Bench && python3 -s main.py' > /w/pyxel.out 2>&1
 check pyxel /w/pyxel.txt /w/pyxel.out
-# Ren'Py
+# Ren'Py: the image's own build from source (build-out/renpy-runtime, tools/renpy-build), a writable copy so it can compile
+[ -x /built-renpy/startRENPY ] && cp -a /built-renpy /rt/renpy || echo "GAME renpy-build FAIL no build-out/renpy-runtime (tools/renpy-build)"
 POCKETTE_BENCH_OUT=/w/renpy.txt timeout 240 xvfb-run -a -s "-screen 0 640x480x24" /rt/renpy/startRENPY /w/g/Renpy/Pockette_Bench > /w/renpy.out 2>&1
 check renpy /w/renpy.txt /w/renpy.out
 # Godot (FRT 3.6), GLES2 on Mesa
