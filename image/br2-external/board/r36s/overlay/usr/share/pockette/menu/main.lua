@@ -66,7 +66,8 @@ function love.load()
   print("renderer", love.graphics.getRendererInfo())
   scr = T.screen()
   local opt = { games = model.parseGames(lines(RUN .. "/games.tsv")), pong = read(RUN .. "/have-pong") == "1",
-    developer = read(RUN .. "/developer") == "1" }
+    developer = read(RUN .. "/developer") == "1", now = os.date("*t"), zone = tonumber(read(RUN .. "/timezone")) }
+  for _, l in ipairs(lines(RUN .. "/cards")) do opt.card = l:match("^DATA_DISK=(%S+)") or opt.card end
   state = model.new(lines(RUN .. "/apps"), opt)
   local s = lines(STATE) -- come back where the tool was chosen from
   if s[2] then

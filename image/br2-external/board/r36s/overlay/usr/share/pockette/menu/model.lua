@@ -9,6 +9,10 @@ local M = {}
 local function run(label, name, icon, hint) return { label = label, run = name or label, icon = icon, hint = hint } end
 local function view(label) return { label = label, run = "view:" .. label } end -- read in a window of this menu
 local function sure(label, ask) return { label = label, run = "yes:" .. label, ask = ask } end -- asked here before it runs
+local function erase(label, fs, card) -- Format asks twice; the first window says what is lost
+  return { label = label, run = "yes:" .. label, ask = "This ERASES everything on the data card" .. (card and (" (" .. card .. ")") or "")
+    .. ". The boot card is not touched." .. (fs == "ext4" and " ext4 is read only by Linux." or ""), again = "Erase the data card now?" }
+end
 local function group(label, icon, hint, items) return { label = label, icon = icon, hint = hint, items = items } end
 
 local RUNTIMES = { love115 = "LÖVE 11.5", love120 = "LÖVE 12.0", pyxel = "Pyxel", renpy = "Ren'Py", solarus = "Solarus", ags = "AGS",
@@ -63,8 +67,9 @@ function M.items(apps, opt)
     run("PlayFont", "PlayFont", "icon.file.music", "play a SoundFont"),
     group("Apps", "icon.sys.packages", "added from pockette/install", added),
     group("Settings", "icon.sys.settings", "sound, screen, date, cards, battery", {
-      run("Output: mono/stereo"), view("Sound status"), run("CPU speed for games"), run("Date and time"), view("Battery status"),
-      view("Battery history"), view("Data card status"), run("Eject data card"), run("Format as exFAT"), run("Format as ext4"),
+      run("Output: mono/stereo"), view("Sound status"), run("CPU speed for games"), { label = "Date and time", date = true }, view("Battery status"),
+      view("Battery history"), view("Data card status"), view("Eject data card"), erase("Format as exFAT", "exfat", opt.card),
+      erase("Format as ext4", "ext4", opt.card),
       run("Grow EASYROMS to fill card"), run("Install apps from card"),
     }),
     group("Tools", "icon.sys.report", "checks and reports", tools),
@@ -82,7 +87,9 @@ end
 
 M.ROWS = 12 -- items a window shows
 
-function M.new(apps, opt) return { items = M.items(apps, opt), path = {}, sel = { 1 } } end
+function M.new(apps, opt)
+  return { items = M.items(apps, opt), path = {}, sel = { 1 }, now = opt and opt.now, zone = opt and opt.zone }
+end
 
 local function level(s)
   local list, title = s.items, nil
@@ -117,11 +124,45 @@ local function viewKey(s, action)
   elseif step[action] then v.top = math.max(1, math.min(last, v.top + step[action])) end
 end
 
+local LIMITS = { { 2024, 2099 }, { 1, 12 }, { 1, 31 }, { 0, 23 }, { 0, 59 }, { -12, 14 } } -- year month day hour minute zone
+
+local function monthDays(y, m)
+  if m == 2 then return (y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0)) and 29 or 28 end
+  return (m == 4 or m == 6 or m == 9 or m == 11) and 30 or 31
+end
+
+--- The date window's value as the tool that sets it: "clock:YYYY-MM-DD HH:MM ZONE".
+function M.clockTool(v) return ("clock:%04d-%02d-%02d %02d:%02d %d"):format(v[1], v[2], v[3], v[4], v[5], v[6]) end
+
+local function openDate(s)
+  local n = s.now or {}
+  local v = { math.max(2026, n.year or 2026), n.month or 1, n.day or 1, n.hour or 12, n.min or 0, s.zone or 0 }
+  s.date = { v = v, f = 1 }
+end
+
+local function dateKey(s, action)
+  local d = s.date
+  local by = ({ up = 1, down = -1, pageup = 10, pagedown = -10 })[action]
+  if action == "back" then s.date = nil
+  elseif action == "accept" then s.date = nil; return M.clockTool(d.v)
+  elseif action == "left" then d.f = d.f == 1 and 6 or d.f - 1
+  elseif action == "right" then d.f = d.f % 6 + 1
+  elseif by then
+    local lo, hi = LIMITS[d.f][1], LIMITS[d.f][2]
+    if d.f == 3 then hi = monthDays(d.v[1], d.v[2]) end
+    d.v[d.f] = (d.v[d.f] - lo + by) % (hi - lo + 1) + lo
+  end
+  d.v[3] = math.min(d.v[3], monthDays(d.v[1], d.v[2]))
+  return nil
+end
+
 --- A button: "up", "down", "pageup", "pagedown", "home", "end", "accept", "back", "y". Returns the tool to run, or nil.
 function M.key(s, action)
   if s.view then viewKey(s, action); return nil end
+  if s.date then return dateKey(s, action) end
   if s.ask then -- a yes or no window: A is yes, B is no, nothing else does anything
     local tool = s.ask.run
+    if action == "accept" and s.ask.again then s.ask = { label = s.ask.label, run = tool, ask = s.ask.again }; return nil end
     if action == "accept" then s.ask = nil; return tool end
     if action == "back" then s.ask = nil end
     return nil
@@ -132,6 +173,7 @@ function M.key(s, action)
     local it = list[s.sel[d]]
     if it.items then s.path[#s.path + 1] = s.sel[d]; s.sel[d + 1] = 1
     elseif it.ask then s.ask = it
+    elseif it.date then openDate(s)
     else return it.run end
   elseif action == "back" then
     if #s.path > 0 then s.sel[d] = nil; s.path[#s.path] = nil end
@@ -163,6 +205,17 @@ function M.toastIcon(text, isError)
   if t:find("headphones") or t:find("volume") or t:find("audio") then return "icon.sys.sound" end
   if t:find("power") then return "icon.sys.power" end
   return "icon.sys.check"
+end
+
+--- text in lines of at most width characters, broken between words (plain ASCII).
+function M.wrap(text, width)
+  local out, line = {}, ""
+  for word in text:gmatch("%S+") do
+    if line ~= "" and #line + 1 + #word > width then out[#out + 1] = line; line = word
+    else line = line == "" and word or line .. " " .. word end
+  end
+  out[#out + 1] = line
+  return out
 end
 
 --- Draws the whole screen for state s. info: battery (percent), charging, volume (percent), clock (text), toast (text), toastError.
@@ -219,19 +272,34 @@ function M.draw(scr, s, info)
       for _, ch in ipairs(v.lines[k]) do scr:put(x, 3 + k - v.top, ch, P.rgb(N.snow1), scr.bg[(3 + k - v.top) * T.COLS + x + 1]); x = x + 1 end
     end
   elseif s.ask then
-    P.window(scr, 12, 8, 40, 7, s.ask.label)
-    P.text(scr, 15, 10, T.fit(s.ask.ask, 34), P.rgb(N.snow2))
-    local x = P.text(scr, 15, 12, T.glyph("pad.btn.A.on"), P.rgb(N.green))
-    x = P.text(scr, x, 12, " yes", P.rgb(N.snow0))
-    x = P.text(scr, x + 4, 12, T.glyph("pad.btn.B.on"), P.rgb(N.yellow))
-    P.text(scr, x, 12, " no", P.rgb(N.snow0))
+    local words, row = M.wrap(s.ask.ask, 36), 9
+    P.window(scr, 12, 7, 40, #words + 6, s.ask.label)
+    for k, l in ipairs(words) do P.text(scr, 14, row + k - 1, l, P.rgb(N.snow2)) end
+    local y = row + #words + 1
+    local x = P.text(scr, 15, y, T.glyph("pad.btn.A.on"), P.rgb(N.green))
+    x = P.text(scr, x, y, " yes", P.rgb(N.snow0))
+    x = P.text(scr, x + 4, y, T.glyph("pad.btn.B.on"), P.rgb(N.yellow))
+    P.text(scr, x, y, " no", P.rgb(N.snow0))
+  elseif s.date then
+    local v = s.date.v
+    P.window(scr, 8, 6, 48, 11, "Date and time")
+    local parts = { { ("%04d"):format(v[1]), 12, 9 }, { ("%02d"):format(v[2]), 19, 9 }, { ("%02d"):format(v[3]), 24, 9 },
+      { ("%02d"):format(v[4]), 31, 9 }, { ("%02d"):format(v[5]), 36, 9 }, { ("UTC%+d"):format(v[6]), 23, 11 } }
+    P.text(scr, 17, 9, "-", P.rgb(N.snow1)); P.text(scr, 22, 9, "-", P.rgb(N.snow1)); P.text(scr, 34, 9, ":", P.rgb(N.snow1))
+    P.text(scr, 12, 11, "Time zone:", P.rgb(N.snow1))
+    for k, p in ipairs(parts) do
+      if k == s.date.f then P.hgradient(scr, p[2], p[3], #p[1], N.ice, N.ice, p[1], P.rgb(N.night0))
+      else P.text(scr, p[2], p[3], p[1], P.rgb(N.snow2)) end
+    end
+    P.text(scr, 12, 13, "Left/Right choose, Up/Down change", P.rgb(N.blue))
+    P.text(scr, 12, 14, "R1 held: by ten.  A set, B back", P.rgb(N.blue))
   end
 
   local foot = T.ROWS - 1
   P.hgradient(scr, 0, foot, T.COLS, N.night3, N.night0, "", P.rgb(N.snow0))
   local x = P.text(scr, 2, foot, T.glyph("pad.btn.A.on"), P.rgb(N.green))
-  x = P.text(scr, x, foot, s.ask and " yes" or " open", P.rgb(N.snow0))
-  if #s.path > 0 or s.view or s.ask then
+  x = P.text(scr, x, foot, s.ask and " yes" or s.date and " set" or " open", P.rgb(N.snow0))
+  if #s.path > 0 or s.view or s.ask or s.date then
     x = P.text(scr, x + 3, foot, T.glyph("pad.btn.B.on"), P.rgb(N.yellow))
     P.text(scr, x, foot, " back", P.rgb(N.snow0))
   end

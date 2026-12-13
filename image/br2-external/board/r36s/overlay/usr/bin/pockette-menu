@@ -493,6 +493,7 @@ card_eject() {
   pockette-cards eject > "$RUN/card-eject.txt" 2>&1 & ep=$!
   watch_job "$ep" 6 prog_read "$RUN/no-progress"   # no steps to count: the bar stays empty, the text counts seconds, the ping every 4 s
   if wait "$ep"; then pockette-cue 'done'; else pockette-cue error; fi
+  if [ -n "${PK_VIEW:-}" ]; then sed 's/^pockette-cards: //' "$RUN/card-eject.txt" > "$PK_VIEW"; return 0; fi
   cls; echo "Eject data card"; echo
   sed 's/^pockette-cards: //' "$RUN/card-eject.txt" | fold -s -w $((COLS-1)); echo; echo "Press a button."; wait_key
 }
@@ -504,8 +505,10 @@ card_format() {   # card_format exfat|ext4: erase the data card, after saying wh
   cls; echo "Format the data card as $1"; echo
   echo "This ERASES everything on the card in the second slot"; echo "($DATA_DISK, about $sz GB${DATA_FS:+, now $DATA_FS})."; echo "The boot card is not touched."
   [ "$1" = ext4 ] && { echo; echo "ext4 is read only by Linux: a Mac or Windows PC"; echo "cannot open it. exFAT is read everywhere."; }
-  echo; echo "B = no, keep it     A = go on"
-  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  if [ -z "${PK_CONFIRMED:-}" ]; then   # the graphical menu has said this and asked twice
+    echo; echo "B = no, keep it     A = go on"
+    while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  fi
   confirm "Erase the data card ($sz GB) now" || return 0
   cls; echo "Formatting the data card as $1..."; echo "Leave the card in until it says it is done."
   pockette-cards format "$1" --yes > "$RUN/card-format.txt" 2>&1 & fp=$!
@@ -747,6 +750,8 @@ do_item() {   # do_item NAME: what each item does
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
     "Install apps from card") if pockette-apps pending 2>/dev/null; then install_apps; else cls; echo "Nothing new in pockette/install on the cards."; echo; echo "Press a button."; wait_key; fi ;;
     "app:"*) run_app "${1#app:}" ;;
+    "clock:"*) _c=${1#clock:}; if pockette-clock set "${_c% *}" "${_c##* }" > "$RUN/clock-set.txt" 2>&1; then pockette-cue 'done'
+        else pockette-cue error; cls; echo "The date and time were not set:"; echo; sed 's/^pockette-clock: //' "$RUN/clock-set.txt"; echo; echo "Press a button."; wait_key; fi ;;
     "game:"*) GSEL=${1#game:}; [ -s "$RUN/games.tsv" ] || pockette-games > "$RUN/games.tsv"; game_start ;;
     *) run_app "$1" ;;
   esac

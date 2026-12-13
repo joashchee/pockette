@@ -45,7 +45,8 @@ and reports a user needs.
 - **Games** opens a window of runtimes, then that runtime's games (`D`: on the data card); A starts one, Y says what it is.
 - **Reports** (the device report, sound, battery, the cards, the kernel log, gauge readings) open in a scrolling window of the menu: the tool
   writes its text (`PK_VIEW`), the menu shows it when it comes back.
-- **Power off** and **Clear battery history** ask in a window (`PK_CONFIRMED`). Format, grow and the checks still ask on the console.
+- **Power off** and **Clear battery history** ask in a window (`PK_CONFIRMED`); **Format** asks in two; **Eject** shows its result in a window.
+  **Date and time** is set in a window. Grow, the checks and the questions about moving data still ask on the console.
 - **Developer** (hidden): the development and debugging tools, and only with the file `pockette/developer` on BOOT. The text menu hides the
   same items in their places. The split is proposed, the maintainer's to change.
 - The pad test is listed only in an image that has it.

@@ -48,7 +48,8 @@ local missing = {}
 local function walk(list)
   for _, it in ipairs(list) do
     local tool = it.run and it.run:gsub("^view:", ""):gsub("^yes:", "")
-    if it.items then walk(it.items) elseif not sh:find('"' .. tool .. '")', 1, true) then missing[#missing + 1] = tool end
+    if it.date then if not sh:find('"clock:"*)', 1, true) then missing[#missing + 1] = "clock:" end
+    elseif it.items then walk(it.items) elseif not sh:find('"' .. tool .. '")', 1, true) then missing[#missing + 1] = tool end
   end
 end
 walk(model.items({}, ALL))
@@ -98,4 +99,23 @@ check("no Developer group, lab or pad test by default", not plain.Developer and 
 check("the developer file shows them", labels({ developer = true, pong = true })["Speaker lab"] and labels({ pong = true })["Pad test (Pong)"])
 check("toast icons", model.toastIcon("Battery low: 15%") == "icon.sys.battery" and model.toastIcon("x", true) == "icon.sys.warning")
 for _, n in ipairs({ "icon.sys.warning", "icon.sys.bug", "icon.sys.datacard", "icon.sys.sound" }) do check("glyph " .. n, T.glyph(n)[1] ~= 63) end
+
+-- the date window: fields, wrapping, a month's last day, and the tool it gives
+s = model.new({}, { now = { year = 2026, month = 1, day = 31, hour = 23, min = 59 }, zone = 8 })
+model.date = nil
+for i, it in ipairs(s.items) do if it.label == "Settings" then s.sel[1] = i end end
+model.key(s, "accept")
+for i, it in ipairs(model.level(s)) do if it.label == "Date and time" then s.sel[2] = i end end
+check("Date and time opens a window", model.key(s, "accept") == nil and s.date ~= nil)
+model.draw(scr, s, {})
+model.key(s, "right"); model.key(s, "up")
+check("January 31 to February clamps the day", s.date.v[2] == 2 and s.date.v[3] == 28)
+model.key(s, "right"); model.key(s, "right"); model.key(s, "up")
+check("the hour wraps", s.date.v[4] == 0)
+check("A gives the tool", model.key(s, "accept") == "clock:2026-02-28 00:59 8" and s.date == nil)
+-- Format asks twice
+for i, it in ipairs(model.level(s)) do if it.label == "Format as exFAT" then s.sel[2] = i end end
+check("Format asks, then asks again", model.key(s, "accept") == nil and model.key(s, "accept") == nil and s.ask and model.key(s, "accept") == "yes:Format as exFAT")
+model.key(s, "accept"); model.draw(scr, s, {}); check("B at either window keeps the card", model.key(s, "back") == nil and s.ask == nil)
+check("wrap breaks between words", table.concat(model.wrap("aaa bbb ccc", 7), "|") == "aaa bbb|ccc")
 os.exit(bad)

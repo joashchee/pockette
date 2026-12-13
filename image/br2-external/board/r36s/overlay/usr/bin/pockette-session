@@ -26,6 +26,7 @@ while :; do
   rm -f "$RUN/next" "$RUN/menu-up"
   # what the menu lists: the games, whether the pad test is in the image, whether the Developer group shows
   if have pockette-games; then pockette-games > "$RUN/games.tsv" 2> "$RUN/games.err"; fi
+  if [ -r "$R/boot/pockette/timezone" ]; then cp "$R/boot/pockette/timezone" "$RUN/timezone"; else rm -f "$RUN/timezone"; fi
   if have pockette-pong; then echo 1 > "$RUN/have-pong"; else rm -f "$RUN/have-pong"; fi
   if [ -e "$R/boot/pockette/developer" ]; then echo 1 > "$RUN/developer"; else rm -f "$RUN/developer"; fi
   if have pockette-apps; then pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont' > "$RUN/apps"; fi

@@ -238,7 +238,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   a toast, idle power against the text menu. `menu.log` if the text menu shows instead.
 - [x] The games list in the menu (2026-12-13, `docs/UI.md`): windows by runtime, Y for more; reports in a scrolling window; Power off and Clear
   battery history ask in a window; a toast icon. Model tests; **not run in LOVE or on a unit**.
-- [ ] [M] The console's remaining everyday screens in the menu: the date dialog, Format, Eject and grow, the data-moving questions.
+- [x] The date dialog, Format's questions and Eject in the menu (2026-12-13; model tests only).
+- [ ] [S] Grow EASYROMS and the data-moving questions in the menu, if wanted: rare screens, the console's now in the same font.
 - [x] A hidden Developer menu (2026-12-13): the file `pockette/developer` on BOOT shows it; the text menu hides the same items.
 - [ ] [S] The maintainer tunes which items are Developer items and their order. **On a unit session, put `pockette/developer` on BOOT first.**
 - [x] The console in ANSIapps Mono 10x20 (2026-12-13): the font made at build time, loaded at boot; long lines wrapped to 64. No image built.
