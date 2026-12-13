@@ -181,8 +181,10 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `image/release.sh` refuses an image with it. `tests/test_card_image.sh`, `tests/test_release.sh`.
 - [x] **The whole-card image booted** (2026-12-13, unit `u-2c9ef08c`): menu, the automatic report, EASYROMS grown from 64 MB to 121 GB; no `logo.bmp`
   was needed.
-- [ ] [S] **A card from the image ends with a 64 MB data partition, not 2 GB:** `S04data` makes 2 GB on the first start, the grow removes it, and the old
-  64 MB games space becomes `/data` (shader cache, logs, apps added from a card). Keep 2 GB aside when growing, and do not make it just to remove it.
+- [x] **Room kept for `/data` when growing** (2026-12-13; a card from the image had 64 MB), and the grow powers off instead of restarting (the hang
+  seen on `u-2c9ef08c` too). `tests/test_bootcard.sh`, `tests/test_power.sh`; **not run on a unit**.
+- [ ] [S] On a unit, from a fresh whole card: `/data` is 2 GB after the grow, the unit turns off (also with the charger in) and starts again.
+- [ ] [S] The first start still makes a 2 GB data partition that the grow then removes (about 8 s once).
 - [ ] [S] The boot log's first line has no start time (`/proc` is not mounted yet), so the reports print a wrong line for `S01base`.
 - [ ] [S] Unit `u-2c9ef08c` ran hotter and drew more than the first: 84 C busy against 74 C, 1.6 W idle against 1.4 W (one report each, different charge).
   Measure both again alike; the Wi-Fi chip is powered with no driver.
@@ -476,7 +478,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   since ours had not booted), found and checked clean on every boot since, `S04data` 0.4 s, 117 files after a few games (Mesa's cache). macOS's
   `diskutil list` showed the new partition as free space until the card was put in again; `fdisk -d` showed it.
 - [ ] [S] On the unit: a restart leaves `/data/log/dmesg-*.txt` (needs a restart that comes back: below).
-- [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09; TreeOS's notes say its U-Boot can stall on a warm
+- [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09, again 2026-12-13 on a second unit; TreeOS's notes say its U-Boot can stall on a warm
   reboot). Try `pockette/restart-by-alarm` (built 2026-12-11, `docs/MENU.md`: the RK817's alarm wakes it after a power off). Our loader (stage 2b)
   is the other fix.
 - [x] Cards the installer writes get the same data partition (2026-12-11): the whole-card image leaves the card's free space, and the first boot

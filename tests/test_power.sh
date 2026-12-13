@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests the menu's Sleep, the restart the card grow ends with (no Restart item: it hangs on the unit), the power key's watcher and the GPU clock hold (to try on the unit) against fakes. Says nothing about
+# Tests the menu's Sleep, the power off the card grow ends with (a warm restart hangs on the unit), the power key's watcher and the GPU clock hold (to try on the unit) against fakes. Says nothing about
 # whether a real R36S sleeps, wakes or restarts.
 # usage: sh tests/test_power.sh   (SH=dash for dash)
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd); SH=${SH:-sh}
@@ -25,13 +25,13 @@ menu $(down 7) a $(down 2) a a
 chk "a kernel with no suspend to RAM says so and writes nothing" "grep -q 'this kernel cannot' $W/screen && [ \"\$(cat $R/sys/power/state)\" = freeze ]"
 : > "$R/sys/class/rtc/rtc0/wakealarm"
 restart
-chk "Restart is a plain reboot" "grep -q '^reboot' $R/calls && ! grep -q '^poweroff' $R/calls"
+chk "a restart is a power off: a warm reboot hangs on the unit" "grep -q '^poweroff' $R/calls && ! grep -q '^reboot' $R/calls"
 : > "$R/boot/pockette/restart-by-alarm"
 restart
 chk "with restart-by-alarm: the clock chip is set 10 s ahead and the unit powered off" "[ \"\$(cat $R/sys/class/rtc/rtc0/wakealarm)\" = +10 ] && grep -q '^poweroff' $R/calls && ! grep -q '^reboot' $R/calls"
 rm "$R/sys/class/rtc/rtc0/wakealarm"
 restart
-chk "and without a clock alarm it reboots as usual" "grep -q '^reboot' $R/calls && ! grep -q '^poweroff' $R/calls"
+chk "and without a clock alarm it powers off" "grep -q '^poweroff' $R/calls && ! grep -q '^reboot' $R/calls"
 
 # the power key: a short press sleeps, held two seconds it powers off
 printf 'N: Name="rk805 pwrkey"\nH: Handlers=event3\n' > "$R/proc/bus/input/devices"

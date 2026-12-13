@@ -7,7 +7,7 @@ partition and 108.9 GB free. **Settings > Boot card > Grow EASYROMS to fill card
 ## By itself on the first boot
 
 The first boot also does this without asking, when EASYROMS holds 256 MB or less (a freshly flashed card): the screen says so, with the
-progress bar and ping, and the unit restarts. It is tried once per card (`pockette/grow-first-boot-done` on BOOT, written before it
+progress bar and ping, and the unit turns off (press the power button to start it again: a warm restart hangs). It is tried once per card (`pockette/grow-first-boot-done` on BOOT, written before it
 starts, so a failure cannot loop). A card with more on EASYROMS is left to the menu. To stop it, make a file `pockette/no-grow` on BOOT
 before the first boot.
 
@@ -18,10 +18,11 @@ places, all used. So `pockette-bootcard grow` does this:
 
 1. Saves the table to BOOT (`pockette/partition-table-before-grow.txt`).
 2. Removes the data partition (partition 4: only the shader cache and boot logs).
-3. Makes a new exFAT partition from there to the end of the card.
+3. Makes a new exFAT partition from there to the end of the card, leaving room for the data partition: it starts at least 2 GB (an eighth of the
+   space on a small card) after the old games space began.
 4. Copies every file to it, then reads both back and compares them byte for byte.
 5. Rewrites the table in one write: the new partition is number 3, the old games space is number 4.
-6. Blanks the old games space; at the restart `S04data` makes it the data partition (`DATA-PARTITION.md`).
+6. Blanks the start of the old games space; at the next start `S04data` makes it, with the room kept, the data partition (`DATA-PARTITION.md`).
 
 Until step 5 the old EASYROMS is only read. A failure before it leaves the games where they were, and running it again starts over.
 BOOT and the system partition are never written. A partition 4 that Pockette did not make is left alone. The log is
@@ -31,7 +32,7 @@ Afterwards partition 3 comes after partition 4 on the card ("table entries are n
 Windows show it is untested.
 
 On the screen: the sizes and what will happen, two confirmations (starting on No), then a progress bar and the ping, the done or error cue,
-and a restart. The time depends on how much is on EASYROMS and the card's speed; unmeasured.
+and a power off. The time depends on how much is on EASYROMS and the card's speed; unmeasured.
 
 ## Tested
 

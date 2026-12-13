@@ -122,7 +122,7 @@ New menu items for the next run: **Speaker loud test** and **Headphone test (for
   powers off** cleanly. Where the kernel cannot suspend, a short press powers off.
 - **Settings > Sleep** does the same, after saying how to wake it and what to do if it does not. Sleep is suspend to RAM (`pockette-sleep`:
   `echo mem > /sys/power/state`); on waking the sound is set up again, and the power key's watcher leaves the waking press alone.
-- **Restart** (no menu item since 2026-12-13; only *Grow EASYROMS* restarts): a plain reboot, which hung on a black screen on the unit. With an empty file `pockette/restart-by-alarm` on BOOT it sets the
+- **Restart** (no menu item since 2026-12-13): a warm reboot hangs on a black screen (two units), so *Grow EASYROMS* powers the unit off. With an empty file `pockette/restart-by-alarm` on BOOT it sets the
   clock chip's alarm 10 s ahead and powers off instead, a full power cycle. Whether the RK817 turns the unit on from its alarm is the thing
   to see.
 - **`pockette/gpu-performance`** on BOOT holds the GPU at its top clock while a game runs (`CLOCK.md`).

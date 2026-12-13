@@ -42,7 +42,7 @@ EOF
   echo hidden > /t/roms/.hidden
   (cd /t/roms && find . -type f -exec sha256sum {} + | sort -k2) > /t/before.sum
 }
-run() { PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DISK=$LOOP PK_MOUNTS=/proc/mounts sh $OV/usr/bin/pockette-bootcard "$@"; }
+run() { PK_DATA_MB=${DATA_MB-0} PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DISK=$LOOP PK_MOUNTS=/proc/mounts sh $OV/usr/bin/pockette-bootcard "$@"; }
 part() { sfdisk --dump $LOOP | sed -n "s|^${LOOP}p$1 *:||p" | tr -d ' '; }
 same() { mount -t exfat -o ro ${LOOP}p3 /t/m && (cd /t/m && find . -type f -exec sha256sum {} + | sort -k2) > /t/after.sum; umount /t/m; cmp -s /t/before.sum /t/after.sum; }
 
@@ -69,6 +69,17 @@ chk "the label is still EASYROMS" "[ \"\$(blkid -s LABEL -o value ${LOOP}p3)\" =
 PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DATA_DISK=$LOOP sh $OV/etc/init.d/S04data
 chk "after the restart S04data makes partition 4 the data partition" "[ \"\$(blkid -s LABEL -o value ${LOOP}p4)\" = pkdata ]"
 chk "it cannot be grown twice" "run plan | grep -q 'already been grown'"
+
+# room for the data partition (a fresh card's 64 MB games space is not enough for /data)
+card pkdata
+chk "by default an eighth of a small card is kept for /data" "DATA_MB= run plan | grep -q NEW_MB=2590"
+DATA_MB=500 run grow --yes; rc=$?
+chk "with 500 MB kept: the new games partition starts that far on" "[ $rc = 0 ] && [ \"\$(part 3)\" = start=1253376,size=5038080,type=7 ] && [ \"\$(part 4)\" = start=229376,size=1024000,type=83 ]"
+rm -rf $R/run/*; settle; losetup -d $LOOP; attach
+sed -i "s|^/dev/loop[0-9]*p4|${LOOP}p4|" $R/boot/pockette/data-partition.txt
+chk "the games are all there" same
+PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DATA_DISK=$LOOP sh $OV/etc/init.d/S04data
+chk "and S04data makes the 500 MB data partition" "[ \"\$(blkid -s LABEL -o value ${LOOP}p4)\" = pkdata ] && [ \"\$(blockdev --getsize64 ${LOOP}p4)\" = 524288000 ]"
 
 card somethingelse
 chk "a partition 4 that is not ours is left alone" "! run grow --yes && [ \"\$(part 4)\" = start=843776,size=204800,type=83 ]"

@@ -1,12 +1,12 @@
 #!/bin/sh
 # pockette-bootcard: grows the games partition (EASYROMS, partition 3 of the boot card) into the card's free space (docs/BOOT-CARD.md).
 #   plan           can it grow, and by how much: KEY=value lines; exit 1 with WHY= when it cannot
-#   grow --yes     do it; the unit must restart afterwards
+#   grow --yes     do it; the unit must be turned off and on afterwards
 # exFAT cannot be resized, and the card's table (MBR) has four places, so the files are COPIED: the data partition (partition 4: only the
 # shader cache and boot logs) is given up for a moment, a new exFAT partition is made from there to the end of the card, every file is copied
 # to it and compared byte for byte, and only then is the table rewritten (one sector) so the new one is partition 3. The old games space
-# becomes the data partition, which S04data formats at the next boot. Until that one write, the old EASYROMS is only ever read.
-# A run that stopped half way is picked up by running it again. PK_ROOT, PK_DISK and PK_MOUNTS are for the tests.
+# and the space kept after it become the data partition, which S04data formats at the next boot. Until that one write, the old EASYROMS is only ever read.
+# A run that stopped half way is picked up by running it again. PK_ROOT, PK_DISK and PK_MOUNTS are for the tests; PK_DATA_MB sets the room kept.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 DISK=${PK_DISK:-/dev/mmcblk0}
 MOUNTS=${PK_MOUNTS:-$R/proc/mounts}
@@ -54,6 +54,13 @@ look() {   # reads the card: sets TABLE, S3 N3 (partition 3), S4 N4 (partition 4
     [ "$S4" -ge $((S3 + N3)) ] || no "the games partition has already been grown"
     NSTART=$S4
   fi
+  # room for the data partition, from where the games are now to where the new games partition starts: 2 GB, or an eighth of the space on a
+  # small card (a freshly flashed card's games partition is 64 MB, which is all /data got without this)
+  keep=$(( (SECTORS - S3) / 8 )); [ "$keep" -gt $((2048 * 2048)) ] && keep=$((2048 * 2048))
+  [ -n "${PK_DATA_MB:-}" ] && keep=$((PK_DATA_MB * 2048))
+  least=$(( (S3 + keep + 2047) / 2048 * 2048 ))
+  [ "$NSTART" -ge "$least" ] || NSTART=$least
+  DSIZE=$((NSTART - S3))   # the data partition's size after the swap
   NSIZE=$(( (SECTORS - NSTART) / 2048 * 2048 ))
   [ $((NSIZE - N3)) -ge $((MIN_GAIN_MB * 2048)) ] || no "there is no free space worth adding: the games partition already uses the card"
 }
@@ -61,7 +68,7 @@ look() {   # reads the card: sets TABLE, S3 N3 (partition 3), S4 N4 (partition 4
 used_kb() { df -k "$1" 2>/dev/null | awk 'NR==2 {print $3}'; }
 
 cmd_plan() {
-  [ -e "$RESTART" ] && no "the games partition has been grown: restart the unit"
+  [ -e "$RESTART" ] && no "the games partition has been grown: restart the unit (turn it off and on)"
   look
   at=$(awk -v d="$P3" '$1 == d { print $2; exit }' "$MOUNTS" 2>/dev/null)
   u=; [ -n "$at" ] && u=$(used_kb "$at")
@@ -143,7 +150,7 @@ cmd_grow() {
 
   progress 99 "switching to the new partition"
   now=$(sfdisk --dump "$DISK" 2>/dev/null) || fail "the table could not be read"
-  want=$(printf '%s\n' "$now" | sed -e "s|^\($P3 *:\).*|\1 start=$NSTART, size=$NSIZE, type=7|" -e "s|^\($P4 *:\).*|\1 start=$S3, size=$N3, type=83|")
+  want=$(printf '%s\n' "$now" | sed -e "s|^\($P3 *:\).*|\1 start=$NSTART, size=$NSIZE, type=7|" -e "s|^\($P4 *:\).*|\1 start=$S3, size=$DSIZE, type=83|")
   printf '%s\n' "$want" > "$RUN/bootcard.table"
   # the one write that changes which partition is EASYROMS
   sf "$DISK" < "$RUN/bootcard.table" || { printf '%s\n' "$now" | sf "$DISK"; fail "the new table could not be written"; }
@@ -151,13 +158,13 @@ cmd_grow() {
   after=$(sfdisk --dump "$DISK" 2>/dev/null)
   [ "$(field "$after" "$P3" start)" = "$NSTART" ] && [ "$(field "$after" "$P4" start)" = "$S3" ] || { printf '%s\n' "$now" | sf "$DISK"; fail "the new table did not read back"; }
   : > "$RESTART"; rm -f "$STATE"; sync
-  # the old games space becomes the data partition: blanked, and named for S04data to format at the next boot
+  # the old games space and the room after it become the data partition: blanked, and named for S04data to format at the next boot
   if dd if=/dev/zero of="$DISK" bs=512 seek="$S3" count=16384 conv=notrunc,fsync 2>/dev/null; then
-    echo "$P4 $S3 $N3" > "$MADE"
+    echo "$P4 $S3 $DSIZE" > "$MADE"
   fi
   sync
   progress 100 "done"
-  say "EASYROMS is now $((NSIZE / 2048)) MB. Restart the unit."
+  say "EASYROMS is now $((NSIZE / 2048)) MB, /data $((DSIZE / 2048)) MB. Turn the unit off and on."
 }
 
 case ${1:-plan} in

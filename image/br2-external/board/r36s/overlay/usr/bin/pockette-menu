@@ -453,9 +453,10 @@ grow_run() {   # pockette-bootcard grow, with the bar and the ping; its status
   watch_job "$gp" 6 prog_count "$RUN/bootcard.progress"; drop_keys
   wait "$gp"
 }
-grow_done() {   # restart_how: "key" waits for a button, anything else restarts after a moment
+grow_done() {   # how: "key" waits for a button, anything else goes on after a moment
   pockette-cue 'done'; cls; echo "Done: EASYROMS is now $((NEW_MB / 1024)) GB."; echo
-  if [ "$1" = key ]; then echo "Press a button to restart."; wait_key; else echo "Restarting..."; nap 3; fi
+  if [ -e "$R/boot/pockette/restart-by-alarm" ]; then echo "The unit restarts now."; else echo "The unit turns off now."; echo "Press the power button to start it again."; fi
+  if [ "$1" = key ]; then echo; echo "Press a button to go on."; wait_key; else nap 8; fi
   do_restart
 }
 grow_failed() { pockette-cue error; cls; echo "EASYROMS was not grown:"; echo; sed 's/^pockette-bootcard: //' "$RUN/bootcard.out" | tail -n 6; echo; echo "Press a button."; wait_key; }
@@ -470,7 +471,7 @@ first_boot_grow() {   # once per card, by itself: EASYROMS takes the card's free
   [ "$CAN" = yes ] || return 0
   case $USED_MB in ''|*[!0-9]*) return 0;; esac
   [ "$USED_MB" -le "${PK_AUTOGROW_MAX_MB:-256}" ] || return 0
-  cls; echo "First start: giving EASYROMS the whole card"; echo "($((NOW_MB / 1024)) GB to $((NEW_MB / 1024)) GB)."; echo "Leave the unit on. It restarts when done."
+  cls; echo "First start: giving EASYROMS the whole card"; echo "($((NOW_MB / 1024)) GB to $((NEW_MB / 1024)) GB)."; echo "Leave the unit on. It turns off when done."
   # the boot's tidy may still have a file open on EASYROMS: a refusal changes nothing, so try again
   _try=1
   while ! grow_run; do
@@ -487,22 +488,22 @@ card_grow() {   # the boot card's games partition into the card's free space (do
   cls; echo "Grow EASYROMS to fill the card"; echo
   echo "Now:   $((NOW_MB / 1024)) GB ($((USED_MB)) MB used)"; echo "After: $((NEW_MB / 1024)) GB"; echo
   echo "Your files are copied to a new, bigger"; echo "partition and checked one by one before the"; echo "old one is given up. The shader cache and"; echo "boot logs start again from empty."; echo
-  echo "Plug in the charger. The unit restarts after."
+  echo "Plug in the charger. The unit turns off after."
   echo; echo "B = no     A = go on"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   confirm "Grow EASYROMS now" || return 0
   cls; echo "Growing EASYROMS..."; echo "Leave the unit on until it says it is done."
   if grow_run; then grow_done key; else grow_failed; fi
 }
-do_restart() {   # restart. To try (the file pockette/restart-by-alarm on BOOT): a warm restart hung on a black screen on the unit, so instead
-  # the clock chip is set to wake the unit in a few seconds and it is powered off, which is a full power cycle.
+do_restart() {   # after a change that needs a fresh start. A warm restart hangs on a black screen (seen on two units), so the unit is powered off
+  # and the person turns it on. To try (the file pockette/restart-by-alarm on BOOT): the clock chip is set to wake it in a few seconds.
   sync; ui_stop
   _wa=$R/sys/class/rtc/rtc0/wakealarm
   if [ -e "$R/boot/pockette/restart-by-alarm" ] && [ -w "$_wa" ]; then
     { echo 0 > "$_wa"; echo +10 > "$_wa"; } 2>/dev/null
-    if [ -n "$(cat "$_wa" 2>/dev/null)" ]; then echo "Restarting: the unit turns off, then on again in 10 seconds."; echo "If it does not, press the power key."; nap 3; poweroff; return; fi
+    if [ -n "$(cat "$_wa" 2>/dev/null)" ]; then echo "Restarting: the unit turns off, then on again in 10 seconds."; echo "If it does not, press the power key."; nap 3; fi
   fi
-  reboot
+  poweroff
 }
 do_sleep() {   # suspend to RAM (pockette-sleep); the power key wakes it. Not yet tried on a unit
   if ! grep -q -w mem "$R/sys/power/state" 2>/dev/null; then cls; echo "Sleep: this kernel cannot."; echo; echo "Press a button."; wait_key; return 0; fi
