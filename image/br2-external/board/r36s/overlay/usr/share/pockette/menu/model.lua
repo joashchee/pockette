@@ -77,7 +77,7 @@ function M.items(apps, opt)
   }
   if opt.developer then
     top[#top + 1] = group("Developer", "icon.sys.bug", "for development and debugging", {
-      run("Full report (2 min)"), run("Runtime check"), run("DOS IO Check"), run("LED check"), run("Memory check"), view("Kernel log"),
+      run("Benchmark"), run("Full report (2 min)"), run("Runtime check"), run("DOS IO Check"), run("LED check"), run("Memory check"), view("Kernel log"),
       run("Graphics driver"), run("Graphics compare"), run("Speaker loud test"), run("Headphone test (forced)"), run("Jack watch"),
       run("Jack pin scan"), run("Speaker lab"), run("Right earphone lab"), view("Capacity measurements"), view("Gauge readings"),
     })

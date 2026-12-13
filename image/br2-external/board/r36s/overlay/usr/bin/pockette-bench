@@ -1,0 +1,46 @@
+#!/bin/sh
+# pockette-bench [--out DIR]: every measurement in one run, for the README's Performance figures (docs/BENCHMARK.md): the full report (boot,
+# CPU, storage, idle and busy power, heat), the Memory check (DDR clock, copy speed, memtester) and the Runtime check (display load, one
+# benchmark game a runtime). Writes bench-N.txt in the unit's folder, the three reports' own files beside it, and prints its path. A part
+# the image does not have is SKIP. About 12 minutes; leave the unit alone, charger out. Progress: $RUN/bench.progress.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+out=
+while [ $# -gt 0 ]; do case $1 in --out) shift; out=$1 ;; *) echo "usage: pockette-bench [--out DIR]" >&2; exit 2 ;; esac; shift; done
+[ -n "$out" ] || out=$(pk_unit_dir)
+mkdir -p "$out" || { echo "pockette-bench: cannot write to $out" >&2; exit 1; }
+n=1; while [ -e "$out/bench-$n.txt" ]; do n=$((n+1)); done
+F=$out/bench-$n.txt
+prog() { printf '%s 3 %s %s %s\n' "$1" "$(pk_cs)" "$2" "$3" > "$RUN/bench.progress"; }
+part() { printf '\n== %s ==\n' "$1" >> "$F"; }
+failed=0
+printf '# pockette bench %s, %s\nunit: %s\nkernel: %s\nimage: %s\n' "$n" "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" "$(pk_unit_id)" \
+  "$(uname -r 2>/dev/null)" "$(cat "$R/etc/pockette-version" 2>/dev/null)" > "$F"
+
+prog 1 150 "full report: boot, CPU, storage, power"
+part "full report"
+if have pockette-spike-report; then
+  mkdir -p "$out/bench-$n-full"
+  if pockette-spike-report --out "$out/bench-$n-full" --no-cue --no-buttons > "$RUN/bench-full.log" 2>&1; then
+    r=$(ls "$out/bench-$n-full"/*.txt 2>/dev/null | head -n 1)
+    echo "file: bench-$n-full/${r##*/}" >> "$F"
+    [ -n "$r" ] && awk '/^== /{keep = /^== (boot|budget|idle 30 s|busy 15 s|thermal|storage) ?/} keep' "$r" >> "$F"
+  else echo "FAIL the full report ended with an error" >> "$F"; failed=1; fi
+else echo "SKIP not in this image" >> "$F"; fi
+
+# each check writes its own file in the unit's folder and prints its path
+check() {   # check TITLE COMMAND SED-RANGE
+  part "$1"
+  have "$2" || { echo "SKIP not in this image" >> "$F"; return 0; }
+  f=$("$2" 2> "$RUN/bench-$2.log"); rc=$?
+  [ -r "$f" ] && { echo "file: ${f##*/}"; sed -n "$3" "$f"; } >> "$F"
+  [ "$rc" -eq 0 ] && [ -r "$f" ] || { echo "FAIL $2 ended with $rc" >> "$F"; failed=1; }
+}
+prog 2 300 "memory: clock, copy speed, errors"
+check "memory" pockette-mem-check '/^ddr clock:/,/^memtester:/p'
+prog 3 300 "display: a game on each runtime"
+check "runtimes" pockette-runtime-check '/^== summary/,$p'
+printf '\nend\n' >> "$F"
+rm -f "$RUN/bench.progress"
+sync
+echo "$F"
+exit "$failed"

@@ -18,6 +18,9 @@ Not run on a unit.
 - The sound check's volume-key step plays its tone for the whole time it waits.
 - Ren'Py games should start much sooner: the engine's scripts are compiled in the image.
 - The console screens use ANSIapps Mono, 64x24 cells, as the menu does.
+- The date and time, the Format questions and Eject are in the menu.
+- The MIDI check also tries a device plugged in while a DOS program runs.
+- A Benchmark item (with the development tools) runs every measurement in one go.
 
 ## 0.0.16
 

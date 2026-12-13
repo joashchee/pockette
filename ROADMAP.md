@@ -356,7 +356,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] A Wi-Fi toast once the image has Wi-Fi.
 - [ ] [M] Built-in Wi-Fi, for boards that have it: a 2 GB unit carries a Realtek RTL8188EU on USB (`0bda:8179`, on the OTG port's controller; read on the unit under stock ArkOS, 2026-12-13). Our trimmed kernel has `CONFIG_WLAN` off. Needs the driver (mainline `rtl8xxxu`, to be confirmed on 6.12), its firmware file (licence and pinned hash in `NOTICE`), any power supply in the device tree, a way to join a network from the menu, and Wi-Fi off unless wanted (idle power). To try on the unit: does a device on the OTG port work beside it (a report on V30 boards says no).
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
-- [ ] [M] Benchmark harness on the unit (display load, CPU, GPU, memory, storage, boot, power); the spike report is its start.
+- [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
+  Runtime check in one `bench-N.txt`. Fake-part tests.
+- [ ] [S] On the unit: run Benchmark charger out; its figures go in the README's Performance section.
 - [ ] [XL] Panels beyond Panel 4: a panel table for the carousel, a board-name question, a boot-time picker, one owner per revision; each panel untested until an owner confirms it.
 - [ ] [XL] Ports re-tested on the new image; anything linking `librga.so.2` fixed or replaced (the runtimes: section 5c).
 - [ ] [XL] The tuning programme from the benchmarks (display load in the DOS runtime, CPU, GPU, memory, storage, power); ongoing.

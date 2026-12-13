@@ -18,7 +18,7 @@ while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Boot card >"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
@@ -34,6 +34,19 @@ if [ ! -e "$R/boot/pockette/developer" ]; then
 fi
 have pockette-pong || CHECKS=$(printf '%s' "$CHECKS" | sed 's/Pad test (Pong)|//')
 
+run_bench() {   # every measurement in one run (docs/BENCHMARK.md)
+  have pockette-bench || { cls; echo "Benchmark: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Benchmark"; echo; echo "The full report, the Memory check and the Runtime check,"; echo "about 12 minutes. Unplug the charger; leave it alone."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/bench-N.txt"; echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "Benchmark: running. Leave the unit alone."; echo "A soft ping every 4 s while it works (not while a game plays)."
+  rm -f "$RUN/bench.progress"; pockette-bench > "$RUN/bench.out" 2> "$RUN/bench.log" & bp=$!
+  watch_job "$bp" 6 prog_read "$RUN/bench.progress"; wait "$bp"; rc=$?
+  drop_keys; ui_start; f=$(cat "$RUN/bench.out" 2>/dev/null)
+  if [ ! -r "$f" ]; then pockette-cue error; cls; echo "Benchmark stopped with an error:"; tail -n 5 "$RUN/bench.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  pager "$f"
+}
 run_report() {   # the quick device report on screen and on the boot drive
   busy "Device report: reading the unit and its cards..." "$RUN/report.txt" pockette-report --save
   pager "$RUN/report.txt"
@@ -715,6 +728,7 @@ do_item() {   # do_item NAME: what each item does
     "Output: mono/stereo") m=$(pockette-sound mode); if [ "$m" = mono ]; then pockette-sound mode stereo; else pockette-sound mode mono; fi
        cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one"; echo "(the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
     "Runtime check") run_runtime_check ;;
+    "Benchmark") run_bench ;;
     "Pad test (Pong)") run_pong ;;
     "Device report") run_report ;;
     "Sound status") run_status ;;
