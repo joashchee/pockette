@@ -334,6 +334,11 @@ chk "menu: Settings > Data card > status" "grep -q 'Eject data card' $W/menu5.ou
 # first boot (docs/BOOT-CARD.md): a nearly empty EASYROMS is grown by itself, once; one with files on it is not
 printf '#!/bin/sh\necho reboot >> "%s/reboot.calls"\n' "$W" > "$B/reboot"; chmod +x "$B/reboot"
 fake_card() { printf '#!/bin/sh\n[ "$1" = plan ] && { echo CAN=yes; echo NOW_MB=5120; echo NEW_MB=110592; echo USED_MB=%s; exit 0; }\necho "$*" >> "%s/grow.calls"\n' "$1" "$W" > "$B/pockette-bootcard"; chmod +x "$B/pockette-bootcard"; }
+# On a console "stty size" answers: the menu's arguments must survive it (on the unit, --prepare ran the whole text menu)
+printf '#!/bin/sh\necho "30 80"\n' > "$B/stty"; chmod +x "$B/stty"; printf 'eof\n' > "$W/keys8"
+PK_KEYFILE="$W/keys8" $SH "$B/pockette-menu" --prepare > "$W/menu8.out" 2>&1 < /dev/null
+chk "--prepare returns without drawing the menu, with a console's size known" '! grep -q "Checks and reports" "$W/menu8.out"'
+rm -f "$B/stty"
 boot_menu() { printf 'eof\n' > "$W/keys7"; PK_KEYFILE="$W/keys7" $SH "$B/pockette-menu" > "$W/menu7.out" 2>&1 < /dev/null; }
 rm -f "$R/boot/pockette/grow-first-boot-done" "$W/grow.calls"
 fake_card 3; boot_menu
@@ -347,7 +352,7 @@ chk "first boot with EASYROMS not open: left alone" "[ ! -e $W/grow.calls ]"
 rm -f "$W/reboot.calls" "$B/reboot"
 # Settings > Boot card (docs/BOOT-CARD.md): asks first, and B leaves the card alone
 printf '#!/bin/sh\n[ "$1" = plan ] && { echo CAN=yes; echo NOW_MB=5120; echo NEW_MB=110592; echo USED_MB=900; exit 0; }\necho "$*" >> "%s/grow.calls"\n' "$W" > "$B/pockette-bootcard"; chmod +x "$B/pockette-bootcard"
-printf 'up\nup\nup\na\nup\na\na\nb\nb\nb\neof\n' > "$W/keys6"
+printf 'up\nup\na\nup\na\na\nb\nb\nb\neof\n' > "$W/keys6"
 PK_KEYFILE="$W/keys6" $SH "$B/pockette-menu" > "$W/menu6.out" 2>&1 < /dev/null
 chk "menu: Settings > Boot card says the sizes, and B grows nothing" "grep -q 'After: 108 GB' $W/menu6.out && [ ! -e $W/grow.calls ]"
 rm -f "$B/pockette-bootcard"

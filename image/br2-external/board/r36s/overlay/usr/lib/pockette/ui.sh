@@ -1,7 +1,8 @@
 # The console UI of the menu and the sound check: keys from the pad, a scroll region under a top bar, and the TOAST over that bar.
 # Sourced after common.sh. Tests set PK_KEYFILE (one key a line; "t+N" moves the clock N hundredths; the file's end is "eof") and FAKE_NOW.
 ROWS=30; COLS=80
-case $(stty size 2>/dev/null) in [0-9]*" "[0-9]*) set -- $(stty size); ROWS=$1; COLS=$2;; esac
+# never "set --" here: a sourced file's top level would replace the script's own arguments (--prepare, --item), as it did on the unit (2026-12-13)
+_sz=$(stty size 2>/dev/null); case $_sz in [0-9]*" "[0-9]*) ROWS=${_sz% *}; COLS=${_sz#* };; esac
 EV=$RUN/events
 FAKE_NOW=${FAKE_NOW:-1000}
 EOF_SEEN=0

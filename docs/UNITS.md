@@ -30,6 +30,11 @@ pockette-units/
 
 `index.tsv` columns: unit, id-source, boots, last-kernel, memtotal-kb, cpu-leakage, performance, sd-card, board-name, panel.
 
+## Keeping what comes back
+
+Each time a card returns: `tools/keep-reports.sh` copies every unit's folder to `units/<id>/` (ignored by git; nothing kept is overwritten or removed),
+and a unit that is new, or ran something new, gets its row in `UNITS-TESTED.md`, so a later test can be aimed at a variant.
+
 ## Where it runs
 
 `S06unit` at boot (right after BOOT is mounted and the modules load) runs `pockette-unit register`: the ID, `unit.txt`, `index.tsv`.

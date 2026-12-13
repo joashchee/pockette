@@ -59,7 +59,11 @@ local function act(a)
 end
 
 function love.load()
+  io.stdout:setvbuf("no")
   T.init()
+  local w, h, flags = love.window.getMode()
+  print("window", w, h, "fullscreen", tostring(flags.fullscreen), "driver", os.getenv("SDL_VIDEODRIVER"))
+  print("renderer", love.graphics.getRendererInfo())
   scr = T.screen()
   state = model.new(lines(RUN .. "/apps"))
   local s = lines(STATE) -- come back where the tool was chosen from
@@ -104,7 +108,7 @@ end
 function love.run()
   love.load()
   love.timer.step()
-  local frames = 0
+  local frames, todo = 0, 0
   return function()
     love.event.pump()
     for name, a, b, c, d in love.event.poll() do
@@ -113,7 +117,9 @@ function love.run()
     end
     local dt = love.timer.step()
     love.update(dt)
-    if dirty or shot then
+    -- on the unit a single present stayed on a black screen until the next one (2026-12-13): every change is presented three times
+    if dirty then todo, dirty = 3, false end
+    if todo > 0 or shot then
       love.graphics.origin()
       love.draw()
       frames = frames + 1
@@ -122,7 +128,7 @@ function love.run()
       end
       love.graphics.present()
       if not up then up = io.open(RUN .. "/menu-up", "w"); if up then up:close() end end -- pockette-session waits for this
-      dirty = false
+      todo = todo - 1
     end
     love.timer.sleep(input.stick_active(pad) and 0.02 or 0.05)
   end

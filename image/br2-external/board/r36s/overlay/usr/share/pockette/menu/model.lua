@@ -31,7 +31,7 @@ function M.items(apps)
       run("Speaker loud test"), run("Headphone test (forced)"), run("Jack watch"), run("Jack pin scan"), run("Speaker lab"),
       run("Right earphone lab"), run("Capacity measurements"), run("Gauge readings"), run("Use by app"), run("Clear battery history"),
     }),
-    group("Power", "icon.sys.power", "sleep, restart, power off", { run("Sleep"), run("Restart"), run("Power off") }),
+    group("Power", "icon.sys.power", "sleep and power off", { run("Sleep"), run("Power off") }),
   }
 end
 

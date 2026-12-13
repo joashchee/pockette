@@ -9,3 +9,5 @@ build/
 local_hardware_assets/
 third_party_images/
 build-out/
+# every unit's raw reports, kept by tools/keep-reports.sh
+units/

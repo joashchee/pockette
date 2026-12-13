@@ -1,14 +1,24 @@
 #!/bin/sh
 # pockette-session (tty1): the graphical menu (LOVE, docs/UI.md) chooses, the console runs what was chosen, and the menu comes back.
 # The text menu (pockette-menu) is the fallback: with no LOVE in the image, with the file pockette/console-menu on BOOT, or when the
-# graphical menu does not draw its first screen in 20 s or ends twice without a choice. Its output goes to menu.log in the unit's folder.
+# graphical menu does not draw its first screen in 20 s or ends twice without a choice. In the unit's folder: session.log says each step and
+# why the text menu came up; menu.log is the graphical menu's own output from its last run.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/unit.sh" 2>/dev/null
 LOVE=${POCKETTE_LOVE115:-/usr/lib/love-11.5/bin/love}
 MENU=${POCKETTE_MENU_APP:-/usr/share/pockette/menu}
-text() { exec pockette-menu; }
-[ -e "$R/boot/pockette/console-menu" ] && text
-[ -x "$LOVE" ] && [ -f "$MENU/main.lua" ] || text
+keep() {   # keep TEXT: a line in session.log, and the graphical menu's output beside it, on BOOT
+  have pk_unit_dir || return 0
+  d=$(pk_unit_dir); mkdir -p "$d" 2>/dev/null
+  [ "$(cat "$d/session.log" 2>/dev/null | wc -c)" -lt 65536 ] || mv "$d/session.log" "$d/session.log.old"
+  echo "$(date '+%F %T') $1" >> "$d/session.log"
+  [ -f "$RUN/menu.log" ] && cp "$RUN/menu.log" "$d/menu.log" 2>/dev/null
+  return 0
+}
+text() { keep "text menu: $1"; exec pockette-menu; }
+[ -e "$R/boot/pockette/console-menu" ] && text "asked for by pockette/console-menu"
+{ [ -x "$LOVE" ] && [ -f "$MENU/main.lua" ]; } || text "no LOVE or no menu in the image"
+keep "start"
 pockette-menu --prepare
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} LOVE_GRAPHICS_USE_OPENGLES=1 HOME="$RUN" XDG_DATA_HOME="$RUN/xdg" POCKETTE_RUN="$RUN"
 fails=0
@@ -19,16 +29,16 @@ while :; do
   if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
   "$LOVE" "$MENU" > "$RUN/menu.log" 2>&1 < /dev/null &
   P=$!
-  ( n=0; while [ $n -lt "${PK_MENU_WAIT:-20}" ]; do [ -e "$RUN/menu-up" ] && exit 0; kill -0 "$P" 2>/dev/null || exit 0; sleep 1; n=$((n+1)); done
+  ( n=0; while [ $n -lt "${PK_MENU_WAIT:-20}" ]; do [ -e "$RUN/menu-up" ] && { keep "first frame presented after about $n s"; exit 0; }; kill -0 "$P" 2>/dev/null || exit 0; sleep 1; n=$((n+1)); done
     echo "pockette-session: no first screen, stopping the menu" >> "$RUN/menu.log"; kill -9 "$P" 2>/dev/null ) &
   W=$!
   wait "$P"; rc=$?
   kill "$W" 2>/dev/null
   if [ -s "$RUN/next" ]; then
-    fails=0; pockette-menu --item "$(cat "$RUN/next")"
+    fails=0; item=$(cat "$RUN/next"); keep "chosen: $item"; pockette-menu --item "$item"
   else
     fails=$((fails+1)); echo "pockette-session: the menu ended with no choice (exit $rc)" >> "$RUN/menu.log"
-    if have pk_unit_dir; then d=$(pk_unit_dir); mkdir -p "$d" 2>/dev/null && cp "$RUN/menu.log" "$d/menu.log" 2>/dev/null; fi
-    { [ "$fails" -ge 2 ] || [ ! -e "$RUN/menu-up" ]; } && text
+    keep "no choice (exit $rc)"
+    { [ "$fails" -ge 2 ] || [ ! -e "$RUN/menu-up" ]; } && text "the graphical menu failed (menu.log)"
   fi
 done

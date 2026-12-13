@@ -15,7 +15,7 @@ while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] 
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Restart|Power off"
+TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
@@ -637,7 +637,6 @@ do_item() {   # do_item NAME: what each item does
     "Eject data card") card_eject ;;
     "Format as exFAT") card_format exfat ;;
     "Format as ext4") card_format ext4 ;;
-    "Restart") confirm "Restart" && do_restart ;;
     "Sleep") do_sleep ;;
     "Date and time") set_date ;;
     "Battery >") sub_menu Battery "$BATTERY" ;;

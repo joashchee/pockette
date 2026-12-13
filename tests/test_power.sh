@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests the menu's Sleep and Restart, the power key's watcher and the GPU clock hold (to try on the unit) against fakes. Says nothing about
+# Tests the menu's Sleep, the restart the card grow ends with (no Restart item: it hangs on the unit), the power key's watcher and the GPU clock hold (to try on the unit) against fakes. Says nothing about
 # whether a real R36S sleeps, wakes or restarts.
 # usage: sh tests/test_power.sh   (SH=dash for dash)
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd); SH=${SH:-sh}
@@ -13,7 +13,9 @@ for c in pockette-cue pockette-sound reboot poweroff; do printf '#!/bin/sh\necho
 export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_NAP=0.01 PATH="$B:$PATH"
 menu() { printf '%s\n' "$@" eof > "$W/keys"; : > "$R/calls"; PK_KEYFILE="$W/keys" $SH "$OV/usr/bin/pockette-menu" > "$W/screen" 2>&1 < /dev/null; }
 down() { i=0; while [ $i -lt "$1" ]; do echo down; i=$((i+1)); done; }
-# Settings is the 8th item of the top menu, Sleep the 3rd of Settings; Restart the 9th of the top menu
+# Settings is the 8th item of the top menu, Sleep the 3rd of Settings
+# do_restart alone, taken from the menu script
+restart() { : > "$R/calls"; $SH -c 'R=$PK_ROOT; ui_stop() { :; }; nap() { :; }; eval "$(sed -n "/^do_restart()/,/^}/p" "$1")"; do_restart' x "$OV/usr/bin/pockette-menu" > "$W/screen" 2>&1; }
 cp "$OV/usr/bin/pockette-sleep" "$B/"; chmod +x "$B/pockette-sleep"
 echo "freeze mem" > "$R/sys/power/state"
 menu $(down 7) a $(down 2) a a
@@ -22,13 +24,13 @@ echo "freeze" > "$R/sys/power/state"
 menu $(down 7) a $(down 2) a a
 chk "a kernel with no suspend to RAM says so and writes nothing" "grep -q 'this kernel cannot' $W/screen && [ \"\$(cat $R/sys/power/state)\" = freeze ]"
 : > "$R/sys/class/rtc/rtc0/wakealarm"
-menu $(down 8) a a
+restart
 chk "Restart is a plain reboot" "grep -q '^reboot' $R/calls && ! grep -q '^poweroff' $R/calls"
 : > "$R/boot/pockette/restart-by-alarm"
-menu $(down 8) a a
+restart
 chk "with restart-by-alarm: the clock chip is set 10 s ahead and the unit powered off" "[ \"\$(cat $R/sys/class/rtc/rtc0/wakealarm)\" = +10 ] && grep -q '^poweroff' $R/calls && ! grep -q '^reboot' $R/calls"
 rm "$R/sys/class/rtc/rtc0/wakealarm"
-menu $(down 8) a a
+restart
 chk "and without a clock alarm it reboots as usual" "grep -q '^reboot' $R/calls && ! grep -q '^poweroff' $R/calls"
 
 # the power key: a short press sleeps, held two seconds it powers off

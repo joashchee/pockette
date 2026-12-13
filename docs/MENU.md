@@ -20,7 +20,7 @@ shift what another does. B goes back up a level; the top level has no B.
 | **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (IO Checker's self-run with mididos, and its figures for tuning), MIDI check (a USB MIDI device both ways, step by step with a stop for each check, `MIDI-CHECK.md`), LED check (each LED off, on and blinking, `LED-CHECK.md`) |
 | **Graphics >** | Graphics driver, Graphics compare |
 | **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`); **Boot card >**: Grow EASYROMS to fill card (`BOOT-CARD.md`) |
-| **Restart**, **Power off** | |
+| **Power off** | |
 
 The selected row is black on cyan, as r3i6nos's theme draws it. `tests/test_menu_sound.sh` walks the groups.
 
@@ -120,7 +120,7 @@ New menu items for the next run: **Speaker loud test** and **Headphone test (for
   powers off** cleanly. Where the kernel cannot suspend, a short press powers off.
 - **Settings > Sleep** does the same, after saying how to wake it and what to do if it does not. Sleep is suspend to RAM (`pockette-sleep`:
   `echo mem > /sys/power/state`); on waking the sound is set up again, and the power key's watcher leaves the waking press alone.
-- **Restart**: a plain reboot, which hung on a black screen on the unit. With an empty file `pockette/restart-by-alarm` on BOOT it sets the
+- **Restart** (no menu item since 2026-12-13; only *Grow EASYROMS* restarts): a plain reboot, which hung on a black screen on the unit. With an empty file `pockette/restart-by-alarm` on BOOT it sets the
   clock chip's alarm 10 s ahead and powers off instead, a full power cycle. Whether the RK817 turns the unit on from its alarm is the thing
   to see.
 - **`pockette/gpu-performance`** on BOOT holds the GPU at its top clock while a game runs (`CLOCK.md`).

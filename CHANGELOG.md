@@ -5,8 +5,13 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
-- **A new menu**: large rows with icons, groups in pop-over windows, the Nord theme. The old text menu stays as the fallback. Seen on a computer;
-  not run on a unit.
+- **Reports are kept by unit**: `tools/keep-reports.sh` collects a card's results by unit ID; `docs/UNITS-TESTED.md` lists the units Pockette has run on.
+- **No Restart in the menu**: a restart still hangs on a black screen on the unit. Power off and turn it on again.
+- **Fixed: the new menu never appeared.** Reading the console's size replaced the menu script's own arguments, so its startup step ran the whole text
+  menu instead of returning. Found on the unit, where the fixed build shows the new menu.
+- **Fixed: a black screen until the first button press.** The menu now draws each change three times. Seen on the unit; this fix is not yet run there.
+- **The session says why the text menu came up** (`session.log` and `menu.log` in the unit's folder on BOOT).
+- **A new menu**: large rows with icons, groups in pop-over windows, the Nord theme. The old text menu stays as the fallback. It appears on the unit.
 - **Add apps from a card**: put a `.deb` in `pockette/install` on EASYROMS; the menu installs the newest version and lists it. Tested with fake
   cards; not run on a unit.
 - **The device report says what the wired network adapter is doing** (link, address, traffic, the address request's log). Tested with fakes; not run on a unit.
