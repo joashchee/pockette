@@ -294,7 +294,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   Two faults in the check fixed (the host-report key, the FM-1 write). Facts went to the FM-1 and R36S notes.
 - [ ] [S] On the unit: run the MIDI check again with the fixes: the FM-1 part (`linux-fm1`), `mididos-found`, and the two ASK lines (chord and drum; the FM-1's screen); play a key during `--playfont`'s 15 s.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
-- [ ] [S] The MIDI check on a device plugged in or pulled out while a DOS program runs (mididos serves it; the check does not try it yet), and with two devices.
+- [x] The MIDI check tries a device plugged in while a DOS program runs and names a second port (2026-12-13; fakes only).
+- [ ] [S] On the unit: the MIDI check's plug-in step, and two devices behind a hub.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
 - [x] A release image carries LAUNCHER, as a binary only (decided by the maintainer 2026-12-10). So release images are built with `--launcher`.

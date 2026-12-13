@@ -21,8 +21,8 @@ It writes `midi-check-N.txt` and a folder `midi-check-N/` in the unit's folder. 
 | mididos | `MIDICHK.COM`, a DOS program, as a game does it: reset (FFh) and UART mode (3Fh) answered, the same 35 bytes to port 330h, then input by IRQ 9 and by polling | mididos found the device at start (its host report says `midi`), both answers came, and input arrived **by IRQ 9** (data without the interrupt is a FAIL) |
 | Programs | nttplay's format list (MIDI files play to the board's sound); with `--playfont`, PlayFont's own report (about 2 minutes; it listens for 15 s near the end, so play the device) | INFO only |
 
-mididos is the only DOS engine, so there is no other to test. Not covered yet: a device plugged in or pulled out while a DOS program runs (mididos serves it; to try by hand), a second MIDI
-device, and sound from the board's own speaker through a software synth (mididos has none yet, `config/r36s.conf` has `mididevice = none`).
+mididos is the only DOS engine, so there is no other to test. Step by step there is one more: the device unplugged, the DOS program started, then plugged in (`dos-hot`). A second MIDI port is named
+(`devices`); the checks use one. Not covered: a device pulled out while a DOS program runs, and sound from the board's own speaker through a software synth (mididos has none yet, `config/r36s.conf` has `mididevice = none`).
 
 Options: `--listen SECONDS`, `--device CARD,DEV` (when more than one), `--no-in`, `--no-dos`, `--no-apps`, `--playfont`, `--out DIR`.
 

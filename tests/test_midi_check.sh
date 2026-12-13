@@ -70,6 +70,11 @@ chk "MIDICHK writing nothing is a FAIL, not a pass" "grep -q '^mididos	FAIL	MIDI
 f=$(POCKETTE_MIDIDOS="$W/absent" mc --out "$W/out" --listen 1 --no-in 2>/dev/null)
 chk "no mididos in the image is a FAIL; the Linux parts still ran" "grep -q '^mididos	FAIL	mididos is not in this image' $f && grep -q '^linux-out	PASS' $f"
 f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null)
+chk "one port: no line about others" "! grep -q '^devices' $f"
+: > "$R/dev/snd/midiC2D0"
+f2=$(mc --out "$W/out" --listen 1 --no-dos --no-in --device 1,0 2>/dev/null)
+chk "a second MIDI port is named" "grep -q '^devices	INFO.*midiC2D0' $f2"
+rm -f "$R/dev/snd/midiC2D0"
 chk "--no-dos skips mididos" "! grep -q '^mpu-reset' $f && ! grep -q '^mididos-found' $f"
 mv "$R/dev/snd/midiC1D0" "$R/dev/snd/gone"; mv "$R/proc/asound/card1" "$R/proc/asound/gone1"
 f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null); rc=$?
@@ -91,11 +96,12 @@ run_steps() { : > "$W/asks.log"; $SH "$OV/usr/bin/pockette-midi-check" --steps -
 mv "$R/dev/snd/gone" "$R/dev/snd/midiC1D0" 2>/dev/null; mv "$R/proc/asound/gone1" "$R/proc/asound/card1" 2>/dev/null
 echo 4c4a:c755 > "$R/proc/asound/card1/usbid"; echo "FM-1 Midi" > "$R/sys/bus/usb/devices/1-1/product"; echo 4c4a > "$R/sys/bus/usb/devices/1-1/idVendor"; echo c755 > "$R/sys/bus/usb/devices/1-1/idProduct"
 run_steps
-chk "the stops come in order, each check with one before and one after" "[ \"\$(cut -d' ' -f1 $W/asks.log | tr '\n' ' ')\" = 'start found out heard in in-res fm1 fm1-saw dos dos-res dos-heard ' ]"
+chk "the stops come in order, each check with one before and one after" "[ \"\$(cut -d' ' -f1 $W/asks.log | tr '\n' ' ')\" = 'start found out heard in in-res fm1 fm1-saw dos dos-res dos-heard hot hot-res ' ]"
 chk "go stops and yes-no stops are told apart" "grep -q '^heard yn' $W/asks.log && grep -q '^out go' $W/asks.log && grep -q '^fm1-saw yn' $W/asks.log"
 chk "the text says what is needed (listen, play, watch)" "grep -qi 'LISTEN' $W/ask.out && grep -qi 'PLAY THE DEVICE' $W/ask.in && grep -qi 'WATCH ITS SCREEN' $W/ask.fm1 && grep -qi 'PLAY THE DEVICE' $W/ask.dos"
 chk "a stop after a check shows its result" "grep -q 'PASS device' $W/ask.found && grep -q 'PASS linux-in' $W/ask.in-res && grep -q 'PASS mpu-reset' $W/ask.dos-res"
 chk "what you heard and saw is a result line, not a note" "grep -q '^linux-heard	PASS' $sf && grep -q '^linux-fm1-saw	PASS' $sf && grep -q '^dos-heard	PASS' $sf && ! grep -q '	ASK	' $sf"
+chk "a device plugged in after the DOS program started is its own result" "grep -q '^dos-hot	PASS' $sf && grep -qi 'UNPLUG' $W/ask.hot"
 chk "the menu's files are gone afterwards" "[ ! -e $R/run/pockette/midi-check.ask ] && [ ! -e $R/run/pockette/midi-check.answer ]"
 ANS_heard=b ANS_fm1_saw=x run_steps
 chk "no is a FAIL, not sure is an INFO" "grep -q '^linux-heard	FAIL' $sf && grep -q '^linux-fm1-saw	INFO' $sf && [ $rc -ge 1 ]"

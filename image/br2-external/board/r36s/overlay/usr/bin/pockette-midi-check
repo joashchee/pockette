@@ -99,6 +99,8 @@ else
   done
   FM1=0; case "$usbid:$pname" in 4c4a:*|3654:*|*FM-1*|*FM1*) FM1=1;; esac
   r device PASS "card $CARD_N [$cid] ${prod:-${name:-unnamed}} (USB $usbid), rawmidi device $DEV_N: ${NODE#$R}"
+  others=; for nd in "$R"/dev/snd/midiC*D*; do [ -e "$nd" ] && [ "$nd" != "$NODE" ] && others="$others ${nd##*/}"; done
+  [ -z "$others" ] || r devices INFO "more than one MIDI port; the Linux checks use ${NODE##*/}, the others:$others (--device CARD,DEV picks one; mididos chooses its own, see mididos-log)"
   [ -e "$NODE" ] || r node FAIL "no ${NODE#$R}: the kernel made the card but not its MIDI port (the device may be audio only)"
   [ -r "$CD/midi$DEV_N" ] && r ports INFO "$(tr '\n' ' ' < "$CD/midi$DEV_N" | sed 's/  */ /g')"
   # Pockette's USB sound routing (docs/R36S-AUDIO.md): a device with a playback side is taken for headphones, one with MIDI only is not
@@ -236,6 +238,27 @@ $(shown)"
 
 A = yes   B = no   X = not sure"
       case $ANSWER in a) r dos-heard PASS "you heard the DOS program play the device";; b) r dos-heard FAIL "you did not hear it";; *) r dos-heard INFO "you were not sure";; esac
+    fi
+    if [ "$steps" = 1 ]; then
+      # plugged in while a DOS program runs (mididos serves it): the same program again, started with no device
+      ask hot go "Extra check: plugged in while a DOS program runs
+
+UNPLUG the device now, then press A. When the screen says NOW PLAY THE DEVICE, PLUG IT IN and play it. B skips."
+      if [ "$ANSWER" = b ]; then r dos-hot INFO "skipped by you"; else
+      mark
+      prog $((listen + 40)) "mididos: plug the device in when asked"
+      rm -f "$C/MIDIRES.TXT"
+      : > "$RUN/sound-held"
+      MIDIDOS_HOST_REPORT="$W/host-report-hot.txt" XDG_CACHE_HOME=$W/cache timeout $((listen + 90)) pockette-run-dos "$C" > "$LOGS/mididos-hot.log" 2>&1
+      rm -f "$RUN/sound-held"
+      hb=$(kv in_bytes)
+      if [ ! -r "$C/MIDIRES.TXT" ]; then r dos-hot FAIL "MIDICHK wrote no MIDIRES.TXT: ${LOGS##*/}/mididos-hot.log"
+      elif [ "${hb:-0}" -gt 0 ]; then r dos-hot PASS "plugged in after the start, $hb bytes came in (first: $(kv in_first))"
+      else r dos-hot FAIL "nothing came in from a device plugged in after the start"; fi
+      ask hot-res go "Extra check, result
+
+$(shown)"
+      fi
     fi
     fi
   fi
