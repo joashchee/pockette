@@ -120,6 +120,12 @@ the runtimes and DOS (mididos). Our own loader (stage 2b) has not run on a unit,
   Left: two minutes of play, the copy's cost and the battery draw (the log's `mw` column was empty). Figures to the README Performance section.
 - [ ] [S] On the unit: rebuilt stage 2a with patch 0006: Full report: is there a `fp panel id` line, are the RK817 ID, GPIO and pad axes read,
   what is the model hash.
+- [x] **Probing other units** (2026-12-13): 2 GB accepted by both genuine checks; the full report at a unit's first boot; USB IDs and the running
+  device tree in the report; Button check; the original card's screen files in `docs/TESTERS.md`. Tests with fakes; **no image built, not run
+  on a unit**. A card to hand to testers still waits on stage 2b (the whole-card image, below).
+- [ ] [M] Rebuild the graphics image with the probing changes and run it on the unit: the first-boot report and its wait, `running-fdt-bootN.dtb`,
+  the USB lines, Button check (stick ranges and codes), then a second boot goes straight to the menu.
+- [ ] [S] A report from the 2 GB Wi-Fi unit: does our loader and kernel see 2 GB, and does the built-in RTL8188EU appear in the USB lines.
 - [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
 - [ ] [S] Pong's vblank probe is unreliable (81 and 95 Hz read for a 77.4 Hz panel, 2026-12-12), so it reports false late frames: probe longer, or use the median.
 - [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12): find out whether the keys were pressed in its

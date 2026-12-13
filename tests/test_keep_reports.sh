@@ -11,4 +11,6 @@ echo two > "$W/boot/pockette-units/u-1111/device-report-1.txt"
 chk "a changed file keeps the old copy" 'run && grep -q two "$W/keep/u-1111/device-report-1.txt" && grep -q one "$W/keep/u-1111/"device-report-1.txt.before-*'
 rm "$W/boot/pockette-units/u-1111/device-report-1.txt"
 chk "a file gone from the card stays kept" 'run && [ -f "$W/keep/u-1111/device-report-1.txt" ]'
+mkdir -p "$W/boot/stock-card/u-1111/ScreenFiles/Panel 4"; echo dtb > "$W/boot/stock-card/u-1111/ScreenFiles/Panel 4/a.dtb"
+chk "files copied from the original card are kept too" 'run && [ -f "$W/keep/stock-card/u-1111/ScreenFiles/Panel 4/a.dtb" ]'
 exit $bad

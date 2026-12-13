@@ -10,7 +10,8 @@
 # usage: pockette-spike-report [--no-load] [--no-cue] [--no-buttons] [--out DIR]        env PK_ROOT=<dir> reads a copy of / (tests)
 # Written for busybox ash, dash and bash. Untested on a unit.
 
-VERSION=0.1.0
+VERSION=0.2.0
+[ "${1:-}" = --version ] && { echo "$VERSION"; exit 0; }
 ROOT=${PK_ROOT:-}
 LOAD=1; CUE=1; BTN=1; OUT=
 while [ $# -gt 0 ]; do
@@ -90,10 +91,11 @@ step "boot"; cue working
 sec boot
 emit INFO "uptime when this report started (s)" "$START_UP"
 emit INFO "output folder" "${OUT#"$ROOT"}"
-dump "cmdline" "$ROOT/proc/cmdline"
+noserial() { sed -e 's/serialno=[^ ]*/serialno=(removed)/g' -e 's/serial=[^ ]*/serial=(removed)/g'; }
+if [ -r "$ROOT/proc/cmdline" ]; then emit INFO "cmdline" "$(head -c 600 "$ROOT/proc/cmdline" | tr '\n\0' '; ' | noserial)"; else emit SKIP "cmdline" "no /proc/cmdline"; fi
 if have systemd-analyze; then emit INFO "systemd-analyze" "$(systemd-analyze 2>/dev/null | head -1)"; else emit SKIP "systemd-analyze" "not installed"; fi
 # the dark time before a picture: first kernel messages about the display and about sound, from the kernel log
-KLOG="$OUT/dmesg-boot$N.txt"; if [ -n "${PK_DMESG:-}" ]; then cat "$PK_DMESG" > "$KLOG"; else dmesg > "$KLOG" 2>/dev/null; fi   # PK_DMESG: tests
+KLOG="$OUT/dmesg-boot$N.txt"; if [ -n "${PK_DMESG:-}" ]; then noserial < "$PK_DMESG" > "$KLOG"; else dmesg 2>/dev/null | noserial > "$KLOG"; fi   # PK_DMESG: tests
 if [ -s "$KLOG" ]; then
   for pat in 'drm\|panel\|dsi' 'fb0\|framebuffer\|fbcon' 'rk817\|asoc\|sound\|snd' 'mmcblk' 'Run /init\|systemd\['; do
     l=$(grep -i -m1 "$pat" "$KLOG" | head -1)
@@ -132,16 +134,42 @@ _sd=""; for _b in "$ROOT"/sys/block/mmcblk*/device/cid; do [ -r "$_b" ] && { _sd
 [ -n "$_sd" ] && emit INFO "sd card" "s-$(h8 "pockette-sd:$_sd")" || emit SKIP "sd card" "no mmcblk cid"
 if [ -r "$ROOT/sys/block/zram0/disksize" ]; then emit INFO "zram" "$(rd "$ROOT/sys/block/zram0/disksize") bytes"; else emit INFO "zram" "none"; fi
 if [ -r "$ROOT/proc/modules" ]; then emit INFO "loaded modules" "$(wc -l < "$ROOT/proc/modules")"; else emit SKIP "loaded modules" "no /proc/modules"; fi
-if have dtc && [ -d "$ROOT/proc/device-tree" ]; then dtc -I fs -O dts "$ROOT/proc/device-tree" > "$OUT/running-dt-boot$N.dts" 2>/dev/null && emit INFO "running device tree" "saved as running-dt-boot$N.dts"; else emit SKIP "running device tree" "dtc not installed"; fi
+# the running device tree, as the kernel got it from the boot loader. The loader may add the chip's serial and MAC addresses to it, so those are
+# zeroed first; without python3 it is not copied at all, never copied as it is.
+FDT="$ROOT/sys/firmware/fdt"
+if [ ! -r "$FDT" ]; then emit SKIP "running device tree" "no readable /sys/firmware/fdt"
+elif ! have python3; then emit SKIP "running device tree" "not copied: needs python3 to remove serial numbers first"
+elif python3 - "$FDT" "$OUT/running-fdt-boot$N.dtb" 2>/dev/null <<'PY'
+import re, struct, sys
+d = bytearray(open(sys.argv[1], "rb").read())
+magic, _, p, strings = struct.unpack(">4I", d[:16])
+assert magic == 0xd00dfeed
+while True:
+    tok = struct.unpack(">I", d[p:p+4])[0]; p += 4
+    if tok == 1: p = (d.index(0, p) + 4) & ~3
+    elif tok == 3:
+        n, off = struct.unpack(">2I", d[p:p+8]); p += 8
+        name = bytes(d[strings+off:d.index(0, strings+off)])
+        if name in (b"serial-number", b"mac-address", b"local-mac-address", b"local-bd-address", b"rng-seed", b"kaslr-seed"):
+            d[p:p+n] = bytes(n)
+        elif name == b"bootargs":
+            d[p:p+n] = re.sub(rb"(serialno=|serial=)([^ \x00]+)", lambda m: m[1] + b"x" * len(m[2]), bytes(d[p:p+n]))
+        p = (p + n + 3) & ~3
+    elif tok == 9: break
+    elif tok not in (2, 4): sys.exit(1)
+open(sys.argv[2], "wb").write(d)
+PY
+then emit INFO "running device tree" "saved as running-fdt-boot$N.dtb (serial numbers and addresses zeroed)"
+else emit SKIP "running device tree" "not copied: it could not be read as a device tree"; fi
 
 # ---------------------------------------------------------------- 2b fingerprint (docs/UNITS.md): what tells this unit's model and revision apart
 step "fingerprint"
 sec fingerprint
-# genuine RK3326 first (CLAUDE.md: genuine boards only): four Cortex-A35 (part 0xd04), about 1 GB, a readable OTP
+# genuine RK3326 first (CLAUDE.md: genuine boards only): four Cortex-A35 (part 0xd04), about 1 or 2 GB (unit.sh has the same bands), a readable OTP
 GEN=""; _np=$(grep -c '^CPU part.*0xd04' "$ROOT/proc/cpuinfo" 2>/dev/null); _nc=$(grep -c '^processor' "$ROOT/proc/cpuinfo" 2>/dev/null)
 [ "${_np:-0}" = 4 ] && [ "${_nc:-0}" = 4 ] || GEN="$GEN cpu(${_np:-0} of ${_nc:-0} cores are Cortex-A35)"
 _mk=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$ROOT/proc/meminfo" 2>/dev/null)
-[ -n "$_mk" ] && [ "$_mk" -gt 900000 ] && [ "$_mk" -lt 1100000 ] || GEN="$GEN memory(${_mk:-?} kB)"
+{ [ -n "$_mk" ] && { { [ "$_mk" -gt 900000 ] && [ "$_mk" -lt 1100000 ]; } || { [ "$_mk" -gt 1800000 ] && [ "$_mk" -lt 2150000 ]; }; }; } || GEN="$GEN memory(${_mk:-?} kB)"
 [ -n "$OTPF" ] || GEN="$GEN otp(unreadable)"
 if [ -z "$GEN" ]; then emit PASS "fp genuine RK3326" "4 x Cortex-A35, ${_mk} kB, OTP readable"
 else emit FAIL "fp genuine RK3326" "possible clone or other board:$GEN; do not run the speaker or codec labs on it"; fi
@@ -347,6 +375,12 @@ else emit SKIP "storage speed" "--no-load"; fi
 step "usb and network"
 sec "usb network"
 emit INFO "usb devices" "$(ls "$ROOT/sys/bus/usb/devices" 2>/dev/null | tr '\n' ' ')"
+# what each one is (vendor and product IDs, names, the driver on each interface): says which Wi-Fi or other chip is built in. No serial numbers.
+for _u in "$ROOT"/sys/bus/usb/devices/*; do
+  [ -r "$_u/idVendor" ] || continue
+  _drv=""; for _if in "$_u"/*:*; do [ -e "$_if/driver" ] && { _l=$(readlink "$_if/driver"); _drv="$_drv ${_l##*/}"; }; done
+  emit INFO "usb ${_u##*/}" "$(rd "$_u/idVendor"):$(rd "$_u/idProduct") class $(rd "$_u/bDeviceClass"), $(rd "$_u/speed") Mb/s, maker '$(rd "$_u/manufacturer")', name '$(rd "$_u/product")', drivers:${_drv:- none}"
+done
 emit INFO "network interfaces (names and state only)" "$(for n in "$ROOT"/sys/class/net/*; do [ -d "$n" ] && printf '%s:%s ' "${n##*/}" "$(rd "$n/operstate")"; done)"
 
 # ---------------------------------------------------------------- 13 summary

@@ -27,7 +27,7 @@ function M.items(apps)
     }),
     group("Tools", "icon.sys.report", "checks and reports", {
       run("Device report"), run("Sound check"), run("Pad test (Pong)"), run("Runtime check"), run("DOS IO Check"), run("Full report (2 min)"),
-      run("MIDI check"), run("LED check"), run("Memory check"), run("Kernel log"), run("Graphics driver"), run("Graphics compare"),
+      run("MIDI check"), run("LED check"), run("Memory check"), run("Button check"), run("Kernel log"), run("Graphics driver"), run("Graphics compare"),
       run("Speaker loud test"), run("Headphone test (forced)"), run("Jack watch"), run("Jack pin scan"), run("Speaker lab"),
       run("Right earphone lab"), run("Capacity measurements"), run("Gauge readings"), run("Use by app"), run("Clear battery history"),
     }),

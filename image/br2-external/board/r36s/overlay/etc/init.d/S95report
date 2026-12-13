@@ -8,6 +8,8 @@ command -v pockette-report >/dev/null 2>&1 || exit 0
 V=$(cat "$R/etc/pockette-version" 2>/dev/null)
 write_report() {
   sleep "${PK_FIRST_DELAY:-30}"
+  # not beside the full report (S30firstrun), whose figures need a quiet unit
+  while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-done" ]; do sleep 2; done
   D=$(pk_unit_dir); F=$D/first-boot.txt
   [ "$(sed -n 's/^image: //p' "$F" 2>/dev/null | head -n 1)" = "$V" ] && return 0
   {

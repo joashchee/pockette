@@ -1,0 +1,69 @@
+#!/bin/sh
+# pockette-button-check: names each control in turn and records what the unit sends for it, so a report says which buttons, sticks and codes a
+# board has. Writes button-check-N.txt in the unit's folder. A control that sends nothing within the wait is recorded and the check goes on,
+# so a dead button cannot stop it. L3 and R3 are not on every board (INFO, not FAIL). Exit status: the number of FAIL lines.
+#   usage: pockette-button-check [--out DIR] [--path-file FILE]     env PK_BUTTON_WAIT: seconds for each control (8)
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+out=; pathfile=
+while [ $# -gt 0 ]; do
+  case $1 in --out) shift; out=$1;; --path-file) shift; pathfile=$1;; *) echo "usage: pockette-button-check [--out DIR] [--path-file FILE]" >&2; exit 2;; esac
+  shift
+done
+[ -n "$out" ] || out=$(pk_unit_dir)
+have evtest || { echo "pockette-button-check: needs evtest" >&2; exit 2; }
+pad=$(pk_input_by_name 'Gamepad|joypad'); vol=$(pk_input_by_name 'gpio-keys-vol|[Vv]olume')
+[ -n "$pad" ] || { echo "pockette-button-check: no gamepad device" >&2; exit 2; }
+mkdir -p "$out" || exit 2
+W=$RUN/button-check; rm -rf "$W"; mkdir -p "$W"
+PIDS=
+for d in $pad $vol; do evtest "$R/dev/input/$d" > "$W/$d" 2>/dev/null & PIDS="$PIDS $!"; done
+# shellcheck disable=SC2086  # PIDS is a list of numbers
+trap 'kill $PIDS 2>/dev/null; rm -rf "$W"' EXIT
+trap 'exit 130' INT TERM
+sleep "${PK_BUTTON_SETTLE:-0.5}"
+# the first press after line MARK of FILE that counts for KIND (key, or stick: an axis past 60 % of its half range), as "NAME (code)"
+first_press() {   # first_press FILE MARK KIND
+  awk -v mark="$2" -v kind="$3" '
+    /Event code [0-9]+ \(ABS_/ { a=$4; gsub(/[()]/,"",a) } a && $1=="Min" { mi[a]=$2 } a && $1=="Max" { ma[a]=$2 }
+    NR > mark && /^Event:/ && /\(EV_(KEY|ABS)\)/ {
+      v=$NF+0; c=$0; sub(/.*, code /,"",c); sub(/, value.*/,"",c); split(c,p," "); n=p[2]; gsub(/[()]/,"",n)
+      if ($0 ~ /EV_KEY/) { if (kind=="key" && v==1) { print n " (" p[1] ")"; exit } }
+      else if (n ~ /^ABS_HAT/) { if (kind=="key" && v!=0) { print n " " v " (" p[1] ")"; exit } }
+      else if (kind=="stick") { mid=(ma[n]+mi[n])/2; half=(ma[n]-mi[n])/2; if (half>0 && (v-mid>=0.6*half || mid-v>=0.6*half)) { print n (v>mid ? " +" : " -") " (" p[1] ")"; exit } }
+    }' "$1"
+}
+RES=$W/results; : > "$RES"
+WAIT=${PK_BUTTON_WAIT:-8}
+total=26; i=0
+ask() {   # ask KIND LEVEL NAME: LEVEL is what a silent control is recorded as
+  i=$((i+1))
+  sleep "${PK_BUTTON_SETTLE:-0.5}"   # let a stick come back before looking again
+  for d in $pad $vol; do wc -l < "$W/$d" > "$W/$d.mark"; done
+  printf '\033[2J\033[HButton check   %s of %s\n\n  %s:  %s\n\n  (%s s, then the next one)\n' "$i" "$total" "$([ "$1" = stick ] && echo Push || echo Press)" "$3" "$WAIT"
+  pockette-cue working >/dev/null 2>&1 &
+  got=; left=$((WAIT * 10))
+  while [ -z "$got" ] && [ "$left" -gt 0 ]; do
+    for d in $pad $vol; do [ -n "$got" ] || got=$(first_press "$W/$d" "$(cat "$W/$d.mark")" "$1"); done
+    [ -n "$got" ] || { sleep 0.1; left=$((left-1)); }
+  done
+  if [ -n "$got" ]; then echo "PASS $3: $got" >> "$RES"; else echo "$2 $3: nothing in $WAIT s" >> "$RES"; fi
+}
+for c in A B X Y "D-pad up" "D-pad down" "D-pad left" "D-pad right" L1 R1 L2 R2 Start Select; do ask key FAIL "$c"; done
+for s in "left stick" "right stick"; do for c in up down left right; do ask stick FAIL "$s $c"; done; done
+ask key INFO "L3 (click the left stick)"; ask key INFO "R3 (click the right stick)"
+ask key FAIL "volume up"; ask key FAIL "volume down"
+n=1; while [ -e "$out/button-check-$n.txt" ]; do n=$((n+1)); done
+F=$out/button-check-$n.txt
+fails=$(grep -c '^FAIL ' "$RES")
+{
+  echo "# pockette button check, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+  echo "unit: $(pk_unit_id)"
+  for d in $pad $vol; do echo "INFO device $d: $(sed -n 's/^Input device name: //p' "$W/$d")"; done
+  cat "$RES"
+  echo "PASS $(grep -c '^PASS ' "$RES")  FAIL $fails"
+  echo end
+} > "$F"
+sync
+[ -n "$pathfile" ] && echo "$F" > "$pathfile"
+printf '\033[2J\033[HSaved: %s\n' "$F"
+exit "$fails"

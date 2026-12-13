@@ -5,6 +5,12 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Probing other R36S units** (all tested with fakes; no image built, not run on a unit):
+  - A 2 GB unit is no longer taken for a possible clone.
+  - The full report runs by itself at each unit's first boot, with a step count and the ping; no `report-on-boot` file needed.
+  - It names the USB devices inside (vendor and product IDs, driver) and saves the running device tree, serial numbers and addresses zeroed.
+  - New **Button check**: each button and stick direction in turn, with the code it sends.
+  - The tester sheet asks for the original card's `.dtb` and screen files; `tools/keep-reports.sh` keeps them.
 - **Reports are kept by unit**: `tools/keep-reports.sh` collects a card's results by unit ID; `docs/UNITS-TESTED.md` lists the units Pockette has run on.
 - **No Restart in the menu**: a restart still hangs on a black screen on the unit. Power off and turn it on again.
 - **Fixed: the new menu never appeared.** Reading the console's size replaced the menu script's own arguments, so its startup step ran the whole text

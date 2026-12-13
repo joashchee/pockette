@@ -30,6 +30,23 @@ printf 'gpiochip2: GPIOs 64-95, parent: platform/ff260000.gpio:\n gpio-86  (    
 echo connected > "$R/sys/class/drm/card0-DSI-1/status"; echo 640x480 > "$R/sys/class/drm/card0-DSI-1/modes"
 echo 4000000 > "$R/sys/class/power_supply/rk817-battery/charge_full_design"; echo 3380000 > "$R/sys/class/power_supply/rk817-battery/charge_full"
 mkdir -p "$R/sys/bus/iio/devices/iio:device0"; echo ff288000.saradc > "$R/sys/bus/iio/devices/iio:device0/name"; echo 612 > "$R/sys/bus/iio/devices/iio:device0/in_voltage0_raw"
+# a built-in USB device, and a device tree and command line carrying serial numbers
+UD="$R/sys/bus/usb/devices/1-1"; mkdir -p "$UD/1-1:1.0" "$W/drv/rtl8xxxu"; ln -s "$W/drv/rtl8xxxu" "$UD/1-1:1.0/driver"
+echo 0bda > "$UD/idVendor"; echo 8179 > "$UD/idProduct"; echo 00 > "$UD/bDeviceClass"; echo 480 > "$UD/speed"; echo Realtek > "$UD/manufacturer"; echo 802.11n > "$UD/product"; echo SECRETUSB > "$UD/serial"
+echo "root=/dev/mmcblk0p2 androidboot.serialno=SECRET123 quiet" > "$R/proc/cmdline"
+mkdir -p "$R/sys/firmware"; python3 - "$R/sys/firmware/fdt" <<'PY'
+import struct, sys
+strings = b""; body = b""
+def pad(b): return b + bytes(-len(b) % 4)
+def prop(name, val):
+    global strings, body
+    off = len(strings); strings += name + b"\0"; body += struct.pack(">3I", 3, len(val), off) + pad(val)
+body += struct.pack(">I", 1) + pad(b"\0")
+prop(b"model", b"Game Console R36S\0"); prop(b"serial-number", b"SECRET123\0"); prop(b"local-mac-address", b"\xaa\xbb\xcc\xdd\xee\xff")
+prop(b"bootargs", b"quiet androidboot.serialno=SECRET123 rw\0")
+body += struct.pack(">2I", 2, 9)
+open(sys.argv[1], "wb").write(struct.pack(">10I", 0xd00dfeed, 40 + len(body) + len(strings), 40, 40 + len(body), 40, 17, 16, 0, len(strings), len(body)) + body + strings)
+PY
 PK_DMESG="$W/dmesg" PK_NAP=0 PK_ROOT="$R" sh "$TOOL" --no-cue >/dev/null 2>&1
 F="$R/flash/pockette-spike/report-boot1.txt"
 [ -s "$F" ] && ok "report written to the boot partition" || bad "no report at $F"
@@ -71,6 +88,14 @@ BADL=$(grep -v -E '^(PASS|FAIL|INFO|SKIP) [^:]+: |^== .* ==$|^# |^end$|^(tool|bo
 grep -q "^board label" "$R/flash/pockette-spike/notes.txt" && ok "notes template asks for the board label" || bad "notes template"
 PK_ROOT="$R" sh "$TOOL" --no-load --no-cue >/dev/null 2>&1
 [ -s "$R/flash/pockette-spike/report-boot2.txt" ] && [ -s "$F" ] && ok "second boot is a new file, first kept" || bad "boot counter"
+grep -q "^INFO usb 1-1: 0bda:8179 class 00, 480 Mb/s, maker 'Realtek', name '802.11n', drivers: rtl8xxxu" "$F" && ok "usb IDs, names and driver" || bad "usb ($(grep '^INFO usb' "$F"))"
+T1="$D/running-fdt-boot1.dtb"
+[ -s "$T1" ] && [ "$(wc -c < "$T1")" = "$(wc -c < "$R/sys/firmware/fdt")" ] && grep -aq 'Game Console R36S' "$T1" && ok "the running device tree is saved" || bad "device tree"
+! grep -raq 'SECRET123\|SECRETUSB' "$R/flash" && [ "$(od -An -tx1 "$T1" | tr -d ' \n' | grep -c aabbccddeeff)" = 0 ] && ok "no serial number or MAC address in anything written" || bad "a serial or MAC is in: $(grep -ral 'SECRET' "$R/flash")"
+[ "$(sh "$TOOL" --version)" = "$(sed -n 's/^tool: pockette-spike-report //p' "$F")" ] && ok "--version matches the report's tool line" || bad "--version"
+printf 'MemTotal: 1949844 kB\nMemAvailable: 1900000 kB\n' > "$R/proc/meminfo"
+PK_ROOT="$R" sh "$TOOL" --no-load --no-cue --out "$W/two" >/dev/null 2>&1
+grep -q '^PASS fp genuine RK3326: .* 1949844 kB' "$W/two/report-boot1.txt" && ok "a 2 GB unit is genuine" || bad "2 GB ($(grep 'fp genuine' "$W/two/report-boot1.txt"))"
 # a killed run leaves a .partial file with no end, and the first report intact
 PK_ROOT="$R" sh "$TOOL" --no-cue >/dev/null 2>&1 & P=$!; sleep 2; kill "$P" 2>/dev/null; wait "$P" 2>/dev/null
 sleep 1

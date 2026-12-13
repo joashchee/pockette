@@ -10,14 +10,14 @@
 . "${PK_LIB:-/usr/lib/pockette}/clock.sh"
 . "${PK_LIB:-/usr/lib/pockette}/panel.sh"
 
-# a boot report is running (the file report-on-boot is on the boot drive): wait for it, it owns the screen
-while [ -e "$R/boot/report-on-boot" ] && [ ! -e "$R/run/pockette-report-done" ] && [ -z "${PK_KEYFILE:-}" ]; do sleep 1; done
+# a boot report is running (S30firstrun): wait for it, it owns the screen
+while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-done" ] && [ -z "${PK_KEYFILE:-}" ]; do sleep 1; done
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Boot card >"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
@@ -201,6 +201,20 @@ run_led_check() {   # each LED the kernel knows, off, on and blinking, one stop 
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   { echo "Saved: $f"; echo; sed -n '/^== results/,/^== summary/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d; $d'; sed -n '/^== summary/,$p' "$f" | sed 1d; } > "$RUN/led-check.txt"
   pager "$RUN/led-check.txt"
+}
+run_button_check() {   # every button and stick direction in turn, with the code each one sends (pockette-button-check)
+  have pockette-button-check || { cls; echo "Button check: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "Button check"; echo
+  echo "Press or push what the screen names, one at a time."; echo "If you do not have it, or it does nothing, wait 8 s."; echo "About 1 minute."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/button-check-N.txt"
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  rm -f "$RUN/button-check.path"; pockette-button-check --out "$(pk_unit_dir)" --path-file "$RUN/button-check.path" 2> "$RUN/button-check.log"; rc=$?
+  drop_keys; ui_start; f=$(cat "$RUN/button-check.path" 2>/dev/null)
+  if [ ! -r "$f" ]; then pockette-cue error; cls; echo "Button check stopped with an error:"; tail -n 5 "$RUN/button-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  { echo "Saved: $f"; sed 1d "$f"; } > "$RUN/button-check.txt"
+  pager "$RUN/button-check.txt"
 }
 run_mem_check() {   # the DDR clock, a copy speed and memtester (docs/MEMORY-CLOCK.md)
   have pockette-mem-check || { cls; echo "Memory check: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
@@ -626,6 +640,7 @@ do_item() {   # do_item NAME: what each item does
     "MIDI check") run_midi_check ;;
     "LED check") run_led_check ;;
     "Memory check") run_mem_check ;;
+    "Button check") run_button_check ;;
     "CPU speed for games") run_cpu_speed ;;
     "NTTFiles") run_nttfiles ;;
     "DOS") run_dos_shell ;;

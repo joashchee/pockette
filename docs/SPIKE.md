@@ -39,7 +39,7 @@ boots from). First boot may take minutes while the system sets itself up: wait f
 
 `pockette-spike-report` writes everything the program can measure to **one text file per boot** on the card's FAT boot
 partition, which a Mac can read: `pockette-spike/report-boot1.txt`, `report-boot2.txt` and so on (none replaces another), plus
-`dmesg-bootN.txt` (the whole kernel log), `running-dt-bootN.dts` (the running device tree, if `dtc` is there),
+`dmesg-bootN.txt` (the whole kernel log), `running-fdt-bootN.dtb` (the running device tree with serial numbers and addresses zeroed, if `python3` is there),
 `buttons-bootN.txt`, `progress.txt` (`step n of 14`, so a hung run shows where) and `notes.txt` (a template for what only a
 person can say). It is the ansiapps device-report grammar (`STATUS key: value`, `== section ==`, `end` last; a run that dies
 leaves `report-bootN.txt.partial` with no `end` and plays the error tone). It takes about 90 seconds and sends nothing anywhere: no Wi-Fi names, addresses or MAC

@@ -68,7 +68,9 @@ Pad: D-pad and A/B (A = `BTN_EAST` 305, B = `BTN_SOUTH` 304 as recorded in `docs
 if there was a pop; (4) unplug and hear the speaker again. After each plug it waits 2 s, checks that the route followed **by itself**, that the pump is on, that the toast was written, and logs the registers. B or Start gives a step up.
 The result is `/boot/pockette-spike/sound-check-N.txt` (device-report grammar, ends with `end`); bring it back to the Mac.
 
-**The boot report no longer runs every boot** (it took two minutes and held the menu back; the target is a menu within 5 s): put a file `report-on-boot` on the boot drive to get it, and the menu waits for it.
+**The boot report runs once on each unit** (at its first boot with this report version, two tries at most), with the step count and the ping, and the menu waits for it; later boots go straight to the menu (the target is within 5 s). A file `report-on-boot` on the boot drive runs it at every boot (`S30firstrun`, `tests/test_boot_report.sh`).
+
+**Button check** (Checks and reports, or Tools in the graphical menu): names 26 controls in turn, 8 s each, and records the code each sends in `button-check-N.txt`; a silent control does not stop it (`tests/test_button_check.sh`).
 
 ## Long checks: the heartbeat and the bar (2026-12-08)
 

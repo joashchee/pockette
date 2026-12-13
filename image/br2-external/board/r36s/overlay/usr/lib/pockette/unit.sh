@@ -53,11 +53,12 @@ pk_card_id() {   # a hash of the SD card's CID: the same card in another unit sh
   [ -n "$_c" ] && echo "s-$(pk_hash8 "pockette-sd:$_c")" || echo unknown
 }
 
-pk_genuine() {   # empty output: a genuine RK3326 by what Linux can see (4 x Cortex-A35, about 1 GB, a readable OTP); else what differs
+pk_genuine() {   # empty output: a genuine RK3326 by what Linux can see (4 x Cortex-A35, about 1 or 2 GB, a readable OTP); else what differs
   _g=; _np=$(grep -c '^CPU part.*0xd04' "$R/proc/cpuinfo" 2>/dev/null); _nc=$(grep -c '^processor' "$R/proc/cpuinfo" 2>/dev/null)
   { [ "${_np:-0}" = 4 ] && [ "${_nc:-0}" = 4 ]; } || _g="$_g cpu(${_np:-0}/${_nc:-0} Cortex-A35)"
   _mk=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$R/proc/meminfo" 2>/dev/null)
-  { [ -n "$_mk" ] && [ "$_mk" -gt 900000 ] && [ "$_mk" -lt 1100000 ]; } || _g="$_g memory(${_mk:-?} kB)"
+  # 1 GB, or 2 GB (a unit sold as 2 GB with built-in Wi-Fi reports 1949844 kB); pockette-spike-report has the same bands
+  { [ -n "$_mk" ] && { { [ "$_mk" -gt 900000 ] && [ "$_mk" -lt 1100000 ]; } || { [ "$_mk" -gt 1800000 ] && [ "$_mk" -lt 2150000 ]; }; }; } || _g="$_g memory(${_mk:-?} kB)"
   pk_otp >/dev/null || _g="$_g otp(unreadable)"
   printf '%s' "$_g"
 }

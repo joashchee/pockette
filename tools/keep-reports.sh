@@ -5,11 +5,9 @@ set -eu
 BOOT=${1:-/Volumes/BOOT}; KEEP=${2:-$(cd "$(dirname "$0")/.." && pwd)/units}
 SRC=$BOOT/pockette-units
 [ -d "$SRC" ] || { echo "no $SRC: put a Pockette card's BOOT drive in (nothing kept)"; exit 1; }
-found=0
-for u in "$SRC"/u-* "$SRC"/c-*; do
-  [ -d "$u" ] || continue
-  id=${u##*/}; new=0; changed=0; found=1
-  ( cd "$u" && find . -type f ! -name '._*' ) | while read -r f; do
+keep() {   # keep SRC_DIR NAME: its files into KEEP/NAME
+  u=$1; id=$2
+  ( cd "$u" && find . -type f ! -name '._*' ! -name .DS_Store ) | while read -r f; do
     f=${f#./}; to=$KEEP/$id/$f
     mkdir -p "$(dirname "$to")"
     if [ ! -e "$to" ]; then cp -p "$u/$f" "$to"; echo new
@@ -21,5 +19,12 @@ for u in "$SRC"/u-* "$SRC"/c-*; do
   new=$(grep -c '^new$' "${TMPDIR:-/tmp}/keep-reports.$$" || true); changed=$(grep -c '^changed$' "${TMPDIR:-/tmp}/keep-reports.$$" || true)
   rm -f "${TMPDIR:-/tmp}/keep-reports.$$"
   echo "$id: $new new, $changed changed -> $KEEP/$id"
+}
+found=0
+for u in "$SRC"/u-* "$SRC"/c-*; do
+  [ -d "$u" ] || continue
+  found=1; keep "$u" "${u##*/}"
 done
+# files a tester copied from the unit's original card (docs/TESTERS.md)
+[ -d "$BOOT/stock-card" ] && keep "$BOOT/stock-card" stock-card
 [ "$found" = 1 ] || { echo "no unit folders in $SRC"; exit 1; }

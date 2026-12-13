@@ -44,7 +44,7 @@ unit's folder (`pockette-unit dir`). Results from before 2026-12-07 stay in `poc
 ## The fingerprint (step 3, 2026-12-07; tested against fakes, not run on a unit)
 
 The measuring report's `fingerprint` step, before any load:
-- **Genuine RK3326 first:** four Cortex-A35 (part 0xd04), about 1 GB, a readable OTP. `S06unit` runs the same check at boot and leaves
+- **Genuine RK3326 first:** four Cortex-A35 (part 0xd04), about 1 or 2 GB (2 GB added 2026-12-13), a readable OTP. `S06unit` runs the same check at boot and leaves
   `/run/pockette/clone-suspect` when it fails; the menu then refuses the four labs that write codec registers or play loud tones.
 - **Panel ID:** our panel driver reads DCS 0xda, 0xdb, 0xdc and the power mode 0x0a once after the display is on and logs
   `r36s: panel id: ...` (kernel patch 0006); the report takes it from the kernel log. Other panels' drivers log nothing yet.

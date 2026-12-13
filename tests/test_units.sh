@@ -43,6 +43,10 @@ g=$(u id); printf 'fingerprint: fp-12345678\npanel-id: da=38 db=21 dc=1f power=9
 u register
 [ ! -e "$R/run/pockette/clone-suspect" ] && grep -q '^genuine: yes$' "$R/boot/pockette-units/$g/unit.txt" && ok "genuine: no clone flag" || bad "genuine flagged"
 grep -q '^fingerprint: fp-12345678$' "$R/boot/pockette-units/$g/unit.txt" && grep -q 'fp-12345678' "$R/boot/pockette-units/index.tsv" && ok "the fingerprint reaches unit.txt and the index" || bad "fingerprint in unit.txt/index"
+m() { printf 'MemTotal:         %s kB\n' "$1" > "$R/proc/meminfo"; u register; }
+m 1949844; [ ! -e "$R/run/pockette/clone-suspect" ] && ok "a 2 GB unit is genuine" || bad "2 GB flagged: $(cat "$R/run/pockette/clone-suspect")"
+for k in 500000 1500000 4000000; do m $k; grep -q "memory($k kB)" "$R/run/pockette/clone-suspect" 2>/dev/null && ok "$k kB is not an R36S size" || bad "$k kB not flagged"; done
+m 978596
 printf 'processor\t: 0\nCPU part\t: 0xc07\n\nprocessor\t: 1\nCPU part\t: 0xc07\n' > "$R/proc/cpuinfo"
 u register
 [ -e "$R/run/pockette/clone-suspect" ] && grep -q '^genuine: no: cpu(0/2' "$R/boot/pockette-units/$g/unit.txt" && ok "another CPU: clone suspect set and said" || bad "clone suspect ($(cat "$R/run/pockette/clone-suspect" 2>/dev/null))"
