@@ -4,11 +4,11 @@ The R36S has two microSD slots. The boot card (TF1) holds BOOT, the system and t
 **data card**: what is added day to day goes there, so the boot card rarely has to come out. Asked by the maintainer 2026-12-09: parity with
 r3i6nos on everything that touches the second slot. Not the same as the **data partition** (`DATA-PARTITION.md`, ext4 `/data` on the boot card).
 
-**On in the image since 2026-12-13, not yet booted on a unit.** The first try (2026-12-09) stopped our kernel before `init` (dark panel, no
-network; with only the second slot off it booted): TF2's signal supply was `vccio_sd`, TF1's switchable rail, on which the boot card runs SDR104
-at 1.8 V. But this board feeds `vccio_sd` to TF1's I/O bank only (`vccio2` in the tree's `io-domains`); every other bank, TF2's pins included, is
-on the fixed `vcc_3v3`. 0014 now says so, and offers no 1.8 V mode: TF2 runs at high speed (50 MHz), not UHS. The patch applies and the device
-tree compiles; **if a card flashed with it stays dark, this is the first suspect** (put the previous image back).
+**Off in the image (2026-12-13): enabling the slot stops our kernel before `init`.** Two tries, both with a dark screen and nothing written to
+the card, both booting with only the slot's node disabled: 2026-12-09 with `vccio_sd` and UHS as TF1 has (ROCKNIX's settings), and 2026-12-13
+with the fixed `vcc_3v3` and no UHS mode, the slot empty. So the signal supply was not, or not only, the cause; **the cause is unknown**. Stock
+ArkOS runs the slot on its 4.4 kernel, so the hardware is fine. Next: get the kernel's log of the failing probe (the SDIO host as a module,
+loaded after the system is up). Everything below is in the image and works only once the slot is on.
 
 ## The hardware (copied from the ansiapps R36S notes, 2026-12-09; see above for the unit)
 

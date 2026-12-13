@@ -593,8 +593,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Second-slot parity, the rest** (2026-12-13, `docs/DATA-CARD.md`): app data moved or merged between cards (`pockette-appdata`, r3i6nos's
   engine), saved settings on the data card (`pockette-persist`), the report copied there; 0014 gives TF2 the fixed `vcc_3v3` and is enabled. Tests
   on a Mac, the dtb compiled; no image built, **nothing run on a unit**.
-- [ ] [S] **The second slot stopped our kernel before `init`** (2026-12-09). Fixed in 0014 (TF2 on `vcc_3v3`, no UHS), **untested**: build a card, check it
-  boots with TF2 empty and with a card in it. If it stays dark, set 0014's `status` back to `disabled`.
+- [ ] [M] **Enabling the second slot stops our kernel before `init`** (2026-12-09 with `vccio_sd` and UHS; 2026-12-13 with `vcc_3v3`, no UHS, slot
+  empty: dark both times, both boot with the node disabled). Cause unknown; 0014 ships disabled. Next: build the SDIO host so it loads after boot
+  (a module), load it on the unit and keep the kernel log; compare with ROCKNIX's and Gizlet OS's configs.
 - [ ] [S] On the unit, once the slot boots: a card in TF2: is it `mmcblk1`, open at `/roms2` at boot or a few seconds later (the
   toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
 - [x] Tidy at boot (2026-12-09, `S01base`, `nice 19`, untested on a unit): run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
