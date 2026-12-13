@@ -19,7 +19,7 @@ TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Setting
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Boot card >"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
@@ -586,6 +586,22 @@ menu_list() {   # menu_list TITLE "a|b|c": Up/Down choose (wrapping), A opens, B
     esac
   done
 }
+install_apps() {   # apps dropped in pockette/install on a card (docs/APPS.md): unpacked with a bar and the ping; said only when something is wrong
+  have pockette-apps || return 0
+  if pockette-apps pending 2>/dev/null; then
+    busy "Installing apps from the card..." "$RUN/apps.txt" pockette-apps install
+    if grep -qE '^(failed|refused)' "$RUN/apps.txt"; then pockette-cue error; pager "$RUN/apps.txt"; fi
+  fi
+  drop_keys
+}
+top_items() {   # the top list, with the added apps that have no item of their own before "Sound >"
+  _added=$(have pockette-apps && pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont' | tr '\n' '|')
+  printf '%s' "$TOP" | sed "s#|Sound >#|${_added}Sound >#"
+}
+run_app() {   # an app added from a card
+  cls; echo "Starting $1..."; echo; echo "Leave it from its main menu, or hold Select and Start."
+  run_program "$1" "$RUN/app.log" pockette-run-app "$1"
+}
 do_item() {   # do_item NAME: what each item does
   case $1 in
     "Games") run_games ;;
@@ -632,6 +648,8 @@ do_item() {   # do_item NAME: what each item does
     "Battery history") battery_view history ;;
     "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
+    "Install apps from card") if pockette-apps pending 2>/dev/null; then install_apps; else cls; echo "Nothing new in pockette/install on the cards."; echo; echo "Press a button."; wait_key; fi ;;
+    *) run_app "$1" ;;
   esac
 }
 sub_menu() {   # sub_menu TITLE ITEMS: until B
@@ -654,8 +672,9 @@ trap 'keys_stop; ui_stop; exit 0' TERM INT
 [ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_CAROUSEL:-}" ] || panel_carousel
 first_boot_grow
 [ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_ASK_DATE:-}" ] || first_boot_date
+install_apps
 while [ "$EOF_SEEN" = 0 ]; do
-  menu_list Pockette "$TOP"
+  menu_list Pockette "$(top_items)"
   case $CHOICE in
     "Sound >") sub_menu Sound "$SOUND" ;;
     "Checks and reports >") sub_menu "Checks and reports" "$CHECKS" ;;

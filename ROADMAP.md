@@ -203,6 +203,18 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] Self-contained image (2026-12-11): `image/make-card.sh` makes it with its SHA-256 and `.xz`; signing and the release folder are
   `image/release.sh` (section 5b), the first-boot log is `S95report`. Whether it boots is the stage 2b item.
 
+## 4b. Before release: a menu that is easy to use, apps from the card (asked 2026-12-13, `docs/UI.md`, `docs/APPS.md`)
+
+- [x] **Apps from the card:** `pockette/install/` on either card, newest version unpacked to `/data/apps`, listed in the menu; NTTFiles and
+  PlayFont replaced only by a later one (`tests/test_apps.sh`). **Not run on a unit.**
+- [ ] [S] On the unit: the folder appears on EASYROMS; drop a newer NTTFiles or PlayFont `.deb` in it, restart, open it; delete it, restart.
+- [ ] [L] **The menu in text mode** (64x24, ANSIapps Mono, the shared theme and mapping), a LÖVE app of Pockette's own (proposal and mockup in
+  `docs/UI.md`). Waits on the maintainer's choices there.
+- [ ] [S] Until then: the console in ANSIapps Mono 10x20, so the menu and its tools are 64x24.
+- [ ] [S] Audit each screen against the rule (`docs/UI.md`) and list the graphics-mode grants.
+- [ ] [M] The second card slot and r3i6nos parity, so `pockette/install` and apps' files prefer the data card (section 5c's second-slot item,
+  then the data card's id and moving an app's data).
+
 ## 5. Beyond the first slice
 
 Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not need them:

@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Add apps from a card**: put a `.deb` in `pockette/install` on EASYROMS; the menu installs the newest version and lists it. Tested with fake
+  cards; not run on a unit.
 - **The device report says what the wired network adapter is doing** (link, address, traffic, the address request's log). Tested with fakes; not run on a unit.
 - **SSH (the development switch) works with an adapter plugged in at any time**, not only one already there at boot. Tested with fakes; not run on a unit.
 - **mididos pinned at `16e0f6f`**, which adds a cell screen a DOS program can ask for (text drawn with ANSIapps Mono). No program uses it yet.

@@ -1,0 +1,20 @@
+# Apps added from a card
+
+As r3i6nos installs its `.deb` apps: copy a package into **`pockette/install/`** on the games card (EASYROMS) or on the data card, and the menu
+unpacks it the next time it starts (or from *Settings > Install apps from card*), with a bar and the ping. The folders are made on the cards at
+the first start. **Not run on a unit.**
+
+- A package: a `.deb` for `arm64` or `all`. The app's name is the package name without a leading `r36s-`; its program is `usr/games/<name>` or
+  `usr/bin/<name>`, built for this image's libraries.
+  No maintainer script is run and nothing is put outside its own folder, `/data/apps/<name>/` (the data partition: without it, nothing
+  installs and the menu says so).
+- **The highest version wins** across both cards (`sort -V`, so `~` pre-release versions do not sort as `dpkg` sorts them); a tie goes to the
+  data card. NTTFiles and PlayFont built into the image are replaced only by a later version, and an image that catches up runs its own again.
+- **Removed** only when the folder it came from is there and its `.deb` is not: a card that is out removes nothing.
+- An added app appears in the menu under its name. Its files go in a folder of that name on the data card, else the games card.
+- **Trust:** a package from the card runs as root, unsigned, as r3i6nos's do (there as an ordinary user). Whoever can write the card can already
+  replace the kernel on it.
+
+`pockette-apps` (`pending`, `install`, `list`, `bin NAME`), `pockette-run-app NAME`; `tests/test_apps.sh`.
+
+The data card (the second slot) is off in the kernel until it boots on a unit (`DATA-CARD.md`); the games card's folder works without it.

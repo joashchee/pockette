@@ -6,7 +6,8 @@
 # to playfont.log in the unit's folder.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
-BIN=${POCKETTE_PLAYFONT:-/usr/bin/playfont}
+# one added from a card (pockette-apps) that is newer than the image's wins
+BIN=${POCKETTE_PLAYFONT:-$(pockette-apps bin playfont 2>/dev/null || echo /usr/bin/playfont)}
 [ -x "$BIN" ] || { echo "pockette-run-playfont: PlayFont is not in this image" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi

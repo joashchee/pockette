@@ -95,6 +95,13 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     rm -rf "$W"
   else echo "post-build: no PK_PLAYFONT_DIR with PlayFont.deb: no PlayFont (the menu says so)"; fi
 fi
+# the versions of the apps built in, so pockette-apps only takes a newer one from a card (docs/APPS.md)
+rm -rf "$T/usr/share/pockette/builtin"; mkdir -p "$T/usr/share/pockette/builtin"
+for app in nttfiles:${PK_NTTFILES_DIR:-}/NTTFiles.deb playfont:${PK_PLAYFONT_DIR:-}/PlayFont.deb; do
+  n=${app%%:*}; f=${app#*:}
+  [ -x "$T/usr/bin/$n" ] && [ -f "$f" ] || continue
+  W=$(mktemp -d); ( cd "$W" && ar x "$f" && tar xf control.tar.* ) && sed -n 's/^Version:[ ]*//p' "$W/control" > "$T/usr/share/pockette/builtin/$n.version"; rm -rf "$W"
+done
 # LAUNCHER (ansiapps' DOS program launcher; closed source, free): only as the program its own build makes, never in this repository.
 # PK_LAUNCHER_DIR (image/build.sh --launcher DIR) holds LAUNCHER.EXE and the notices it must carry (docs/DOS-LAUNCHER.md).
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then

@@ -7,7 +7,8 @@
 # (pockette-quit); Quit in its main menu is the usual way out. Its output goes to nttfiles.log in the unit's folder.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
-BIN=${POCKETTE_NTTFILES:-/usr/bin/nttfiles}
+# one added from a card (pockette-apps) that is newer than the image's wins
+BIN=${POCKETTE_NTTFILES:-$(pockette-apps bin nttfiles 2>/dev/null || echo /usr/bin/nttfiles)}
 [ "${1:-}" = --have ] && { [ -x "$BIN" ]; exit; }
 [ -x "$BIN" ] || { echo "pockette-run-nttfiles: NTTFiles is not in this image" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}

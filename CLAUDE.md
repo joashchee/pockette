@@ -30,6 +30,8 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
 - **Decided (maintainer, 2026-12-06):** kernel is mainline 6.12 LTS + Panfrost; the macOS installer is a direct download only,
   free and public. Licence and source of every vendored piece recorded; shared ansiapps packages come in only as granted,
   committed copies, never by path and never hand-copied.
+- **Text mode** (the maintainer, 2026-12-13, `docs/UI.md`): every app and port, the menu included, draws 64x24 cells of ANSIapps Mono 10x20 (full glyphs,
+  256 colours) unless granted graphics mode; third-party games draw their own. The menu is to be easy to use before release.
 - **Bare bones** (decided 2026-12-06, `docs/BARE-BONES.md`): nothing in the image unless the menu, a port or the boot needs it; nothing uses CPU when idle; the targets to beat are r3i6nos's idle 1.3 W and, against TreeOS's 12.4 s, a menu in under 5 s from the kernel. A package or service is added only with a one-line reason.
 - **Whenever the user has to wait, give audio and visual progress** (decided 2026-12-09): a bar or a count on the screen and the soft ping every
   4 s, then the done or error cue, as the long checks do (`docs/MENU.md`); a wait with neither is a bug. Ren'Py's first compile has both.

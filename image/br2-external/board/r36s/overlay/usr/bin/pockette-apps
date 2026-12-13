@@ -1,0 +1,92 @@
+#!/bin/sh
+# pockette-apps: apps added from a card (docs/APPS.md), as r3i6nos installs its .deb apps. Put a .deb in EASYROMS/pockette/install/ (or
+# in the same folder on the data card, which wins a tie); the menu unpacks the newest version of each into /data/apps/<package>/.
+# An app's name is its package's without a leading r36s-, and its program has that name.
+# No maintainer script in a package is ever run. An app is removed only when the folder it came from is there to say its .deb is gone.
+#   pockette-apps pending        exit 0 when install would change something
+#   pockette-apps install        unpack what is new, remove what is gone; one line for each
+#   pockette-apps list           name<TAB>version of the installed apps that have a program
+#   pockette-apps bin NAME       the installed program of NAME (nothing, exit 1, when none or the image's own is as new)
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+APPS=${POCKETTE_APPS:-$R/data/apps}
+BUILTIN=${POCKETTE_BUILTIN:-$R/usr/share/pockette/builtin}
+TAR=${POCKETTE_BSDTAR:-bsdtar}
+TAB=$(printf '\t')
+
+dirs() { echo "$ROMS/pockette/install"; echo "$ROMS2/pockette/install"; }   # the data card last: it wins a tie
+field() { sed -n "s/^$2:[ ]*//p" "$1" | head -n 1; }
+control() {   # control DEB: the package's control file on stdout
+  _m=$($TAR -tf "$1" 2>/dev/null | grep -m 1 '^control\.tar') || return 1
+  $TAR -xOf "$1" "$_m" 2>/dev/null | $TAR -xOf - ./control 2>/dev/null
+}
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; }   # newer A B: A is the later version
+builtin_has() { [ -r "$BUILTIN/$1.version" ] && ! newer "$2" "$(cat "$BUILTIN/$1.version")"; }   # the image's own is as new
+
+# wanted: package<TAB>version<TAB>stamp<TAB>deb, one line for each package: the highest version on the cards
+wanted() {
+  dirs | while read -r d; do
+    for f in "$d"/*.deb; do
+      [ -f "$f" ] || continue
+      case ${f##*/} in ._*) continue ;; esac
+      c=$(mktemp "${TMPDIR:-/tmp}/pk-apps.XXXXXX") || exit 1
+      if control "$f" > "$c" && [ -s "$c" ]; then
+        p=$(field "$c" Package); p=${p#r36s-}; v=$(field "$c" Version); a=$(field "$c" Architecture)
+        case $p in ''|.*|*[!a-z0-9+.-]*) echo "refused ${f##*/}: not a package name" >&2 ;;
+          *) case $a in arm64|all) [ -n "$v" ] && printf '%s\t%s\t%s\t%s\n' "$p" "$v" "$v-$(wc -c < "$f" | tr -d ' ')-$(date -r "$f" +%s 2>/dev/null)" "$f" ;;
+               *) echo "refused ${f##*/}: built for $a, not arm64" >&2 ;; esac ;;
+        esac
+      else echo "refused ${f##*/}: not a .deb that can be read" >&2; fi
+      rm -f "$c"
+    done
+  done | {
+    out=
+    while IFS="$TAB" read -r p v s f; do
+      old=$(printf '%s\n' "$out" | grep "^$p$TAB" | cut -f2)
+      if [ -n "$old" ] && newer "$old" "$v"; then continue; fi
+      out=$(printf '%s\n' "$out" | grep -v "^$p$TAB"; printf '%s\t%s\t%s\t%s' "$p" "$v" "$s" "$f")
+    done
+    printf '%s\n' "$out" | grep . | while IFS="$TAB" read -r p v s f; do builtin_has "$p" "$v" || printf '%s\t%s\t%s\t%s\n' "$p" "$v" "$s" "$f"; done
+  }
+}
+changed() { [ "$(cat "$APPS/$1/.stamp" 2>/dev/null)" != "$2" ]; }   # changed PACKAGE STAMP
+gone() {   # the installed apps whose folder is here and no longer holds them, or that the image has caught up with
+  for t in "$APPS"/*/; do
+    [ -r "$t.src" ] || continue
+    p=${t%/}; p=${p##*/}
+    printf '%s\n' "$1" | grep -q "^$p$TAB" && continue
+    if builtin_has "$p" "$(cat "$t.version" 2>/dev/null)" || [ -d "$(cat "$t.src")" ]; then echo "$p"; fi
+  done
+}
+program() {   # program NAME: the installed app's program
+  for d in usr/games usr/bin; do [ -x "$APPS/$1/$d/$1" ] && { echo "$APPS/$1/$d/$1"; return 0; }; done
+  return 1
+}
+
+case ${1:-} in
+  pending)
+    w=$(wanted 2>/dev/null)
+    [ -n "$(gone "$w")" ] && exit 0
+    printf '%s\n' "$w" | grep . | while IFS="$TAB" read -r p v s f; do changed "$p" "$s" && echo "$p"; done | grep -q . ;;
+  install)
+    for d in $(dirs); do _c=${d%/pockette/install}; pk_card_open "$_c" && mkdir -p "$d" 2>/dev/null; done
+    w=$(wanted)
+    gone "$w" | while read -r p; do rm -rf "${APPS:?}/$p" && echo "removed $p"; done
+    printf '%s\n' "$w" | grep . | while IFS="$TAB" read -r p v s f; do
+      changed "$p" "$s" || continue
+      n=$APPS/$p.new; rm -rf "$n"
+      m=$($TAR -tf "$f" 2>/dev/null | grep -m 1 '^data\.tar')
+      if mkdir -p "$n" && [ -n "$m" ] && $TAR -xOf "$f" "$m" | $TAR -xf - -C "$n" 2>/dev/null; then
+        echo "$v" > "$n/.version"; echo "$s" > "$n/.stamp"; dirname "$f" > "$n/.src"
+        rm -rf "${APPS:?}/$p"; mv "$n" "$APPS/$p" && echo "installed $p $v"
+      else rm -rf "$n"; echo "failed $p $v: it could not be unpacked (is /data full or missing?)"; fi
+    done
+    sync ;;
+  list)
+    for t in "$APPS"/*/; do
+      p=${t%/}; p=${p##*/}; program "$p" >/dev/null && printf '%s\t%s\n' "$p" "$(cat "$t.version" 2>/dev/null)"
+    done ;;
+  bin)
+    [ -n "${2:-}" ] && ! builtin_has "$2" "$(cat "$APPS/$2/.version" 2>/dev/null)" && program "$2" ;;
+  *) echo "usage: pockette-apps pending|install|list|bin NAME" >&2; exit 2 ;;
+esac
