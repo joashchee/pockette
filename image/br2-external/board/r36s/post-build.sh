@@ -38,7 +38,8 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     RH=$(mktemp -d)
     for g in "$T/usr/share/pockette/games/Renpy"/*; do
       [ -d "$g/game" ] || continue
-      HOME=$RH RENPY_LOG_BASE=$RH SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 "$RP/startRENPY" "$g" compile > "$RH/compile.log" 2>&1 \
+      # Buildroot has rewritten the launcher's library path to the unit's, so the build host is told where the library is
+      LD_LIBRARY_PATH="$RP/lib/py3-linux-aarch64" HOME=$RH RENPY_LOG_BASE=$RH SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy timeout 600 "$RP/startRENPY" "$g" compile > "$RH/compile.log" 2>&1 \
         || { echo "post-build: Ren'Py could not compile $g:"; tail -n 20 "$RH/compile.log"; exit 1; }
       rm -rf "$g/game/saves" "$g/log.txt" "$g/errors.txt" "$g/traceback.txt"
     done

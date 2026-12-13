@@ -22,6 +22,7 @@ v=$(ch /usr/bin/mididos --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) e
 rm -rf "$T/tmp/rp"; cp -R "$T/usr/share/pockette/games/Renpy/Pockette_Bench" "$T/tmp/rp"
 ch /usr/lib/pockette-runtimes/renpy/startRENPY /tmp/rp compile > /tmp/rp.out 2>&1
 if [ -s "$T/tmp/rp/game/script.rpyc" ]; then echo "IMG renpy PASS the benchmark game's script compiles"; else echo "IMG renpy FAIL $(tail -n 3 /tmp/rp.out | tr '\n' ' ')"; fi
+n=$(find "$T/usr/lib/pockette-runtimes/renpy/renpy/common" -name '*.rpyc' | wc -l); [ "$n" -gt 50 ] && [ -s "$T/usr/share/pockette/games/Renpy/Pockette_Bench/game/script.rpyc" ] && echo "IMG renpy-compiled PASS $n common scripts and the built-in games are compiled" || echo "IMG renpy-compiled FAIL $n common scripts compiled"
 # Ren'Py's own SDL must have KMS/DRM, the only video driver the console has (the unit, 2026-12-12: "kmsdrm not available")
 if grep -q KMSDRM_VideoInit "$T/usr/lib/pockette-runtimes/renpy/lib/py3-linux-aarch64/librenpython.so" 2>/dev/null; then echo "IMG renpy-kms PASS Ren'Py's SDL has the KMS/DRM driver"; else echo "IMG renpy-kms FAIL Ren'Py's SDL has no KMS/DRM driver"; fi
 v=$(ch /usr/lib/pockette-runtimes/renpy/lib/py3-linux-aarch64/python -c 'import sys; sys.path.insert(0, "/usr/lib/pockette-runtimes/renpy"); import renpy.vc_version as v; print(v.version)' 2>&1 | tail -n 1); [ "$v" = 8.3.4.24120703 ] && echo "IMG renpy-version PASS $v" || echo "IMG renpy-version FAIL $v"
