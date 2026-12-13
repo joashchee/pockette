@@ -14,6 +14,7 @@ define POCKETTE_THEME_INSTALL_TARGET_CMDS
 	mkdir -p $(TARGET_DIR)/usr/share/pockette/theme/font/ansiapps-mono $(TARGET_DIR)/opt/loveos
 	$(INSTALL) -m 0644 $(@D)/*.lua $(@D)/SOURCE.txt $(TARGET_DIR)/usr/share/pockette/theme/
 	$(INSTALL) -m 0644 $(@D)/font/ansiapps-mono/* $(TARGET_DIR)/usr/share/pockette/theme/font/ansiapps-mono/
+	$(INSTALL) -m 0644 $(BR2_EXTERNAL_POCKETTE_PATH)/package/pockette-theme/pockette/*.lua $(TARGET_DIR)/usr/share/pockette/theme/
 	ln -sfn /usr/share/pockette/theme $(TARGET_DIR)/opt/loveos/theme
 endef
 

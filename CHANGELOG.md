@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **A new menu**: large rows with icons, groups in pop-over windows, the Nord theme. The old text menu stays as the fallback. Seen on a computer;
+  not run on a unit.
 - **Add apps from a card**: put a `.deb` in `pockette/install` on EASYROMS; the menu installs the newest version and lists it. Tested with fake
   cards; not run on a unit.
 - **The device report says what the wired network adapter is doing** (link, address, traffic, the address request's log). Tested with fakes; not run on a unit.

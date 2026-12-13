@@ -649,6 +649,7 @@ do_item() {   # do_item NAME: what each item does
     "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
     "Install apps from card") if pockette-apps pending 2>/dev/null; then install_apps; else cls; echo "Nothing new in pockette/install on the cards."; echo; echo "Press a button."; wait_key; fi ;;
+    "app:"*) run_app "${1#app:}" ;;
     *) run_app "$1" ;;
   esac
 }
@@ -668,11 +669,14 @@ lab_ok() {
   echo "This test writes the sound chip's settings or plays loud tones,"; echo "which can over-drive the speaker on some clones."; echo; echo "Press a button."; wait_key; return 1
 }
 trap 'keys_stop; ui_stop; exit 0' TERM INT
+# --item NAME: one tool, for the graphical menu (pockette-session), which has done the first-start steps with --prepare
+if [ "${1:-}" = --item ]; then do_item "${2:-}"; keys_stop; ui_stop; exit 0; fi
 # the first start of a card whose screen is not yet known (docs/FIRST-RUN.md); the menu's tests drive keys from a file and ask for it by name
 [ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_CAROUSEL:-}" ] || panel_carousel
 first_boot_grow
 [ -n "${PK_KEYFILE:-}" ] && [ -z "${PK_ASK_DATE:-}" ] || first_boot_date
 install_apps
+[ "${1:-}" = --prepare ] && { keys_stop; ui_stop; exit 0; }
 while [ "$EOF_SEEN" = 0 ]; do
   menu_list Pockette "$(top_items)"
   case $CHOICE in

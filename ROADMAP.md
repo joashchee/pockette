@@ -208,8 +208,12 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **Apps from the card:** `pockette/install/` on either card, newest version unpacked to `/data/apps`, listed in the menu; NTTFiles and
   PlayFont replaced only by a later one (`tests/test_apps.sh`). **Not run on a unit.**
 - [ ] [S] On the unit: the folder appears on EASYROMS; drop a newer NTTFiles or PlayFont `.deb` in it, restart, open it; delete it, restart.
-- [ ] [L] **The menu in text mode** (64x24, ANSIapps Mono, the shared theme and mapping), a LÖVE app of Pockette's own (proposal and mockup in
-  `docs/UI.md`). Waits on the maintainer's choices there.
+- [x] **The menu in text mode**, built 2026-12-13 (`docs/UI.md`): LOVE on pockette-theme (Nord, gradients, monochrome drop shadow), the text menu
+  as fallback. Seen in LOVE on a computer; **not run on a unit**.
+- [ ] [S] On the unit: the menu appears (how long from power on), pad, windows, each item runs and comes back, the volume and battery figures,
+  a toast, idle power against the text menu. `menu.log` if the text menu shows instead.
+- [ ] [M] The games list in the menu (windows by runtime, on pockette-theme), then the pagers and dialogs, so no everyday screen is the console's.
+- [ ] [M] Before the first release: a hidden Developer menu for every development and debug item; the list and order tuned by the maintainer.
 - [ ] [S] Until then: the console in ANSIapps Mono 10x20, so the menu and its tools are 64x24.
 - [ ] [S] Audit each screen against the rule (`docs/UI.md`) and list the graphics-mode grants.
 - [ ] [M] The second card slot and r3i6nos parity, so `pockette/install` and apps' files prefer the data card (section 5c's second-slot item,
