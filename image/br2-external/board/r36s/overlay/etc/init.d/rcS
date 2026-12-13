@@ -1,5 +1,7 @@
 #!/bin/sh
 # Runs every S* script in order and logs how long each took (uptime seconds: start end name) to /run/pockette-boot.log. Nothing else starts at boot.
+# mounted here, not in S01base: its own start time is read before it runs
+mount -t proc proc /proc
 now() { cut -d' ' -f1 /proc/uptime; }
 for s in /etc/init.d/S*; do
   [ -x "$s" ] || continue

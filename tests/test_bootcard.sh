@@ -81,6 +81,22 @@ chk "the games are all there" same
 PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DATA_DISK=$LOOP sh $OV/etc/init.d/S04data
 chk "and S04data makes the 500 MB data partition" "[ \"\$(blkid -s LABEL -o value ${LOOP}p4)\" = pkdata ] && [ \"\$(blockdev --getsize64 ${LOOP}p4)\" = 524288000 ]"
 
+# a card's first start: no partition 4 yet (S04data waits), the menu grows, the next boot makes /data
+card pkdata
+sfdisk -q --delete $LOOP 4 >/dev/null 2>&1; settle; umount /t/roms; losetup -d $LOOP; attach; mount -t exfat ${LOOP}p3 /t/roms
+chk "first start: the grow is due" "PK_AUTOGROW_MAX_MB=256 run auto"
+PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DATA_DISK=$LOOP PK_MOUNTS=/proc/mounts PK_BOOTCARD="sh $OV/usr/bin/pockette-bootcard" sh $OV/etc/init.d/S04data
+chk "so S04data makes no data partition yet" "[ -z \"\$(part 4)\" ] && grep -q 'about to be grown' $R/boot/pockette/data-partition.log"
+: > $R/boot/pockette/grow-first-boot-done
+chk "once marked, it is not due again" "! run auto"
+DATA_MB=500 run grow --yes; rc=$?
+chk "a card with no partition 4 grows, keeping room for /data" "[ $rc = 0 ] && [ \"\$(part 3)\" = start=1253376,size=5038080,type=7 ] && [ \"\$(part 4)\" = start=229376,size=1024000,type=83 ]"
+rm -rf $R/run/*; settle; losetup -d $LOOP; attach
+sed -i "s|^/dev/loop[0-9]*p4|${LOOP}p4|" $R/boot/pockette/data-partition.txt
+chk "its games are all there" same
+PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_DATA_DISK=$LOOP sh $OV/etc/init.d/S04data
+chk "and S04data then makes /data" "[ \"\$(blkid -s LABEL -o value ${LOOP}p4)\" = pkdata ]"
+
 card somethingelse
 chk "a partition 4 that is not ours is left alone" "! run grow --yes && [ \"\$(part 4)\" = start=843776,size=204800,type=83 ]"
 

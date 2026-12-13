@@ -5,6 +5,15 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+## 0.0.16
+
+(After 0.0.15. Built as the graphics image with NTTFiles 1.3, PlayFont 0.3.6, nttplay, nttview and LAUNCHER; Pong's fix is not in it (the graphics image has no Pong); not run on a unit unless an entry says so.)
+
+- **A card's first start no longer makes a data partition just to remove it** while growing EASYROMS (about 8 s once): `/data` appears at the next
+  start. Tested on a loop device; not run on a unit.
+- **Pong's vblank probe lines up with a vblank first and takes the median of nine frames** (it read 81 and 95 Hz for the 77.4 Hz panel, so it counted
+  false late frames). Compiles and the Pong tests pass; the probe itself needs the panel, so it is not tested.
+- **The boot log's first line has its start time** (`/proc` is now mounted before the first script is timed). Not run on a unit.
 - **Growing EASYROMS keeps room for `/data`:** up to 2 GB (an eighth of a small card). A card made from the whole-card image ended with 64 MB.
 - **Growing EASYROMS now turns the unit off** instead of restarting it, which hung on a black screen. On a unit (2026-12-13, fresh
   whole card): `/data` 2048 MB, EASYROMS 116 GB, the unit turned off and stayed off (LED off). A card already grown keeps its 64 MB until it is flashed again.

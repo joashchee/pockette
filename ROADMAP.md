@@ -126,8 +126,9 @@ from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is publish
   no serial number; USB lines; Button check 26 of 26.
 - [x] **The 2 GB Wi-Fi unit's report** (2026-12-13): 2023424 kB with our kernel and TreeOS's loader, accepted as genuine; the RTL8188EU (`0bda:8179`)
   appears on USB with no change to the device tree.
-- [ ] [S] Facts in the R36S notes say which units they were seen on (unit ID, board name, panel), once a second unit reports.
-- [ ] [S] Pong's vblank probe is unreliable (81 and 95 Hz read for a 77.4 Hz panel, 2026-12-12), so it reports false late frames: probe longer, or use the median.
+- [x] Facts in the R36S notes say which units they were seen on (2026-12-13: a table of the two units, ID, memory, panel). Neither board name read yet.
+- [x] Pong's vblank probe (2026-12-13): it timed a partial first frame (81 and 95 Hz for the 77.4 Hz panel, 2026-12-12); now it syncs first and takes
+  the median of nine. **Not run on a unit**: the next Pong run's `INFO pacing` line should read about 77 Hz.
 - [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12): find out whether the keys were pressed in its
   window; if so, find the fault.
 - [x] **USB host on our kernel** (2026-12-13): a keyboard, a card reader, an FM-1 and a USB-C Ethernet adapter work; SSH over the adapter.
@@ -185,8 +186,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   seen on `u-2c9ef08c` too). `tests/test_bootcard.sh`, `tests/test_power.sh`.
 - [x] **On a unit, from a fresh whole card** (2026-12-13, `u-2c9ef08c`): `/data` 2048 MB after the grow, the unit turned off, stayed off and started again.
 - [ ] [S] The same power off with the charger plugged in: does it stay off?
-- [ ] [S] The first start still makes a 2 GB data partition that the grow then removes (about 8 s once).
-- [ ] [S] The boot log's first line has no start time (`/proc` is not mounted yet), so the reports print a wrong line for `S01base`.
+- [x] No data partition on a first start that is about to grow EASYROMS (2026-12-13, `pockette-bootcard auto`, `tests/test_bootcard.sh`; not run on a unit).
+- [x] The boot log's first line has its start time (2026-12-13: `rcS` mounts `/proc`; not run on a unit).
 - [ ] [S] Unit `u-2c9ef08c` ran hotter and drew more than the first: 84 C busy against 74 C, 1.6 W idle against 1.4 W (one report each, different charge).
   Measure both again alike; the Wi-Fi chip is powered with no driver.
 - [ ] [L] A loader a release can carry (blocks the first release): the same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
@@ -239,6 +240,13 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [ ] [S] Audit each screen against the rule (`docs/UI.md`) and list the graphics-mode grants.
 - [ ] [M] The second card slot and r3i6nos parity, so `pockette/install` and apps' files prefer the data card (section 5c's second-slot item,
   then the data card's id and moving an app's data).
+
+## 4c. The next image (found 2026-12-13)
+
+- [x] Built at checkpoint 0.0.16: the graphics image with today's fixes except Pong's (the graphics image has no `pockette-pong`: stage 1 and 2 only), NTTFiles 1.3 (the image has 1.2) and PlayFont.deb 0.3.6 (has 0.3.5), and check it against its
+  245 MB budget. It is the image for the next unit session.
+
+- [ ] [S] The graphics image's menu lists *Pad test (Pong)* but does not carry it (found 2026-12-13): add `pockette-pong` (0.4 MB of budget left) or hide the item.
 
 ## 5. Beyond the first slice
 

@@ -463,9 +463,20 @@ static int use_vsync;
 static void probe_vsync(void) {
   if (sim) return;
   unsigned z = 0;
-  double t = mono();
-  for (int i = 0; i < 4; i++) if (ioctl(fbfd, FBIO_WAITFORVSYNC, &z) < 0) return;
-  double per = (mono() - t) / 4;
+  /* the first wait only lines up with a vblank (we start part way through a frame); the period is the median of the whole frames after it,
+     so one interval stretched by the scheduler does not count */
+  double d[9], t = 0;
+  for (int i = 0; i <= 9; i++) {
+    if (ioctl(fbfd, FBIO_WAITFORVSYNC, &z) < 0) return;
+    double n = mono();
+    if (i) {
+      int j = i - 1;
+      for (; j > 0 && d[j - 1] > n - t; j--) d[j] = d[j - 1];
+      d[j] = n - t;
+    }
+    t = n;
+  }
+  double per = d[4];
   use_vsync = per > 0.008 && per < 0.034;
   if (use_vsync) period = per;   /* returned at once (a stub) or far too slowly: not a usable vblank */
   fprintf(out, "INFO pacing: %s (vblank probe %.2f ms a frame, %.2f Hz)\n", use_vsync ? "vblank (FBIO_WAITFORVSYNC)" : "timer, 60 Hz", per * 1e3,

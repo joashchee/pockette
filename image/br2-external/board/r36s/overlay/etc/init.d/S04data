@@ -55,6 +55,8 @@ if [ -r "$MADE" ]; then
 fi
 
 [ -e "$R/boot/pockette/no-data-partition" ] && exit 0
+# a card's first start: the menu is about to grow EASYROMS, which keeps room for /data itself; one made now would only be removed again
+if PK_DISK=$DISK ${PK_BOOTCARD:-pockette-bootcard} auto >/dev/null 2>&1; then log "EASYROMS is about to be grown: the data partition is made after that"; exit 0; fi
 isdev "$DISK" || { log "no boot card at $DISK: no data partition"; exit 0; }
 
 # the partitions there now: nothing is made if one beyond BOOT, the system and the games partition exists that is not ours, or the table is full

@@ -58,7 +58,7 @@ The latency stops at the framebuffer: the panel's scan-out (up to one refresh) a
 
 ## Pacing
 
-At start it asks the driver for the vertical blank (`FBIO_WAITFORVSYNC`) four times. If the wait takes 8 to 34 ms a frame, the game
+At start it waits for one vertical blank (`FBIO_WAITFORVSYNC`) to line up, then takes the median of the next nine. If that is 8 to 34 ms, the game
 paces itself to it and uses that period (the R36S panel is stated to refresh at 77.378 Hz, which this would confirm or not); otherwise
 it sleeps to a 60 Hz timer. The header says which, with the measured period. Whether the R36S's DRM fbdev emulation gives a real vblank,
 and whether it shows writes at once or through a deferred copy (which would show as a steady added latency), is **the first thing to

@@ -2,6 +2,7 @@
 # pockette-bootcard: grows the games partition (EASYROMS, partition 3 of the boot card) into the card's free space (docs/BOOT-CARD.md).
 #   plan           can it grow, and by how much: KEY=value lines; exit 1 with WHY= when it cannot
 #   grow --yes     do it; the unit must be turned off and on afterwards
+#   auto           0 when the menu is about to grow it by itself (a card's first start), so S04data makes no data partition yet
 # exFAT cannot be resized, and the card's table (MBR) has four places, so the files are COPIED: the data partition (partition 4: only the
 # shader cache and boot logs) is given up for a moment, a new exFAT partition is made from there to the end of the card, every file is copied
 # to it and compared byte for byte, and only then is the table rewritten (one sector) so the new one is partition 3. The old games space
@@ -76,6 +77,14 @@ cmd_plan() {
   echo "NOW_MB=$((N3 / 2048))"
   echo "NEW_MB=$((NSIZE / 2048))"
   echo "USED_MB=${u:+$((u / 1024))}"   # empty when EASYROMS is not open, so unknown
+}
+
+# the menu's first_boot_grow has the same conditions: the first start of a card (no marker, not switched off) with next to nothing on EASYROMS
+cmd_auto() {
+  [ -e "$BOOT/grow-first-boot-done" ] || [ -e "$BOOT/no-grow" ] && return 1
+  plan=$(cmd_plan) || return 1
+  u=$(printf '%s\n' "$plan" | sed -n 's/^USED_MB=//p')
+  [ -n "$u" ] && [ "$u" -le "${PK_AUTOGROW_MAX_MB:-256}" ]
 }
 
 # close what may be open, and on any failure before the swap, open it again
@@ -170,5 +179,6 @@ cmd_grow() {
 case ${1:-plan} in
   plan) cmd_plan ;;
   grow) shift; cmd_grow "$@" ;;
-  *) echo "usage: pockette-bootcard plan|grow --yes" >&2; exit 2 ;;
+  auto) cmd_auto ;;
+  *) echo "usage: pockette-bootcard plan|grow --yes|auto" >&2; exit 2 ;;
 esac

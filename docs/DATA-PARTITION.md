@@ -28,6 +28,9 @@ Only on the first boot that finds no `pkdata` partition, and only in free space:
 
 The screen says it while it works (about a minute). Every later boot runs `e2fsck -p` and mounts it.
 
+**Not on a card's first start when EASYROMS is about to be grown** (`docs/BOOT-CARD.md`): that start has no `/data`, and the next makes it in the
+room the grow kept. Tested on a loop device (`tests/test_bootcard.sh`); not run on a unit.
+
 **To stop it:** a file `pockette/no-data-partition` on BOOT, before the first boot of the image. To undo it: delete the fourth partition on a
 computer, or restore the saved table with `sfdisk /dev/<card> < partition-table-before.txt`.
 

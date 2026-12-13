@@ -7,7 +7,8 @@ partition and 108.9 GB free. **Settings > Boot card > Grow EASYROMS to fill card
 ## By itself on the first boot
 
 The first boot also does this without asking, when EASYROMS holds 256 MB or less (a freshly flashed card): the screen says so, with the
-progress bar and ping, and the unit turns off (press the power button to start it again: a warm restart hangs). It is tried once per card (`pockette/grow-first-boot-done` on BOOT, written before it
+progress bar and ping, and the unit turns off (press the power button to start it again: a warm restart hangs). No data
+partition is made before it (`pockette-bootcard auto`, asked by `S04data`): the grow keeps the room, and the next start makes `/data` there. It is tried once per card (`pockette/grow-first-boot-done` on BOOT, written before it
 starts, so a failure cannot loop). A card with more on EASYROMS is left to the menu. To stop it, make a file `pockette/no-grow` on BOOT
 before the first boot.
 
