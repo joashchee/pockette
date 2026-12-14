@@ -72,9 +72,10 @@ done
 # Ren'Py's folder comes from outside this tree (build-out/renpy-runtime, tools/renpy-build): new again when its library is newer than the package's copy
 RP=$(ls -d $OUTD/build/renpy-pockette-[0-9]*/.stamp_rsynced $OUTD/build/renpy-pockette-[0-9]*/.stamp_extracted 2>/dev/null | head -n 1 || true)
 if [ -n "$RP" ] && [ -n "$(find /artifacts/renpy-runtime -name librenpython.so -newer "$RP" 2>/dev/null)" ]; then echo "Ren'Py's runtime changed: renpy-pockette-dirclean"; make -C /build/src O=$OUTD renpy-pockette-dirclean; fi
-# mididos comes from outside this tree: build it again when its sources, our package files or whether it was given have changed
+# mididos comes from outside this tree: build it again when its sources, our package files or whether it was given have changed (every file
+# under core and host/linux: core has folders since 2026-12-12, which a plain cat refused)
 if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
-  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; if [ -d /mididos ]; then cat /mididos/VERSION /mididos/Makefile /mididos/core/* /mididos/host/linux/*; fi; } | sha256sum | cut -d' ' -f1)
+  MSUM=$( { cat "$BR2_EXTERNAL"/package/mididos-pockette/*; if [ -d /mididos ]; then cat /mididos/VERSION /mididos/Makefile; find /mididos/core /mididos/host/linux -type f -print0 | LC_ALL=C sort -z | xargs -0 cat; fi; } | sha256sum | cut -d' ' -f1)
   if [ "$(cat $OUTD/.pockette-mididos 2>/dev/null)" != "$MSUM" ]; then
     make -C /build/src O=$OUTD mididos-pockette-dirclean
     rm -rf $OUTD/target/usr/bin/mididos $OUTD/target/usr/lib/mididos $OUTD/target/usr/share/pockette/licences/mididos
