@@ -3,8 +3,8 @@
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
 **Where it stands (2026-12-14):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
-from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. Next: a new graphics image (the second slot made after boot,
-LAUNCHER without its engine setting, then mididos 0.3.0 with its synth) and a unit session with it.
+from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The next graphics image is built (2026-12-14: the second slot made
+after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and PlayFont) with a whole-card image of it; a unit session with it is next.
 
 ## 0. Setup
 
@@ -283,8 +283,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [x] LAUNCHER still offers an engine setting, which is ignored now (`pockette-dos-launcher` takes no `engine=` line): its project is told (2026-12-12).
   Dropped there (2026-12-14, LAUNCHER 0.8.0, not released); the 0.0.16 image still has the old build.
-- [ ] [S] Build the next graphics image with LAUNCHER 0.8.0 (no engine setting; every DOS program's About page, with a mididos badge) and check
-  `tests/test_dos_launcher.sh` against it.
+- [x] The graphics image built with LAUNCHER 0.8.0 (2026-12-14; no engine setting; every DOS program's About page, with a mididos badge):
+  `tests/test_dos_launcher.sh` passes; the image's `LAUNCHER.EXE` is the 0.8.0 build's, byte for byte. Not run on a unit.
 - [x] **A LED probe** (asked by the maintainer 2026-12-12, `docs/LED-CHECK.md`): the device report lists `/sys/class/leds`, and *Checks and reports > LED check* takes each LED off, on and blinking and reads it back.
   `tests/test_led_check.sh`. Not run on a unit.
 - [x] On the unit (2026-12-12, `led-check-1`): three LEDs in sysfs (`red:charging`, `blue:status`, `led`); the maintainer saw a blue LED blink and the red LED stay on (charging); no steady state of any was seen.
@@ -459,11 +459,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] mididos `16e0f6f` (its cell screen), pinned 2026-12-12: in the graphics image, host tests and `tests/test_runtimes_image.sh` passed, and on the
   unit (2026-12-13, with the trimmed kernel) DOS IO Check kept 9 of 9 loads and LAUNCHER and the prompt ran. No DOS program uses the cell screen
   until ansiapps' DOS kit calls it.
-- [ ] [M] **mididos 0.3.0 with its built-in General MIDI synth** (asked by mididos 2026-12-14, on the maintainer's decisions there): pin `564608c`
-  (tag v0.3.0, pushed) or later and build it with `SYNTH=1` (Rust for aarch64, offline); its one sound bank, Fluid (R3) GM (`FluidR3_GM.sf2`,
-  148,398,306 bytes, MIT), fetched at build time by the hash in mididos's `soundfont/PIN`, never committed, installed at `/usr/share/mididos/`;
-  `NOTICE` and the licences folder name it; the graphics image's budget raised by about 150 MB (245 MB now). Costs on the unit (mididos's
-  estimates): 152 MB of RAM at every DOS start and about 2.3 s of card reading on a low-priority thread. Not built yet.
+- [x] **mididos 0.3.0 with its built-in General MIDI synthesizer** (2026-12-14, asked by mididos on the maintainer's decisions there,
+  `docs/DOS-RUNTIME.md`): pinned at `564608c` (tag v0.3.0), built with `SYNTH=1` (Buildroot's Rust 1.88, offline); Fluid (R3) GM
+  (`FluidR3_GM.sf2`, 148,398,306 bytes, MIT) from Debian's source package at mididos's pinned hash, in `/usr/share/mididos/`, its licence in the
+  licences folder and `NOTICE`; the graphics image's budget raised to 400 MB (built 397.1 MB). `tests/test_runtimes_image.sh` checks the synth
+  and the bank's hash. Not run on a unit.
 - [ ] [S] On the unit, after it: engine.log's `sound bank` and `built-in synthesizer:` lines, and `mididos-level` playing a General MIDI song
   for the synth's cost (1.89 % of a Mac core); is 152 MB a DOS start too much beside the menu on a 1 GB unit?
 - [x] **`legal-info.tgz` for the graphics image** (2026-12-12): `image/build.sh --config dos --legal` makes it from the target sources (about 835 MB) with

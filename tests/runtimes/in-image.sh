@@ -19,6 +19,11 @@ v=$(ch /usr/lib/pockette-runtimes/ags/ags --version 2>&1 | grep -m1 -i 'version'
 v=$(ch /usr/lib/pockette-runtimes/godot/frt_3.6 --version 2>&1 | tail -n 1); case $v in *frt*|*3.6*) echo "IMG godot PASS $v";; *) echo "IMG godot FAIL $v";; esac
 v=$(ch /usr/bin/pockette-run-pyxel --version 2>&1 | tail -n 1); case $v in "pyxel 2.2.8") echo "IMG pyxel PASS $v on $(ch python3 --version 2>&1)";; *) echo "IMG pyxel FAIL $v";; esac
 v=$(ch /usr/bin/mididos --version 2>&1 | head -n 1); case $v in *[0-9].[0-9]*) echo "IMG dos PASS $v";; *) echo "IMG dos FAIL $v";; esac
+# mididos's built-in synthesizer (its bank-loading line is only in a SYNTH=1 build) and its sound bank at mididos's pinned hash
+sf=$(sha256sum "$T/usr/share/mididos/FluidR3_GM.sf2" 2>/dev/null | cut -d' ' -f1)
+if grep -q 'sound bank %s: in after' "$T/usr/bin/mididos" && [ "$sf" = 74594e8f4250680adf590507a306655a299935343583256f3b722c48a1bc1cb0 ] && [ -s "$T/usr/share/pockette/licences/mididos/FluidR3_GM-COPYING" ]
+then echo "IMG dos-synth PASS mididos has its synthesizer; FluidR3_GM.sf2 at the pinned hash, its licence in the licences folder"
+else echo "IMG dos-synth FAIL synthesizer $(grep -c 'sound bank %s: in after' "$T/usr/bin/mididos"), bank ${sf:-missing}"; fi
 rm -rf "$T/tmp/rp"; cp -R "$T/usr/share/pockette/games/Renpy/Pockette_Bench" "$T/tmp/rp"
 ch /usr/lib/pockette-runtimes/renpy/startRENPY /tmp/rp compile > /tmp/rp.out 2>&1
 if [ -s "$T/tmp/rp/game/script.rpyc" ]; then echo "IMG renpy PASS the benchmark game's script compiles"; else echo "IMG renpy FAIL $(tail -n 3 /tmp/rp.out | tr '\n' ' ')"; fi

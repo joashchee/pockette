@@ -129,6 +129,14 @@ that is why it became the default on 2026-12-10 and then the only engine. `pocke
 (`dos-check-N/<run>-stats/run.txt`, `DOS-TUNING.md`). `pockette-run-dos <folder>` runs any program; there is no other engine to ask for (the folder file `pockette-engine.txt` and
 `POCKETTE_DOS_ENGINE` are gone).
 
+**Its built-in General MIDI synthesizer** (mididos 0.3.0, in the image since 2026-12-14, asked by mididos on the maintainer's decisions there):
+what a DOS program sends to MIDI plays with nothing plugged in, through Neumetik MIDI and the one sound bank mididos ships, Fluid (R3) GM
+(`/usr/share/mididos/FluidR3_GM.sf2`, 148 MB, MIT; its licence with mididos's in the licences folder). A USB MIDI device plugged in takes
+over. The package builds it with `SYNTH=1` (Rust from Buildroot's host toolchain, offline) and takes the bank from Debian's source package at
+the hash mididos pins; the graphics image's budget went up 154 MB for it (`PACKAGES.md`). At each DOS start the bank is read on a
+low-priority thread: 152 MB of RAM and about 2.3 s of card reading (mididos's estimates). **Not run on a unit:** the first session reads
+`engine.log`'s `sound bank` and `built-in synthesizer:` lines, and times `mididos-level` on a General MIDI song for the synth's cost.
+
 **Not run on a unit since the removal.**
 
 ## The engine runs flat out (decided by the maintainer 2026-12-10)

@@ -22,6 +22,9 @@ Not run on a unit.
 - The date and time, the Format questions and Eject are in the menu.
 - The MIDI check also tries a device plugged in while a DOS program runs.
 - A Benchmark item (with the development tools) runs every measurement in one go.
+- **DOS programs play MIDI music with nothing plugged in:** mididos 0.3.0 with its built-in General MIDI synthesizer and the Fluid (R3) GM
+  sound bank (148 MB, MIT). The graphics image grows from 245 to 397 MB. A USB MIDI device still takes over when plugged in.
+- **LAUNCHER 0.8.0:** its DOS engine setting is gone (mididos is the only engine), and every program's About page shows the machine.
 - **NTTFiles and PlayFont show the plug-in toasts** (headphones, USB, the data card, power) over their own screen, as on r3i6nos.
 - **A USB port check** (with the development tools), for boards with built-in Wi-Fi: there the radio takes the only USB port, so USB headphones
   were never seen. The check switches the radio's likely power supply off for a moment and looks whether the USB-C port works then.
