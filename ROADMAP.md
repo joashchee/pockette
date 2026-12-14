@@ -406,8 +406,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The Wi-Fi unit's own stock card read** (2026-12-14, `docs/USB-PORT-CHECK.md`, "What the unit's own stock card does"): its Wi-Fi Toggle
   v3.4 unloads and blacklists the radio's driver, removes the radio's USB device, sets usbcore `old_scheme_first` and **unbinds and binds the
   USB controller again**; its tree keeps the PHY's OTG port disabled and has the RK817 OTG switch on from boot. It never cuts the radio's power.
-- [ ] [S] Try the stock card's steps under Pockette, cheapest first (add them to the USB port check): after the radio leaves, set
-  `old_scheme_first` and unbind/bind `dwc2` (`ff300000.usb`), then replug; the same with the OTG switch on first. Runtime only, no rebuild.
+- [x] **The stock card's step in the USB port check** (2026-12-14, `docs/USB-PORT-CHECK.md`): when the device still has not come after the OTG
+  step, it offers `old_scheme_first` on and `ff300000.usb` unbound and bound on `dwc2`, then watches and asks for a replug; step by step only.
+  `tests/test_usb_port_check.sh` case 12 (a fake kernel), passes in sh, dash and bash; **not run on a unit**.
+- [ ] [S] On `u-2c9ef08c`: run the USB port check with the headphones, twice (the OTG switch kept on, then off), and keep the reports.
 - [ ] [M] If those fail: a tree like stock, `u2phy_otg` disabled (no charger detection on the data lines), the OTG switch on at boot; rebuild and
   run the check again.
 - [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.

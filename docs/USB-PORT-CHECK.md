@@ -51,7 +51,7 @@ scripts and its services. **Not run on the unit yet**: whether USB headphones pl
   the USB card by a script polling once a second, as Pockette's `pockette-hotplug` does.
 
 What this suggests, in order of cost (each **untested**): (1) after the radio has left, unbind and bind `dwc2` again with
-`old_scheme_first` set, then plug the headphones in again; (2) the same with the OTG switch on first; (3) a tree like stock: `u2phy_otg`
+`old_scheme_first` set, then plug the headphones in again; (2) the same with the OTG switch on first (both now in the check, below); (3) a tree like stock: `u2phy_otg`
 disabled, so the PHY's charger detection cannot touch the data lines while a device enumerates. Pockette's log already shows the kernel's
 own fallback to the old scheme failing (`device not accepting address`), so the setting alone is not expected to be enough.
 
@@ -65,6 +65,11 @@ own fallback to the old scheme failing (`device not accepting address`), so the 
   it is off, asks to switch it on (only the headphones or keyboard in the port: no charger, no computer): `0xb4 <- 0x44` (bit 6 is its write
   enable), read back, then it watches for the device and plays the tone. **A** keeps it on until the next restart, **B** switches it off again
   (`0x40`). Where LDO9 is already off while the radio is there, LDO9 is not its supply: nothing is switched.
+- If the device still has not come (the OTG switch and a replug changed nothing), it offers **the stock card's step** (2026-12-14, step by step
+  only, never unattended: it drops every USB device, an SSH link over a USB adapter too): usbcore's `old_scheme_first` set to 1 (read back),
+  then the USB controller `ff300000.usb` unbound from `dwc2` and bound again; it watches for the device, then asks for a replug once more. Both
+  last until the next restart. The OTG switch stays as you left it at the step before, so running the check twice tries it with the switch
+  on and off. Tested against a fake kernel (`tests/test_usb_port_check.sh` case 12); **not run on a unit**.
 - If the radio stays, it lists the USB devices, then **switches LDO9 off**
   (RK817 register `0xb4`, written `0x10`: bit 0 is LDO9's enable, bit 4 its write enable, so the boost and the switches sharing the register are
   not touched), reads it back and watches the bus for 10 s: did the radio leave, and did the USB-C device come on? If a USB sound card came, it

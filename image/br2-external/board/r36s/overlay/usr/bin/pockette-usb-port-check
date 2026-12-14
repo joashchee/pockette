@@ -4,7 +4,8 @@
 # usb-port-check-N.txt in the unit's folder. LDO9 is put back on unless the person asks to leave the radio off until the next restart.
 # First it looks at what a device in the USB-C port does by itself: on u-2c9ef08c plugging one in took the radio off the bus (2026-12-14), so
 # with no radio seen it asks for the port to be emptied and looks again before deciding the board has none. The report ends with the kernel's
-# USB lines (PK_DMESG stands in for dmesg in tests).
+# USB lines (PK_DMESG stands in for dmesg in tests). When a device there takes the bus but does not come, it tries the OTG switch, then what the
+# unit's own stock card does once Wi-Fi is off (read 2026-12-14): usbcore's old enumeration scheme and the USB controller unbound and bound again.
 #
 #   pockette-usb-port-check [--steps] [--out DIR] [--wait SECONDS]    (10 s for the USB bus to settle after each switch, by default)
 #
@@ -45,7 +46,7 @@ ask() {   # ask ID KIND TEXT: with --steps, stops until the person answers (a, b
   _w=0; while [ ! -e "$P.answer" ] && [ "$_w" -lt 4500 ]; do sleep 0.2; _w=$((_w+1)); done
   ANSWER=$(rd "$P.answer"); [ -n "$ANSWER" ] || ANSWER=b; rm -f "$P.answer" "$P.ask"
 }
-STEP=0; NSTEPS=3
+STEP=0; NSTEPS=4
 progress() { STEP=$((STEP+1)); printf '%s %s %s %s %s\n' "$STEP" "$NSTEPS" "$(pk_cs)" "$settle" "$1" > "$P.progress"; }
 usb_list() {   # one line a USB device: NAME VID:PID 'PRODUCT' SPEED, hubs included
   for _u in "$R"/sys/bus/usb/devices/[0-9]*-*; do
@@ -212,6 +213,51 @@ B = switch it off again"
     case $_e in 0x[0-9a-fA-F]*) [ $(( _e >> 2 & 1 )) = 0 ] && r otg PASS "the OTG switch off again: written and read back" || r otg FAIL "the OTG switch off: the power chip reads $_e";; *) r otg FAIL "the OTG switch off: no answer";; esac
   fi
 }
+# What the unit's stock card does to free the port (its Wi-Fi Toggle, read 2026-12-14, docs/USB-PORT-CHECK.md): usbcore's old enumeration
+# scheme first (address before the descriptor), then the USB controller unbound and bound again, so it starts afresh with the radio gone.
+# Both last until the next restart. The kernel already falls back to the old scheme by itself, so the controller restart is the new part.
+USBCORE=$R/sys/module/usbcore/parameters/old_scheme_first; DWC2=$R/sys/bus/platform/drivers/dwc2; OTGDEV=ff300000.usb
+reset_came=0
+wait_path() {   # wait_path PATH gone|there: up to 5 s; true when it got there
+  _i=0; while [ "$_i" -le 10 ]; do
+    if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi
+    sleep 0.5; _i=$((_i + 1))
+  done; return 1
+}
+reset_try() {
+  # never unattended: it drops every USB device, an SSH link over a USB adapter too
+  [ "$steps" = 1 ] || { r reset INFO "the USB controller restart is only offered step by step (--steps)"; return 0; }
+  if [ ! -e "$DWC2/$OTGDEV" ] || [ ! -w "$DWC2/unbind" ]; then r reset INFO "the USB controller ($OTGDEV) is not on the dwc2 driver here: not restarted"; return 0; fi
+  ask reset go "USB port check: restart the USB controller
+
+The device still did not come. The board's own stock firmware, once Wi-Fi is off, restarts the USB controller with the kernel's older way of introducing devices. The check can do the same.
+
+Every USB device drops off for a moment (a keyboard, a network adapter). Leave the headphones in.
+
+A = restart it    B = skip"
+  if [ "$ANSWER" = b ]; then r reset INFO "skipped at your choice"; return 0; fi
+  if [ -w "$USBCORE" ]; then
+    printf 1 > "$USBCORE" 2>/dev/null
+    case $(rd "$USBCORE") in Y|1) r reset PASS "usbcore old_scheme_first on: written and read back";; *) r reset FAIL "usbcore old_scheme_first: reads $(rd "$USBCORE")";; esac
+  else r reset INFO "usbcore old_scheme_first cannot be written here: the controller is restarted without it"; fi
+  r reset INFO "unbinding and binding $OTGDEV on dwc2"; report
+  progress "restarting the USB controller"
+  printf '%s' "$OTGDEV" > "$DWC2/unbind" 2>/dev/null
+  wait_path "$DWC2/$OTGDEV" gone || r reset INFO "the controller still looked bound after unbinding"
+  sleep 1
+  printf '%s' "$OTGDEV" > "$DWC2/bind" 2>/dev/null
+  if wait_path "$DWC2/$OTGDEV" there; then r reset PASS "the USB controller bound again"
+  else r reset FAIL "the USB controller did not bind again: USB is off until the next restart"; return 0; fi
+  _i=0; while [ "$_i" -le $((settle * 2)) ] && [ -z "$(others | grep .)" ]; do sleep 0.5; _i=$((_i + 1)); done
+  sleep "$(( settle < 3 ? settle : 3 ))"
+  snap reset
+  newdev=$(others | grep . || true)
+  if [ -n "$newdev" ]; then reset_came=1; r reset PASS "after the restart the USB-C device came: $(printf '%s' "$newdev" | tr -s ' ' | tr '\n' ';')"; tone_ask; return 0; fi
+  r reset INFO "after the restart the device did not come by itself"
+  otg_came=0; replug_try "The USB controller was restarted."
+  [ "$otg_came" = 1 ] && { reset_came=1; otg_came=0; }
+  return 0
+}
 if [ "$plug_gone" -ge 0 ]; then
   r plug PASS "the radio left the bus ${plug_gone} s after you plugged in, with nothing switched: the USB-C port takes the bus from it"
   if [ -n "$newdev" ]; then
@@ -220,7 +266,9 @@ if [ "$plug_gone" -ge 0 ]; then
   else
     r port INFO "the USB-C device did not come onto the bus (the kernel's USB lines below say whether it was seen at all)"
     otg_try
+    [ "$otg_came" = 1 ] || reset_try
     if [ "$otg_came" = 1 ]; then r verdict PASS "a device in the USB-C port takes the bus from the radio, and works after the OTG step (see its lines)"
+    elif [ "$reset_came" = 1 ]; then r verdict PASS "a device in the USB-C port takes the bus from the radio, and works once the USB controller is restarted (the stock firmware's way)"
     else r verdict INFO "a device in the USB-C port takes the bus from the radio, but the device did not come: see the OTG lines and the kernel's USB lines"; fi
   fi
   stop_here

@@ -2,7 +2,7 @@
 # Tests pockette-usb-port-check (docs/USB-PORT-CHECK.md) against a fake power chip (i2cget/i2cset on PATH) and a fake /sys/bus/usb: the radio
 # leaves the bus when LDO9 goes off and a device on the USB-C port appears, LDO9 is put back, and nothing is switched on a board without the
 # radio or where LDO9 is already off; a device in the USB-C port that takes the bus from the radio by itself (as on u-2c9ef08c, 2026-12-14)
-# is found before anything is switched, also when the check starts with it plugged in. Says nothing about a real R36S: whether LDO9 feeds the radio is what the check is for.
+# is found before anything is switched, also when the check starts with it plugged in. The stock card's controller restart (old scheme, dwc2 unbound and bound) runs against a fake kernel. Says nothing about a real R36S: whether LDO9 feeds the radio is what the check is for.
 # usage: sh tests/test_usb_port_check.sh [shell]
 SH=${1:-sh}
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd); OV="$REPO/image/br2-external/board/r36s/overlay"
@@ -145,6 +145,26 @@ chk "OTG switch on: the device comes, the tone, kept on" "[ \"\$(tr '\n' ' ' < $
 reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x02 > "$D/regb4"; : > "$W/answer-b"
 : > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp on-replug & rp=$!; wait $sp; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
 chk "plugged in again: the device comes, the tone is asked about" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg replug heard otgkeep ' ] && grep -q '^replug	PASS	plugged in again, the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS' $f || { cat $W/asks.log $f; false; }"
+
+# 12. the stock card's step (read 2026-12-14): the OTG switch changes nothing and neither does plugging in again; restarting the USB
+# controller (old scheme on, dwc2 unbound and bound) brings the headphones. A fake kernel acts on the unbind and bind files.
+reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x02 > "$D/regb4"; echo otgkeep > "$W/answer-b"
+DW=$R/sys/bus/platform/drivers/dwc2; mkdir -p "$DW/ff300000.usb" "$R/sys/module/usbcore/parameters"; : > "$DW/unbind"; : > "$DW/bind"
+echo N > "$R/sys/module/usbcore/parameters/old_scheme_first"
+fake_kernel() {
+  while kill -0 "$1" 2>/dev/null; do
+    if [ "$(cat "$DW/unbind")" = ff300000.usb ]; then : > "$DW/unbind"; rmdir "$DW/ff300000.usb"; echo unbind >> "$W/kernel.log"; fi
+    if [ "$(cat "$DW/bind")" = ff300000.usb ]; then : > "$DW/bind"; mkdir -p "$DW/ff300000.usb"; echo "bind $(cat "$R/sys/module/usbcore/parameters/old_scheme_first")" >> "$W/kernel.log"
+      dev 1-1.x 0d8c 0014 "USB Audio Device"; mkdir -p "$R/proc/asound/card1"; echo Device > "$R/proc/asound/card1/id"; fi
+    sleep 0.1
+  done
+}
+: > "$W/asks.log"; : > "$W/kernel.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp stays-away & rp=$!; fake_kernel $sp & kp=$!
+wait $sp; rc=$?; wait $rp $kp 2>/dev/null; f=$(cat "$W/steps.out")
+chk "controller restart: asked after the OTG step, then the tone" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg replug otgkeep reset heard ' ] || { cat $W/asks.log $W/steps.err; false; }"
+chk "controller restart: old scheme on before the unbind and bind" "[ \"\$(tr '\n' ' ' < $W/kernel.log)\" = 'unbind bind 1 ' ] && grep -q '^reset	PASS	usbcore old_scheme_first on' $f && grep -q '^reset	PASS	the USB controller bound again' $f"
+chk "controller restart: the device came, the verdict names the restart" "grep -q '^reset	PASS	after the restart the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS	.*once the USB controller is restarted' $f && [ $rc = 0 ] || { cat $f; false; }"
+rm -rf "$R/sys/bus/platform" "$R/sys/module"
 
 chk "refuses a bad --wait" "! $SH $OV/usr/bin/pockette-usb-port-check --wait abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-usb-port-check --wait 0 2>/dev/null"
 chk "the menu offers it in the Developer group only" "grep -q '\"USB port check\") run_usb_port_check' $OV/usr/bin/pockette-menu && grep -q 'run(\"USB port check\")' $OV/usr/share/pockette/menu/model.lua"
