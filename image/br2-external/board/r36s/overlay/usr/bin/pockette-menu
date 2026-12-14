@@ -18,7 +18,7 @@ while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Boot card >"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
@@ -224,6 +224,32 @@ run_led_check() {   # each LED the kernel knows, off, on and blinking, one stop 
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   { echo "Saved: $f"; echo; sed -n '/^== results/,/^== summary/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d; $d'; sed -n '/^== summary/,$p' "$f" | sed 1d; } > "$RUN/led-check.txt"
   pager "$RUN/led-check.txt"
+}
+run_usb_port_check() {   # the built-in Wi-Fi radio's power (LDO9) off for a moment: does the USB-C port work then? (docs/USB-PORT-CHECK.md)
+  T="USB port check"
+  have pockette-usb-port-check || { cls; echo "$T: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls; echo "$T"; echo
+  echo "For a board with built-in Wi-Fi: its radio sits on"; echo "the only USB port. This switches the radio's power"; echo "off for a moment and looks whether the USB-C port"; echo "works then. Have USB headphones or a keyboard ready."
+  echo; echo "Saved: pockette-units/$(pk_unit_id)/usb-port-check-N.txt"
+  echo; echo "A = start     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "$T: starting..."
+  rm -f "$RUN/usb-port-check.progress" "$RUN/usb-port-check.ask" "$RUN/usb-port-check.answer"; pockette-usb-port-check --steps > "$RUN/usb-port-check.out" 2> "$RUN/usb-port-check.log" & up=$!
+  _ut=0
+  while kill -0 "$up" 2>/dev/null; do
+    if [ -e "$RUN/usb-port-check.ask" ]; then step_ask usb-port-check "$T"; _ut=0
+    else
+      prog_read "$RUN/usb-port-check.progress"; [ -n "$P_TEXT" ] || P_TEXT="working"
+      progress_bar 6 "$P_DONE" "$P_TOTAL" "$P_TEXT"
+      [ $((_ut % 4)) = 0 ] && pockette-cue working; _ut=$((_ut+1)); wait_key 1
+    fi
+  done
+  wait "$up"; rc=$?
+  drop_keys; ui_start; f=$(cat "$RUN/usb-port-check.out" 2>/dev/null)
+  if [ ! -r "$f" ]; then pockette-cue error; cls; echo "$T stopped with an error:"; tail -n 5 "$RUN/usb-port-check.log"; echo; echo "Press a button."; wait_key; return 0; fi
+  if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  { echo "Saved: $f"; echo; sed -n '/^== results/,/^== summary/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d; $d'; sed -n '/^== summary/,$p' "$f" | sed 1d; } > "$RUN/usb-port-check.txt"
+  pager "$RUN/usb-port-check.txt"
 }
 run_button_check() {   # every button and stick direction in turn, with the code each one sends (pockette-button-check)
   have pockette-button-check || { cls; echo "Button check: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
@@ -739,6 +765,7 @@ do_item() {   # do_item NAME: what each item does
     "DOS IO Check") run_dos_check ;;
     "MIDI check") run_midi_check ;;
     "LED check") run_led_check ;;
+    "USB port check") run_usb_port_check ;;
     "Memory check") run_mem_check ;;
     "Button check") run_button_check ;;
     "CPU speed for games") run_cpu_speed ;;
