@@ -7,7 +7,9 @@ radio, and does a device there work?
 **First run on the unit (2026-12-14, the maintainer, the "next" image):** with NTTFiles open, plugging USB headphones into the USB-C port made
 the radio leave the bus at once, with nothing switched (the toast "USB removed: 802.11n WLAN NIC"). So the port is **not** held by the radio for
 good: a device there takes the bus from it. The headphones still did not play (sound stayed on the speaker). The check, run with them still in,
-saw no radio and said the board had none: it only looked at the bus. Now it asks for the port to be emptied and looks again first, then watches
+saw no radio and said the board had none: it only looked at the bus. Both runs read the power chip's `0xb4` as `0x02`: LDO9 off, the boost
+on and **the OTG switch off** (mainline's RK817 bits: LDO9 bit 0, BOOST bit 1, OTG_SWITCH bit 2), so the USB-C port likely had no 5 V: the
+headphones may never have been powered. Not proven: no kernel log of the plug-in was kept. Now it asks for the port to be emptied and looks again first, then watches
 what plugging in does by itself, and the report ends with the kernel's USB lines, which say whether the headphones were seen at all.
 
 **What is known.** On unit `u-2c9ef08c` (2 GB, built-in Wi-Fi; its reports of 2026-12-13) the Realtek RTL8188EU (`0bda:8179`) sits directly on

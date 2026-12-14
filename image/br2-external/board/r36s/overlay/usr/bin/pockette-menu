@@ -10,6 +10,7 @@
 . "${PK_LIB:-/usr/lib/pockette}/appdata.sh"
 . "${PK_LIB:-/usr/lib/pockette}/clock.sh"
 . "${PK_LIB:-/usr/lib/pockette}/panel.sh"
+. "${PK_LIB:-/usr/lib/pockette}/stage.sh"
 
 # a boot report is running (S30firstrun): wait for it, it owns the screen
 while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-done" ] && [ -z "${PK_KEYFILE:-}" ]; do sleep 1; done
@@ -592,14 +593,40 @@ first_boot_grow() {   # once per card, by itself: EASYROMS takes the card's free
   [ "$CAN" = yes ] || return 0
   case $USED_MB in ''|*[!0-9]*) return 0;; esac
   [ "$USED_MB" -le "${PK_AUTOGROW_MAX_MB:-256}" ] || return 0
-  cls; echo "First start: giving EASYROMS the whole card"; echo "($((NOW_MB / 1024)) GB to $((NEW_MB / 1024)) GB)."; echo "Leave the unit on. It turns off when done."
+  # the first start's big screens (stage.sh): what happens, the bar, then that the unit turns off and how to go on
+  ui_stop
+  stage_screen work games "MAKING ROOM FOR YOUR GAMES" "EASYROMS grows from $((NOW_MB / 1024)) GB to $((NEW_MB / 1024)) GB: the whole card." \
+    "What is on it is copied, then checked one by one." "LEAVE IT ON  -  DO NOT TAKE OUT THE CARD" "Next: it turns off by itself. Press POWER to go on."
   # the boot's tidy may still have a file open on EASYROMS: a refusal changes nothing, so try again
   _try=1
-  while ! grow_run; do
-    if [ "$_try" -ge 3 ] || ! grep -q 'in use' "$RUN/bootcard.out"; then grow_failed; return 0; fi
+  while ! grow_run_stage; do
+    if [ "$_try" -ge 3 ] || ! grep -q 'in use' "$RUN/bootcard.out"; then
+      pockette-cue error
+      stage_screen error games "EASYROMS WAS NOT GROWN" "$(sed 's/^pockette-bootcard: //' "$RUN/bootcard.out" | tail -n 2 | head -n 1)" \
+        "Your games are where they were: nothing was changed." "PRESS A BUTTON TO GO ON" "The menu opens next. Grow EASYROMS is under Settings."
+      wait_key; ui_start; return 0
+    fi
     _try=$((_try+1)); nap 5
   done
-  grow_done auto
+  pockette-cue 'done'
+  if [ -e "$R/boot/pockette/restart-by-alarm" ]; then _how="The unit restarts by itself in a moment."; _band="IT STARTS AGAIN BY ITSELF"
+  else _how="It turns off in a moment. Then press POWER to start it."; _band="THEN TURN IT ON WITH THE POWER BUTTON"; fi
+  stage_screen done turnon "ALL DONE: EASYROMS IS NOW $((NEW_MB / 1024)) GB" "$_how" \
+    "Hold POWER for a second until the screen lights." "$_band" "Next start: the data space is made (about a minute)."
+  nap 8; do_restart keep
+}
+grow_run_stage() {   # pockette-bootcard grow under the stage screen: the bar each second, the ping every 4 s; its status
+  rm -f "$RUN/bootcard.progress"
+  pockette-bootcard grow --yes > "$RUN/bootcard.out" 2>&1 & gp=$!
+  _gt=0; _g0=$(date +%s)
+  while kill -0 "$gp" 2>/dev/null; do
+    [ $((_gt % 4)) -eq 0 ] && pockette-cue working
+    prog_count "$RUN/bootcard.progress"; _ge=$(( $(date +%s) - _g0 ))
+    if [ -n "$P_TEXT" ]; then stage_bar "$P_DONE" "$P_TOTAL" "$_ge" "$P_TEXT"; else stage_bar 0 0 "$_ge" "starting"; fi
+    nap 1; _gt=$((_gt + 1))
+  done
+  drop_keys
+  wait "$gp"
 }
 card_grow() {   # the boot card's games partition into the card's free space (docs/BOOT-CARD.md); the answer starts on No
   have pockette-bootcard || { cls; echo "Boot card: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
@@ -618,11 +645,12 @@ card_grow() {   # the boot card's games partition into the card's free space (do
 }
 do_restart() {   # after a change that needs a fresh start. A warm restart hangs on a black screen (seen on two units), so the unit is powered off
   # and the person turns it on. To try (the file pockette/restart-by-alarm on BOOT): the clock chip is set to wake it in a few seconds.
-  sync; ui_stop
+  # do_restart keep: the screen already says what happens (the first start's), so it stays up until the unit is off
+  sync; [ "${1:-}" = keep ] || ui_stop
   _wa=$R/sys/class/rtc/rtc0/wakealarm
   if [ -e "$R/boot/pockette/restart-by-alarm" ] && [ -w "$_wa" ]; then
     { echo 0 > "$_wa"; echo +10 > "$_wa"; } 2>/dev/null
-    if [ -n "$(cat "$_wa" 2>/dev/null)" ]; then echo "Restarting: the unit turns off, then on again in 10 seconds."; echo "If it does not, press the power key."; nap 3; fi
+    if [ -n "$(cat "$_wa" 2>/dev/null)" ] && [ "${1:-}" != keep ]; then echo "Restarting: the unit turns off, then on again in 10 seconds."; echo "If it does not, press the power key."; nap 3; fi
   fi
   poweroff
 }

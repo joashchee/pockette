@@ -3,6 +3,7 @@
 # file needed: that is what brings results back from a tester's unit, a dark screen included. The file `report-on-boot` on the boot drive runs it
 # at every boot. The menu (pockette-menu, started by init on tty1) waits for it, so the figures are taken on a quiet unit. docs/MENU.md
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/stage.sh"
 case "${1:-start}" in stop) exit 0;; esac
 command -v pockette-spike-report >/dev/null 2>&1 || exit 0
 T=${PK_TTY:-/dev/tty0}
@@ -19,24 +20,31 @@ if [ ! -e "$R/boot/report-on-boot" ]; then
   echo "$V $((_n + 1))" > "$D/first-report-tries"; sync
 fi
 rm -f "$R/run/pockette-report-done"; : > "$R/run/pockette-report-running"
-printf '\033[2J\033[H\033[?25l' >> "$T"
-say "POCKETTE"
-say ""
-say "Checking this unit: about 2 minutes. Leave it alone."
-say ""
+# the big screen (stage.sh): on a card's first start it is one of its steps, and says what comes next
+if stage_first; then step=check; next="Next: EASYROMS grows to fill the card, then it turns off."; else step=-; next="Next: the menu."; fi
+stage_screen work "$step" "CHECKING THIS UNIT: ABOUT 2 MINUTES" "Screen, sound, buttons, power and speed are measured." \
+  "The results go on the boot drive, in pockette-units." "LEAVE IT ALONE  -  DO NOT PRESS ANYTHING" "$next" >> "$T"
 run_report() {
   rm -f "$D/progress.txt"
   pockette-spike-report --out "$D" --no-cue --no-buttons > "$R/run/pockette-report.log" 2>&1 & rp=$!
-  t=0
+  t=0; t0=$(date +%s)
   while kill -0 "$rp" 2>/dev/null; do
     [ $((t % 4)) -eq 0 ] && pockette-cue working
     s=; [ -r "$D/progress.txt" ] && read -r s < "$D/progress.txt"
-    printf '\r\033[K  %s (%s s)' "${s:-starting}" "$t" >> "$T"
+    # "step S of N: text" gives the bar its length; anything else, the sweep
+    sn=$(printf '%s' "$s" | sed -n 's/^step \([0-9]*\) of \([0-9]*\).*/\1 \2/p')
+    el=$(( $(date +%s) - t0 ))   # the seconds by the clock: drawing takes time too
+    if [ -n "$sn" ]; then set -- $sn; stage_bar $(( $1 - 1 )) "$2" "$el" "$s" >> "$T"; else stage_bar 0 0 "$el" "${s:-starting}" >> "$T"; fi
     sleep 1; t=$((t+1))
   done
   wait "$rp"; rc=$?
-  say ""
-  if [ $rc -eq 0 ]; then say "report written to the boot drive (pockette-units/$(pk_unit_id))"; pockette-cue 'done'; else say "REPORT FAILED ($rc)"; pockette-cue error; fi
+  if [ $rc -eq 0 ]; then
+    stage_bar 1 1 "$(( $(date +%s) - t0 ))" "Done: written to pockette-units/$(pk_unit_id)" >> "$T"; say ""; pockette-cue 'done'
+  else
+    stage_screen error "$step" "THE UNIT CHECK FAILED (REPORT FAILED, $rc)" "Pockette goes on without it; what it measured is kept" \
+      "on the boot drive, in pockette-units/$(pk_unit_id)." "NOTHING TO DO: POCKETTE GOES ON" "$next" >> "$T"
+    pockette-cue error; sleep "${PK_ERROR_HOLD:-5}"   # the error screen stays a moment before the menu
+  fi
   sync
   [ -e "$R/boot/ssh-on" ] && say "development switch ON: ssh root@$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1)"
   : > "$R/run/pockette-report-done"

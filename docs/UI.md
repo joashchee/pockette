@@ -12,7 +12,7 @@ shows what the layout hides, Fn next panel; A accept, B back); errors stay until
 |---|---|---|
 | The menu, its games list, report windows and yes/no windows | LOVE on pockette-theme | yes |
 | The console's tools: sound check and labs, the checks, the date, format, eject and grow dialogs, the data-moving questions, the panel carousel | shell scripts on the Linux console with ANSIapps Mono 10x20 (`gen-console-font.py`, loaded by `S01base`): 64x24 cells | cells and font yes; **16 colours, and only code page 437's glyphs** |
-| The boot's messages | the same console | as above |
+| The boot's messages | the same console; the first start's phases and long boot waits on big screens (`stage.sh`, `FIRST-RUN.md`, 2026-12-14) | as above; Nord colours on the console |
 | NTTFiles, PlayFont | their own theme screens | yes (their projects' say) |
 | LAUNCHER, the DOS prompt | mididos's picture; LAUNCHER calls its cell screen once built with ansiapps' current DOS kit | partly |
 

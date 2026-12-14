@@ -69,3 +69,26 @@ name, the `attention` cue then the `working` ping; A, B, X or Y writes the board
 `carousel-failed`, write why to `pockette/carousel.log`, and the menu opens (asked again at the next start). With Panel 4 alone there is
 nothing to switch to; showing another candidate (reboot per candidate) comes with more panels. `tests/test_carousel.sh`; **not run on a
 unit**.
+
+## What the screen shows (2026-12-14, asked by the maintainer)
+
+Small text on the console was easy to miss, so every important phase of a card's first start, and every long wait at boot, has a big screen
+(`usr/lib/pockette/stage.sh`), in colour and ANSI art on the console's 64x24 cells of ANSIapps Mono:
+
+- **POCKETTE** in block letters with a vertical gradient and a grey drop shadow; under it **FIRST START** and its steps:
+  **Cards, Check, Games, Turn on, Data**, marked done (■), now (►) or to come (○), so the person sees where they are and that the unit turns
+  off in the middle on purpose.
+- **A framed box** saying what is happening and why, its title on a gradient band.
+- **A bar** with its percent where the work counts its steps (the unit check, growing EASYROMS), else a sweep that moves each second; the
+  elapsed time beside it; the soft ping every 4 s, as before.
+- **A band across the screen** saying what to do: *LEAVE IT ON - DO NOT TAKE OUT THE CARD* (yellow), *THEN TURN IT ON WITH THE POWER BUTTON*
+  (green, when done), *PRESS A BUTTON TO GO ON* (red, on an error), and under it what comes next.
+
+The screens: opening the cards (`S01base`, after 3 s; with the steps on a first start, plain otherwise), the unit check (`S30firstrun`),
+making room for games and its done or failed screen (`pockette-menu`, first start only; the done screen stays until the unit is off), and the
+data space (`S04data`, the next start). `S01base` sets the console's 16 colours to Nord at every boot, so every console screen is Nord now.
+
+On a console every bar and band is still a gradient (the shade glyphs ░▒▓ between two colours) and the box's shadow is one grey, as
+pockette-theme asks. Only code page 437's glyphs and 16 colours (8 as backgrounds) are there: `tests/test_stage.sh` draws every screen through
+`tools/console-preview.py` (the console's font and colours, to PNG), which fails on a glyph the font lacks or anything outside 64x24. A bar is
+redrawn every second without starting a process (two draws: 13 ms on a Mac). **Seen only as previews; not on a unit.**

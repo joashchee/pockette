@@ -240,6 +240,12 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] The games list in the menu (2026-12-13, `docs/UI.md`): windows by runtime, Y for more; reports in a scrolling window; Power off and Clear
   battery history ask in a window; a toast icon. Model tests; **not run in LOVE or on a unit**.
 - [x] The date dialog, Format's questions and Eject in the menu (2026-12-13; model tests only).
+- [x] **The first start's big screens** (2026-12-14, asked by the maintainer, `docs/FIRST-RUN.md`, "What the screen shows"): `stage.sh` draws each
+  phase (cards, unit check, games, turn on, data) in colour and ANSI art: block-letter logo, the steps, a framed box, a bar with the time, and a
+  band saying what to do; the console's palette is Nord. `tests/test_stage.sh` checks every screen's glyphs and size through
+  `tools/console-preview.py`. Seen as previews only.
+- [ ] [S] On the unit, with a fresh card of the next image: the first start's screens from arm's length (readable? the bar moving? the done
+  screen up until the unit is off?), and the Nord console in the console tools.
 - [ ] [S] Grow EASYROMS and the data-moving questions in the menu, if wanted: rare screens, the console's now in the same font.
 - [x] A hidden Developer menu (2026-12-13): the file `pockette/developer` on BOOT shows it; the text menu hides the same items.
 - [ ] [S] The maintainer tunes which items are Developer items and their order. **On a unit session, put `pockette/developer` on BOOT first.**
@@ -367,8 +373,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   removed: 802.11n WLAN NIC"), but they did not play; the check, run with them in, saw no radio and wrongly said the board has none.
 - [x] The USB port check fixed for that (2026-12-14, `docs/USB-PORT-CHECK.md`): with no radio it asks for the USB-C port to be emptied and looks again;
   it watches what plugging in does before switching anything; the report ends with the kernel's USB lines. `tests/test_usb_port_check.sh` (cases 8, 9). Not run on a unit.
-- [ ] [S] On `u-2c9ef08c`: the card's reports first (`tools/keep-reports.sh`: the kernel log of that run says whether the headphones enumerated),
-  then the changed check with the USB-C port empty at the start. Decides the next item's shape (the doc's table).
+- [x] The card's reports kept (2026-12-14): both check runs read RK817 `0xb4 = 0x02` (LDO9 off, the boost on, **the OTG switch off**) with no
+  radio on the bus; no kernel log of the plug-in was kept (only the first boot's). With the OTG switch off the USB-C port likely has no 5 V,
+  which would explain silent headphones once the radio has let go of the bus (read from mainline's RK817 bits; not proven).
+- [ ] [S] The USB port check: name the boost and OTG switch bits in its report, and a step that switches the OTG switch on (`0xb4` bit 2, its
+  write enable bit 6) with headphones in, and back; then on `u-2c9ef08c` with the USB-C port empty at the start. Decides the next item's shape.
 - [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in. ArkOS's own switches are software only (`rfkill`, `nmcli`; read 2026-12-14 on an earlier unit's card), so the port is expected to stay taken; the Wi-Fi unit's "wifi management v3.4" tool has not been read (its card's backup is not on this Mac: the one there, 2026-12-06, is an earlier unit's, ArkOS 09292024, vendor model "ODROID-GO3").
 - [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).

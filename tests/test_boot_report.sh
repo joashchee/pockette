@@ -14,7 +14,7 @@ n=\$(wc -l < "$W/runs" | tr -d ' '); echo "step 1 of 2: boot" > "\$2/progress.tx
 echo "tool: pockette-spike-report \$(cat "$W/version")" > "\$2/report-boot\$n.txt"
 EOT
 printf '#!/bin/sh\necho "$1" >> "%s/cues"\n' "$W" > "$B/pockette-cue"; chmod +x "$B"/*
-export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_TTY=$W/tty PK_FIRST_FOREGROUND=1 PATH="$B:$PATH"
+export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_TTY=$W/tty PK_FIRST_FOREGROUND=1 PK_ERROR_HOLD=0 PATH="$B:$PATH"
 D=$R/boot/pockette-units/u-test
 boot() { rm -f "$R/run/pockette-report-"*; : > "$W/runs.before"; [ -e "$W/runs" ] && cp "$W/runs" "$W/runs.before"; $SH "$OV/etc/init.d/S30firstrun" start; }
 ran() { [ "$(cat "$W/runs" 2>/dev/null | wc -l)" -gt "$(wc -l < "$W/runs.before")" ]; }

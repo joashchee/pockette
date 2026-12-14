@@ -343,7 +343,7 @@ rm -f "$B/stty"
 boot_menu() { printf 'eof\n' > "$W/keys7"; PK_KEYFILE="$W/keys7" $SH "$B/pockette-menu" > "$W/menu7.out" 2>&1 < /dev/null; }
 rm -f "$R/boot/pockette/grow-first-boot-done" "$W/grow.calls"
 fake_card 3; boot_menu
-chk "first boot: an empty EASYROMS is grown without asking, then a power off (a warm restart hangs)" "grep -q 'grow --yes' $W/grow.calls && [ -s $W/poweroff.calls ] && [ ! -s $W/reboot.calls ] && grep -q 'Press the power button' $W/menu7.out && grep -q 'First start' $W/menu7.out"
+chk "first boot: an empty EASYROMS is grown without asking, then a power off (a warm restart hangs)" "grep -q 'grow --yes' $W/grow.calls && [ -s $W/poweroff.calls ] && [ ! -s $W/reboot.calls ] && grep -q 'MAKING ROOM FOR YOUR GAMES' $W/menu7.out && grep -q 'TURN IT ON WITH THE POWER BUTTON' $W/menu7.out && grep -q 'F I R S T   S T A R T' $W/menu7.out"
 rm -f "$W/grow.calls"; boot_menu
 chk "the next boot does not grow again" "[ ! -e $W/grow.calls ]"
 rm -f "$R/boot/pockette/grow-first-boot-done"; fake_card 900; boot_menu

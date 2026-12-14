@@ -8,6 +8,7 @@
 # formats it. What it did, or why it did nothing, goes to pockette/data-partition.log on BOOT and to the screen.
 # A file pockette/no-data-partition on BOOT stops it from making one. Every later boot checks the file system and mounts it.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/stage.sh"
 case "${1:-start}" in stop) exit 0;; esac
 # the small images have no partition tools (busybox's blkid has no -L): only the graphics image has a data partition
 for t in sfdisk blkid partx mkfs.ext4 e2fsck; do command -v "$t" >/dev/null 2>&1 || exit 0; done
@@ -40,7 +41,8 @@ mount_data() {   # mount_data DEVICE: check, mount, make the folders
   return 0
 }
 # making it takes about a minute: a count and the ping meanwhile, then the done or error cue
-progress_start() { DATA_OK=1; trap 'pk_wait_stop $DATA_OK' EXIT; pk_wait_start "pockette: making the data partition, about a minute. Leave the unit on."; }
+progress_start() { DATA_OK=1; trap 'pk_wait_stop $DATA_OK' EXIT
+  pk_stage_wait data "MAKING THE DATA SPACE: ABOUT A MINUTE" "A part of the card for caches and logs, kept apart from" "your games. Nothing on EASYROMS changes." "Next: the menu."; }
 
 dev=$(blkid -L "$LABEL" 2>/dev/null)
 if [ -n "$dev" ]; then mount_data "$dev"; exit 0; fi
