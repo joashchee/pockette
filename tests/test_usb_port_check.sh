@@ -115,6 +115,7 @@ responder_port() {   # $2: whether the plugged-in device comes onto the bus
       case $id in
         empty) rm -rf "$U/1-1.x"; dev 1-1 0bda 8179 "802.11n WLAN NIC" ;;
         plug) rm -rf "$U/1-1"; [ "$2" = comes ] && { dev 1-1.x 0d8c 0014 "USB Audio Device"; mkdir -p "$R/proc/asound/card1"; echo Device > "$R/proc/asound/card1/id"; } ;;
+        replug) [ "$2" = on-replug ] && { dev 1-1.x 0d8c 0014 "USB Audio Device"; mkdir -p "$R/proc/asound/card1"; echo Device > "$R/proc/asound/card1/id"; } ;;
       esac
       if grep -qx "$id" "$W/answer-b" 2>/dev/null; then echo b; else echo a; fi > "$R/run/pockette/usb-port-check.answer"
     fi
@@ -131,14 +132,19 @@ chk "port taken: the device came, verdict says no switching is needed, nothing w
 # switched on, nothing comes even so, and it is switched off again (B to keeping it)
 reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x02 > "$D/regb4"; echo otgkeep > "$W/answer-b"
 : > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp stays-away & rp=$!; wait $sp; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
-chk "port taken, no device: asked to plug in, then about the OTG switch" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg otgkeep ' ] || { cat $W/asks.log $W/steps.err; false; }"
+chk "port taken, no device: asked to plug in, about the OTG switch, to plug in again" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg replug otgkeep ' ] || { cat $W/asks.log $W/steps.err; false; }"
 chk "port taken, no device: the OTG switch read as off, switched on and back off (0x44, 0x40), the boost untouched" "grep -q '^otg	INFO	0xb4 0x02: the boost on, the OTG switch off' $f && [ \"\$(tr '\n' ' ' < $D/writes)\" = '0xb4 0x44 0xb4 0x40 ' ] && [ \"\$(cat $D/regb4)\" = 0x02 ]"
 chk "port taken, no device: the verdict says so, with the kernel's lines" "grep -q '^otg	INFO	with the OTG switch on the device still did not come' $f && grep -q '^verdict	INFO	a device in the USB-C port takes the bus from the radio, but the device did not come' $f && grep -q 'USB disconnect' $f"
 
 # 10. the OTG switch was what was missing: on, the headphones come, the tone is asked about, and it is kept on
 reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x02 > "$D/regb4"; touch "$D/otgdev"; : > "$W/answer-b"
 : > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp stays-away & rp=$!; wait $sp; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
-chk "OTG switch on: the device comes, the tone, kept on" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg heard otgkeep ' ] && grep -q '^otg	PASS	with the OTG switch on the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS	.*works once the OTG switch gives the port 5 V' $f && grep -q '^otg	INFO	left on at your choice' $f && [ \"\$(cat $D/regb4)\" = 0x06 ] || { cat $W/asks.log $f; false; }"
+chk "OTG switch on: the device comes, the tone, kept on" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg heard otgkeep ' ] && grep -q '^otg	PASS	with the OTG switch on the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS	.*works after the OTG step' $f && grep -q '^otg	INFO	left on at your choice' $f && [ \"\$(cat $D/regb4)\" = 0x06 ] || { cat $W/asks.log $f; false; }"
+
+# 11. the OTG switch changes nothing, but plugging in again does (the kernel had given up on the device)
+reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x02 > "$D/regb4"; : > "$W/answer-b"
+: > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp on-replug & rp=$!; wait $sp; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
+chk "plugged in again: the device comes, the tone is asked about" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg replug heard otgkeep ' ] && grep -q '^replug	PASS	plugged in again, the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS' $f || { cat $W/asks.log $f; false; }"
 
 chk "refuses a bad --wait" "! $SH $OV/usr/bin/pockette-usb-port-check --wait abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-usb-port-check --wait 0 2>/dev/null"
 chk "the menu offers it in the Developer group only" "grep -q '\"USB port check\") run_usb_port_check' $OV/usr/bin/pockette-menu && grep -q 'run(\"USB port check\")' $OV/usr/share/pockette/menu/model.lua"

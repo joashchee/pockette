@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""console-preview.py [--font ansiapps_cp437.lua] [--cols 64 --rows 24] [--check] IN.ansi OUT.png
+"""console-preview.py [--font ansiapps_cp437.lua] [--cols 64 --rows 24] [--check] [--text OUT.txt] IN.ansi OUT.png
 
 Draws what a shell script printed for the Linux console as the R36S shows it: 64x24 cells of ANSIapps Mono 10x20 (the console's font, made by
 gen-console-font.py from the same file), the console's 16 colours (as the script sets them with ESC ] P, else the kernel's defaults), on a
-640x480 picture. It reads the sequences Pockette's console screens use: cursor moves (H, C), clears (2J, K), colours (SGR 0, 1, 7, 30-37,
-39, 40-47, 49, 90-97), the palette (ESC ] P, ESC ] R); others are skipped. Like the console, a character not in the font's table is drawn as
+640x480 picture. It reads the sequences Pockette's console screens use: cursor moves (H, C), clears (2J, K), the scroll region (r: a new
+line on its last row scrolls only the region, as the console does), colours (SGR 0, 1, 7, 30-37, 39, 40-47, 49, 90-97), the palette
+(ESC ] P, ESC ] R); others are skipped. --text writes the screen's characters too, a line a row, for tests. Like the console, a character not in the font's table is drawn as
 a blank: with --check each one is listed, and so is anything drawn outside the screen, and the exit status is 1, so a test can keep the
 screens to code page 437 and to 64x24. For previews and tests
 only: it says nothing about timing or the panel itself. Standard library only."""
@@ -35,6 +36,7 @@ def run(text, cols, rows):
     grid = [[(" ", 7, 0) for _ in range(cols)] for _ in range(rows)]
     y = x = 0
     fg, bg, bold, rev = 7, 0, False, False
+    top, bottom = 0, rows - 1
     outside = []
     i = 0
     while i < len(text):
@@ -61,6 +63,10 @@ def run(text, cols, rows):
             if op == "H":
                 y = (nums[0] if nums and nums[0] else 1) - 1
                 x = (nums[1] if len(nums) > 1 and nums[1] else 1) - 1
+            elif op == "r":
+                top = (nums[0] if nums and nums[0] else 1) - 1
+                bottom = (nums[1] if len(nums) > 1 and nums[1] else rows) - 1
+                y = x = 0
             elif op == "C":
                 x += nums[0] if nums and nums[0] else 1
             elif op == "J" and nums[:1] == [2]:
@@ -89,7 +95,12 @@ def run(text, cols, rows):
             i += 1 + m.end()
             continue
         if ch == "\n":
-            y, x = y + 1, 0
+            x = 0
+            if y == bottom:   # the region scrolls; the rest of the screen stays
+                del grid[top]
+                grid.insert(bottom, [(" ", 7, 0) for _ in range(cols)])
+            else:
+                y += 1
         elif ch == "\r":
             x = 0
         else:
@@ -116,7 +127,7 @@ def png(path, pixels, w, h):
 
 def main(argv):
     font = "image/br2-external/package/pockette-theme/theme/font/ansiapps-mono/ansiapps_cp437.lua"
-    cols, rows, check, files = 64, 24, False, []
+    cols, rows, check, files, text_out = 64, 24, False, [], None
     it = iter(argv)
     for a in it:
         if a == "--font":
@@ -127,6 +138,8 @@ def main(argv):
             rows = int(next(it))
         elif a == "--check":
             check = True
+        elif a == "--text":
+            text_out = next(it)
         else:
             files.append(a)
     if len(files) != 2:
@@ -151,6 +164,9 @@ def main(argv):
                 for px in range(W):
                     pixels[base + px * 3:base + px * 3 + 3] = fc if bits >> (W - 1 - px) & 1 else bc
     png(files[1], pixels, w, h)
+    if text_out:
+        with open(text_out, "w", encoding="utf-8") as f:
+            f.write("\n".join("".join(c[0] for c in row) for row in grid) + "\n")
     bad = 0
     if check and missing:
         print("not in the console's font: " + " ".join(f"{c} U+{ord(c):04X}" for c in sorted(missing)))

@@ -259,7 +259,8 @@ splash=
 sptty=${PK_TTY:-/dev/tty0}
 if [ "${POCKETTE_DOS_SPLASH:-1}" != 0 ] && [ -w "$sptty" ] && [ -r "${PK_LIB:-/usr/lib/pockette}/stage.sh" ]; then
     (
-        . "${PK_LIB:-/usr/lib/pockette}/stage.sh"
+        . "${PK_LIB:-/usr/lib/pockette}/stage.sh"; STAGE_TTY=$sptty
+        launcher_note "console: $(stty size < "$sptty" 2>/dev/null || echo unknown) (rows, columns) when the start screen was drawn"
         name=${program%% *}; name=${name##*/}; name=${name:-the DOS prompt}
         name=$(printf '%s' "$name" | tr 'a-z' 'A-Z')
         stage_screen work - "STARTING $name" "DOS loads its sound bank, then opens the cards as drives." \

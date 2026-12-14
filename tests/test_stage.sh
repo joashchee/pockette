@@ -32,6 +32,16 @@ grep -q ' 37%' "$W/games.ansi" && grep -q '1:23' "$W/games.ansi" && ok "the bar'
 grep -q '100%' "$W/long.ansi" && ok "a count past its total stops at 100%" || bad "past the total"
 grep -q ' 22s ' "$W/data.ansi" && ok "no total: the seconds in place of the percent" || bad "no-total seconds"
 
+# stray lines while a screen is up (a boot script's echo, a kernel message) scroll the bottom row only: the logo, the box and the bar stay put
+$SH -c ". '$LIB/stage.sh'; stage_screen work data 'MAKING THE DATA SPACE' 'one' 'two' '$LEAVE' 'Next: the menu.'
+  echo 'pockette: making the data partition: 2048 MB'; echo 'usb 1-1: device descriptor read/64, error -71'; stage_bar 3 10 30 'step 4 of 10'" > "$W/stray.ansi"
+if command -v python3 >/dev/null 2>&1 && python3 "$REPO/tools/console-preview.py" --text "$W/stray.txt" "$W/stray.ansi" "$P/stray.png"; then
+  row() { sed -n "${1}p" "$W/stray.txt"; }
+  case "$(row 3)" in *████*) l=1;; *) l=0;; esac; case "$(row 14)" in *"MAKING THE DATA SPACE"*) b=1;; *) b=0;; esac
+  case "$(row 19)" in *█*░*) r=1;; *) r=0;; esac; case "$(row 23)" in *"Next: the menu."*) s=1;; *) s=0;; esac
+  [ "$l$b$r$s" = 1111 ] && ok "stray lines scroll the bottom row only: logo, box and bar in place" || bad "stray lines moved the screen (logo $l, box $b, bar $r, next line $s)"
+fi
+
 # pk_stage_wait in a boot script: the screen at once, the seconds, the ping, then the done cue
 B=$W/bin; mkdir -p "$B" "$W/root/run/pockette"
 printf '#!/bin/sh\necho "$1" >> "%s/cues"\n' "$W" > "$B/pockette-cue"; chmod +x "$B/pockette-cue"

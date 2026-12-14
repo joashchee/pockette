@@ -21,7 +21,9 @@ stage_palette() {   # Nord (nord0 background, nord4 text, the frost blues, auror
 _st_rep() { _si=0; while [ "$_si" -lt "$2" ]; do printf '%s' "$1"; _si=$((_si + 1)); done; }
 _st_at() { printf '\033[%s;%sH' "$(( $1 + STAGE_Y0 ))" "$(( $2 + STAGE_X0 ))"; }
 _st_origin() {   # centres the 64x24 screen on a bigger console (the kernel's own font, 80x30, when ours did not load)
-  STAGE_X0=0; STAGE_Y0=0; _ss=$(stty size 2>/dev/null)
+  # the size of the console drawn on: STAGE_TTY when the script's own input is not it (a boot script, the DOS start)
+  STAGE_X0=0; STAGE_Y0=0
+  if [ -n "${STAGE_TTY:-}" ]; then _ss=$(stty size < "$STAGE_TTY" 2>/dev/null); else _ss=$(stty size 2>/dev/null); fi
   case $_ss in [0-9]*" "[0-9]*) [ "${_ss#* }" -gt "$STAGE_W" ] && STAGE_X0=$(( (${_ss#* } - STAGE_W) / 2 )); [ "${_ss% *}" -gt "$STAGE_H" ] && STAGE_Y0=$(( (${_ss% *} - STAGE_H) / 2 ));; esac
   return 0
 }
@@ -104,6 +106,9 @@ stage_screen() {   # stage_screen MODE STEP TITLE LINE1 LINE2 BAND NEXT
   printf '\033[0m'; _st_fg "$ST_BAND"; printf '▓▒░\033[0m'
   _st_at 23 "$(_st_center "$_nx")"; _st_fg 7; printf '%s\033[0m' "$_nx"
   _st_gradient 24 right
+  # anything else printed meanwhile (a boot script's line, a kernel message) scrolls the bottom row only, never the screen: the bar is
+  # redrawn at fixed rows, so a scrolled screen put it in the wrong place (seen on a unit, 2026-12-14). pk_wait_stop and ui_start reset it.
+  printf '\033[%s;%sr' "$(( STAGE_H + STAGE_Y0 ))" "$(( STAGE_H + STAGE_Y0 ))"
   _st_at 24 1
 }
 
@@ -143,7 +148,7 @@ stage_first() { [ ! -e "${R:-}/boot/pockette/grow-first-boot-done" ] && [ ! -e "
 
 pk_stage_wait() {   # pk_stage_wait STEP TITLE LINE1 LINE2 NEXT [DELAY_S]: as pk_wait_start (common.sh), on a stage screen
   rm -f "$RUN/wait-shown"
-  ( sleep "${6:-0}"; _tty=${PK_TTY:-/dev/tty0}; : > "$RUN/wait-shown"
+  ( sleep "${6:-0}"; _tty=${PK_TTY:-/dev/tty0}; STAGE_TTY=$_tty; : > "$RUN/wait-shown"
     stage_screen work "$1" "$2" "$3" "$4" "LEAVE IT ON  -  DO NOT TAKE OUT THE CARD" "$5" >> "$_tty"
     have pockette-sound && pockette-sound >/dev/null 2>&1   # the boot's sound script has not run yet
     _t0=$(date +%s); _n=0

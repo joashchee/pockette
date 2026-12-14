@@ -112,6 +112,7 @@ chk "from the Games list with a data card: D: is on it" "grep -q '^mount d \"$R/
 go; : > "$W/tty"; (PK_TTY="$W/tty" FAKE_PICTURE=1.5; export PK_TTY FAKE_PICTURE; listed "$G")
 chk "starting: a big screen with the program's name and the sweep, until the first picture" "grep -q 'STARTING ' $W/tty && grep -q 'PLEASE WAIT' $W/tty && grep -q 'starting DOS' $W/tty"
 chk "starting: how long the first picture took is in launcher.txt" "grep -q '^first picture: [0-9]* s after mididos started' \"\$(st1)/launcher.txt\""
+chk "starting: the console's size when the screen was drawn is in launcher.txt" "grep -q '^console: ' \"\$(st1)/launcher.txt\""
 go; : > "$W/tty"; (PK_TTY="$W/tty" POCKETTE_DOS_SPLASH=0 FAKE_PICTURE=0.5; export PK_TTY POCKETTE_DOS_SPLASH FAKE_PICTURE; listed "$G")
 chk "POCKETTE_DOS_SPLASH=0 (the DOS IO Check's) draws nothing" "[ ! -s $W/tty ]"
 [ $fail -eq 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; cat "$W/log"; exit 1; }

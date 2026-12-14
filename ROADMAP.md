@@ -311,7 +311,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`STARTING <PROGRAM>`, the sweep, the time, the ping) on the console until mididos logs its first picture, and writes how long that took to
   `launcher.txt` ("first picture: N s"); the DOS IO Check leaves it out. `tests/test_dos_launcher.sh`. Not run on a unit. On `u-2c9ef08c`
   mididos's own figures began 18.7 s after it started, before DOS's first text screen: most of the wait is inside mididos (asked of it).
-- [ ] [S] On the unit: the DOS start screen; compare `first picture` for LAUNCHER (E: the whole games card and F: the data card mounted) with a
+- [x] The DOS start screen on the unit (2026-12-14): seen briefly, top-left (sized from the wrong place: fixed), then black until
+  `first picture: 19 s`: the wait is in mididos's window (asked of it again).
+- [x] The big screens kept in place (2026-12-14): bars stood in the wrong place on the unit; stray console lines now scroll only the bottom
+  row, and kernel messages are kept off the console. `tests/test_stage.sh`.
+- [ ] [S] On the unit: the DOS start screen centred, the first start's bars in place; compare `first picture` for LAUNCHER (E: the whole games card and F: the data card mounted) with a
   program from the Games list (neither): if the drives cost the time, mount them only when LAUNCHER's file browser needs them.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
@@ -385,8 +389,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] The USB port check names the boost and OTG switch, and when the radio lets go of the bus but no device comes, offers to switch the OTG
   switch on (`0xb4 <- 0x44`, read back; off again with `0x40` unless kept until restart) and watches for the device (2026-12-14,
   `tests/test_usb_port_check.sh` cases 9 and 10, fakes only).
-- [ ] [S] On `u-2c9ef08c`, USB-C port empty at the start: the USB port check with USB headphones; if the OTG switch brings them, keep it on and
-  play a game with sound in them. Decides the next item's shape.
+- [x] On `u-2c9ef08c` (2026-12-14, the changed check): the headphones are seen by the kernel once the radio lets go, but fail to enumerate
+  (`error -71`, taken for high-speed); they were powered with the OTG switch off; switching it on changed nothing (the kernel had given up).
+  The check now asks for a replug after its step (`tests/test_usb_port_check.sh` case 11). Toasts name the radio ("Wi-Fi radio off: a USB-C
+  device has the USB bus") instead of its chip.
+- [ ] [S] On `u-2c9ef08c` under stock ArkOS: do the same USB headphones play from the USB-C port (Wi-Fi on, then off)? If not there either, the
+  board shares the radio's data lines with the port and only cutting the radio's power can free it; then find that supply (a GPIO or a PMIC
+  rail; the vendor's tree names none).
 - [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in. ArkOS's own switches are software only (`rfkill`, `nmcli`; read 2026-12-14 on an earlier unit's card), so the port is expected to stay taken; the Wi-Fi unit's "wifi management v3.4" tool has not been read (its card's backup is not on this Mac: the one there, 2026-12-06, is an earlier unit's, ArkOS 09292024, vendor model "ODROID-GO3").
 - [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).

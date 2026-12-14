@@ -76,7 +76,7 @@ pk_wait_stop() {   # pk_wait_stop [EXIT_STATUS]
   [ -n "$PK_WAIT_PID" ] || return 0
   kill "$PK_WAIT_PID" 2>/dev/null; wait "$PK_WAIT_PID" 2>/dev/null; PK_WAIT_PID=
   [ -e "$RUN/wait-shown" ] || return 0
-  rm -f "$RUN/wait-shown"; { printf '\n' >> "${PK_TTY:-/dev/tty0}"; } 2>/dev/null
+  rm -f "$RUN/wait-shown"; { printf '\033[r\n' >> "${PK_TTY:-/dev/tty0}"; } 2>/dev/null   # a stage screen's scroll region ends with it
   have pockette-cue || return 0
   if [ "${1:-0}" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
 }

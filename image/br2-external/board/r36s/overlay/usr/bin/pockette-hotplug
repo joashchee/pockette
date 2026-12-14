@@ -96,18 +96,21 @@ usb_name() {   # usb_name DEVICE: sets UN to its name, or empty for a hub or a s
   read -r _c < "$_p/bDeviceClass" 2>/dev/null; [ "$_c" = 09 ] && return 0
   for _i in "$_p/$1":*/bInterfaceClass; do _c=; read -r _c < "$_i" 2>/dev/null; [ "$_c" = 01 ] && return 0; done
   read -r UN < "$_p/product" 2>/dev/null; UN=${UN:-unnamed device}
+  # the built-in Wi-Fi radio (RTL8188EU) has no name a person knows; a device in the USB-C port takes the bus from it (u-2c9ef08c, 2026-12-14)
+  _uv=; _up=; read -r _uv < "$_p/idVendor" 2>/dev/null; read -r _up < "$_p/idProduct" 2>/dev/null   # not _d: the caller's loop holds it
+  case "$_uv:$_up" in 0bda:8179|0bda:0179) UN="Wi-Fi radio";; esac
 }
 usb_devices_changed() {   # usb_devices_changed quiet|say: against what was there, kept in $RUN/usb/
   for _d in $USB_SET; do
     [ -e "$RUN/usb/$_d" ] && continue
     usb_name "$_d"; echo "$UN" > "$RUN/usb/$_d"
-    [ "$1" = say ] && [ -n "$UN" ] && q info "USB connected: $UN"
+    [ "$1" = say ] && [ -n "$UN" ] && { if [ "$UN" = "Wi-Fi radio" ]; then q info "Wi-Fi radio back: the USB-C port is free again"; else q info "USB connected: $UN"; fi; }
   done
   for _f in "$RUN"/usb/*; do
     [ -e "$_f" ] || continue
     case " $USB_SET " in *" ${_f##*/} "*) continue ;; esac
     UN=; read -r UN < "$_f"; rm -f "$_f"
-    [ "$1" = say ] && [ -n "$UN" ] && q info "USB removed: $UN"
+    [ "$1" = say ] && [ -n "$UN" ] && { if [ "$UN" = "Wi-Fi radio" ]; then q info "Wi-Fi radio off: a USB-C device has the USB bus"; else q info "USB removed: $UN"; fi; }
   done
 }
 # power ports and battery: a change must be seen on two looks in a row

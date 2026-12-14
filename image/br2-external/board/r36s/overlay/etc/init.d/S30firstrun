@@ -6,7 +6,7 @@
 . "${PK_LIB:-/usr/lib/pockette}/stage.sh"
 case "${1:-start}" in stop) exit 0;; esac
 command -v pockette-spike-report >/dev/null 2>&1 || exit 0
-T=${PK_TTY:-/dev/tty0}
+T=${PK_TTY:-/dev/tty0}; STAGE_TTY=$T
 say() { printf '%s\n' "$*" >> "$T"; }
 D=$(pk_unit_dir)
 if [ ! -e "$R/boot/report-on-boot" ]; then

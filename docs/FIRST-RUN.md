@@ -92,3 +92,9 @@ On a console every bar and band is still a gradient (the shade glyphs ░▒▓ 
 pockette-theme asks. Only code page 437's glyphs and 16 colours (8 as backgrounds) are there: `tests/test_stage.sh` draws every screen through
 `tools/console-preview.py` (the console's font and colours, to PNG), which fails on a glyph the font lacks or anything outside 64x24. A bar is
 redrawn every second without starting a process (two draws: 13 ms on a Mac). **Seen only as previews; not on a unit.**
+
+**On a unit (2026-12-14, `u-2c9ef08c`, the maintainer):** the first start's screens are good, but the bars sometimes stood in the wrong place.
+The likely cause: anything else printed to the console (a boot script's line, a kernel error such as a USB one) scrolled the whole screen up,
+and the bar was redrawn at its old rows. Now the big screen keeps scrolling to its bottom row (`tests/test_stage.sh` prints stray lines and
+checks the logo, box and bar stay), and `S01base` keeps kernel messages off the console (`dmesg -n 1`; they stay in the logs; an empty file
+`pockette/console-messages` on BOOT keeps them on). Not run on a unit since.

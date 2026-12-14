@@ -26,6 +26,9 @@ Not run on a unit.
   sound bank (148 MB, MIT). The graphics image grows from 245 to 397 MB. A USB MIDI device still takes over when plugged in.
 - **LAUNCHER 0.8.0:** its DOS engine setting is gone (mididos is the only engine), and every program's About page shows the machine.
 - **NTTFiles and PlayFont show the plug-in toasts** (headphones, USB, the data card, power) over their own screen, as on r3i6nos.
+- **The big screens stay in place:** stray console lines (a boot message, a kernel error) no longer push the bar out of place; kernel
+  messages stay in the logs instead of on the screen. The DOS start screen is centred.
+- **Wi-Fi radio toasts in plain words:** "Wi-Fi radio off: a USB-C device has the USB bus", instead of the chip's name.
 - **DOS no longer starts on a black screen:** a big screen says which program is starting, with a moving bar, the time and the ping,
   until DOS draws. How long DOS took is kept in the unit's folder.
 - **The first start is easy to follow:** each phase (opening the cards, the unit check, making room for games, turning it on again,

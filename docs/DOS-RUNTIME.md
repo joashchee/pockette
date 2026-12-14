@@ -133,7 +133,9 @@ that is why it became the default on 2026-12-10 and then the only engine. `pocke
 started). `pockette-run-dos` now draws a big screen (`stage.sh`: STARTING and the program's name, the sweep, the time, the ping) on the console
 until mididos logs its first picture, then writes `first picture: N s after mididos started` in `launcher.txt`. mididos takes the display when
 its window opens, so whatever is still black after that is mididos's (asked of it). `POCKETTE_DOS_SPLASH=0` leaves the screen out (the DOS IO
-Check does). Not run on a unit.
+Check does). **On a unit (2026-12-14):** the screen showed only briefly, in the top-left corner (it took the size of its own input, not of
+the console it draws on: fixed, and `launcher.txt` now says the console's size), then black until LAUNCHER: `first picture: 19 s after mididos
+started`. So mididos's window opens at once and stays black for most of the wait: mididos's to fill (asked of it).
 
 **Its built-in General MIDI synthesizer** (mididos 0.3.0, in the image since 2026-12-14, asked by mididos on the maintainer's decisions there):
 what a DOS program sends to MIDI plays with nothing plugged in, through Neumetik MIDI and the one sound bank mididos ships, Fluid (R3) GM

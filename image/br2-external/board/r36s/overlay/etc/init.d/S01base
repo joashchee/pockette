@@ -9,6 +9,9 @@ hostname pockette
 mount -t vfat -o noatime,flush /dev/mmcblk0p1 /boot 2>/dev/null
 # ANSIapps Mono 10x20 on the console: 64x24 cells (docs/UI.md). A font that does not load leaves the kernel's own.
 [ -r /usr/share/pockette/console.psf ] && loadfont -C /dev/tty0 < /usr/share/pockette/console.psf 2>/dev/null
+# kernel messages stay in the log (dmesg, the reports) and off the console, where they scrolled the big screens (USB errors, 2026-12-14);
+# an empty file pockette/console-messages on BOOT keeps them on the console
+[ -e /boot/pockette/console-messages ] || dmesg -n 1 2>/dev/null
 # the console's 16 colours as Nord, and the big screens of the first start and of long waits (stage.sh, docs/FIRST-RUN.md)
 . /usr/lib/pockette/stage.sh && stage_palette >> /dev/tty0 2>/dev/null
 # the cards by their role (docs/DATA-CARD.md): the boot card's games partition (exFAT, partition 3) at /roms, a card in the second slot

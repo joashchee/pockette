@@ -194,6 +194,10 @@ chk "a keyboard plugged in is named" "grep -q 'info.USB connected: USB Keyboard'
 chk "a hub and a sound card are left to themselves" "! grep -q 'USB connected: Hub' $EVF && ! grep -q 'USB connected: Headset' $EVF"
 rm -rf "$U/1-1" "$U/1-2" "$U/1-3"; sleep 5
 chk "and told when it goes" "grep -q 'info.USB removed: USB Keyboard' $EVF && [ \"\$(grep -c 'USB removed' $EVF)\" = 1 ]"
+# the built-in Wi-Fi radio leaving the bus (a USB-C device took it) and coming back: told in words a person knows
+mkdir -p "$U/1-4/1-4:1.0"; echo 0bda > "$U/1-4/idVendor"; echo 8179 > "$U/1-4/idProduct"; echo 00 > "$U/1-4/bDeviceClass"; echo "802.11n WLAN NIC" > "$U/1-4/product"; echo ff > "$U/1-4/1-4:1.0/bInterfaceClass"; sleep 5
+rm -rf "$U/1-4"; sleep 5
+chk "the Wi-Fi radio: back and off, by name, never its chip's name" "grep -q 'info.Wi-Fi radio back' $EVF && grep -q 'info.Wi-Fi radio off: a USB-C device has the USB bus' $EVF && ! grep -q 'WLAN NIC' $EVF"
 echo "# USB headphones, plugged and unplugged while pockette-hotplug runs"
 rm -f "$D/usb_novol"; rm -rf "$R/proc/asound/card1"; sleep 1
 mkdir -p "$R/proc/asound/card1/pcm0p"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"; sleep 2
