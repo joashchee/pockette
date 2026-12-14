@@ -191,7 +191,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] No data partition on a first start that is about to grow EASYROMS (2026-12-13, `pockette-bootcard auto`, `tests/test_bootcard.sh`; not run on a unit).
 - [x] The boot log's first line has its start time (2026-12-13: `rcS` mounts `/proc`; not run on a unit).
 - [ ] [S] Unit `u-2c9ef08c` ran hotter and drew more than the first: 84 C busy against 74 C, 1.6 W idle against 1.4 W (one report each, different charge).
-  Measure both again alike; the Wi-Fi chip is powered with no driver.
+  Measure both again alike; the Wi-Fi chip is powered with no driver (and Pockette cannot switch it off yet: the Wi-Fi item).
 - [ ] [L] A loader a release can carry (blocks the first release): the same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
   with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.
 - [ ] [M] **Our own loader on a card (stage 2b, `--own-loader`)**: the card image is made (2026-12-11): our U-Boot at sector
@@ -349,12 +349,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **USB headphones** (2026-12-09, `docs/R36S-AUDIO.md`, "USB audio"): a plugged-in USB sound card takes the default device (stereo, straight to `hw:`) and the volume keys (its own playback
   volume, capped at 75 percent of its range, its level kept apart on the boot drive); `pockette-hotplug` follows plug and unplug with a toast; `pockette-sound usb off` is the off switch. Tests with a fake USB card pass
   in sh, dash and bash; **not run on a unit** (needs the new image: `pockette-sound` and `pockette-hotplug` are in the overlay).
-- [ ] [S] On the unit: USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
+- [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
   on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
 - [ ] [S] Ports and runtimes show the toast: DOS and any port read `/run/pockette/events` (a tiny reader, not a copy of the menu's).
 - [x] The toast's status glyph in the menu (2026-12-13; the console has no such glyphs).
 - [ ] [S] A Wi-Fi toast once the image has Wi-Fi.
-- [ ] [M] Built-in Wi-Fi, for boards that have it: a 2 GB unit carries a Realtek RTL8188EU on USB (`0bda:8179`, on the OTG port's controller; read on the unit under stock ArkOS, 2026-12-13). Our trimmed kernel has `CONFIG_WLAN` off. Needs the driver (mainline `rtl8xxxu`, to be confirmed on 6.12), its firmware file (licence and pinned hash in `NOTICE`), any power supply in the device tree, a way to join a network from the menu, and Wi-Fi off unless wanted (idle power). To try on the unit: does a device on the OTG port work beside it (a report on V30 boards says no).
+- [ ] [M] Built-in Wi-Fi, for boards that have it: a 2 GB unit carries a Realtek RTL8188EU on USB (`0bda:8179`, on the OTG port's controller; read on the unit under stock ArkOS, 2026-12-13). Our trimmed kernel has `CONFIG_WLAN` off. Needs the driver (mainline `rtl8xxxu`, to be confirmed on 6.12), its firmware file (licence and pinned hash in `NOTICE`), any power supply in the device tree, a way to join a network from the menu, and Wi-Fi off unless wanted (idle power). **On `u-2c9ef08c` the radio holds the only USB port** (2026-12-14, the card's reports): the OTG controller's root hub has one port and the radio is on it directly (`1-1`, no hub), powered from boot, so no outer device enumerates; USB headphones played nothing there (all sound on the speaker). Its supply is not in TreeOS's device tree (RK817 LDO1 and LDO9 are not described, so the loader's state stands; LDO9 `vcc_wifi` on V30 boards), so Pockette cannot switch it off yet. The fix: the radio off unless Wi-Fi is wanted, and a USB device usable then, if the board's wiring allows it (next two items).
+- [ ] [S] Read the Wi-Fi unit's stock card (the maintainer puts it in this Mac; read only): what ArkOS's Wi-Fi toggle ("wifi management v3.4") does to switch the radio off (a PMIC LDO, a GPIO, a driver unload), and which supply its device tree gives the radio.
+- [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in. Says whether the outer port and the radio share one data path (one or the other) or the radio blocks it whenever powered.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
   Runtime check in one `bench-N.txt`. Fake-part tests.
