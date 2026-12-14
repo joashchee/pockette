@@ -113,7 +113,10 @@ New menu items for the next run: **Speaker loud test** and **Headphone test (for
 - Nothing has run on a unit: the pad's evtest lines, `read -t` in BusyBox ash (the fragment now asks for it), the `evtest --query` exit code, whether `Headphones Jack` is the control's name on the unit's tree, whether the menu fits the panel's console, the I2C writes. Tested here only against fakes.
 - The route is chosen from the jack alone; there is no manual override or "force speaker" setting.
 - The toast has no status glyph (r3i6nos draws ANSIapps Mono glyphs); a USB audio toast since 2026-12-09, a data card toast; no Wi-Fi toast (the image has no Wi-Fi handling yet).
-- Ports and runtimes do not show the toast: only the menu and the sound check do. A port would need to read `/run/pockette/events` the same way.
+- **Apps built on r3i6nos's theme show the toast** (2026-12-14): NTTFiles, PlayFont and any LÖVE app with r3i6nos's toast read
+  `/run/r3i6nos-hotplug/events`, whose lines are ours (a rising number, a tab, `info` or `error`, a tab, the text), so `S12hotplug` links that folder
+  to `/run/pockette` (`tests/test_toast_bridge.sh` runs r3i6nos's reader on our writer's lines). Not seen on a unit. DOS programs (mididos draws
+  its own layer) and third-party games still show none.
 - The proper fix is still the codec driver patch (`docs/R36S-AUDIO.md`); this is the userland workaround plus the instruments to prove or disprove it.
 
 ## Sleep, Restart and two files to try (2026-12-11; none run on a unit)

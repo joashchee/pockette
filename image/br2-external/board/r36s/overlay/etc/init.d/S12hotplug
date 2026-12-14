@@ -1,4 +1,7 @@
 #!/bin/sh
 # the follower: the headphone jack (sets the route on every change), the volume keys, the power ports and the battery; writes the toast events (docs/MENU.md)
+# apps built on r3i6nos's theme (NTTFiles, PlayFont, LÖVE apps with its toast) read their toasts from /run/r3i6nos-hotplug/events, in the
+# same line format as ours: point them at ours (tests/test_toast_bridge.sh)
+ln -sfn /run/pockette /run/r3i6nos-hotplug
 [ -x /usr/bin/pockette-battery ] && /usr/bin/pockette-battery sample session
 /usr/bin/pockette-hotplug run > /run/pockette-hotplug.log 2>&1 &

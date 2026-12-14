@@ -22,6 +22,7 @@ Not run on a unit.
 - The date and time, the Format questions and Eject are in the menu.
 - The MIDI check also tries a device plugged in while a DOS program runs.
 - A Benchmark item (with the development tools) runs every measurement in one go.
+- **NTTFiles and PlayFont show the plug-in toasts** (headphones, USB, the data card, power) over their own screen, as on r3i6nos.
 - **A USB port check** (with the development tools), for boards with built-in Wi-Fi: there the radio takes the only USB port, so USB headphones
   were never seen. The check switches the radio's likely power supply off for a moment and looks whether the USB-C port works then.
 
