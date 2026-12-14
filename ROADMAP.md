@@ -127,6 +127,11 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
   no serial number; USB lines; Button check 26 of 26.
 - [x] **The 2 GB Wi-Fi unit's report** (2026-12-13): 2023424 kB with our kernel and TreeOS's loader, accepted as genuine; the RTL8188EU (`0bda:8179`)
   appears on USB with no change to the device tree.
+- [x] **Backup of the Wi-Fi unit's stock card, without games** (2026-12-14, `tools/backup-stock-card.py`): BOOT, EASYROMS without games or
+  artwork (4286 files, 551 MB, checksums verified), a list of every file that was there, and the layout (p1 FAT 112 MB, p2 ext4 10.9 GB, p3 exFAT).
+  Kept by the maintainer, never in this repository.
+- [ ] [S] The same card's head image (MBR, loader, BOOT, root; 11.0 GB raw): `head-image.sh` in the backup needs sudo, so the maintainer runs it.
+  Then Claude reads its root file system (in Docker) for what the stock firmware is and does.
 - [x] Facts in the R36S notes say which units they were seen on (2026-12-13: a table of the two units, ID, memory, panel). Neither board name read yet.
 - [x] Pong's vblank probe (2026-12-13): it timed a partial first frame (81 and 95 Hz for the 77.4 Hz panel, 2026-12-12); now it syncs first and takes
   the median of nine. **Not run on a unit**: the next Pong run's `INFO pacing` line should read about 77 Hz.
