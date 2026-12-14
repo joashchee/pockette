@@ -402,7 +402,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On `u-2c9ef08c` under stock ArkOS: do the same USB headphones play from the USB-C port (Wi-Fi on, then off)? If not there either, the
   board shares the radio's data lines with the port and only cutting the radio's power can free it; then find that supply (a GPIO or a PMIC
   rail; the vendor's tree names none).
-- [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in. ArkOS's own switches are software only (`rfkill`, `nmcli`; read 2026-12-14 on an earlier unit's card), so the port is expected to stay taken; the Wi-Fi unit's "wifi management v3.4" tool has not been read (its card's backup is not on this Mac: the one there, 2026-12-06, is an earlier unit's, ArkOS 09292024, vendor model "ODROID-GO3").
+- [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in.
+- [x] **The Wi-Fi unit's own stock card read** (2026-12-14, `docs/USB-PORT-CHECK.md`, "What the unit's own stock card does"): its Wi-Fi Toggle
+  v3.4 unloads and blacklists the radio's driver, removes the radio's USB device, sets usbcore `old_scheme_first` and **unbinds and binds the
+  USB controller again**; its tree keeps the PHY's OTG port disabled and has the RK817 OTG switch on from boot. It never cuts the radio's power.
+- [ ] [S] Try the stock card's steps under Pockette, cheapest first (add them to the USB port check): after the radio leaves, set
+  `old_scheme_first` and unbind/bind `dwc2` (`ff300000.usb`), then replug; the same with the OTG switch on first. Runtime only, no rebuild.
+- [ ] [M] If those fail: a tree like stock, `u2phy_otg` disabled (no charger detection on the data lines), the OTG switch on at boot; rebuild and
+  run the check again.
 - [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the

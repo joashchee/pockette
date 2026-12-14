@@ -30,7 +30,30 @@ R35S/R36S fix by lxc", the one the Wi-Fi unit's stock card carries; read from an
 undescribed (TreeOS's LDO1 too), so its state is whatever the loader left. V30 boards with the same radio feed
 it from LDO9 (`vcc_wifi`, 3.3 V; read in another firmware's device tree, untested by us). ArkOS's own Wi-Fi switches (`rfkill`, NetworkManager's
 `nmcli n off`; read on an earlier unit's stock card, backed up 2026-12-06, ArkOS 2.0 09292024) only switch the radio off in software: it would stay powered and on the
-bus. The Wi-Fi unit's own tool ("wifi management v3.4") has not been read: its card's backup is not on hand.
+bus. The Wi-Fi unit's own tool is read below ("What the unit's own stock card does").
+
+## What the unit's own stock card does (read 2026-12-14)
+
+Read from a backup of the Wi-Fi unit's original card (ArkOS for R3XS clones, kernel 4.4.189, last updated 2025-11-07): its device tree, its
+scripts and its services. **Not run on the unit yet**: whether USB headphones play under it is still the open test.
+
+- **The Wi-Fi switch hands the port over in software.** Its *Wi-Fi Toggle* (v3.4, a third-party script) turns Wi-Fi off in this order: rfkill
+  and NetworkManager off, the radio's drivers (`8188eu`, `r8188eu`) unloaded and blacklisted, the radio's USB device removed from the kernel
+  (`remove` on `1-1`), then usbcore's `old_scheme_first` set to 1 and **the USB controller unbound and bound again** (`ff300000.usb` on
+  `dwc2`), after which it says the OTG port is ready. It does not power the radio off. Turning Wi-Fi on undoes the blacklist and runs the same
+  controller reset. The card as shipped has Wi-Fi on; the reset is not run at boot.
+- **Its device tree keeps the PHY's OTG port disabled** (`u2phy_otg`, so no ID or VBUS detection and no charger detection on that port) while
+  the controller runs `dr_mode = "otg"`; EHCI and OHCI off. Pockette's tree (TreeOS's) enables `u2phy_otg`.
+- **The USB-C port's 5 V there is the power chip's:** `BOOST` always on and `OTG_SWITCH` on from boot (`regulator-boot-on`); there is no
+  GPIO `vcc_host` regulator in that tree. Under Pockette `0xb4` read `0x02` (OTG switch off); switching it on later changed nothing, but that
+  was after the kernel had given up.
+- USB audio is built into that kernel; the USB controller driver is a module (which is how the toggle can reload it). The sound is moved to
+  the USB card by a script polling once a second, as Pockette's `pockette-hotplug` does.
+
+What this suggests, in order of cost (each **untested**): (1) after the radio has left, unbind and bind `dwc2` again with
+`old_scheme_first` set, then plug the headphones in again; (2) the same with the OTG switch on first; (3) a tree like stock: `u2phy_otg`
+disabled, so the PHY's charger detection cannot touch the data lines while a device enumerates. Pockette's log already shows the kernel's
+own fallback to the old scheme failing (`device not accepting address`), so the setting alone is not expected to be enough.
 
 ## What it does
 
