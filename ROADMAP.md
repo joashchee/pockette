@@ -409,7 +409,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The stock card's step in the USB port check** (2026-12-14, `docs/USB-PORT-CHECK.md`): when the device still has not come after the OTG
   step, it offers `old_scheme_first` on and `ff300000.usb` unbound and bound on `dwc2`, then watches and asks for a replug; step by step only.
   `tests/test_usb_port_check.sh` case 12 (a fake kernel), passes in sh, dash and bash; **not run on a unit**.
-- [ ] [S] On `u-2c9ef08c`: run the USB port check with the headphones, twice (the OTG switch kept on, then off), and keep the reports.
+- [x] On `u-2c9ef08c` (2026-12-14, third run, the card with the stock card's step): the headphones went in before the check started, the kernel
+  gave up on the port (`error -71`, `unable to enumerate USB device`), and with the port emptied the radio did not come back, so the check
+  said "no radio" again and never reached the controller restart. Headphones silent.
+- [x] The USB port check fixed for that (2026-12-15, `docs/USB-PORT-CHECK.md`): with no radio even with the port empty, it offers a controller
+  restart (no old scheme) and looks again before deciding; the flow then goes on. `tests/test_usb_port_check.sh` cases 13 and 14 (a fake
+  kernel); **not run on a unit**.
+- [ ] [S] On `u-2c9ef08c` (needs a card with the 2026-12-15 check): start the USB port check **with the USB-C port empty**, plug the headphones
+  in when it asks, and go through every step (OTG switch, replug, controller restart); run it twice (the OTG switch kept on, then off), and keep the reports.
 - [ ] [M] If those fail: a tree like stock, `u2phy_otg` disabled (no charger detection on the data lines), the OTG switch on at boot; rebuild and
   run the check again.
 - [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.

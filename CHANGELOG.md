@@ -34,6 +34,8 @@ Not run on a unit.
 - **The first start is easy to follow:** each phase (opening the cards, the unit check, making room for games, turning it on again,
   the data space) has a big screen in colour and block letters: where it is among the first start's steps, a bar and the time, and a band
   saying to leave the unit on, to press POWER, or that something went wrong. The console's colours are Nord.
+- **The USB port check finds the Wi-Fi radio again after a failed USB device:** once headphones there have failed, the system stops watching
+  the port, even for the radio, and the check said the board had no Wi-Fi. It now offers to restart the USB controller and looks again.
 - **The USB port check can restart the USB controller,** as a Wi-Fi R36S's own firmware does when Wi-Fi is turned off: if the headphones still
   have not come, it offers to restart it with the older way of introducing USB devices, then watches for them. Only step by step; every USB
   device drops off for a moment.

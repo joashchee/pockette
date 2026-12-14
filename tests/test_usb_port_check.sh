@@ -164,6 +164,43 @@ wait $sp; rc=$?; wait $rp $kp 2>/dev/null; f=$(cat "$W/steps.out")
 chk "controller restart: asked after the OTG step, then the tone" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug otg replug otgkeep reset heard ' ] || { cat $W/asks.log $W/steps.err; false; }"
 chk "controller restart: old scheme on before the unbind and bind" "[ \"\$(tr '\n' ' ' < $W/kernel.log)\" = 'unbind bind 1 ' ] && grep -q '^reset	PASS	usbcore old_scheme_first on' $f && grep -q '^reset	PASS	the USB controller bound again' $f"
 chk "controller restart: the device came, the verdict names the restart" "grep -q '^reset	PASS	after the restart the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS	.*once the USB controller is restarted' $f && [ $rc = 0 ] || { cat $f; false; }"
+
+# 13. as on u-2c9ef08c's third run (2026-12-14): headphones plugged in before the check, the kernel gave up on the port, and emptied it the
+# radio does not come back by itself. The check restarts the controller (no old scheme), the radio comes back, and the flow goes on.
+reset; dev 1-1.x 0d8c 0014 "USB Audio Device"; echo 0x02 > "$D/regb4"; : > "$W/answer-b"
+mkdir -p "$DW/ff300000.usb" "$R/sys/module/usbcore/parameters"; : > "$DW/unbind"; : > "$DW/bind"; echo N > "$R/sys/module/usbcore/parameters/old_scheme_first"
+responder_given_up() {
+  while kill -0 "$1" 2>/dev/null; do
+    if [ -e "$R/run/pockette/usb-port-check.ask" ]; then
+      id=$(sed -n 1p "$R/run/pockette/usb-port-check.ask"); echo "$id" >> "$W/asks.log"; rm -f "$R/run/pockette/usb-port-check.ask"
+      case $id in
+        empty) rm -rf "$U/1-1.x" ;;
+        plug) rm -rf "$U/1-1"; dev 1-1.x 0d8c 0014 "USB Audio Device"; mkdir -p "$R/proc/asound/card1"; echo Device > "$R/proc/asound/card1/id" ;;
+      esac
+      if grep -qx "$id" "$W/answer-b" 2>/dev/null; then echo b; else echo a; fi > "$R/run/pockette/usb-port-check.answer"
+    fi
+    sleep 0.1
+  done
+}
+fake_kernel_radio() {   # on bind, the radio is found again
+  while kill -0 "$1" 2>/dev/null; do
+    if [ "$(cat "$DW/unbind")" = ff300000.usb ]; then : > "$DW/unbind"; rmdir "$DW/ff300000.usb"; echo unbind >> "$W/kernel.log"; fi
+    if [ "$(cat "$DW/bind")" = ff300000.usb ]; then : > "$DW/bind"; mkdir -p "$DW/ff300000.usb"; echo "bind $(cat "$R/sys/module/usbcore/parameters/old_scheme_first")" >> "$W/kernel.log"
+      dev 1-1 0bda 8179 "802.11n WLAN NIC"; fi
+    sleep 0.1
+  done
+}
+: > "$W/asks.log"; : > "$W/kernel.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_given_up $sp & rp=$!; fake_kernel_radio $sp & kp=$!
+wait $sp; rc=$?; wait $rp $kp 2>/dev/null; f=$(cat "$W/steps.out")
+chk "port given up: asked to empty, to restart the controller, to plug in, then the tone" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'empty rescan plug heard ' ] || { cat $W/asks.log $W/steps.err $f; false; }"
+chk "port given up: restarted without the old scheme, the radio came back" "[ \"\$(tr '\n' ' ' < $W/kernel.log)\" = 'unbind bind N ' ] && grep -q '^rescan	PASS	the radio came back (at 1-1)' $f"
+chk "port given up: the flow went on, the device came, nothing written to the power chip" "grep -q '^verdict	PASS	a device in the USB-C port takes the bus from the radio, and it works' $f && [ ! -e $D/writes ] && [ $rc = 0 ] || { cat $f; false; }"
+
+# 14. B to the controller restart: nothing restarted, and with the radio still away it says there is none
+reset; mkdir -p "$DW/ff300000.usb"; : > "$DW/unbind"; : > "$DW/bind"; echo rescan > "$W/answer-b"
+: > "$W/asks.log"; : > "$W/kernel.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_given_up $sp & rp=$!; fake_kernel_radio $sp & kp=$!
+wait $sp; wait $rp $kp 2>/dev/null; f=$(cat "$W/steps.out")
+chk "B to the restart: nothing restarted, no radio said" "[ ! -s $W/kernel.log ] && grep -q '^rescan	INFO	no controller restart' $f && grep -q '^verdict	INFO	no built-in Wi-Fi radio' $f || { cat $W/asks.log $f; false; }"
 rm -rf "$R/sys/bus/platform" "$R/sys/module"
 
 chk "refuses a bad --wait" "! $SH $OV/usr/bin/pockette-usb-port-check --wait abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-usb-port-check --wait 0 2>/dev/null"

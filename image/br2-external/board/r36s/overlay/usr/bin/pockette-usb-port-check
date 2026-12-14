@@ -82,6 +82,28 @@ settle_wait() {   # settle_wait WANT: waits up to the settle time for the radio 
 }
 trap 'rm -f "$P.progress" "$P.ask" "$P.answer"; exit 130' INT TERM
 
+# What the unit's stock card does to free the port (its Wi-Fi Toggle, read 2026-12-14, docs/USB-PORT-CHECK.md): usbcore's old enumeration
+# scheme first (address before the descriptor), then the USB controller unbound and bound again, so it starts afresh with the radio gone.
+# Both last until the next restart. The kernel already falls back to the old scheme by itself, so the controller restart is the new part.
+USBCORE=$R/sys/module/usbcore/parameters/old_scheme_first; DWC2=$R/sys/bus/platform/drivers/dwc2; OTGDEV=ff300000.usb
+reset_came=0
+wait_path() {   # wait_path PATH gone|there: up to 5 s; true when it got there
+  _i=0; while [ "$_i" -le 10 ]; do
+    if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi
+    sleep 0.5; _i=$((_i + 1))
+  done; return 1
+}
+dwc2_restart() {   # dwc2_restart TAG: unbinds and binds the USB controller again; false (with a FAIL) when it does not come back
+  r "$1" INFO "unbinding and binding $OTGDEV on dwc2"; report
+  printf '%s' "$OTGDEV" > "$DWC2/unbind" 2>/dev/null
+  wait_path "$DWC2/$OTGDEV" gone || r "$1" INFO "the controller still looked bound after unbinding"
+  sleep 1
+  printf '%s' "$OTGDEV" > "$DWC2/bind" 2>/dev/null
+  if wait_path "$DWC2/$OTGDEV" there; then r "$1" PASS "the USB controller bound again"; return 0; fi
+  r "$1" FAIL "the USB controller did not bind again: USB is off until the next restart"; return 1
+}
+can_restart() { [ "$steps" = 1 ] && [ -e "$DWC2/$OTGDEV" ] && [ -w "$DWC2/unbind" ]; }
+
 report() {   # writes the report from what is in $RES
   fails=$(grep -c '	FAIL	' "$RES")
   {
@@ -117,6 +139,24 @@ A = go on    B = stop"
   if [ "$ANSWER" = b ]; then r verdict INFO "stopped by you before anything was switched"; stop_here; fi
   progress "looking for the radio with the USB-C port empty"
   settle_wait back; radio=$(radio_at)
+  # On u-2c9ef08c (2026-12-14) headphones plugged in before the check made the kernel give up on the port ("unable to enumerate USB
+  # device"): emptied, it stays given up and the radio does not come back by itself. A controller restart makes the kernel look afresh.
+  if [ -z "$radio" ] && can_restart; then
+    ask rescan go "USB port check: look again
+
+Still no Wi-Fi radio on USB. If something was plugged into the USB-C port before, the kernel may have stopped watching the port. The check can restart the USB controller and look again.
+
+Every USB device drops off for a moment (a keyboard, a network adapter). Keep the USB-C port empty.
+
+A = restart it and look    B = stop here"
+    if [ "$ANSWER" = a ]; then
+      progress "restarting the USB controller with the USB-C port empty"
+      if dwc2_restart rescan; then
+        settle_wait back; radio=$(radio_at)
+        [ -n "$radio" ] && r rescan PASS "the radio came back (at $radio) ${WAITED} s after the USB controller restart: the kernel had stopped watching the port"
+      fi
+    else r rescan INFO "no controller restart, at your choice"; fi
+  fi
   if [ -z "$radio" ]; then
     r verdict INFO "no built-in Wi-Fi radio on USB, with the USB-C port empty: nothing switched (on a board without it LDO9 may feed something else)"
     ask none go "USB port check
@@ -213,21 +253,10 @@ B = switch it off again"
     case $_e in 0x[0-9a-fA-F]*) [ $(( _e >> 2 & 1 )) = 0 ] && r otg PASS "the OTG switch off again: written and read back" || r otg FAIL "the OTG switch off: the power chip reads $_e";; *) r otg FAIL "the OTG switch off: no answer";; esac
   fi
 }
-# What the unit's stock card does to free the port (its Wi-Fi Toggle, read 2026-12-14, docs/USB-PORT-CHECK.md): usbcore's old enumeration
-# scheme first (address before the descriptor), then the USB controller unbound and bound again, so it starts afresh with the radio gone.
-# Both last until the next restart. The kernel already falls back to the old scheme by itself, so the controller restart is the new part.
-USBCORE=$R/sys/module/usbcore/parameters/old_scheme_first; DWC2=$R/sys/bus/platform/drivers/dwc2; OTGDEV=ff300000.usb
-reset_came=0
-wait_path() {   # wait_path PATH gone|there: up to 5 s; true when it got there
-  _i=0; while [ "$_i" -le 10 ]; do
-    if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi
-    sleep 0.5; _i=$((_i + 1))
-  done; return 1
-}
 reset_try() {
   # never unattended: it drops every USB device, an SSH link over a USB adapter too
   [ "$steps" = 1 ] || { r reset INFO "the USB controller restart is only offered step by step (--steps)"; return 0; }
-  if [ ! -e "$DWC2/$OTGDEV" ] || [ ! -w "$DWC2/unbind" ]; then r reset INFO "the USB controller ($OTGDEV) is not on the dwc2 driver here: not restarted"; return 0; fi
+  if ! can_restart; then r reset INFO "the USB controller ($OTGDEV) is not on the dwc2 driver here: not restarted"; return 0; fi
   ask reset go "USB port check: restart the USB controller
 
 The device still did not come. The board's own stock firmware, once Wi-Fi is off, restarts the USB controller with the kernel's older way of introducing devices. The check can do the same.
@@ -240,14 +269,8 @@ A = restart it    B = skip"
     printf 1 > "$USBCORE" 2>/dev/null
     case $(rd "$USBCORE") in Y|1) r reset PASS "usbcore old_scheme_first on: written and read back";; *) r reset FAIL "usbcore old_scheme_first: reads $(rd "$USBCORE")";; esac
   else r reset INFO "usbcore old_scheme_first cannot be written here: the controller is restarted without it"; fi
-  r reset INFO "unbinding and binding $OTGDEV on dwc2"; report
   progress "restarting the USB controller"
-  printf '%s' "$OTGDEV" > "$DWC2/unbind" 2>/dev/null
-  wait_path "$DWC2/$OTGDEV" gone || r reset INFO "the controller still looked bound after unbinding"
-  sleep 1
-  printf '%s' "$OTGDEV" > "$DWC2/bind" 2>/dev/null
-  if wait_path "$DWC2/$OTGDEV" there; then r reset PASS "the USB controller bound again"
-  else r reset FAIL "the USB controller did not bind again: USB is off until the next restart"; return 0; fi
+  dwc2_restart reset || return 0
   _i=0; while [ "$_i" -le $((settle * 2)) ] && [ -z "$(others | grep .)" ]; do sleep 0.5; _i=$((_i + 1)); done
   sleep "$(( settle < 3 ? settle : 3 ))"
   snap reset

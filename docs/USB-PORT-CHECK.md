@@ -1,7 +1,7 @@
 # The USB port check
 
-**Status (2026-12-14): run once on `u-2c9ef08c`, where it was wrong (below), then changed; the changed check is tested against a fake power
-chip and USB bus, not run on a unit.** It answers one question for boards with built-in Wi-Fi: how does the USB-C port share the bus with the
+**Status (2026-12-15): run three times on `u-2c9ef08c`, changed after each (below); the check as it is now is tested against a fake power
+chip, USB bus and kernel, not run on a unit.** It answers one question for boards with built-in Wi-Fi: how does the USB-C port share the bus with the
 radio, and does a device there work?
 
 **First run on the unit (2026-12-14, the maintainer, the "next" image):** with NTTFiles open, plugging USB headphones into the USB-C port made
@@ -21,6 +21,13 @@ same data lines with no proper switch (a full-speed headset taken for high-speed
 radio powered off, whose supply is still not found (LDO9 is off on this board). The test that settles it: the same headphones under stock
 ArkOS on this unit. Now it asks for the port to be emptied and looks again first, then watches
 what plugging in does by itself, and the report ends with the kernel's USB lines, which say whether the headphones were seen at all.
+
+**Third run (2026-12-14, the card with the stock card's step; its report of 22:37):** the headphones were plugged in about 25 s before the
+check was started (the radio left the bus at 86 s of uptime; `error -71` again, then `unable to enumerate USB device`). Asked to empty the
+port, the radio **did not come back**: once the kernel has given up on the port it stops looking, even for the radio. So the check said
+"no radio" a second time and never reached the controller restart. Now, with no radio even with the port empty, it offers to restart the USB
+controller (no old scheme) and looks again; if the radio comes back, the flow goes on as usual. Still to do on the unit: start the check with
+the port empty and go through every step.
 
 **What is known.** On unit `u-2c9ef08c` (2 GB, built-in Wi-Fi; its reports of 2026-12-13) the Realtek RTL8188EU (`0bda:8179`) sits directly on
 the only port of the SoC's USB controller (`ff300000.usb`, the DWC2 OTG controller; its root hub has one port, the radio is `1-1`, no hub between).
@@ -58,7 +65,9 @@ own fallback to the old scheme failing (`device not accepting address`), so the 
 ## What it does
 
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks
-  again (a device there can take the bus from the radio); with none even then it switches nothing and says so (there LDO9 may feed something else).
+  again (a device there can take the bus from the radio); with none even then, step by step, it offers to restart the USB controller and look
+  once more (a kernel that gave up on the port stops looking, even for the radio; seen 2026-12-14); with none after that it switches nothing
+  and says so (there LDO9 may feed something else).
 - With the radio there, it asks you to plug USB headphones (or a keyboard) into the USB-C port and watches the bus: if the radio leaves by
   itself, that is the answer (the port takes the bus from the radio): it says whether the device came and plays a tone if a sound card came.
 - If the radio left but nothing came, it reads the power chip's OTG switch (`0xb4` bit 2, the USB-C port's 5 V; the boost is bit 1) and, when
