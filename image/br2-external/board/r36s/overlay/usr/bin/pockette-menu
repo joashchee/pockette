@@ -229,7 +229,7 @@ run_usb_port_check() {   # the built-in Wi-Fi radio's power (LDO9) off for a mom
   T="USB port check"
   have pockette-usb-port-check || { cls; echo "$T: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
   cls; echo "$T"; echo
-  echo "For a board with built-in Wi-Fi: its radio sits on"; echo "the only USB port. This switches the radio's power"; echo "off for a moment and looks whether the USB-C port"; echo "works then. Have USB headphones or a keyboard ready."
+  echo "For a board with built-in Wi-Fi: its radio and the"; echo "USB-C port share the only USB bus. This looks at what"; echo "a device in the USB-C port does, and if the radio"; echo "stays, switches its power off for a moment."; echo "Have USB headphones or a keyboard ready."
   echo; echo "Saved: pockette-units/$(pk_unit_id)/usb-port-check-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done

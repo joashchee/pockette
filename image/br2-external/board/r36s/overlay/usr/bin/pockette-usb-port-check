@@ -2,6 +2,9 @@
 # pockette-usb-port-check: on a board with the built-in Wi-Fi radio (Realtek RTL8188EU, 0bda:8179 or 0bda:0179), switches the power chip's LDO9 off
 # for a moment, to see whether LDO9 powers the radio and whether the USB-C port works once the radio is gone (docs/USB-PORT-CHECK.md). Writes
 # usb-port-check-N.txt in the unit's folder. LDO9 is put back on unless the person asks to leave the radio off until the next restart.
+# First it looks at what a device in the USB-C port does by itself: on u-2c9ef08c plugging one in took the radio off the bus (2026-12-14), so
+# with no radio seen it asks for the port to be emptied and looks again before deciding the board has none. The report ends with the kernel's
+# USB lines (PK_DMESG stands in for dmesg in tests).
 #
 #   pockette-usb-port-check [--steps] [--out DIR] [--wait SECONDS]    (10 s for the USB bus to settle after each switch, by default)
 #
@@ -42,7 +45,7 @@ ask() {   # ask ID KIND TEXT: with --steps, stops until the person answers (a, b
   _w=0; while [ ! -e "$P.answer" ] && [ "$_w" -lt 4500 ]; do sleep 0.2; _w=$((_w+1)); done
   ANSWER=$(rd "$P.answer"); [ -n "$ANSWER" ] || ANSWER=b; rm -f "$P.answer" "$P.ask"
 }
-STEP=0; NSTEPS=2
+STEP=0; NSTEPS=3
 progress() { STEP=$((STEP+1)); printf '%s %s %s %s %s\n' "$STEP" "$NSTEPS" "$(pk_cs)" "$settle" "$1" > "$P.progress"; }
 usb_list() {   # one line a USB device: NAME VID:PID 'PRODUCT' SPEED, hubs included
   for _u in "$R"/sys/bus/usb/devices/[0-9]*-*; do
@@ -86,6 +89,9 @@ report() {   # writes the report from what is in $RES
     echo; echo "== results (tab separated) =="; cat "$RES"
     echo; echo "== summary =="; echo "$(grep -c '	PASS	' "$RES") passed, $fails failed"
     sed -n 's/^verdict	[A-Z]*	/verdict: /p' "$RES"
+    # why a device did or did not come: the kernel's own words (no power on the port, a descriptor error, a disconnect)
+    echo; echo "== the kernel's USB lines (the last 40) =="
+    ${PK_DMESG:-dmesg} 2>/dev/null | grep -i -E 'usb|dwc2|otg|vbus|hub' | tail -n 40
   } > "$F"
   sync
 }
@@ -96,33 +102,86 @@ r start INFO "LDO9 $ldo0 (0xb4 ${en0:-no answer}, 0xdc ${v0:-no answer}${mv:+, $
 if ! have i2cget || ! have i2cset; then
   r start FAIL "no i2cget or i2cset in this image: the power chip cannot be read"; report; rm -f "$RES" "$P.progress"; echo "$F"; exit 1
 fi
+stop_here() { report; rm -f "$RES" "$P.progress"; echo "$F"; exit "$fails"; }
+snap start
 if [ -z "$radio" ]; then
-  r verdict INFO "no built-in Wi-Fi radio on USB: nothing switched (on a board without it LDO9 may feed something else)"
-  ask none go "USB port check
+  # On u-2c9ef08c a device in the USB-C port took the bus from the radio (2026-12-14): so first empty the port and look again.
+  ask empty go "USB port check
+
+No Wi-Fi radio is on USB right now. On a board with built-in Wi-Fi, a device in the USB-C port can take the bus from the radio.
+
+Take everything out of the USB-C port, then press A.
+
+A = go on    B = stop"
+  if [ "$ANSWER" = b ]; then r verdict INFO "stopped by you before anything was switched"; stop_here; fi
+  progress "looking for the radio with the USB-C port empty"
+  settle_wait back; radio=$(radio_at)
+  if [ -z "$radio" ]; then
+    r verdict INFO "no built-in Wi-Fi radio on USB, with the USB-C port empty: nothing switched (on a board without it LDO9 may feed something else)"
+    ask none go "USB port check
 
 No built-in Wi-Fi radio is on USB here, so there is nothing to free: nothing was switched.
 
 USB devices now:
 $(usb_list | sed 's/^/  /' | grep . || echo '  none')"
-  report; rm -f "$RES" "$P.progress"; echo "$F"; exit 0
+    stop_here
+  fi
+  r empty PASS "the radio came onto the bus (at $radio) ${WAITED} s after the USB-C port was emptied: a device there had taken the bus from it"
 fi
+
+# What a device in the USB-C port does by itself, before anything is switched: does the radio leave, does the device come?
+ask plug go "USB port check (built-in Wi-Fi)
+
+The Wi-Fi radio is on the USB bus (at $radio).
+
+Now plug USB headphones (or a keyboard) into the USB-C port, then press A. For $settle seconds the check watches what comes and goes.
+
+A = go on    B = stop"
+if [ "$ANSWER" = b ]; then r verdict INFO "stopped by you before anything was switched"; stop_here; fi
+progress "watching the USB bus after plugging in"
+settle_wait gone; plug_gone=$WAITED
+snap plugged
+newdev=$(others | grep . || true)
+r plugged INFO "what came, other than the radio: $(printf '%s' "$newdev" | tr -s ' ' | tr '\n' ';' | grep . || echo 'nothing seen')"
+tone_asked=0
+tone_ask() {   # when a USB sound card or something like one came: a tone, and was it heard in the headphones?
+  if [ -n "$(sound_cards | tr ' ' '\n' | grep -v '^rockchip' | grep .)" ] || printf '%s' "$newdev" | grep -qi "audio\|headphone\|headset\|sound\|dac"; then
+    tone_asked=1
+    have pockette-cue && pockette-cue 'done'
+    ask heard yn "USB sound seems to be there now: $(sound_cards)
+
+A tone was just played. Did you hear it IN THE USB HEADPHONES?
+
+A = yes   B = no   X = not sure"
+    case $ANSWER in a) r sound PASS "you heard the tone in the USB headphones";; b) r sound INFO "you did not hear the tone in the USB headphones";; *) r sound INFO "you were not sure where the tone played";; esac
+  fi
+}
+if [ "$plug_gone" -ge 0 ]; then
+  r plug PASS "the radio left the bus ${plug_gone} s after you plugged in, with nothing switched: the USB-C port takes the bus from it"
+  if [ -n "$newdev" ]; then
+    r port PASS "the USB-C device came: $(printf '%s' "$newdev" | tr -s ' ' | tr '\n' ';')"; tone_ask
+    r verdict PASS "a device in the USB-C port takes the bus from the radio, and it works: no switching needed"
+  else
+    r port INFO "the USB-C device did not come onto the bus (the kernel's USB lines below say whether it was seen at all)"
+    r verdict INFO "a device in the USB-C port takes the bus from the radio, but the device did not come: see the kernel's USB lines"
+  fi
+  stop_here
+fi
+r plug INFO "the radio stayed on the bus with a device in the USB-C port"
 if [ "$ldo0" != on ]; then
   r verdict INFO "LDO9 is $ldo0 while the radio is on USB: LDO9 is not its supply; nothing switched"
-  report; rm -f "$RES" "$P.progress"; echo "$F"; exit 0
+  stop_here
 fi
 
 ask start go "USB port check (built-in Wi-Fi)
 
-The Wi-Fi radio sits on the only USB port (at $radio), so a device in the USB-C port cannot work. This check switches the power chip's LDO9 off, to see whether that powers the radio down and frees the port.
-
-FIRST plug USB headphones (or a keyboard) into the USB-C port, then press A.
+The radio stayed on the bus, so the device in the USB-C port cannot work. The check now switches the power chip's LDO9 off, to see whether that powers the radio down and frees the port.
 
 If the screen freezes, hold the power button to turn off: a restart puts everything back.
 
 A = go on    B = stop"
-if [ "$ANSWER" = b ]; then r verdict INFO "stopped by you before anything was switched"; report; rm -f "$RES" "$P.progress"; echo "$F"; exit 0; fi
+if [ "$ANSWER" = b ]; then r verdict INFO "stopped by you before anything was switched"; stop_here; fi
 snap before
-r before INFO "what you plugged in, other than the radio: $(others | tr -s ' ' | tr '\n' ';' | grep . || echo 'nothing seen')"
 # kept on the card before the switch, so a freeze still leaves a trace of how far it got
 r switch INFO "switching LDO9 off (0xb4 <- 0x10)"; report
 
@@ -143,16 +202,7 @@ if [ -n "$newdev" ]; then
 else
   r port INFO "with LDO9 off nothing else came onto the bus (was a device plugged into the USB-C port?)"
 fi
-heard=
-if [ -n "$(sound_cards | tr ' ' '\n' | grep -v '^rockchip' | grep .)" ] || printf '%s' "$newdev" | grep -qi "audio\|headphone\|headset\|sound\|dac"; then
-  have pockette-cue && pockette-cue 'done'
-  ask heard yn "USB sound seems to be there now: $(sound_cards)
-
-A tone was just played. Did you hear it IN THE USB HEADPHONES?
-
-A = yes   B = no   X = not sure"
-  case $ANSWER in a) heard=yes; r sound PASS "you heard the tone in the USB headphones";; b) heard=no; r sound INFO "you did not hear the tone in the USB headphones";; *) r sound INFO "you were not sure where the tone played";; esac
-fi
+[ "$tone_asked" = 1 ] || tone_ask
 if [ "$WAITED" -ge 0 ] && [ -n "$newdev" ]; then r verdict PASS "LDO9 powers the radio, and the USB-C port works once it is off"
 elif [ "$WAITED" -ge 0 ]; then r verdict INFO "LDO9 powers the radio; no device came on the USB-C port with it off"
 else r verdict INFO "LDO9 does not switch the radio off"; fi

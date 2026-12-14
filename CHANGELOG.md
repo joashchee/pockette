@@ -26,6 +26,8 @@ Not run on a unit.
   sound bank (148 MB, MIT). The graphics image grows from 245 to 397 MB. A USB MIDI device still takes over when plugged in.
 - **LAUNCHER 0.8.0:** its DOS engine setting is gone (mididos is the only engine), and every program's About page shows the machine.
 - **NTTFiles and PlayFont show the plug-in toasts** (headphones, USB, the data card, power) over their own screen, as on r3i6nos.
+- **The USB port check no longer says a Wi-Fi board has no Wi-Fi** when something is in the USB-C port: a device there takes the bus from the
+  radio (seen on a unit), so it asks for the port to be emptied first, watches what plugging in does, and keeps the kernel's USB lines.
 - **A USB port check** (with the development tools), for boards with built-in Wi-Fi: there the radio takes the only USB port, so USB headphones
   were never seen. The check switches the radio's likely power supply off for a moment and looks whether the USB-C port works then.
 

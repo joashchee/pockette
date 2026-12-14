@@ -1,7 +1,8 @@
 #!/bin/sh
 # Tests pockette-usb-port-check (docs/USB-PORT-CHECK.md) against a fake power chip (i2cget/i2cset on PATH) and a fake /sys/bus/usb: the radio
 # leaves the bus when LDO9 goes off and a device on the USB-C port appears, LDO9 is put back, and nothing is switched on a board without the
-# radio or where LDO9 is already off. Says nothing about a real R36S: whether LDO9 feeds the radio is what the check is for.
+# radio or where LDO9 is already off; a device in the USB-C port that takes the bus from the radio by itself (as on u-2c9ef08c, 2026-12-14)
+# is found before anything is switched, also when the check starts with it plugged in. Says nothing about a real R36S: whether LDO9 feeds the radio is what the check is for.
 # usage: sh tests/test_usb_port_check.sh [shell]
 SH=${1:-sh}
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd); OV="$REPO/image/br2-external/board/r36s/overlay"
@@ -40,7 +41,8 @@ else
 fi
 EOT
 chmod +x "$B/i2cget" "$B/i2cset"
-export PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" TMPDIR="$W" FAKE="$D" PATH="$B:$PATH" PK_CUES="$W/cues"
+printf '#!/bin/sh\necho "[  101.0] usb 1-1: USB disconnect, device number 2"\necho "[  101.2] dwc2 ff300000.usb: fake kernel line"\n' > "$B/fakedmesg"; chmod +x "$B/fakedmesg"
+export PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" TMPDIR="$W" FAKE="$D" PATH="$B:$PATH" PK_CUES="$W/cues" PK_DMESG="$B/fakedmesg"
 pc() { $SH "$OV/usr/bin/pockette-usb-port-check" --out "$W/out" --wait 1 "$@"; }
 reset() { rm -rf "$U" "$R/proc/asound/card1" "$D"/*; mkdir -p "$U"; dev usb1 1d6b 0002 "DWC OTG Controller"; echo 0x0b > "$D/regb4"; echo 0x0c > "$D/regdc"; }
 
@@ -48,7 +50,8 @@ reset() { rm -rf "$U" "$R/proc/asound/card1" "$D"/*; mkdir -p "$U"; dev usb1 1d6
 reset
 f=$(pc 2>"$W/e1"); rc=$?
 chk "no radio: report written, exit 0" "[ -r \"$f\" ] && [ $rc = 0 ] || { cat $W/e1; false; }"
-chk "no radio: says so and writes nothing to the power chip" "grep -q '^verdict	INFO	no built-in Wi-Fi radio' $f && [ ! -e $D/writes ]"
+chk "no radio: says so and writes nothing to the power chip" "grep -q '^verdict	INFO	no built-in Wi-Fi radio on USB, with the USB-C port empty' $f && [ ! -e $D/writes ]"
+chk "the report ends with the kernel's USB lines" "grep -q '^== the kernel.s USB lines' $f && grep -q 'USB disconnect, device number 2' $f"
 
 # 2. the radio, LDO9 already off: not its supply, nothing written
 reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x0a > "$D/regb4"
@@ -89,7 +92,7 @@ responder() {
   done
 }
 : > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder $sp & rp=$!; wait $sp; rc=$?; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
-chk "steps: asked to start, about the tone and whether to keep it off" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'start heard keep ' ] || { cat $W/asks.log $W/steps.err; false; }"
+chk "steps: asked to plug in, to start, about the tone and whether to keep it off" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug start heard keep ' ] || { cat $W/asks.log $W/steps.err; false; }"
 chk "steps: you heard it, and the radio is left off at your choice" "grep -q '^sound	PASS	you heard the tone' $f && grep -q '^restore	INFO	left off at your choice' $f && [ \"\$(cat $D/regb4)\" = 0x0a ] && [ ! -d $U/1-1 ]"
 
 # 7. step by step, B at the start: nothing switched
@@ -97,6 +100,32 @@ reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"
 responder_b() { while kill -0 "$1" 2>/dev/null; do [ -e "$R/run/pockette/usb-port-check.ask" ] && { rm -f "$R/run/pockette/usb-port-check.ask"; echo b > "$R/run/pockette/usb-port-check.answer"; }; sleep 0.1; done; }
 pc --steps > "$W/steps.out" 2>/dev/null & sp=$!; responder_b $sp & rp=$!; wait $sp; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
 chk "steps, B at the start: stopped, nothing written" "grep -q '^verdict	INFO	stopped by you' $f && [ ! -e $D/writes ]"
+
+# 8. as on u-2c9ef08c: started with headphones in, so no radio; emptying the port brings it back, plugging in takes it away and the device comes
+reset; dev 1-1.x 0d8c 0014 "USB Audio Device"
+responder_port() {   # $2: whether the plugged-in device comes onto the bus
+  while kill -0 "$1" 2>/dev/null; do
+    if [ -e "$R/run/pockette/usb-port-check.ask" ]; then
+      id=$(sed -n 1p "$R/run/pockette/usb-port-check.ask"); echo "$id" >> "$W/asks.log"; rm -f "$R/run/pockette/usb-port-check.ask"
+      case $id in
+        empty) rm -rf "$U/1-1.x"; dev 1-1 0bda 8179 "802.11n WLAN NIC" ;;
+        plug) rm -rf "$U/1-1"; [ "$2" = comes ] && { dev 1-1.x 0d8c 0014 "USB Audio Device"; mkdir -p "$R/proc/asound/card1"; echo Device > "$R/proc/asound/card1/id"; } ;;
+      esac
+      echo a > "$R/run/pockette/usb-port-check.answer"
+    fi
+    sleep 0.1
+  done
+}
+: > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp comes & rp=$!; wait $sp; rc=$?; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
+chk "port taken: asked to empty the port, plug in, then the tone" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'empty plug heard ' ] || { cat $W/asks.log $W/steps.err; false; }"
+chk "port taken: the radio came back with the port empty, left when plugged in" "grep -q '^empty	PASS	the radio came onto the bus (at 1-1)' $f && grep -q '^plug	PASS	the radio left the bus .* with nothing switched' $f"
+chk "port taken: the device came, verdict says no switching is needed, nothing written" "grep -q '^port	PASS	the USB-C device came:.*0d8c:0014' $f && grep -q '^verdict	PASS	a device in the USB-C port takes the bus from the radio, and it works' $f && [ ! -e $D/writes ] && [ $rc = 0 ]"
+
+# 9. the same, but the device never comes (what the headphones did on u-2c9ef08c): said, with the kernel's lines
+reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"
+: > "$W/asks.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_port $sp stays-away & rp=$!; wait $sp; wait $rp 2>/dev/null; f=$(cat "$W/steps.out")
+chk "port taken, no device: asked only to plug in" "[ \"\$(tr '\n' ' ' < $W/asks.log)\" = 'plug ' ] || { cat $W/asks.log $W/steps.err; false; }"
+chk "port taken, no device: the verdict says so, nothing written" "grep -q '^verdict	INFO	a device in the USB-C port takes the bus from the radio, but the device did not come' $f && grep -q 'USB disconnect' $f && [ ! -e $D/writes ]"
 
 chk "refuses a bad --wait" "! $SH $OV/usr/bin/pockette-usb-port-check --wait abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-usb-port-check --wait 0 2>/dev/null"
 chk "the menu offers it in the Developer group only" "grep -q '\"USB port check\") run_usb_port_check' $OV/usr/bin/pockette-menu && grep -q 'run(\"USB port check\")' $OV/usr/share/pockette/menu/model.lua"

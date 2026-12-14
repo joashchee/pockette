@@ -1,7 +1,14 @@
 # The USB port check
 
-**Status (2026-12-14): written and tested against a fake power chip and USB bus; not run on a unit.** It answers one question for boards with
-built-in Wi-Fi: can Pockette switch the radio off, and does the USB-C port work then?
+**Status (2026-12-14): run once on `u-2c9ef08c`, where it was wrong (below), then changed; the changed check is tested against a fake power
+chip and USB bus, not run on a unit.** It answers one question for boards with built-in Wi-Fi: how does the USB-C port share the bus with the
+radio, and does a device there work?
+
+**First run on the unit (2026-12-14, the maintainer, the "next" image):** with NTTFiles open, plugging USB headphones into the USB-C port made
+the radio leave the bus at once, with nothing switched (the toast "USB removed: 802.11n WLAN NIC"). So the port is **not** held by the radio for
+good: a device there takes the bus from it. The headphones still did not play (sound stayed on the speaker). The check, run with them still in,
+saw no radio and said the board had none: it only looked at the bus. Now it asks for the port to be emptied and looks again first, then watches
+what plugging in does by itself, and the report ends with the kernel's USB lines, which say whether the headphones were seen at all.
 
 **What is known.** On unit `u-2c9ef08c` (2 GB, built-in Wi-Fi; its reports of 2026-12-13) the Realtek RTL8188EU (`0bda:8179`) sits directly on
 the only port of the SoC's USB controller (`ff300000.usb`, the DWC2 OTG controller; its root hub has one port, the radio is `1-1`, no hub between).
@@ -15,9 +22,12 @@ bus. The Wi-Fi unit's own tool ("wifi management v3.4") has not been read: its c
 
 ## What it does
 
-- *Developer > USB port check* (`pockette-usb-port-check --steps`). On a board without the radio on USB it switches nothing and says so (there
-  LDO9 may feed something else). Where LDO9 is already off while the radio is there, LDO9 is not its supply: nothing is switched.
-- Otherwise it asks you to plug USB headphones (or a keyboard) into the USB-C port first, lists the USB devices, then **switches LDO9 off**
+- *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks
+  again (a device there can take the bus from the radio); with none even then it switches nothing and says so (there LDO9 may feed something else).
+- With the radio there, it asks you to plug USB headphones (or a keyboard) into the USB-C port and watches the bus: if the radio leaves by
+  itself, that is the answer (the port takes the bus from the radio): it says whether the device came, plays a tone if a sound card came, and
+  switches nothing. Where LDO9 is already off while the radio is there, LDO9 is not its supply: nothing is switched.
+- If the radio stays, it lists the USB devices, then **switches LDO9 off**
   (RK817 register `0xb4`, written `0x10`: bit 0 is LDO9's enable, bit 4 its write enable, so the boost and the switches sharing the register are
   not touched), reads it back and watches the bus for 10 s: did the radio leave, and did the USB-C device come on? If a USB sound card came, it
   plays a tone and asks whether you heard it in the headphones.
@@ -30,6 +40,8 @@ bus. The Wi-Fi unit's own tool ("wifi management v3.4") has not been read: its c
 
 | Seen | Means | Next |
 |---|---|---|
+| Plugging in makes the radio leave, the device comes | the port takes the bus from the radio; it works | Wi-Fi and USB devices exclusive by the plug; nothing to switch |
+| Plugging in makes the radio leave, the device does not come (seen 2026-12-14) | the bus is handed over, but the device is not powered or not answered | the kernel's USB lines: no `new ... USB device` means no 5 V on the port (the RK817 boost and OTG switch, `0xb4` in the report); a descriptor error means it answered badly |
 | The radio leaves the bus, the USB-C device comes | LDO9 powers the radio; the port works once it is off | describe LDO9 as `vcc_wifi` in the device tree, off unless Wi-Fi is wanted |
 | The radio leaves, nothing comes | LDO9 powers the radio; the outer port is wired elsewhere or needs more | look at the port's other pins (ID, VBUS) |
 | The radio stays | LDO9 is not its supply | look for another supply or a GPIO switch |
