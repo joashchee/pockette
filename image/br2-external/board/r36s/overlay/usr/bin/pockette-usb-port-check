@@ -156,6 +156,45 @@ A = yes   B = no   X = not sure"
     case $ANSWER in a) r sound PASS "you heard the tone in the USB headphones";; b) r sound INFO "you did not hear the tone in the USB headphones";; *) r sound INFO "you were not sure where the tone played";; esac
   fi
 }
+# The USB-C port's 5 V: the RK817's OTG switch (0xb4 bit 2, its write enable bit 6; the boost is bit 1). Read 0x02 on u-2c9ef08c
+# (2026-12-14): the boost on, the switch off, so a device there may get no power. Asked before it is switched; put back unless kept.
+otg_came=0
+otg_try() {
+  _e=$(pmic_get "$EN")
+  case $_e in 0x[0-9a-fA-F]*) ;; *) r otg INFO "the power chip did not answer: the OTG switch was not tried"; return 0;; esac
+  r otg INFO "0xb4 $_e: the boost $([ $(( _e >> 1 & 1 )) = 1 ] && echo on || echo off), the OTG switch $([ $(( _e >> 2 & 1 )) = 1 ] && echo on || echo off)"
+  if [ $(( _e >> 2 & 1 )) = 1 ]; then r otg INFO "the OTG switch is already on, so the port has 5 V: the device did not come anyway"; return 0; fi
+  ask otg go "USB port check: power for the USB-C port
+
+The device did not come. The power chip's OTG switch, which gives the USB-C port its 5 V, is off. The check can switch it on.
+
+Only the USB headphones (or keyboard) may be in the USB-C port now: no charger, no computer.
+
+A = switch it on    B = leave it off"
+  if [ "$ANSWER" = b ]; then r otg INFO "left off at your choice"; return 0; fi
+  r otg INFO "switching the OTG switch on (0xb4 <- 0x44)"; report
+  progress "the OTG switch on, waiting for the USB bus"
+  pmic_set "$EN" 0x44
+  _e=$(pmic_get "$EN")
+  case $_e in 0x[0-9a-fA-F]*) [ $(( _e >> 2 & 1 )) = 1 ] && r otg PASS "the OTG switch on: written and read back" || r otg FAIL "the OTG switch on: the power chip reads $_e";; *) r otg FAIL "the OTG switch on: no answer";; esac
+  _i=0; while [ "$_i" -le $((settle * 2)) ] && [ -z "$(others | grep .)" ]; do sleep 0.5; _i=$((_i + 1)); done
+  sleep "$(( settle < 3 ? settle : 3 ))"   # a sound card's interfaces need a moment more
+  snap otg
+  newdev=$(others | grep . || true)
+  if [ -n "$newdev" ]; then otg_came=1; r otg PASS "with the OTG switch on the USB-C device came: $(printf '%s' "$newdev" | tr -s ' ' | tr '\n' ';')"; tone_ask
+  else r otg INFO "with the OTG switch on the device still did not come"; fi
+  _keep=0
+  ask otgkeep go "The OTG switch is on now$([ "$otg_came" = 1 ] && echo ', and the USB-C device works' || echo '').
+
+A = leave it on until the next restart (try the device in a game or the menu)
+B = switch it off again"
+  [ "$ANSWER" = a ] && [ "$steps" = 1 ] && _keep=1
+  if [ "$_keep" = 1 ]; then r otg INFO "left on at your choice: off again at the next restart"
+  else
+    pmic_set "$EN" 0x40; _e=$(pmic_get "$EN")
+    case $_e in 0x[0-9a-fA-F]*) [ $(( _e >> 2 & 1 )) = 0 ] && r otg PASS "the OTG switch off again: written and read back" || r otg FAIL "the OTG switch off: the power chip reads $_e";; *) r otg FAIL "the OTG switch off: no answer";; esac
+  fi
+}
 if [ "$plug_gone" -ge 0 ]; then
   r plug PASS "the radio left the bus ${plug_gone} s after you plugged in, with nothing switched: the USB-C port takes the bus from it"
   if [ -n "$newdev" ]; then
@@ -163,7 +202,9 @@ if [ "$plug_gone" -ge 0 ]; then
     r verdict PASS "a device in the USB-C port takes the bus from the radio, and it works: no switching needed"
   else
     r port INFO "the USB-C device did not come onto the bus (the kernel's USB lines below say whether it was seen at all)"
-    r verdict INFO "a device in the USB-C port takes the bus from the radio, but the device did not come: see the kernel's USB lines"
+    otg_try
+    if [ "$otg_came" = 1 ]; then r verdict PASS "a device in the USB-C port takes the bus from the radio, and works once the OTG switch gives the port 5 V"
+    else r verdict INFO "a device in the USB-C port takes the bus from the radio, but the device did not come: see the OTG lines and the kernel's USB lines"; fi
   fi
   stop_here
 fi

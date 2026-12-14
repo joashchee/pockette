@@ -251,7 +251,34 @@ else
     ${pin[@]+"${pin[@]}"} "$DOSBOX" ${mdopts[@]+"${mdopts[@]}"} "$work/mididos.conf" &
 fi
 child=$!
-trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT
+trap 'kill "$child" 2>/dev/null; [ -n "${splash:-}" ] && kill "$splash" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT
+# A screen while DOS starts (stage.sh; it took 15 s or more on a unit, black before): drawn on the console until mididos logs its first picture,
+# with the sweep, the time and the ping. mididos takes the display when it opens its window, so it is not seen after that. How long the
+# picture took goes in launcher.txt. POCKETTE_DOS_SPLASH=0 leaves it out (the DOS IO Check draws its own screen).
+splash=
+sptty=${PK_TTY:-/dev/tty0}
+if [ "${POCKETTE_DOS_SPLASH:-1}" != 0 ] && [ -w "$sptty" ] && [ -r "${PK_LIB:-/usr/lib/pockette}/stage.sh" ]; then
+    (
+        . "${PK_LIB:-/usr/lib/pockette}/stage.sh"
+        name=${program%% *}; name=${name##*/}; name=${name:-the DOS prompt}
+        name=$(printf '%s' "$name" | tr 'a-z' 'A-Z')
+        stage_screen work - "STARTING $name" "DOS loads its sound bank, then opens the cards as drives." \
+            "On a unit this has taken 15 seconds or more." "PLEASE WAIT  -  DOS IS STARTING" \
+            "To leave DOS later: hold Select and Start for 2 seconds." >> "$sptty"
+        s0=$(date +%s); n=0
+        while kill -0 "$child" 2>/dev/null; do
+            el=$(( $(date +%s) - s0 ))
+            if [ -n "$statsdir" ] && grep -q '^mididos: picture ' "$statsdir/engine.log" 2>/dev/null; then
+                launcher_note "first picture: ${el} s after mididos started (the screen until then: Pockette's)"; exit 0
+            fi
+            [ "$el" -ge 120 ] && { launcher_note "first picture: none seen in 120 s"; exit 0; }
+            stage_bar 0 0 "$el" "starting DOS" >> "$sptty"
+            [ $((n % 4)) -eq 0 ] && command -v pockette-cue >/dev/null 2>&1 && pockette-cue working
+            sleep 1; n=$((n + 1))
+        done
+    ) &
+    splash=$!
+fi
 # real-time priority for the sound thread only (docs/SOUND.md; a refusal is normal): the menu's programs are allowed up to 20
 (
     i=0
@@ -272,6 +299,7 @@ trap 'kill "$child" 2>/dev/null; dos_restore; rm -rf "$work"' TERM INT
 ) &
 wait "$child"
 rc=$?
+[ -n "$splash" ] && { kill "$splash" 2>/dev/null; wait "$splash" 2>/dev/null; }
 if [ -n "$statsdir" ]; then
     [ -f "$statsdir/engine.log" ] && cat "$statsdir/engine.log" >&2   # the engine's messages, after the run (they went to a file meanwhile)
     {

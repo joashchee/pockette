@@ -27,8 +27,11 @@ bus. The Wi-Fi unit's own tool ("wifi management v3.4") has not been read: its c
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks
   again (a device there can take the bus from the radio); with none even then it switches nothing and says so (there LDO9 may feed something else).
 - With the radio there, it asks you to plug USB headphones (or a keyboard) into the USB-C port and watches the bus: if the radio leaves by
-  itself, that is the answer (the port takes the bus from the radio): it says whether the device came, plays a tone if a sound card came, and
-  switches nothing. Where LDO9 is already off while the radio is there, LDO9 is not its supply: nothing is switched.
+  itself, that is the answer (the port takes the bus from the radio): it says whether the device came and plays a tone if a sound card came.
+- If the radio left but nothing came, it reads the power chip's OTG switch (`0xb4` bit 2, the USB-C port's 5 V; the boost is bit 1) and, when
+  it is off, asks to switch it on (only the headphones or keyboard in the port: no charger, no computer): `0xb4 <- 0x44` (bit 6 is its write
+  enable), read back, then it watches for the device and plays the tone. **A** keeps it on until the next restart, **B** switches it off again
+  (`0x40`). Where LDO9 is already off while the radio is there, LDO9 is not its supply: nothing is switched.
 - If the radio stays, it lists the USB devices, then **switches LDO9 off**
   (RK817 register `0xb4`, written `0x10`: bit 0 is LDO9's enable, bit 4 its write enable, so the boost and the switches sharing the register are
   not touched), reads it back and watches the bus for 10 s: did the radio leave, and did the USB-C device come on? If a USB sound card came, it

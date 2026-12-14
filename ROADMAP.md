@@ -307,6 +307,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [x] The MIDI check tries a device plugged in while a DOS program runs and names a second port (2026-12-13; fakes only).
 - [ ] [S] On the unit: the MIDI check's plug-in step, and two devices behind a hub.
+- [x] **A screen while DOS starts** (2026-12-14, asked by the maintainer: LAUNCHER took about 15 s, black): `pockette-run-dos` draws a stage screen
+  (`STARTING <PROGRAM>`, the sweep, the time, the ping) on the console until mididos logs its first picture, and writes how long that took to
+  `launcher.txt` ("first picture: N s"); the DOS IO Check leaves it out. `tests/test_dos_launcher.sh`. Not run on a unit. On `u-2c9ef08c`
+  mididos's own figures began 18.7 s after it started, before DOS's first text screen: most of the wait is inside mididos (asked of it).
+- [ ] [S] On the unit: the DOS start screen; compare `first picture` for LAUNCHER (E: the whole games card and F: the data card mounted) with a
+  program from the Games list (neither): if the drives cost the time, mount them only when LAUNCHER's file browser needs them.
 - [ ] [S] On the unit: DOS opens LAUNCHER; add a real game, change its speed and a button, run it, come back with Select + Start. Time both
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
 - [x] A release image carries LAUNCHER, as a binary only (decided by the maintainer 2026-12-10). So release images are built with `--launcher`.
@@ -376,8 +382,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] The card's reports kept (2026-12-14): both check runs read RK817 `0xb4 = 0x02` (LDO9 off, the boost on, **the OTG switch off**) with no
   radio on the bus; no kernel log of the plug-in was kept (only the first boot's). With the OTG switch off the USB-C port likely has no 5 V,
   which would explain silent headphones once the radio has let go of the bus (read from mainline's RK817 bits; not proven).
-- [ ] [S] The USB port check: name the boost and OTG switch bits in its report, and a step that switches the OTG switch on (`0xb4` bit 2, its
-  write enable bit 6) with headphones in, and back; then on `u-2c9ef08c` with the USB-C port empty at the start. Decides the next item's shape.
+- [x] The USB port check names the boost and OTG switch, and when the radio lets go of the bus but no device comes, offers to switch the OTG
+  switch on (`0xb4 <- 0x44`, read back; off again with `0x40` unless kept until restart) and watches for the device (2026-12-14,
+  `tests/test_usb_port_check.sh` cases 9 and 10, fakes only).
+- [ ] [S] On `u-2c9ef08c`, USB-C port empty at the start: the USB port check with USB headphones; if the OTG switch brings them, keep it on and
+  play a game with sound in them. Decides the next item's shape.
 - [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in. ArkOS's own switches are software only (`rfkill`, `nmcli`; read 2026-12-14 on an earlier unit's card), so the port is expected to stay taken; the Wi-Fi unit's "wifi management v3.4" tool has not been read (its card's backup is not on this Mac: the one there, 2026-12-06, is an earlier unit's, ArkOS 09292024, vendor model "ODROID-GO3").
 - [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).

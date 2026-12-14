@@ -26,9 +26,13 @@ Not run on a unit.
   sound bank (148 MB, MIT). The graphics image grows from 245 to 397 MB. A USB MIDI device still takes over when plugged in.
 - **LAUNCHER 0.8.0:** its DOS engine setting is gone (mididos is the only engine), and every program's About page shows the machine.
 - **NTTFiles and PlayFont show the plug-in toasts** (headphones, USB, the data card, power) over their own screen, as on r3i6nos.
+- **DOS no longer starts on a black screen:** a big screen says which program is starting, with a moving bar, the time and the ping,
+  until DOS draws. How long DOS took is kept in the unit's folder.
 - **The first start is easy to follow:** each phase (opening the cards, the unit check, making room for games, turning it on again,
   the data space) has a big screen in colour and block letters: where it is among the first start's steps, a bar and the time, and a band
   saying to leave the unit on, to press POWER, or that something went wrong. The console's colours are Nord.
+- **The USB port check can power the USB-C port:** when the Wi-Fi radio lets go of the bus but the headphones do not come, it offers to switch
+  the power chip's OTG switch on (the port's 5 V), which was off on the Wi-Fi unit.
 - **The USB port check no longer says a Wi-Fi board has no Wi-Fi** when something is in the USB-C port: a device there takes the bus from the
   radio (seen on a unit), so it asks for the port to be emptied first, watches what plugging in does, and keeps the kernel's USB lines.
 - **A USB port check** (with the development tools), for boards with built-in Wi-Fi: there the radio takes the only USB port, so USB headphones

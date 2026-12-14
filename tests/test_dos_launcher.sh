@@ -23,6 +23,8 @@ command -v setsid >/dev/null 2>&1 || printf '#!/bin/sh\nexec perl -MPOSIX -e "PO
 cat > "$B/mididos" <<EOF
 #!/bin/sh
 [ "\$1" = --version ] && { echo "mididos (fake)"; exit 0; }
+# FAKE_PICTURE=S: the first picture is logged after S seconds, as mididos's "picture WxH" line, and the program runs a moment more
+[ -n "\${FAKE_PICTURE:-}" ] && { sleep "\$FAKE_PICTURE"; echo "mididos: picture 640x480" >&2; sleep 1.2; }
 for a; do cf=\$a; done
 n=1; while [ -e "$W/runs/\$n.conf" ]; do n=\$((n+1)); done
 cp "\$cf" "$W/runs/\$n.conf"; echo "\$*" | sed "s|\$cf||" > "$W/runs/\$n.args"; echo "\$MIDIDOS_STATS_DIR" > "$W/runs/\$n.stats"
@@ -106,4 +108,10 @@ echo x > "$R/roms2/x"; go; PK_CARDS_FAKE=1 run
 chk "with a data card: it is F:, and DOSDATA is on it" "grep -q '^mount f \"$R/roms2\"$' $(c 1) && grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"
 go; PK_CARDS_FAKE=1 listed "$G"
 chk "from the Games list with a data card: D: is on it" "grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"
+# the screen while DOS starts (stage.sh), drawn on the console until the engine's first picture; its time in launcher.txt
+go; : > "$W/tty"; (PK_TTY="$W/tty" FAKE_PICTURE=1.5; export PK_TTY FAKE_PICTURE; listed "$G")
+chk "starting: a big screen with the program's name and the sweep, until the first picture" "grep -q 'STARTING ' $W/tty && grep -q 'PLEASE WAIT' $W/tty && grep -q 'starting DOS' $W/tty"
+chk "starting: how long the first picture took is in launcher.txt" "grep -q '^first picture: [0-9]* s after mididos started' \"\$(st1)/launcher.txt\""
+go; : > "$W/tty"; (PK_TTY="$W/tty" POCKETTE_DOS_SPLASH=0 FAKE_PICTURE=0.5; export PK_TTY POCKETTE_DOS_SPLASH FAKE_PICTURE; listed "$G")
+chk "POCKETTE_DOS_SPLASH=0 (the DOS IO Check's) draws nothing" "[ ! -s $W/tty ]"
 [ $fail -eq 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; cat "$W/log"; exit 1; }

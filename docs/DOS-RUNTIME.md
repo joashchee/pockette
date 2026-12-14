@@ -129,6 +129,12 @@ that is why it became the default on 2026-12-10 and then the only engine. `pocke
 (`dos-check-N/<run>-stats/run.txt`, `DOS-TUNING.md`). `pockette-run-dos <folder>` runs any program; there is no other engine to ask for (the folder file `pockette-engine.txt` and
 `POCKETTE_DOS_ENGINE` are gone).
 
+**While DOS starts** (2026-12-14): on a unit LAUNCHER took about 15 s to show, black meanwhile (mididos's figures began 18.7 s after it
+started). `pockette-run-dos` now draws a big screen (`stage.sh`: STARTING and the program's name, the sweep, the time, the ping) on the console
+until mididos logs its first picture, then writes `first picture: N s after mididos started` in `launcher.txt`. mididos takes the display when
+its window opens, so whatever is still black after that is mididos's (asked of it). `POCKETTE_DOS_SPLASH=0` leaves the screen out (the DOS IO
+Check does). Not run on a unit.
+
 **Its built-in General MIDI synthesizer** (mididos 0.3.0, in the image since 2026-12-14, asked by mididos on the maintainer's decisions there):
 what a DOS program sends to MIDI plays with nothing plugged in, through Neumetik MIDI and the one sound bank mididos ships, Fluid (R3) GM
 (`/usr/share/mididos/FluidR3_GM.sf2`, 148 MB, MIT; its licence with mididos's in the licences folder). A USB MIDI device plugged in takes
