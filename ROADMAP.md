@@ -144,6 +144,14 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
 - [ ] [S] Thermal: the trip points are read from the tree (2026-12-08, `docs/CLOCK.md`: passive 70 and 85 C, critical 115 C, the CPU cooled from
   85 C); left: the cooling behaviour on our kernel, which the Clock check's lowest clock and peak heat show (4 busy cores reached 85 C and 816 MHz on
   TreeOS). Decide the sustained-clock policy from it before any speed claim.
+- [ ] [S] Thermal governor: our kernel's default is `step_wise` (`treeos-6.12.config`; `power_allocator` is built but not chosen). Arch R
+  (github.com/archr-linux/Arch-R `dbe2ff6`, 2026-12-01) saw `step_wise` let four busy cores pass 100 C in 10 s on a Soy Sauce and hit the 115 C
+  power-off, where `power_allocator` held about 82 C. Set the `soc-thermal` zone's policy to `power_allocator` at boot, then rerun the Clock
+  check's busy-cores step on the unit for peak heat and the lowest clock. Read 2026-12-15, untested by us.
+- [ ] [S] Sound pitch: Gizlet OS (github.com/gizlet/os `fc6640f`, 2026-12-12) measured mainline playing 48 kHz at 20-41 kHz on a V30 and a V20,
+  because the first playback moves `clk_i2s1_src` to 1200 MHz, twice what the PX30's fractional dividers are rated for. On the unit: play
+  44.1 and 48 kHz and read the real rate (`hw_ptr` over time) and `clk_i2s1_src` in `/sys/kernel/debug/clk/clk_summary`. If ours does it, cap the
+  parents at 600 MHz in the tree (`assigned-clock-rates`, as the vendor `px30.dtsi` does) or by its patch. Read 2026-12-15, untested by us.
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
@@ -568,6 +576,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09, again 2026-12-13 on a second unit; TreeOS's notes say its U-Boot can stall on a warm
   reboot). Try `pockette/restart-by-alarm` (built 2026-12-11, `docs/MENU.md`: the RK817's alarm wakes it after a power off). Our loader (stage 2b)
   is the other fix.
+- [ ] [S] Restart through the RK817: Andre Renaud's 7.3 tree (github.com/AndreRenaud/linux-r36s `b8b0aba`, ignavus.net/r36s) found that without
+  `system-power-controller` on the RK817 node, reboot goes through PSCI and resets only the SoC; the SD card's supplies stay as Linux left them,
+  the boot ROM cannot read the card, and the board hangs after "reboot: Restarting system" (our symptom). With it, reboot sets the RK817's
+  DEV_RST and power-cycles the board. Check whether our tree (TreeOS's dts on `rk3326-odroid-go.dtsi`) has it, add it if not, and restart
+  on the unit. Try this before `restart-by-alarm`. Read 2026-12-15, untested by us.
 - [x] Cards the installer writes get the same data partition (2026-12-11): the whole-card image leaves the card's free space, and the first boot
   makes the partition there (`docs/CARD-IMAGE.md`), so the installer need not. Not run on a unit.
 - [x] Ren'Py's compiled scripts on the data partition (2026-12-09): the menu's `pockette-renpy-prepare` used `/tmp` while the start used `/data/cache`, so the game was copied and
@@ -670,6 +683,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `/roms2`. Kernel patch 0016 makes it when `S01base` asks.
 - [ ] [S] On the unit: the build that makes the slot from `S01base` (a few seconds after boot, not 30): boots, a card in TF2 opens, put in and
   taken out while on, Eject, Format on a spare card, moving NTTFiles's data, settings kept across a reflash.
+- [ ] [S] TF2 enabled in the tree, Andre Renaud's way (github.com/AndreRenaud/linux-r36s `da47402`, 2026-11-11): `&sdio` with `cd-gpios`
+  GPIO3_B6, `cap-sd-highspeed`, `no-mmc`, `no-sdio`, `disable-wp`, `vmmc-supply = <&vcc_sd>` and **no `vqmmc-supply` at all**; every tree of
+  ours that stopped the boot gave it one. One test card on the unit: does it boot, is a card in TF2 `mmcblk1`. If it boots, 0016's late make can
+  go. Whether he ran it on a unit is not said. Read 2026-12-15, untested by us.
 - [ ] [M] Why enabling the slot in the tree stops the boot (a serial console would show it; the R36S has pads inside). Only if wanted: the
   late make works.
 - [ ] [M] UHS on TF2: stock and ROCKNIX run both slots on `vccio_sd` held at 1.8 V. Try it with the late make, both cards in, then speeds.
