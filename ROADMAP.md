@@ -163,7 +163,9 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
   starting at those rates (0.03 s at 44.1 kHz), which the one-play timing counted as slowness. **The measurement was wrong, not the pitch.**
 - [x] The sound check's timing fixed (2026-12-15): 1 s and 5 s at each rate, divided by the difference, so the start-up cancels out; over 2 % fails.
   `tests/test_sound_rate.sh` (a fake 0.15 s start-up passes). Not run on a unit.
-- [ ] [S] On the unit: the sound check's `rate` lines with the fixed timing (the real pitch, with 0018 in).
+- [x] On the unit (2026-12-15, `u-2c9ef08c`, the next-7 card with 0018): **the pitch is right**: 16 kHz at 16000 Hz (source 100 MHz), 44.1 kHz
+  at 44100, 48 kHz at 48120 (+0.2 %), the source at 600 MHz; start-up 0.15 s at 16 and 48 kHz, 0.03 s at 44.1. Whether it was off at 1200 MHz
+  (before 0018) is not known: the timing then was the wrong one.
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
@@ -462,8 +464,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   and OTG state machine (no bvalid or ID interrupts) but keeps the PHY powering the port. Safer than switching the PHY's port off, which could
   leave the controller with no PHY. The card carries it as `rk3326-r36s-treeos-usbhost.dtb`; `reflash.sh --usbhost`. Checked against the built
   tree (compiles). Not run on a unit.
-- [ ] [S] On `u-2c9ef08c` with the `-usbhost` tree over the normal one: USB headphones plugged in (the automatic restart runs too): do they come
-  up, every time (plug and unplug three times)? If not, the PHY's OTG port off or andr36oid's `vbus-always-on` tree next.
+- [x] On `u-2c9ef08c` with the `-usbhost` tree (2026-12-15, the maintainer): the toasts follow every plug and unplug, but the sound always stayed
+  on the speaker; with the normal tree "Wi-Fi radio back" came after unplugging (the quiet restarts work). No report was taken, so whether the
+  headset came up at all under the host-only tree is not known.
+- [ ] [S] On `u-2c9ef08c`, the `-usbhost` tree still on BOOT: headset in, wait for "Starting the USB-C device", then Checks and reports > Device
+  report (its `usbc` lines and the kernel's USB lines say whether it came up), and the USB port check once.
 - [x] After a USB-C device that never came is unplugged, the radio stayed off the bus (2026-12-15): `pockette-hotplug` now restarts the controller
   again, quietly, every 20 s while nothing at all is on the bus, for 5 minutes at most; the radio or the device then brings its own toast. Each
   restart's lines go to the device report (`usbc`). Not run on a unit.

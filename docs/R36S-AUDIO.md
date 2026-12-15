@@ -98,7 +98,8 @@ fails (`sc_rate`, `tests/test_sound_rate.sh`). If it fails, the fix is the cap i
 to about 1 % (44.1 kHz lands within it). **Kernel patch 0018** (2026-12-15) caps what a PX30 fractional divider may take in at 600 MHz, as Rockchip's
 own tree pins it. **On the unit with 0018 the source stayed at 600 MHz, but the timings did not change** (16 kHz gave 15421 Hz both times): the
 one-play timing counted each play's start-up (about 0.15 s at 16 and 48 kHz, 0.03 s at 44.1 kHz) as slowness. So the "3.6 % slow" above is the
-measurement, not the pitch. The check now times 1 s and 5 s and uses the difference; the real pitch on our kernel is still to be measured.
+measurement, not the pitch. The check now times 1 s and 5 s and uses the difference. **With it (2026-12-15, on the unit, 0018 in): 16 kHz at 16000 Hz, 44.1 kHz at
+44100, 48 kHz at 48120 (+0.2 %)**, the source at 600 MHz. The pitch is right; whether it was off before 0018 was never measured properly.
 
 ## USB audio (written 2026-12-09, asked by the maintainer; **not run on a unit**)
 
