@@ -83,6 +83,16 @@ Controls: `Headphones Jack` (a **CARD**-level boolean, read with `amixer cget if
 - Check the jack **two ways** (the ALSA control and the input switch) and say when they differ: the detect polarity is the first thing that changes between device trees (stock active low, ROCKNIX active high).
 - A sound check that only asks "did you hear it" cannot tell a wrong route from a missing pump from a muted level; the menu's sound check logs the route, the pump and the codec registers at every step.
 
+## The I2S clock and the pitch (written 2026-12-15; **not run on a unit**)
+
+Gizlet OS (github.com/gizlet/os `fc6640f`, Linux 7.1.2, measured on an R36S V30 and a V20) found mainline playing at the wrong rate: the kernel
+leaves the I2S clock's source at 100 MHz, and the first playback (44.1 kHz needs more than 225 MHz there) moves it to the 1200 MHz PLL, twice
+what the PX30's fractional dividers are rated for; pulses drop, and 48 kHz played at 20 to 41 kHz, 16 kHz at 7.5 to 11 kHz. Capping the
+parents at 600 MHz, as Rockchip's own `px30.dtsi` does, fixed it there. Whether our 6.12 kernel does the same is not known: a pitch error of a
+few per cent is hard to hear. **The sound check now measures it first:** it plays 4 s of silence at 16, 44.1 and 48 kHz straight to the
+hardware (`hw:`, no resampling), times each, and logs the rate it really played at and `clk_i2s1_src`'s rate from debugfs; more than 3 % off
+fails (`sc_rate`, `tests/test_sound_rate.sh`). If it fails, the fix is the cap in our tree.
+
 ## USB audio (written 2026-12-09, asked by the maintainer; **not run on a unit**)
 
 USB headphones and sound cards need our 6.12 kernel (`snd-usb-audio`, a module on the load list; TreeOS's kernel has none). With it:

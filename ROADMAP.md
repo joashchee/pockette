@@ -150,10 +150,11 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
   one; the report lists each zone's policy. `tests/test_clock.sh`. Not run on a unit.
 - [ ] [S] On the unit, with that image: the Clock check's busy-cores step: peak heat and lowest clock under `power_allocator` (85 C and 816 MHz on
   TreeOS under `step_wise`), and the report's `thermal` line.
-- [ ] [S] Sound pitch: Gizlet OS (github.com/gizlet/os `fc6640f`, 2026-12-12) measured mainline playing 48 kHz at 20-41 kHz on a V30 and a V20,
-  because the first playback moves `clk_i2s1_src` to 1200 MHz, twice what the PX30's fractional dividers are rated for. On the unit: play
-  44.1 and 48 kHz and read the real rate (`hw_ptr` over time) and `clk_i2s1_src` in `/sys/kernel/debug/clk/clk_summary`. If ours does it, cap the
-  parents at 600 MHz in the tree (`assigned-clock-rates`, as the vendor `px30.dtsi` does) or by its patch. Read 2026-12-15, untested by us.
+- [x] Sound pitch, the measurement (2026-12-15, `docs/R36S-AUDIO.md`): the sound check first plays 4 s of silence at 16, 44.1 and 48 kHz to `hw:`,
+  times it and logs the rate it really played at and `clk_i2s1_src`'s rate; over 3 % off fails (Gizlet OS saw 48 kHz play at 20-41 kHz on
+  mainline). `tests/test_sound_rate.sh`. Not run on a unit.
+- [ ] [S] On the unit: the sound check's three `rate` lines. If any fails, cap the I2S parents at 600 MHz in our tree (`assigned-clock-rates`, as
+  Rockchip's `px30.dtsi`; Gizlet's patch `rockchip-px30-frac-max-prate.patch`) and run it again.
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of

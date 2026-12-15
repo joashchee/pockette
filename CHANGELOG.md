@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **The sound check times the sound clock first:** 12 s of silence at three rates show whether sound plays at the right pitch (another
+  firmware found mainline playing 48 kHz as slow as 20 kHz on R36S boards).
 - **Heat is held by power, not by steps:** the processor's thermal zone uses the `power_allocator` governor, which another R36S
   firmware found holds four busy cores near 82 C where the kernel's default let them reach the 115 C power-off. The device report lists it.
 - **The second card slot works.** Enabled at boot it stopped the unit before the screen came up, every way it was tried; added by the kernel
