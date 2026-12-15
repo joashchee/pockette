@@ -1,0 +1,70 @@
+From: Pockette
+Subject: [PATCH] clk: rockchip: px30: keep the fractional dividers under 600 MHz in
+
+When a fractional divider cannot reach its rate from its parent, rockchip_fractional_approximation() asks for the grandparent's full rate. On
+the PX30 (RK3326) that is the 1200 MHz GPLL, twice what its fractional dividers are rated for (Rockchip's own px30.dtsi pins their sources to
+600 MHz). On an R36S (2026-12-15, u-2c9ef08c) the I2S source went to 1200 MHz and 48 kHz played at 46153 Hz, 16 kHz at 15421 Hz. Gizlet OS
+measured the same fault and fix on two other R36S boards (github.com/gizlet/os fc6640f). This adds a ceiling the SoC sets, and the PX30 sets it
+to 600 MHz: the divider then asks for the largest whole fraction of the PLL at or under it. Other Rockchip SoCs are unchanged. Written for
+Pockette, not from Gizlet's patch. Untested on a unit.
+
+---
+diff -ru a/drivers/clk/rockchip/clk-px30.c b/drivers/clk/rockchip/clk-px30.c
+--- a/drivers/clk/rockchip/clk-px30.c
++++ b/drivers/clk/rockchip/clk-px30.c
+@@ -1013,6 +1013,13 @@
+ 
+ 	clk_nr_clks = rockchip_clk_find_max_clk_id(px30_clk_branches,
+ 						   ARRAY_SIZE(px30_clk_branches)) + 1;
++	/*
++	 * The PX30 fractional dividers (I2S, PDM, UART) are rated for 600 MHz
++	 * in, half the GPLL; at 1200 MHz the audio clocks drop pulses and
++	 * play several per cent slow (measured on an R36S).
++	 */
++	rockchip_frac_max_prate = 600000000;
++
+ 	ctx = rockchip_clk_init(np, reg_base, clk_nr_clks);
+ 	if (IS_ERR(ctx)) {
+ 		pr_err("%s: rockchip clk init failed\n", __func__);
+diff -ru a/drivers/clk/rockchip/clk.c b/drivers/clk/rockchip/clk.c
+--- a/drivers/clk/rockchip/clk.c
++++ b/drivers/clk/rockchip/clk.c
+@@ -177,6 +177,12 @@
+  * fractional divider must set that denominator is 20 times larger than
+  * numerator to generate precise clock frequency.
+  */
++/*
++ * The most a fractional divider may take in, 0 for no limit. Set by an SoC
++ * whose fractional dividers are rated lower than their PLLs run (PX30).
++ */
++unsigned long rockchip_frac_max_prate;
++
+ static void rockchip_fractional_approximation(struct clk_hw *hw,
+ 		unsigned long rate, unsigned long *parent_rate,
+ 		unsigned long *m, unsigned long *n)
+@@ -190,6 +196,13 @@
+ 		p_parent = clk_hw_get_parent(clk_hw_get_parent(hw));
+ 		p_parent_rate = clk_hw_get_rate(p_parent);
+ 		*parent_rate = p_parent_rate;
++		/*
++		 * Keep the divider within the input rate its SoC rates it for:
++		 * the largest whole fraction of the grandparent at or under it.
++		 */
++		if (rockchip_frac_max_prate && *parent_rate > rockchip_frac_max_prate)
++			*parent_rate /= DIV_ROUND_UP(*parent_rate,
++						     rockchip_frac_max_prate);
+ 	}
+ 
+ 	fd->flags |= CLK_FRAC_DIVIDER_POWER_OF_TWO_PS;
+diff -ru a/drivers/clk/rockchip/clk.h b/drivers/clk/rockchip/clk.h
+--- a/drivers/clk/rockchip/clk.h
++++ b/drivers/clk/rockchip/clk.h
+@@ -389,6 +389,8 @@
+  * @grf: regmap of the general-register-files syscon
+  * @lock: maintains exclusion between callbacks for a given clock-provider.
+  */
++extern unsigned long rockchip_frac_max_prate;
++
+ struct rockchip_clk_provider {
+ 	void __iomem *reg_base;
+ 	struct clk_onecell_data clk_data;

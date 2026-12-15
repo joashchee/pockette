@@ -7,6 +7,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **Sound should play at the right pitch:** the audio clock no longer runs its divider at twice its rating (48 kHz played about 4 % slow on a unit).
 - **USB headphones on a board with built-in Wi-Fi:** plugging them in now restarts the USB port by itself, as the USB port check did when
   they first played on such a unit.
 - **Restart is in the Power menu,** beside Sleep and Power off.

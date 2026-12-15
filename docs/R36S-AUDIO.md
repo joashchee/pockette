@@ -96,7 +96,8 @@ fails (`sc_rate`, `tests/test_sound_rate.sh`). If it fails, the fix is the cap i
 **Measured on a unit (2026-12-15, `u-2c9ef08c`, kernel 6.12.121-pockette):** 16 kHz played at about 15421 Hz (-3.6 %) with `clk_i2s1_src` at
 100 MHz, 44.1 kHz at 43771 Hz (-0.7 %), 48 kHz at 46153 Hz (-3.8 %), the source then at **1200 MHz**. So our kernel has the fault: smaller errors
 than Gizlet's units, the same cause. The cap is a kernel patch (6.12 does not export the `*_src` clocks to the tree); the timing itself is good
-to about 1 % (44.1 kHz lands within it).
+to about 1 % (44.1 kHz lands within it). **Kernel patch 0018** (2026-12-15) caps what a PX30 fractional divider may take in at 600 MHz, as Rockchip's
+own tree pins it; untested on a unit.
 
 ## USB audio (written 2026-12-09, asked by the maintainer; **not run on a unit**)
 

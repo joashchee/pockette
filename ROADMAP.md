@@ -156,8 +156,10 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
 - [x] On the unit (2026-12-15, `u-2c9ef08c`, `sound-check-1.txt`): **the pitch is off on our kernel**: 16 kHz played at about 15421 Hz (-3.6 %,
   `clk_i2s1_src` 100 MHz), 44.1 kHz at 43771 (-0.7 %), 48 kHz at 46153 (-3.8 %), the source then at **1200 MHz**, twice the dividers' rating, as
   Gizlet OS found (smaller errors than its 20-58 %, the same cause).
-- [ ] [M] Cap the I2S and UART fractional dividers' parent at 600 MHz (a kernel patch: mainline 6.12 does not export the `*_src` clocks to set
-  them from the tree; Gizlet's `rockchip-px30-frac-max-prate.patch` is the model, written our own way), then the sound check's `rate` lines again.
+- [x] Cap the fractional dividers' input at 600 MHz (2026-12-15, kernel patch 0018, our own code): `rockchip_fractional_approximation()` took the
+  1200 MHz GPLL whole; a ceiling the SoC sets, 600 MHz on the PX30, makes it take the largest whole fraction under it (I2S, PDM, UART). Not built yet.
+- [ ] [S] On the unit with 0018: the sound check's three `rate` lines within 1 % and `clk_i2s1_src` at 600 MHz (16 kHz was 3.6 % slow at 100 MHz,
+  which the cap may not explain: if it stays off, look at the divider at 100 MHz).
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
