@@ -117,9 +117,11 @@ usb_devices_changed() {   # usb_devices_changed quiet|say: against what was ther
   for _f in "$RUN"/usb/*; do [ -e "$_f" ] || continue; _n=; read -r _n < "$_f"; [ "$_n" = "Wi-Fi radio" ] && rm -f "$RUN/usbc-restarted" "$RUN/usbc-pending"; done
 }
 # usbc_tick: 3 s after the radio left the bus, if no other device came up in its place, restart the USB controller (usbc.sh): a device in the
-# USB-C port of a board with the radio came up only after that (u-2c9ef08c, 2026-12-15; once in two tries). After the first restart, while
-# nothing at all is on the bus (the device did not come, or it was unplugged and the kernel has given up on the port, so the radio is not seen
-# either), it restarts again quietly every 20 s, for 5 minutes at most: whichever comes, the radio or the device, brings its own toast.
+# USB-C port of a board with the radio comes up only sometimes: the radio stays powered on the same data lines, so each try the kernel makes
+# is a gamble (-71), and after a few it gives up until the port restarts (u-2c9ef08c, 2026-12-15: once in three plugs with restarts every 20 s;
+# at the first try when one fell right). So while nothing at all is on the bus (the device did not come, or it was unplugged and the kernel has
+# given up on the port, so the radio is not seen either), it restarts again quietly every 4 s, for 3 minutes at most: each restart is a fresh
+# round of tries, and whichever comes, the device or the radio, brings its own toast.
 usbc_tick() {
   if [ -e "$RUN/usbc-pending" ]; then
     _t0=; read -r _t0 < "$RUN/usbc-pending"; [ $(( $(pk_cs) - ${_t0:-0} )) -ge "${PK_USBC_AFTER:-300}" ] || return 0
@@ -133,8 +135,8 @@ usbc_tick() {
   [ -e "$RUN/usbc-restarted" ] || return 0
   [ -z "$USB_SET" ] || { echo "0 $(pk_cs)" > "$RUN/usbc-restarted"; return 0; }   # something is on the bus: the count starts again later
   _n=0; _t=0; read -r _n _t < "$RUN/usbc-restarted"
-  [ "${_n:-0}" -lt "${PK_USBC_TRIES_MAX:-15}" ] || return 0
-  [ $(( $(pk_cs) - ${_t:-0} )) -ge "${PK_USBC_RETRY:-2000}" ] || return 0
+  [ "${_n:-0}" -lt "${PK_USBC_TRIES_MAX:-45}" ] || return 0
+  [ $(( $(pk_cs) - ${_t:-0} )) -ge "${PK_USBC_RETRY:-400}" ] || return 0
   echo "$(( ${_n:-0} + 1 )) $(pk_cs)" > "$RUN/usbc-restarted"
   { echo "== retry $(( ${_n:-0} + 1 )): nothing on the bus"; pk_usbc_restart; } >> "$RUN/usbc.log" 2>&1
 }

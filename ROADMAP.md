@@ -473,8 +473,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   came up at once ("no switching needed") and sound moved to it. With `dr_mode = "otg"` it had come up once in several tries. One session.
 - [x] **The USB-C port as a host only, by default** (2026-12-15, kernel patch 0019; the `-usbhost` test tree is gone): Pockette never uses the
   port as a USB device. Applied after 0017 and compiled. Not built into an image yet.
-- [ ] [S] On both units with 0019: `u-2c9ef08c`: headset plugged and unplugged three times, does it come every time and how soon (one restart or
-  several), and the radio back after each; `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work.
+- [x] On `u-2c9ef08c` with 0019 (2026-12-15, the next-8 card, the maintainer, `device-report-1.txt`): plugged three times, the radio left and
+  the automatic restart ran each time; the headset came once (on a 20 s retry, 27 s after the restart) and never in about 50 and 70 s the other
+  two times; the radio came back after each unplug. In the port check it came at once: the log shows the kernel's first try fail (`-71`) and its
+  next succeed, half a second later. **So each try is a gamble on this board** (the radio stays powered on the same data lines; its supply is the
+  3.3 V rail, not LDO9), and the kernel gives up after a few until the port restarts.
+- [x] More tries (2026-12-15): while nothing is on the bus, `pockette-hotplug` restarts the port every 4 s (was 20 s), for 3 minutes (was 5 at
+  20 s). Not run on a unit.
+- [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
+  count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
+- [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
+  or a quirk for the port's timing; and read why the radio's lines spoil the first tries (andr36oid's tree, `vbus-always-on`, forced host).
 - [x] After a USB-C device that never came is unplugged, the radio stayed off the bus (2026-12-15): `pockette-hotplug` now restarts the controller
   again, quietly, every 20 s while nothing at all is on the bus, for 5 minutes at most; the radio or the device then brings its own toast. Each
   restart's lines go to the device report (`usbc`). Not run on a unit.

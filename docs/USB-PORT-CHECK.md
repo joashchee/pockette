@@ -91,6 +91,12 @@ brought it back. So once the radio has left, the port works only sometimes. Next
 automatic restarts, and in the port check it came up at once when plugged in again, with sound on it; unplugged, the radio came back at once.
 So kernel patch 0019 makes the port host only for every board. One session: to be repeated.
 
+**Repeated with 0019 (2026-12-15):** plugged three times, the headset came once (on a retry) and not in about a minute the other two times; in
+the port check it came at once. The check's log shows why: the kernel's first try at the headset failed (`-71`) and its next, half a second
+later, succeeded. Each try is a gamble on this board (the radio stays powered on the same data lines; its supply is the 3.3 V rail, not LDO9),
+and after a few the kernel gives up until the port restarts. So `pockette-hotplug` now restarts the port every 4 s while nothing is on it,
+for 3 minutes: each restart is a fresh round of tries.
+
 ## What it does
 
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks
