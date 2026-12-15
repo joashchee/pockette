@@ -1,0 +1,26 @@
+From: Pockette
+Subject: [PATCH] arm64: dts: rockchip: r36s: restart and power off through the RK817
+
+Without system-power-controller on the RK817 the rk8xx driver registers no restart or power-off handler, so a restart goes through
+PSCI, which resets only the SoC. The RK817 keeps the SD card supplies as Linux left them, the boot ROM cannot read the card, and the
+unit hangs on a black screen with the power LED on (seen on two units, 2026-12-09 and 12-13). With the property a restart sets the
+RK817 DEV_RST bit, which power-cycles the board like a cold start, and a power-off sets DEV_OFF. Found by Andre Renaud for his
+Linux 7.3 R36S tree (github.com/AndreRenaud/linux-r36s b8b0aba, read 2026-12-15). Untested on a unit here.
+
+---
+--- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+@@ -697,3 +697,13 @@
+ 		opp-microvolt = <1100000>;
+ 	};
+ };
++
++/*
++ * Restart and power-off through the RK817 (Pockette). Without system-power-controller the rk8xx driver registers neither handler,
++ * so a restart goes through PSCI, which resets only the SoC: the RK817 keeps the SD card supplies as Linux left them, the boot ROM
++ * cannot read the card, and the unit hangs on a black screen. With it, a restart sets the RK817 DEV_RST bit and power-cycles the
++ * board like a cold start (found by Andre Renaud, github.com/AndreRenaud/linux-r36s b8b0aba). Untested on a unit here.
++ */
++&rk817 {
++	system-power-controller;
++};

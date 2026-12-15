@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **Restart should come back instead of hanging on a black screen:** the kernel now restarts and powers off through the power chip,
+  which power-cycles the board as a cold start does (the cause found by another R36S firmware's author).
 - **The sound check times the sound clock first:** 12 s of silence at three rates show whether sound plays at the right pitch (another
   firmware found mainline playing 48 kHz as slow as 20 kHz on R36S boards).
 - **Heat is held by power, not by steps:** the processor's thermal zone uses the `power_allocator` governor, which another R36S

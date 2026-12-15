@@ -579,17 +579,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09, again 2026-12-13 on a second unit; TreeOS's notes say its U-Boot can stall on a warm
   reboot). Try `pockette/restart-by-alarm` (built 2026-12-11, `docs/MENU.md`: the RK817's alarm wakes it after a power off). Our loader (stage 2b)
   is the other fix.
-- [ ] [S] Restart through the RK817: Andre Renaud's 7.3 tree (github.com/AndreRenaud/linux-r36s `b8b0aba`, ignavus.net/r36s) found that without
-  `system-power-controller` on the RK817 node, reboot goes through PSCI and resets only the SoC; the SD card's supplies stay as Linux left them,
-  the boot ROM cannot read the card, and the board hangs after "reboot: Restarting system" (our symptom). With it, reboot sets the RK817's
-  DEV_RST and power-cycles the board. Check whether our tree (TreeOS's dts on `rk3326-odroid-go.dtsi`) has it, add it if not, and restart
-  on the unit. Try this before `restart-by-alarm`. Read 2026-12-15, untested by us.
-- [x] Cards the installer writes get the same data partition (2026-12-11): the whole-card image leaves the card's free space, and the first boot
-  makes the partition there (`docs/CARD-IMAGE.md`), so the installer need not. Not run on a unit.
-- [x] Ren'Py's compiled scripts on the data partition (2026-12-09): the menu's `pockette-renpy-prepare` used `/tmp` while the start used `/data/cache`, so the game was copied and
-  compiled twice; it now picks `/data/cache` itself when `/data` is mounted (`tests/test_runtimes.sh`). Untested on a unit.
-- [x] Keep a crashed boot's log, the userspace half (2026-12-09): `S06unit` copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder and clears it; tested with a fake pstore.
-- [x] Keep a crashed boot's log, the kernel half (2026-12-11): Arch R's patch 047 as our 0015, `ramoops` and the console log built in. In the image.
+- [x] Restart through the RK817 (2026-12-15, kernel patch 0017): neither our tree nor mainline's `rk3326-odroid-go.dtsi` (6.12) marks the RK817
+  `system-power-controller`, so 6.12's rk8xx driver registered no restart or power-off handler and a restart went through PSCI, which resets only
+  the SoC (Andre Renaud's finding, github.com/AndreRenaud/linux-r36s `b8b0aba`: the card's supplies stay as Linux left them and the boot ROM
+  cannot read it). 0017 adds it: a restart now sets the RK817's DEV_RST, a power-off its DEV_OFF. Applied on 0001-0016 and the tree compiled
+  (the property is on `pmic@20`); no image built.
+- [ ] [S] On the unit, with 0017: Restart from the menu comes back (twice, and once after a game); power off still stays off (LED off), with the
+  charger out and in; `restart-by-alarm` still wakes it (the alarm is the RK817's own, but power-off now goes through it).
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
 - [ ] [S] On the unit: *DOS IO Check* (mididos) with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
