@@ -216,7 +216,10 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   (github.com/andr36oid/uboot-mainline, branch `andr36oid`: board `gameconsole/r36s`, panel and boot logo from the BOOT DTB, RK817 gauge and
   charge screen, `boot.ini`; rkbin DDR v2.12 and BL31 v1.34 fetched by commit and SHA-256) and Andre Renaud's U-Boot v2026.10
   (github.com/AndreRenaud/u-boot-r36s, branch `r36s-v2026.10`, built by his Buildroot `r36s-2026.08`; 1.0 s from reset to the kernel). Either may
-  be closer than rebuilding Hardkernel's 2017.09 or making stage 2b's `odroid-go2` config work; read both before choosing. BL31 v1.37 fixes a DDR
+  be closer than rebuilding Hardkernel's 2017.09 or making stage 2b's `odroid-go2` config work. How they differ (their commit lists): Andre
+  Renaud's is a clean upstream-style series for one panel (an NV3051D driver, PX30 VOP and DSI, UHS DDR50 reads, caches on before relocation,
+  the RK817 boost, DWC2 host VBUS), so Panel 4 only; andr36oid's reads the panel from the DTB on BOOT (any panel), keeps `boot.ini` (our cards'
+  format), adds the charge screen and the low-battery stop, and its SPL tries the SD card before eMMC. BL31 v1.37 fixes a DDR
   frequency-change panic our DMC driver can hit (Arch R `dd31fcb`).
 - [ ] [M] **Our own loader on a card (stage 2b, `--own-loader`)**: the card image is made (2026-12-11): our U-Boot at sector
   64, BOOT with `extlinux.conf`, the system, EASYROMS; `tests/test_card_image.sh`. Left: write it to a spare card and see whether `odroid-go2`'s
