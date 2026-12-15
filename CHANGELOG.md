@@ -7,6 +7,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **Restart is in the Power menu,** beside Sleep and Power off.
 - **Hydrolik, ansiapps' music player, is in the menu** (in images built with it): your music from its folder on the data card or the
   games card, played by the image's own decoder.
 - **Restart should come back instead of hanging on a black screen:** the kernel now restarts and powers off through the power chip,

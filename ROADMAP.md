@@ -602,8 +602,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the SoC (Andre Renaud's finding, github.com/AndreRenaud/linux-r36s `b8b0aba`: the card's supplies stay as Linux left them and the boot ROM
   cannot read it). 0017 adds it: a restart now sets the RK817's DEV_RST, a power-off its DEV_OFF. Applied on 0001-0016 and the tree compiled
   (the property is on `pmic@20`); no image built.
-- [ ] [S] **A Restart item in the Power group** (both menus): the menu had none: its restarts after a change are a power-off (warm restarts hung
-  before 0017), so 0017 could not be tried on 2026-12-15. `reboot` after a confirm; if it hangs, hold the power key.
+- [x] **A Restart item in the Power group** (2026-12-15, both menus): the menu had none (its restarts after a change are a power-off, since warm
+  restarts hung before 0017), so 0017 could not be tried on 2026-12-15. `reboot` after a confirm; it says to hold the power key if the screen stays
+  dark. `tests/test_menu_ui.lua`, `test_menu_sound.sh` (their steps now find groups by name where they can). Not run on a unit.
 - [ ] [S] On the unit, with 0017: Restart from the menu comes back (twice, and once after a game); power off still stays off (LED off), with the
   charger out and in; `restart-by-alarm` still wakes it (the alarm is the RK817's own, but power-off now goes through it).
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.

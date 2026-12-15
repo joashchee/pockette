@@ -28,10 +28,10 @@ for name, c in pairs(P.NORD) do
   local q = T.RGB[P.rgb(c)]
   if not (q[1] == c[1] and q[2] == c[2] and q[3] == c[3]) then check("exact Nord " .. name, false) end
 end
-s = model.new({}); s.sel[1] = 8; model.key(s, "accept")
+s = model.new({}); for i, it in ipairs(s.items) do if it.label == "Power" then s.sel[1] = i end end; model.key(s, "accept")
 check("Power opens a window", #s.path == 1)
 check("B closes it", model.key(s, "back") == nil and #s.path == 0)
-s = model.new({ "myapp" }); s.sel[1] = 5; model.key(s, "accept")
+s = model.new({ "myapp" }); for i, it in ipairs(s.items) do if it.label == "Apps" then s.sel[1] = i end end; model.key(s, "accept")
 check("an added app runs as app:NAME", model.key(s, "accept") == "app:myapp")
 
 -- the shadow keeps the glyph and turns it grey
@@ -82,12 +82,14 @@ model.key(s, "end"); check("end", s.view.top == 80 - model.VIEW_ROWS + 1)
 model.draw(scr, s, {})
 check("B leaves the view", model.key(s, "back") == nil and not s.view)
 -- Power off asks here
-s = model.new({}); s.sel[1] = 8; model.key(s, "accept"); model.key(s, "down")
+s = model.new({}); for i, it in ipairs(s.items) do if it.label == "Power" then s.sel[1] = i end end; model.key(s, "accept"); model.key(s, "down"); model.key(s, "down")
 check("Power off asks first", model.key(s, "accept") == nil and s.ask ~= nil)
 model.draw(scr, s, {})
 check("other keys do nothing", model.key(s, "down") == nil and s.ask ~= nil)
 check("B says no", model.key(s, "back") == nil and s.ask == nil and #s.path == 1)
 model.key(s, "accept"); check("A says yes", model.key(s, "accept") == "yes:Power off")
+s = model.new({}); for i, it in ipairs(s.items) do if it.label == "Power" then s.sel[1] = i end end; model.key(s, "accept"); model.key(s, "down")
+model.key(s, "accept"); check("Restart asks, then says yes:Restart", s.ask ~= nil and model.key(s, "accept") == "yes:Restart")
 -- development items: only with the developer file, the pad test only where it is
 local function labels(opt)
   local out = {}

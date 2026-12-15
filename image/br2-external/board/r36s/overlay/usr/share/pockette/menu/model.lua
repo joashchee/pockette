@@ -74,7 +74,7 @@ function M.items(apps, opt)
       run("Grow EASYROMS to fill card"), run("Install apps from card"),
     }),
     group("Tools", "icon.sys.report", "checks and reports", tools),
-    group("Power", "icon.sys.power", "sleep and power off", { run("Sleep"), sure("Power off", "Turn the unit off?") }),
+    group("Power", "icon.sys.power", "sleep, restart and power off", { run("Sleep"), sure("Restart", "Restart the unit?"), sure("Power off", "Turn the unit off?") }),
   }
   if opt.developer then
     top[#top + 1] = group("Developer", "icon.sys.bug", "for development and debugging", {

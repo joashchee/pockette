@@ -362,7 +362,7 @@ chk "first boot with EASYROMS not open: left alone" "[ ! -e $W/grow.calls ]"
 rm -f "$W/reboot.calls" "$B/reboot" "$W/poweroff.calls" "$B/poweroff"
 # Settings > Boot card (docs/BOOT-CARD.md): asks first, and B leaves the card alone
 printf '#!/bin/sh\n[ "$1" = plan ] && { echo CAN=yes; echo NOW_MB=5120; echo NEW_MB=110592; echo USED_MB=900; exit 0; }\necho "$*" >> "%s/grow.calls"\n' "$W" > "$B/pockette-bootcard"; chmod +x "$B/pockette-bootcard"
-printf 'up\nup\na\nup\na\na\nb\nb\nb\neof\n' > "$W/keys6"
+printf 'up\nup\nup\na\nup\na\na\nb\nb\nb\neof\n' > "$W/keys6"
 PK_KEYFILE="$W/keys6" $SH "$B/pockette-menu" > "$W/menu6.out" 2>&1 < /dev/null
 chk "menu: Settings > Boot card says the sizes, and B grows nothing" "grep -q 'After: 108 GB' $W/menu6.out && [ ! -e $W/grow.calls ]"
 rm -f "$B/pockette-bootcard"

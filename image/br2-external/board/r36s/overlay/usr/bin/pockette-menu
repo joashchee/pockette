@@ -17,7 +17,7 @@ while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
+TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics >|Settings >|Power off|Restart"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check"
 GRAPHICS="Graphics driver|Graphics compare"
@@ -28,7 +28,7 @@ DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 # Without the file pockette/developer on BOOT the development and debugging items are hidden (docs/UI.md); the pad test where it is not in the
 # image is hidden too.
 if [ ! -e "$R/boot/pockette/developer" ]; then
-  TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Settings >|Power off"
+  TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Settings >|Power off|Restart"
   SOUND="Sound check|Output: mono/stereo|Sound status"
   CHECKS="Pad test (Pong)|Device report|MIDI check|Button check"
   BATTERY="Battery status|Use by app|Battery history|Clear battery history"
@@ -824,6 +824,7 @@ do_item() {   # do_item NAME: what each item does
     "Battery history") battery_view history ;;
     "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
+    "Restart") confirm "Restart" && { sync; ui_stop; echo "Restarting. If the screen stays dark, hold the power key until the unit is off."; reboot; } ;;   # through the RK817 since kernel patch 0017
     "Install apps from card") if pockette-apps pending 2>/dev/null; then install_apps; else cls; echo "Nothing new in pockette/install on the cards."; echo; echo "Press a button."; wait_key; fi ;;
     "app:"*) run_app "${1#app:}" ;;
     "clock:"*) _c=${1#clock:}; if pockette-clock set "${_c% *}" "${_c##* }" > "$RUN/clock-set.txt" 2>&1; then pockette-cue 'done'
