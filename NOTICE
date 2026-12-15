@@ -111,8 +111,9 @@ Vendored in the repository (copies, with their licences):
     baee400fa9ced6f5481a728138fed6e867b0ff7f (code.videolan.org, SHA-256 ce6623b8b289765daee04a297c2fd1a293cb2565a1749c76d66c8d72c7ddc1ab), downloaded at
     build time; the binary is GPL-2.0-or-later (--enable-gpl --enable-libx264), its source offered with every release (docs/SOURCE-OFFER.md).
   - libarchive with bsdtar (BSD-2-Clause), xz, bzip2, zstd, lz4 and exfatprogs (GPL-2.0+): Buildroot's packages, their source in legal-info.
-  - nttplay and nttview: ansiapps' own, proprietary, shipped under an R36S-only grant (decided 2026-12-06). Only the binaries r3i6nos builds are put in
-    the image at build time (image/build.sh --ntt), never in this repository; each carries its NOTICE (its third-party list) and SOURCE in
+  - nttplay and nttview: ansiapps' own, proprietary, shipped under an R36S-only grant (decided 2026-12-06). Only the binaries ansiapps' shared packages build
+    (nttplay's R36S build; nttview's as built from them for r3i6nos until they build one) are put in the image at build time (image/build.sh
+    --nttplay, --ntt), never in this repository; each carries its NOTICE (its third-party list) and SOURCE in
     /usr/share/pockette/licences/ on the image.
 Pins and their hashes: docs/PINS.md.
 (none vendored yet)

@@ -7,6 +7,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **nttplay 0.2.0** (starts faster; tracker music mixes 19 to 42 % faster), taken from ansiapps' shared packages' own build.
+- **Wi-Fi comes back after a USB-C device that did not start is unplugged:** the USB port restarts quietly every 20 s while nothing is
+  on it, for 5 minutes.
 - **The audio clock's divider no longer runs at twice its rating** (its source was at 1200 MHz; now 600 MHz on a unit). The sound check's
   timing of the pitch no longer counts each play's start-up as slowness.
 - **USB headphones on a board with built-in Wi-Fi:** plugging them in now restarts the USB port by itself, as the USB port check did when

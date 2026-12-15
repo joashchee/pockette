@@ -55,24 +55,26 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
 else rm -f "$T/usr/bin/pockette-runtime-check"; fi
 # bare bones: no docs, man pages, info, locales
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/locale" "$T/usr/share/bash-completion" 2>/dev/null || true
-# nttplay and nttview (ansiapps' own, proprietary, shipped under an R36S-only grant; decided 2026-12-06): only as the binaries r3i6nos builds,
-# never in this repository. PK_NTT_DIR (image/build.sh --ntt DIR) holds nttplay/ and nttview/ as r3i6nos's build folder has them (each with its
-# binary, NOTICE and SOURCE; nttview's samples). The graphics image only: NTTFiles plays MIDI and tracker music through nttplay (docs/NTTFILES.md).
+# nttplay and nttview (ansiapps' own, proprietary, shipped under an R36S-only grant; decided 2026-12-06): only as binaries built by ansiapps'
+# shared packages, their single home (2026-12-15), never in this repository. PK_NTTPLAY_DIR (image/build.sh --nttplay DIR) holds nttplay, NOTICE
+# and SOURCE as their own R36S build makes it, and wins; PK_NTT_DIR (--ntt DIR) holds nttplay/ and nttview/ subfolders (each with its binary,
+# NOTICE and SOURCE; nttview's samples), as r3i6nos's build folder has them. The graphics image only: NTTFiles plays MIDI and tracker music through nttplay (docs/NTTFILES.md).
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   L=$T/usr/share/pockette/licences
-  if [ -n "${PK_NTT_DIR:-}" ] && [ -d "$PK_NTT_DIR" ]; then
+  if { [ -n "${PK_NTT_DIR:-}" ] && [ -d "$PK_NTT_DIR" ]; } || { [ -n "${PK_NTTPLAY_DIR:-}" ] && [ -d "$PK_NTTPLAY_DIR" ]; }; then
     for t in nttplay nttview; do
-      b=$PK_NTT_DIR/$t/$t
+      D=${PK_NTT_DIR:-/nonexistent}/$t; [ "$t" = nttplay ] && [ -n "${PK_NTTPLAY_DIR:-}" ] && [ -f "$PK_NTTPLAY_DIR/nttplay" ] && D=$PK_NTTPLAY_DIR
+      b=$D/$t
       if [ -f "$b" ] && od -A n -t x1 -j 18 -N 2 "$b" | grep -q 'b7 00'; then   # ELF machine 0xb7: aarch64
         install -m 0755 "$b" "$T/usr/bin/$t"; mkdir -p "$L/$t"
-        for n in NOTICE NOTICE-font; do [ -f "$PK_NTT_DIR/$t/$n" ] && install -m 0644 "$PK_NTT_DIR/$t/$n" "$L/$t/$n"; done
+        for n in NOTICE NOTICE-font; do [ -f "$D/$n" ] && install -m 0644 "$D/$n" "$L/$t/$n"; done
         # SOURCE: the tool, its commit and date only (the build folder's line may name where it was built, which is not public)
-        awk -v t="$t" 'NF >= 2 { print t, $(NF-1), $NF; exit }' "$PK_NTT_DIR/$t/SOURCE" > "$L/$t/SOURCE" 2>/dev/null
-        echo "post-build: $t from r3i6nos's build ($(cat "$L/$t/SOURCE"))"
-      else echo "post-build: no arm64 $t in $PK_NTT_DIR/$t: the image has no $t"; fi
+        awk -v t="$t" 'NF >= 2 { print t, $(NF-1), $NF; exit }' "$D/SOURCE" > "$L/$t/SOURCE" 2>/dev/null
+        echo "post-build: $t from $( [ "$D" = "${PK_NTTPLAY_DIR:-}" ] && echo "the shared packages' build" || echo "the --ntt folder") ($(cat "$L/$t/SOURCE"))"
+      else echo "post-build: no arm64 $t in $D: the image has no $t"; fi
     done
-    [ -d "$PK_NTT_DIR/nttview/samples" ] && { mkdir -p "$T/usr/share/nttview"; cp -R "$PK_NTT_DIR/nttview/samples" "$T/usr/share/nttview/"; }
-  else echo "post-build: no PK_NTT_DIR: no nttplay or nttview (NTTFiles's Info says playing needs nttplay)"; fi
+    [ -d "${PK_NTT_DIR:-/nonexistent}/nttview/samples" ] && { mkdir -p "$T/usr/share/nttview"; cp -R "$PK_NTT_DIR/nttview/samples" "$T/usr/share/nttview/"; }
+  else echo "post-build: no PK_NTT_DIR or PK_NTTPLAY_DIR: no nttplay or nttview (NTTFiles's Info says playing needs nttplay)"; fi
 fi
 # NTTFiles (ansiapps' two-panel file manager, MIT; once r3i6nos's Commander): from the NTTFiles.deb its own build makes.
 # PK_NTTFILES_DIR (image/build.sh --nttfiles DIR) holds NTTFiles.deb; its program and its notices are unpacked into the graphics

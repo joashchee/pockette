@@ -457,12 +457,16 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the port, so nothing was seen until a controller restart); the USB port check then brought the radio back, but its own steps did not bring
   the headset either (`device not accepting address`, `-71` on every try, the OTG switch already on). So the first success was not repeatable:
   the port works only sometimes once the radio has left. Kept reports: `usb-port-check-1.txt` of both cards.
-- [ ] [M] **A tree like stock for the USB-C port** (reopened 2026-12-15: the controller restart worked once, then not): the PHY's OTG port
-  disabled (no charger detection on the data lines while a device enumerates), the controller host only, the OTG switch on at boot, as the
-  unit's own stock tree has it; or andr36oid's (the OTG port enabled with `vbus-always-on`, forced host). Built as a test tree beside the
-  normal one (as `-tf2`), then the headset on the unit. Risk: with the PHY's port off, mainline `dwc2` may not probe at all (stock is 4.4).
-- [ ] [S] After a USB-C device that never came is unplugged, the radio stays off the bus until a restart (the kernel gave up on the port):
-  restart the controller again when the radio has not come back some seconds after the bus went quiet, or offer it in Settings.
+- [x] **A test tree for the USB-C port, host only** (2026-12-15, `board/r36s/usbhost-in-tree.awk`, `tests/test_usbhost_tree.sh`): the build also
+  writes `rk3326-r36s-dos-usbhost.dtb`, the controller's `dr_mode` set to host, which in 6.12's PHY driver skips the OTG port's charger detection
+  and OTG state machine (no bvalid or ID interrupts) but keeps the PHY powering the port. Safer than switching the PHY's port off, which could
+  leave the controller with no PHY. The card carries it as `rk3326-r36s-treeos-usbhost.dtb`; `reflash.sh --usbhost`. Checked against the built
+  tree (compiles). Not run on a unit.
+- [ ] [S] On `u-2c9ef08c` with the `-usbhost` tree over the normal one: USB headphones plugged in (the automatic restart runs too): do they come
+  up, every time (plug and unplug three times)? If not, the PHY's OTG port off or andr36oid's `vbus-always-on` tree next.
+- [x] After a USB-C device that never came is unplugged, the radio stayed off the bus (2026-12-15): `pockette-hotplug` now restarts the controller
+  again, quietly, every 20 s while nothing at all is on the bus, for 5 minutes at most; the radio or the device then brings its own toast. Each
+  restart's lines go to the device report (`usbc`). Not run on a unit.
 - [ ] [M] Radio off unless Wi-Fi is wanted (no longer blocked: the port works once the radio has left, 2026-12-15): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
@@ -656,6 +660,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [M] On the unit: a USB sound card and idle power on our kernel. (USB MIDI is answered: an FM-1 works both ways, `midi-check-1`, 2026-12-12.)
 - [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
+- [x] **Shared items come from ansiapps' shared packages** (the maintainer, 2026-12-15; `CLAUDE.md`, `NOTICE`): nttplay from their own R36S build
+  (`image/build.sh --nttplay DIR`, which wins over `--ntt`'s), nttplay 0.2.0 (faster start, the tracker mixer 19 to 42 % faster) in the next card.
+- [ ] [S] nttview from the shared packages too, once they build one for the R36S (asked 2026-12-15); until then `--ntt` gives r3i6nos's build of it.
 - [x] **Hydrolik built into the image** (2026-12-15, `docs/HYDROLIK.md`; decided by the maintainer 2026-12-14): `image/build.sh --hydrolik DIR`
   unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
   (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.

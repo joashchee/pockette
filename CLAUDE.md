@@ -19,7 +19,10 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   (the first slice boots to the menu on the unit with sound, input and Panel 4). Each carries `SHA256SUMS`, `SHA256SUMS.minisig`
   (the Ed25519 release key) and the GPL source offer; the installer trusts the signature, not the host.
 - **Licences:** own code MIT (`LICENSE`); kernel patches, dts and drivers GPL-2.0; third-party code keeps its own; the name
-  and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries from r3i6nos, never in this repo.
+  and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries, never in this repo.
+- **Every shared ansiapps item comes from ansiapps' shared packages, its single home** (decided by the maintainer 2026-12-15): the binaries their
+  own builds make (nttplay's R36S build; nttview's once they build one for the R36S, until then the one built from them for r3i6nos), and code
+  only as granted, committed copies. Never a copy kept in, or taken from, another app's tree or build when the shared packages have their own.
 - **LAUNCHER** (ansiapps' DOS program launcher, proprietary, free; decided 2026-12-10): releases carry it as a binary only
   (`image/build.sh --launcher DIR`, `docs/DOS-LAUNCHER.md`); its source never comes into this repository.
 - **PlayFont** (ansiapps' SoundFont and synth host, proprietary, sold; decided 2026-12-12): releases carry it too, as a binary only

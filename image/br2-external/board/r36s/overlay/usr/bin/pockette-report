@@ -65,6 +65,8 @@ if ! have pockette-sound; then E SKIP sound "pockette-sound is not installed"; e
 fi
 
 S plugged
+# the USB-C port's restarts on a board with the radio (pockette-hotplug, usbc.sh): what each did
+[ -s "$RUN/usbc.log" ] && tail -n 20 "$RUN/usbc.log" | while IFS= read -r l; do E INFO "usbc" "$l"; done
 if [ -r "$RUN/events" ]; then
   tail -n 12 "$RUN/events" | while IFS="$TAB" read -r ns lv tx; do E INFO "event $ns" "$lv: $tx"; done
 else E SKIP events "no events file"; fi

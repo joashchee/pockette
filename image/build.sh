@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds the image's root file system in Docker (Colima or Docker Desktop must be running). Output: build-out/rootfs.ext4
-# usage: image/build.sh [--modules ~/pk-treeos-modules.tgz] [--ntt DIR] [--playfont DIR] [--hydrolik DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N] [--legal] [--full-kernel]   (dos: graphics and the DOS runtime; its own output folder; hours the first time)
-# --ntt: a folder with nttplay/ and nttview/ as r3i6nos builds them (never committed here: proprietary, R36S-only grant); the graphics image installs them
+# usage: image/build.sh [--modules ~/pk-treeos-modules.tgz] [--nttplay DIR] [--ntt DIR] [--playfont DIR] [--hydrolik DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N] [--legal] [--full-kernel]   (dos: graphics and the DOS runtime; its own output folder; hours the first time)
+# --nttplay: a folder with nttplay, NOTICE and SOURCE as the shared packages' own R36S build makes it (never committed here: proprietary, R36S-only grant); it wins over --ntt's nttplay
+# --ntt: a folder with nttplay/ and nttview/ subfolders (each binary with its NOTICE and SOURCE); the graphics image installs them
 # --hydrolik: a folder with Hydrolik.deb as Hydrolik's own build makes it (proprietary, free for the R36S: never committed here; releases carry it as a binary, decided 2026-12-14); the graphics image installs it
 # --playfont: a folder with PlayFont.deb as PlayFont's own build makes it (closed source, sold: never committed here; releases carry it as a binary, decided 2026-12-12); the graphics image installs it
 # --nttfiles: a folder with NTTFiles.deb as NTTFiles's own build makes it; the graphics image installs it (docs/NTTFILES.md)
@@ -14,11 +15,11 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
 BR_VERSION=2026.02.3
 BR_SHA256=5a59e7501b0b4ec52c41f4bfa79412320e0b37eae5f719605a258e8d0c6fc7fb   # buildroot.org's own .sign file for that tarball
-MODULES=""; NTT=""; PLAYFONT=""; HYDROLIK=""; NTTFILES=""; MIDIDOS=""; LAUNCHER=""; CONFIG=stage1; JOBS=0; LEGAL=""; FULL=""
-while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --ntt) shift; NTT=$1;; --playfont) shift; PLAYFONT=$1;; --hydrolik) shift; HYDROLIK=$1;; --nttfiles) shift; NTTFILES=$1;; --mididos) shift; MIDIDOS=$1;; --launcher) shift; LAUNCHER=$1;; --config) shift; CONFIG=$1;; --jobs) shift; JOBS=$1;; --legal) LEGAL=1;; --full-kernel) FULL=1;; *) echo "usage: $0 [--modules FILE] [--ntt DIR] [--playfont DIR] [--hydrolik DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N] [--legal] [--full-kernel]"; exit 2;; esac; shift; done
+MODULES=""; NTT=""; NTTPLAY=""; PLAYFONT=""; HYDROLIK=""; NTTFILES=""; MIDIDOS=""; LAUNCHER=""; CONFIG=stage1; JOBS=0; LEGAL=""; FULL=""
+while [ $# -gt 0 ]; do case $1 in --modules) shift; MODULES=$1;; --ntt) shift; NTT=$1;; --nttplay) shift; NTTPLAY=$1;; --playfont) shift; PLAYFONT=$1;; --hydrolik) shift; HYDROLIK=$1;; --nttfiles) shift; NTTFILES=$1;; --mididos) shift; MIDIDOS=$1;; --launcher) shift; LAUNCHER=$1;; --config) shift; CONFIG=$1;; --jobs) shift; JOBS=$1;; --legal) LEGAL=1;; --full-kernel) FULL=1;; *) echo "usage: $0 [--modules FILE] [--nttplay DIR] [--ntt DIR] [--playfont DIR] [--hydrolik DIR] [--nttfiles DIR] [--mididos DIR] [--launcher DIR] [--config stage1|stage2|dos] [--jobs N] [--legal] [--full-kernel]"; exit 2;; esac; shift; done
 [ -z "$FULL" ] || { [ "$CONFIG" != stage1 ] && [ -z "$LEGAL" ]; } || { echo "--full-kernel is for stage2 or dos, without --legal"; exit 2; }
 # the build runs in a Docker VM that shares only the home folder: an input folder elsewhere (a temp folder) is mounted EMPTY, and the build then quietly leaves that part out
-for _d in "$MODULES" "$NTT" "$PLAYFONT" "$HYDROLIK" "$NTTFILES" "$MIDIDOS" "$LAUNCHER"; do
+for _d in "$MODULES" "$NTT" "$NTTPLAY" "$PLAYFONT" "$HYDROLIK" "$NTTFILES" "$MIDIDOS" "$LAUNCHER"; do
   [ -n "$_d" ] || continue
   _p=$(cd "$(dirname "$_d")" 2>/dev/null && pwd)/$(basename "$_d")
   case $_p in "$HOME"/*) ;; *) echo "$_d is outside $HOME: the Docker VM would see it empty. Put it under your home folder (build-out/inputs/ is fine)."; exit 2;; esac
@@ -35,6 +36,7 @@ BUILDER=$(sh "$HERE/builder.sh")   # r3i6nos's shared Buildroot image, or image/
 echo "building in $BUILDER"
 MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$(basename "$MODULES"):/modules.tgz:ro")
 [ -n "$NTT" ] && MOUNT+=(-v "$(cd "$NTT" && pwd):/ntt:ro")
+[ -n "$NTTPLAY" ] && MOUNT+=(-v "$(cd "$NTTPLAY" && pwd):/nttplay:ro")
 [ -n "$PLAYFONT" ] && MOUNT+=(-v "$(cd "$PLAYFONT" && pwd):/playfont:ro")
 [ -n "$HYDROLIK" ] && MOUNT+=(-v "$(cd "$HYDROLIK" && pwd):/hydrolik:ro")
 [ -n "$NTTFILES" ] && MOUNT+=(-v "$(cd "$NTTFILES" && pwd):/nttfiles:ro")

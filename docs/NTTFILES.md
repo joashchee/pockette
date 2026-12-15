@@ -16,8 +16,8 @@ Without `--nttfiles` the menu item says the image does not have it.
 | NTTFiles uses | For | On Pockette |
 |---|---|---|
 | SDL2 on KMS/DRM, the GPU driver chosen | its screen | the graphics image's SDL2; `pockette-gpu env` as games get it |
-| `nttplay` | MIDI, tracker modules, Neumetik's formats (the Play tab), `nttplay probe` lines on Info | **r3i6nos's binary**, put in at build time with `image/build.sh --ntt DIR` (DIR holds `nttplay/` and `nttview/` as r3i6nos's build folder has them; proprietary, R36S-only grant, never in this repository) |
-| `nttview` | (not called by NTTFiles) retro pictures from the command line; r3i6nos ships it beside nttplay | the same way, with its samples in `/usr/share/nttview/samples` |
+| `nttplay` | MIDI, tracker modules, Neumetik's formats (the Play tab), `nttplay probe` lines on Info | **the shared packages' R36S build**, put in at build time with `image/build.sh --nttplay DIR` (DIR holds `nttplay`, `NOTICE` and `SOURCE`; or `--ntt DIR` with `nttplay/` and `nttview/` subfolders, as r3i6nos's build folder has them; proprietary, R36S-only grant, never in this repository) |
+| `nttview` | (not called by NTTFiles) retro pictures from the command line, built from the shared packages (r3i6nos's R36S build until they make one) | the same way, with its samples in `/usr/share/nttview/samples` |
 | `ffmpeg` | video and the sound it cannot read itself, progressive JPEG, WebP, TIFF, PSD | **r3i6nos's ffmpeg-min**: ffmpeg 5.1.6 with only those parts and x264, the same pins and lists, cross-built (`package/ffmpeg-min-pockette`), GPL-2.0+ |
 | `bsdtar` | listing and opening members of 7-Zip, RAR, Cabinet, LHA, ISO, `.tar.bz2` | Buildroot's libarchive with bsdtar, xz, bzip2, zstd, lz4 |
 | `R3I6NOS_APP_DATA` | its own files: `settings.conf` (colour theme, file colours), reports, Rec demo | `NTTFiles/` on the data card when one is open, else on the games card (`DATA-CARD.md`); set by the launcher, so it never asks. Settings saved as Commander are still read |
