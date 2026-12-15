@@ -65,6 +65,7 @@ function M.items(apps, opt)
     run("DOS", "DOS", "icon.file.exec", "programs and the DOS prompt"),
     run("Files", "NTTFiles", "icon.file.folder", "NTTFiles, the file manager"),
     run("PlayFont", "PlayFont", "icon.file.music", "play a SoundFont"),
+    run("Hydrolik", "Hydrolik", "icon.file.music", "play your music"),
     group("Apps", "icon.sys.packages", "added from pockette/install", added),
     group("Settings", "icon.sys.settings", "sound, screen, date, cards, battery", {
       run("Output: mono/stereo"), view("Sound status"), run("CPU speed for games"), { label = "Date and time", date = true }, view("Battery status"),

@@ -22,8 +22,9 @@ ships, with its input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRY
   Ren'Py, Pyxel and DOS (mididos). Nothing goes in unless the menu, a game or the boot needs it (`docs/BARE-BONES.md`,
   `docs/PACKAGES.md`). A small image without them (menu, sound and checks) also builds.
 - **The menu** (`docs/UI.md`, `docs/MENU.md`): a text-mode menu with icons and gradients in the Nord theme: Games, DOS, Files, PlayFont,
-  Apps, Settings, Tools, Power. The tools it opens still use the console's plain text screens. An older text menu is the fallback.
-- **NTTFiles** (`docs/NTTFILES.md`), a two-panel file manager and viewer; **PlayFont** (`docs/PLAYFONT.md`), a SoundFont player; **DOS**, a
+  Hydrolik, Apps, Settings, Tools, Power. The tools it opens still use the console's plain text screens. An older text menu is the fallback.
+- **NTTFiles** (`docs/NTTFILES.md`), a two-panel file manager and viewer; **PlayFont** (`docs/PLAYFONT.md`), a SoundFont player; **Hydrolik**
+  (`docs/HYDROLIK.md`), a music player; **DOS**, a
   prompt (`docs/DOS-RUNTIME.md`) or a program launcher (`docs/DOS-LAUNCHER.md`). The closed-source ones are put in at build time as
   binaries and are never in this repository.
 - **Apps from a card** (`docs/APPS.md`): a `.deb` copied to `pockette/install/` on a card is unpacked by the menu.

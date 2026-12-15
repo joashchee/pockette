@@ -1,0 +1,29 @@
+#!/bin/sh
+# pockette-run-hydrolik [hydrolik's own arguments]: starts Hydrolik, ansiapps' music player (docs/HYDROLIK.md), as PlayFont is started:
+# SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, and its own files (library, playlists, settings; the music it plays in its music
+# folder) in a Hydrolik folder on the data card when one is open, else on the games card. The folder is settled here (--data), so Hydrolik
+# never asks where its data is. It decodes nothing itself: it runs the image's nttplay. Select and Start held for 2 s end it if it hangs
+# (pockette-quit), which signals only its own process group. Its output goes to hydrolik.log in the unit's folder.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/appdata.sh"
+# one added from a card (pockette-apps) that is newer than the image's wins
+BIN=${POCKETTE_HYDROLIK:-$(pockette-apps bin hydrolik 2>/dev/null || echo /usr/bin/hydrolik)}
+[ -x "$BIN" ] || { echo "pockette-run-hydrolik: Hydrolik is not in this image" >&2; exit 1; }
+export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
+if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
+DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
+USE=$(pk_app_dir Hydrolik)
+export R3I6NOS_ROMS="$ROMS" R3I6NOS_DATA_CARD="$DC" R3I6NOS_APP_DATA="$USE" HOME="$USE" TMPDIR=${TMPDIR:-/tmp}
+LOG=$(pk_unit_dir 2>/dev/null)/hydrolik.log; { : > "$LOG"; } 2>/dev/null || LOG=/tmp/hydrolik.log
+{ echo "== $(date '+%Y-%m-%d %H:%M:%S') hydrolik $*"; echo "data: $USE (data card: ${DC:-none})"; echo "gpu: ${POCKETTE_GPU:-?}"; } >> "$LOG"
+# an explicit --data (or a report run) from the caller wins; otherwise the folder above
+case " $* " in *" --data "*) ;; *) set -- --data "$USE" "$@" ;; esac
+setsid "$BIN" "$@" >> "$LOG" 2>&1 < /dev/null &
+GP=$!
+have pockette-quit && { pockette-quit "$GP" >> "$LOG" 2>&1 & QP=$!; }
+trap 'kill -TERM "-$GP" 2>/dev/null' TERM INT
+wait "$GP"; rc=$?
+[ -n "${QP:-}" ] && kill "$QP" 2>/dev/null
+echo "== exit $rc" >> "$LOG"; sync
+exit "$rc"

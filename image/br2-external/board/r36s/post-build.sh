@@ -119,9 +119,31 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     rm -rf "$W"
   else echo "post-build: no PK_PLAYFONT_DIR with PlayFont.deb: no PlayFont (the menu says so)"; fi
 fi
+# Hydrolik (ansiapps' music player; proprietary, free for the R36S): only as the Hydrolik.deb its own build makes, never in this repository.
+# PK_HYDROLIK_DIR (image/build.sh --hydrolik DIR) holds Hydrolik.deb; its program and its notices are unpacked into the graphics image
+# (docs/HYDROLIK.md). It needs SDL2, libc, libm and libgcc_s, which the image has, and nttplay (--ntt) to decode; without nttplay it says so.
+if [ -d "$T/usr/lib/pockette-runtimes" ]; then
+  rm -f "$T/usr/bin/hydrolik"; rm -rf "$T/usr/share/pockette/licences/hydrolik"
+  HYD=${PK_HYDROLIK_DIR:-}
+  if [ -n "$HYD" ] && [ -f "$HYD/Hydrolik.deb" ]; then
+    W=$(mktemp -d); ( cd "$W" && ar x "$HYD/Hydrolik.deb" && tar xf data.tar.* ) || { echo "post-build: Hydrolik.deb cannot be unpacked" >&2; exit 1; }
+    b=$W/usr/games/hydrolik
+    if [ -f "$b" ] && od -A n -t x1 -j 18 -N 2 "$b" | grep -q 'b7 00'; then   # ELF machine 0xb7: aarch64
+      install -m 0755 "$b" "$T/usr/bin/hydrolik"
+      mkdir -p "$T/usr/share/pockette/licences/hydrolik"
+      for n in NOTICE copyright ANSIapps-Mono-LICENSE-MIT; do
+        [ -f "$W/usr/share/doc/hydrolik/$n" ] || { echo "post-build: Hydrolik.deb lacks its notice $n" >&2; exit 1; }
+        install -m 0644 "$W/usr/share/doc/hydrolik/$n" "$T/usr/share/pockette/licences/hydrolik/$n"
+      done
+      echo "post-build: Hydrolik $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from Hydrolik.deb"
+      [ -x "$T/usr/bin/nttplay" ] || echo "post-build: Hydrolik is in but nttplay is not (image/build.sh --ntt): it will say it cannot play"
+    else echo "post-build: Hydrolik.deb has no arm64 hydrolik: the image has no Hydrolik"; fi
+    rm -rf "$W"
+  else echo "post-build: no PK_HYDROLIK_DIR with Hydrolik.deb: no Hydrolik (the menu says so)"; fi
+fi
 # the versions of the apps built in, so pockette-apps only takes a newer one from a card (docs/APPS.md)
 rm -rf "$T/usr/share/pockette/builtin"; mkdir -p "$T/usr/share/pockette/builtin"
-for app in nttfiles:${PK_NTTFILES_DIR:-}/NTTFiles.deb playfont:${PK_PLAYFONT_DIR:-}/PlayFont.deb; do
+for app in nttfiles:${PK_NTTFILES_DIR:-}/NTTFiles.deb playfont:${PK_PLAYFONT_DIR:-}/PlayFont.deb hydrolik:${PK_HYDROLIK_DIR:-}/Hydrolik.deb; do
   n=${app%%:*}; f=${app#*:}
   [ -x "$T/usr/bin/$n" ] && [ -f "$f" ] || continue
   W=$(mktemp -d); ( cd "$W" && ar x "$f" && tar xf control.tar.* ) && sed -n 's/^Version:[ ]*//p' "$W/control" > "$T/usr/share/pockette/builtin/$n.version"; rm -rf "$W"

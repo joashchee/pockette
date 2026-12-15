@@ -82,6 +82,7 @@ n=${1##*/}
 echo "Input device name: fake"; echo "    Event code 2 (SW_HEADPHONE_INSERT) state 0"
 exec tail -f -n 0 "$FAKE/ev.$n"
 EOT
+export SC_RATES=none   # the sound check's rate step has its own test (test_sound_rate.sh)
 cat > "$B/aplay" <<'EOT'
 #!/bin/sh
 # counts the plays; a play can switch the jack or move the volume, as a person's hands would while it plays
@@ -257,6 +258,7 @@ printf 'down
 down
 down
 down
+down
 a
 down
 down
@@ -283,6 +285,7 @@ down
 down
 down
 down
+down
 a
 down
 a
@@ -303,6 +306,7 @@ down
 down
 down
 down
+down
 a
 down
 a
@@ -314,6 +318,7 @@ eof
 PK_KEYFILE="$W/keys3" $SH "$B/pockette-menu" > "$W/menu3.out" 2>&1 < /dev/null
 chk "menu: Pad test runs pockette-pong and shows its summary" "grep -q 'Pad test (Pong)' $W/menu3.out && grep -q 'controls pressed: 3 of 19' $W/menu3.out && grep -q 'Saved: .*pockette-units/' $W/menu3.out"
 printf 'down
+down
 down
 down
 down
@@ -330,7 +335,7 @@ PK_KEYFILE="$W/keys4" $SH "$B/pockette-menu" > "$W/menu4.out" 2>&1 < /dev/null
 chk "menu: Pad test, B goes back without starting the game" "grep -q 'A = start' $W/menu4.out && ! ls $R/boot/pockette-units/*/pong-1.txt >/dev/null 2>&1"
 rm -f "$B/pockette-pong"
 # NTTFiles, DOS and Settings > Data card (docs/NTTFILES.md, DATA-CARD.md): without their programs each says so and the menu goes on
-printf 'down\na\na\ndown\ndown\na\na\ndown\ndown\ndown\na\na\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys5"
+printf 'down\na\na\ndown\ndown\na\na\ndown\ndown\ndown\na\na\ndown\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys5"
 PK_KEYFILE="$W/keys5" $SH "$B/pockette-menu" > "$W/menu5.out" 2>&1 < /dev/null
 chk "menu: NTTFiles and DOS are top items, and say when the image lacks them" "grep -q 'NTTFiles: not in this image' $W/menu5.out && grep -q 'DOS: not in this image' $W/menu5.out"
 chk "menu: PlayFont is a top item, and says when the image lacks it" "grep -q 'PlayFont: not in this image' $W/menu5.out"

@@ -17,7 +17,7 @@ while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-
 
 # The menu is nested (decided by the maintainer 2026-12-08): a short top list, each group a list of its own, and every item is
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
-TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
+TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics >|Settings >|Power off"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check"
 GRAPHICS="Graphics driver|Graphics compare"
@@ -28,7 +28,7 @@ DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 # Without the file pockette/developer on BOOT the development and debugging items are hidden (docs/UI.md); the pad test where it is not in the
 # image is hidden too.
 if [ ! -e "$R/boot/pockette/developer" ]; then
-  TOP="Games|NTTFiles|DOS|PlayFont|Sound >|Checks and reports >|Settings >|Power off"
+  TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Settings >|Power off"
   SOUND="Sound check|Output: mono/stereo|Sound status"
   CHECKS="Pad test (Pong)|Device report|MIDI check|Button check"
   BATTERY="Battery status|Use by app|Battery history|Clear battery history"
@@ -495,6 +495,12 @@ run_playfont() {   # PlayFont, the SoundFont and synth host (docs/PLAYFONT.md); 
   cls; echo "Starting PlayFont..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit),"; echo "or hold Select and Start."
   run_program PlayFont "$RUN/playfont.log" pockette-run-playfont
 }
+run_hydrolik() {   # Hydrolik, the music player (docs/HYDROLIK.md); its files and music folder go on the data card when one is in
+  { have pockette-run-hydrolik && { [ -x "$R/usr/bin/hydrolik" ] || pockette-apps bin hydrolik >/dev/null 2>&1; }; } || { cls; echo "Hydrolik: not in this image (a build with Hydrolik.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  appdata_ask Hydrolik || return 0
+  cls; echo "Starting Hydrolik..."; echo; echo "Leave it from its menu, or hold Select and Start."
+  run_program Hydrolik "$RUN/hydrolik.log" pockette-run-hydrolik
+}
 run_dos_shell() {   # a DOS prompt: C: is DOS/DOSBOOT, D: is DOS/DOSDATA, on the data card if one is in (docs/DOS-RUNTIME.md)
   have pockette-dos-shell || { cls; echo "DOS: not in this image (the graphics image has it)."; echo; echo "Press a button."; wait_key; return 0; }
   # with LAUNCHER in the image, DOS goes straight into it (its DOS prompt is inside)
@@ -761,7 +767,7 @@ install_apps() {   # apps dropped in pockette/install on a card (docs/APPS.md): 
   drop_keys
 }
 top_items() {   # the top list, with the added apps that have no item of their own before "Sound >"
-  _added=$(have pockette-apps && pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont' | tr '\n' '|')
+  _added=$(have pockette-apps && pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont|hydrolik' | tr '\n' '|')
   printf '%s' "$TOP" | sed "s#|Sound >#|${_added}Sound >#"
 }
 run_app() {   # an app added from a card
@@ -800,6 +806,7 @@ do_item() {   # do_item NAME: what each item does
     "NTTFiles") run_nttfiles ;;
     "DOS") run_dos_shell ;;
     "PlayFont") run_playfont ;;
+    "Hydrolik") run_hydrolik ;;
     "Data card >") sub_menu "Data card" "$DATACARD" ;;
     "Boot card >") sub_menu "Boot card" "$BOOTCARD" ;;
     "Grow EASYROMS to fill card") card_grow ;;

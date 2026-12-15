@@ -618,12 +618,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [M] On the unit: a USB sound card and idle power on our kernel. (USB MIDI is answered: an FM-1 works both ways, `midi-check-1`, 2026-12-12.)
 - [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
-- [ ] [M] **Hydrolik built into the image** (decided by the maintainer 2026-12-14, Hydrolik's D8): `image/build.sh --hydrolik DIR`, DIR holding
-  the `Hydrolik.deb` its own build makes (arm64, needs only SDL2, libc, libm, libgcc_s; 616 KiB). As PlayFont's throughout: post-build unpacks
-  `usr/games/hydrolik` and its notices (copyright, NOTICE, ANSIapps Mono's MIT licence) into the licences folder after an arm64 check; a menu item
-  *Hydrolik* with a launcher like `pockette-run-playfont` (`--data DIR`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`;
-  `pockette-apps bin hydrolik` wins when newer); it needs nttplay (`--ntt`) and says so without it. Releases carry its binary only, never its
-  source (proprietary, free for the R36S). Then a unit session: start, play through speaker and earphones, Select+Start keeps the resume point.
+- [x] **Hydrolik built into the image** (2026-12-15, `docs/HYDROLIK.md`; decided by the maintainer 2026-12-14): `image/build.sh --hydrolik DIR`
+  unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
+  (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.
+  `tests/test_hydrolik.sh`, the menu tests. No image built with it yet.
+- [ ] [S] On the unit, with an image built `--hydrolik --ntt`: Hydrolik starts, plays through the speaker and earphones, Select+Start quit keeps
+  the resume point, its report; a USB headset toast.
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**

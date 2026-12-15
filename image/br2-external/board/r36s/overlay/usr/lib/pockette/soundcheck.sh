@@ -83,7 +83,8 @@ sc_rate_eff() { awk -v f="$1" -v cs="$2" 'BEGIN { if (cs <= 0) print 0; else pri
 # sc_rate: plays 4 s of silence at 16, 44.1 and 48 kHz straight to the hardware (hw:, no resampling) and times it, so the rate the I2S clock
 # really gives shows: mainline left the I2S source at 100 MHz and the first playback pushed it to 1200 MHz, twice the PX30's rating, and
 # 48 kHz then played at 20-41 kHz on a V30 and a V20 (Gizlet OS fc6640f; docs/R36S-AUDIO.md). Silent: nothing is heard. Over 3 % off fails.
-sc_rate() {
+sc_rate() {   # SC_RATES=none skips it (other tests of the sound check)
+  [ "${SC_RATES:-}" = none ] && return 0
   _dk=$R/sys/kernel/debug
   [ -d "$_dk/clk" ] || mount -t debugfs debugfs "$_dk" 2>/dev/null
   for _r in ${SC_RATES:-16000 44100 48000}; do

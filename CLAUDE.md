@@ -24,6 +24,8 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   (`image/build.sh --launcher DIR`, `docs/DOS-LAUNCHER.md`); its source never comes into this repository.
 - **PlayFont** (ansiapps' SoundFont and synth host, proprietary, sold; decided 2026-12-12): releases carry it too, as a binary only
   (`image/build.sh --playfont DIR`, `docs/PLAYFONT.md`); its source never comes into this repository.
+- **Hydrolik** (ansiapps' music player, proprietary, free for the R36S; decided 2026-12-14): built into the image and carried by releases as a
+  binary only (`image/build.sh --hydrolik DIR`, `docs/HYDROLIK.md`); its source never comes into this repository.
 - **Reuse from r3i6nos:** the menu and theme in the first slice; ports one at a time after it. **Runtimes: parity with r3i6nos is
   non-negotiable** (decided 2026-12-08): every runtime r3i6nos ships is in the graphics image, its space allowed past bare bones
   (`docs/RUNTIMES.md`); games follow r3i6nos's input mapping and theme. The menu is nested, its items chosen by name.
