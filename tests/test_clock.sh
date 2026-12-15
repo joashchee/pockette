@@ -52,5 +52,17 @@ printf '1416\r\n' > "$R/boot/pockette/game-mhz.txt"
 chk "pockette/game-mhz.txt names the game clock (DOS line ends too)" "[ \"\$(run pk_game_mhz)\" = 1416 ]"
 chk "POCKETTE_GAME_MHZ wins over the file; keep means none" "[ \"\$(POCKETTE_GAME_MHZ=1512 run pk_game_mhz)\" = 1512 ] && [ -z \"\$(POCKETTE_GAME_MHZ=keep run pk_game_mhz)\" ]"
 
+# the thermal policy: the SoC zone only, only a policy it offers, the BOOT switch keeps step_wise
+T=$R/sys/class/thermal; mkdir -p "$T/thermal_zone0" "$T/thermal_zone1"
+tz() { echo soc-thermal > "$T/thermal_zone0/type"; echo gpu-thermal > "$T/thermal_zone1/type"
+  for z in 0 1; do echo step_wise > "$T/thermal_zone$z/policy"; echo "$1" > "$T/thermal_zone$z/available_policies"; done; }
+tz "step_wise power_allocator"; run pk_thermal_policy; rc=$?
+chk "power_allocator set on the SoC zone, the GPU zone left alone" "[ $rc = 0 ] && [ \"\$(cat $T/thermal_zone0/policy)\" = power_allocator ] && [ \"\$(cat $T/thermal_zone1/policy)\" = step_wise ]"
+tz "step_wise"; run pk_thermal_policy; rc=$?
+chk "a kernel without power_allocator: nothing written, non-zero" "[ $rc != 0 ] && [ \"\$(cat $T/thermal_zone0/policy)\" = step_wise ]"
+tz "step_wise power_allocator"; : > "$R/boot/pockette/thermal-step-wise"; run pk_thermal_policy; rc=$?
+chk "pockette/thermal-step-wise on BOOT keeps step_wise" "[ $rc != 0 ] && [ \"\$(cat $T/thermal_zone0/policy)\" = step_wise ]"
+rm -f "$R/boot/pockette/thermal-step-wise"
+
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

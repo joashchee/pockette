@@ -31,6 +31,7 @@ DMCD=; for d in "$R"/sys/class/devfreq/*; do case $(basename "$d") in *dmc*) DMC
 if [ -n "$DMCD" ]; then E INFO "ddr clock" "$(($(rd "$DMCD/cur_freq" | grep . || echo 0) / 1000000)) MHz (offered $(rd "$DMCD/available_frequencies"); docs/MEMORY-CLOCK.md)"
 else E INFO "ddr clock" "no DDR clock driver: the loader's clock"; fi
 E INFO temperature "$(rd "$R/sys/class/thermal/thermal_zone0/temp") m C"
+E INFO thermal "$(for z in "$R"/sys/class/thermal/thermal_zone*; do [ -r "$z/type" ] && printf '%s %s; ' "$(rd "$z/type")" "$(rd "$z/policy")"; done)"
 
 S power
 for p in "$R"/sys/class/power_supply/*; do

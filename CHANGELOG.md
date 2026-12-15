@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **Heat is held by power, not by steps:** the processor's thermal zone uses the `power_allocator` governor, which another R36S
+  firmware found holds four busy cores near 82 C where the kernel's default let them reach the 115 C power-off. The device report lists it.
 - **The second card slot works.** Enabled at boot it stopped the unit before the screen came up, every way it was tried; added by the kernel
   after boot, a card in it opened at `/roms2` on a unit (2026-12-13). The boot scripts now ask for it, so a data card opens a few seconds after
   the menu. It runs at high speed (about 18 MB/s read), not the faster UHS modes yet.

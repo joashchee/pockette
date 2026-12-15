@@ -30,6 +30,15 @@ mainline does not do; it is not offered. The opt-in machinery stays (`clock.sh` 
 is at boot. The menu, the boot and idle stay on the plain table (1296 MHz at most). The thermal trips apply at every clock: the SoC zone
 starts limiting at 70 C and cools the CPU from 85 C (critical 115 C, `px30.dtsi`).
 
+## Heat: the thermal governor (2026-12-15)
+
+Our kernel's default thermal governor is `step_wise` (TreeOS's 6.12 config; `power_allocator` is built in but not chosen). Arch R
+(github.com/archr-linux/Arch-R `dbe2ff6`, 2026-12-01) saw `step_wise` let four busy cores at 1.3 GHz pass 100 C in 10 s on a Soy Sauce and
+reach the 115 C critical trip, which powers the unit off; `power_allocator` held the same load near 82 C. So `S01base` puts the SoC zone
+(`soc-thermal`) under `power_allocator` at boot (`pk_thermal_policy` in `clock.sh`); the GPU zone keeps its own. An empty file
+`pockette/thermal-step-wise` on BOOT keeps `step_wise`. The device report's `thermal` line lists each zone's policy. **Not run on a unit:** the
+Clock check's busy-cores step under it (peak heat, lowest clock) is the test.
+
 ## How a game or a check asks for a clock
 
 `/usr/lib/pockette/clock.sh` (sourced by `pockette-run-game`, `pockette-dos-check`, the menu and the report):

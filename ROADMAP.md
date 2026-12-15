@@ -145,10 +145,11 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
 - [ ] [S] Thermal: the trip points are read from the tree (2026-12-08, `docs/CLOCK.md`: passive 70 and 85 C, critical 115 C, the CPU cooled from
   85 C); left: the cooling behaviour on our kernel, which the Clock check's lowest clock and peak heat show (4 busy cores reached 85 C and 816 MHz on
   TreeOS). Decide the sustained-clock policy from it before any speed claim.
-- [ ] [S] Thermal governor: our kernel's default is `step_wise` (`treeos-6.12.config`; `power_allocator` is built but not chosen). Arch R
-  (github.com/archr-linux/Arch-R `dbe2ff6`, 2026-12-01) saw `step_wise` let four busy cores pass 100 C in 10 s on a Soy Sauce and hit the 115 C
-  power-off, where `power_allocator` held about 82 C. Set the `soc-thermal` zone's policy to `power_allocator` at boot, then rerun the Clock
-  check's busy-cores step on the unit for peak heat and the lowest clock. Read 2026-12-15, untested by us.
+- [x] Thermal governor (2026-12-15, `docs/CLOCK.md`): `S01base` puts the `soc-thermal` zone under `power_allocator` (our kernel defaults to
+  `step_wise`, which let four cores reach the 115 C power-off on a Soy Sauce in Arch R's test); `pockette/thermal-step-wise` on BOOT keeps the old
+  one; the report lists each zone's policy. `tests/test_clock.sh`. Not run on a unit.
+- [ ] [S] On the unit, with that image: the Clock check's busy-cores step: peak heat and lowest clock under `power_allocator` (85 C and 816 MHz on
+  TreeOS under `step_wise`), and the report's `thermal` line.
 - [ ] [S] Sound pitch: Gizlet OS (github.com/gizlet/os `fc6640f`, 2026-12-12) measured mainline playing 48 kHz at 20-41 kHz on a V30 and a V20,
   because the first playback moves `clk_i2s1_src` to 1200 MHz, twice what the PX30's fractional dividers are rated for. On the unit: play
   44.1 and 48 kHz and read the real rate (`hw_ptr` over time) and `clk_i2s1_src` in `/sys/kernel/debug/clk/clk_summary`. If ours does it, cap the

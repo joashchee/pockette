@@ -31,5 +31,7 @@ if [ -x /usr/bin/pockette-cards ]; then ( nice -n 19 /usr/bin/pockette-cards tid
 echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
 # same backlight as the TreeOS measurements (105 of 160) so power figures compare; a setting in the menu later
 echo "${POCKETTE_BACKLIGHT:-105}" > /sys/class/backlight/backlight/brightness 2>/dev/null
+# the SoC's thermal zone under power_allocator, not the kernel's step_wise (docs/CLOCK.md); pockette/thermal-step-wise on BOOT keeps step_wise
+. /usr/lib/pockette/clock.sh && pk_thermal_policy
 # last: the root file system is read-only from here on
 mount -o remount,ro / 2>/dev/null

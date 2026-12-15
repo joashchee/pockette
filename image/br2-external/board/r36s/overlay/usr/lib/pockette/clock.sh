@@ -133,3 +133,18 @@ pk_gpu_hold() {
   return 1
 }
 pk_gpu_release() { [ -n "${GPU_HELD:-}" ] && [ -n "$GPU_GOV0" ] && { echo "$GPU_GOV0" > "$GPU_HELD/governor"; } 2>/dev/null; GPU_HELD=; return 0; }
+
+# The SoC's thermal zone under the power_allocator governor (docs/CLOCK.md): our kernel's default is step_wise, which let four busy cores pass
+# 100 C in 10 s and reach the 115 C power-off on a Soy Sauce, where power_allocator held about 82 C (Arch R dbe2ff6, read 2026-12-15; untested
+# here). Writes only where the zone offers it; an empty file pockette/thermal-step-wise on the boot drive keeps the kernel's default.
+# pk_thermal_policy [POLICY]: 0 when at least one zone took it.
+pk_thermal_policy() {
+  _tp=${1:-power_allocator}; _tn=0
+  [ -e "$R/boot/pockette/thermal-step-wise" ] && [ -z "${1:-}" ] && return 1
+  for _tz in "$R"/sys/class/thermal/thermal_zone*; do
+    [ "$(_ck_rd "$_tz/type")" = soc-thermal ] || continue
+    case " $(_ck_rd "$_tz/available_policies") " in *" $_tp "*) ;; *) continue;; esac
+    echo "$_tp" > "$_tz/policy" 2>/dev/null && [ "$(_ck_rd "$_tz/policy")" = "$_tp" ] && _tn=$((_tn + 1))
+  done
+  [ "$_tn" -gt 0 ]
+}
