@@ -212,6 +212,12 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   Measure both again alike; the Wi-Fi chip is powered with no driver (and Pockette cannot switch it off yet: the Wi-Fi item).
 - [ ] [L] A loader a release can carry (blocks the first release): the same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
   with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.
+  **Two leads with published source (read 2026-12-15, neither run by us):** andr36oid's mainline U-Boot v2026.10 for the R36S family
+  (github.com/andr36oid/uboot-mainline, branch `andr36oid`: board `gameconsole/r36s`, panel and boot logo from the BOOT DTB, RK817 gauge and
+  charge screen, `boot.ini`; rkbin DDR v2.12 and BL31 v1.34 fetched by commit and SHA-256) and Andre Renaud's U-Boot v2026.10
+  (github.com/AndreRenaud/u-boot-r36s, branch `r36s-v2026.10`, built by his Buildroot `r36s-2026.08`; 1.0 s from reset to the kernel). Either may
+  be closer than rebuilding Hardkernel's 2017.09 or making stage 2b's `odroid-go2` config work; read both before choosing. BL31 v1.37 fixes a DDR
+  frequency-change panic our DMC driver can hit (Arch R `dd31fcb`).
 - [ ] [M] **Our own loader on a card (stage 2b, `--own-loader`)**: the card image is made (2026-12-11): our U-Boot at sector
   64, BOOT with `extlinux.conf`, the system, EASYROMS; `tests/test_card_image.sh`. Left: write it to a spare card and see whether `odroid-go2`'s
   U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device tree; then U-Boot's log saved on BOOT. **Blocked: the unit.**
