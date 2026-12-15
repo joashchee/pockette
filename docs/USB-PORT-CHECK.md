@@ -54,6 +54,12 @@ scripts and its services. **Not run on the unit yet**: whether USB headphones pl
 - **The USB-C port's 5 V there is the power chip's:** `BOOST` always on and `OTG_SWITCH` on from boot (`regulator-boot-on`); there is no
   GPIO `vcc_host` regulator in that tree. Under Pockette `0xb4` read `0x02` (OTG switch off); switching it on later changed nothing, but that
   was after the kernel had given up.
+- **Which driver takes the radio at boot (read 2026-12-15 from the card's root):** nothing names one. No `/etc/modules` or `modules-load.d`
+  entry, no modprobe options for it, `importwifi.sh` only imports a network from `wifikeyfile.txt`. The kernel's alias table offers two for
+  both `0bda:8179` and `0bda:0179`: Realtek's vendor `8188eu` (`rockchip_wlan/rtl8188eu`) and staging's `r8188eu`; `rtl8xxxu`, `rtlwifi` and
+  `rtl8192cu` are blacklisted in `modprobe.d/blacklist.conf`. The `p2p0` interface seen on the unit is the vendor driver's, so `8188eu` is the
+  one bound. Firmware `rtlwifi/rtl8188eufw.bin`. For our 6.12 kernel the lead stays mainline `rtl8xxxu` (it gained RTL8188EU support upstream;
+  to confirm in 6.12's source), the vendor driver being what the other firmwares on this board use.
 - USB audio is built into that kernel; the USB controller driver is a module (which is how the toggle can reload it). The sound is moved to
   the USB card by a script polling once a second, as Pockette's `pockette-hotplug` does.
 

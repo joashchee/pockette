@@ -132,7 +132,8 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
   Kept by the maintainer, never in this repository.
 - [x] **The same card's head image** (2026-12-14): MBR, loader, BOOT and root, 11010031104 bytes, 2.3 GB compressed; its root read in Docker:
   ArkOS for R3XS clones on Ubuntu 19.10, kernel 4.4.189, Realtek's vendor `8188eu.ko` among three drivers for the radio.
-- [ ] [S] Which Wi-Fi driver the stock card loads at boot, and how (its `importwifi.sh` and modprobe files): a lead for the radio on our kernel.
+- [x] Which Wi-Fi driver the stock card loads at boot (2026-12-15, `docs/USB-PORT-CHECK.md`): none is named; udev loads by alias, and Realtek's
+  vendor `8188eu` binds (its `p2p0`), staging `r8188eu` matching too; `rtl8xxxu` and `rtlwifi` blacklisted. `importwifi.sh` only imports a network.
 - [x] Facts in the R36S notes say which units they were seen on (2026-12-13: a table of the two units, ID, memory, panel). Neither board name read yet.
 - [x] Pong's vblank probe (2026-12-13): it timed a partial first frame (81 and 95 Hz for the 77.4 Hz panel, 2026-12-12); now it syncs first and takes
   the median of nine. **Not run on a unit**: the next Pong run's `INFO pacing` line should read about 77 Hz.
@@ -619,6 +620,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [M] On the unit: a USB sound card and idle power on our kernel. (USB MIDI is answered: an FM-1 works both ways, `midi-check-1`, 2026-12-12.)
 - [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
+- [ ] [M] **Hydrolik built into the image** (decided by the maintainer 2026-12-14, Hydrolik's D8): `image/build.sh --hydrolik DIR`, DIR holding
+  the `Hydrolik.deb` its own build makes (arm64, needs only SDL2, libc, libm, libgcc_s; 616 KiB). As PlayFont's throughout: post-build unpacks
+  `usr/games/hydrolik` and its notices (copyright, NOTICE, ANSIapps Mono's MIT licence) into the licences folder after an arm64 check; a menu item
+  *Hydrolik* with a launcher like `pockette-run-playfont` (`--data DIR`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`;
+  `pockette-apps bin hydrolik` wins when newer); it needs nttplay (`--ntt`) and says so without it. Releases carry its binary only, never its
+  source (proprietary, free for the R36S). Then a unit session: start, play through speaker and earphones, Select+Start keeps the resume point.
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**
