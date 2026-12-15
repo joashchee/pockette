@@ -76,6 +76,11 @@ replug changed nothing. Then usbcore's `old_scheme_first` = 1 and `dwc2` unbound
 Audio") failed once more and came on the next try, and played in NTTFiles and Hydrolik. Which of the two (the OTG switch, the old scheme) the
 restart needs is not known yet; the switch alone was not enough. The radio's supply (LDO9) was off throughout and was never switched.
 
+**Pockette now does this by itself (2026-12-15, not run on a unit):** when the radio leaves the bus and no other device has come up in its
+place 3 s later, `pockette-hotplug` says "Starting the USB-C device: the USB port restarts" and runs the same three steps once (`usbc.sh`:
+the OTG switch on, `old_scheme_first`, `dwc2` unbound and bound). It does not try again until the radio is back. On a board without the radio
+nothing happens. Left to find out on the unit: which of the two settings is needed, and whether the radio comes back when the device is unplugged.
+
 ## What it does
 
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks

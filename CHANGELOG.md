@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **USB headphones on a board with built-in Wi-Fi:** plugging them in now restarts the USB port by itself, as the USB port check did when
+  they first played on such a unit.
 - **Restart is in the Power menu,** beside Sleep and Power off.
 - **Hydrolik, ansiapps' music player, is in the menu** (in images built with it): your music from its folder on the data card or the
   games card, played by the image's own decoder.

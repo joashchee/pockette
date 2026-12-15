@@ -17,6 +17,7 @@
 # disagree are errors, because that is the clue the audio bug leaves.   usage: pockette-hotplug [run|status]
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/gauge.sh"
+. "${PK_LIB:-/usr/lib/pockette}/usbc.sh"
 POLL=${PK_POLL:-4}
 FIFO=$RUN/q
 SOUND=${PK_SOUND:-pockette-sound}
@@ -110,8 +111,21 @@ usb_devices_changed() {   # usb_devices_changed quiet|say: against what was ther
     [ -e "$_f" ] || continue
     case " $USB_SET " in *" ${_f##*/} "*) continue ;; esac
     UN=; read -r UN < "$_f"; rm -f "$_f"
+    [ "$UN" = "Wi-Fi radio" ] && [ "$1" = say ] && [ ! -e "$RUN/usbc-restarted" ] && pk_cs > "$RUN/usbc-pending"   # usbc_tick looks again in 3 s
     [ "$1" = say ] && [ -n "$UN" ] && { if [ "$UN" = "Wi-Fi radio" ]; then q info "Wi-Fi radio off: a USB-C device has the USB bus"; else q info "USB removed: $UN"; fi; }
   done
+  for _f in "$RUN"/usb/*; do [ -e "$_f" ] || continue; _n=; read -r _n < "$_f"; [ "$_n" = "Wi-Fi radio" ] && rm -f "$RUN/usbc-restarted" "$RUN/usbc-pending"; done
+}
+# usbc_tick: 3 s after the radio left the bus, if no other device came up in its place, restart the USB controller once (usbc.sh): a device in
+# the USB-C port of a board with the radio comes up only after that (u-2c9ef08c, 2026-12-15). Once until the radio is back.
+usbc_tick() {
+  [ -e "$RUN/usbc-pending" ] || return 0
+  _t0=; read -r _t0 < "$RUN/usbc-pending"; [ $(( $(pk_cs) - ${_t0:-0} )) -ge "${PK_USBC_AFTER:-300}" ] || return 0
+  rm -f "$RUN/usbc-pending"
+  for _d in $USB_SET; do _n=; read -r _n < "$RUN/usb/$_d" 2>/dev/null; [ "$_n" = "Wi-Fi radio" ] || return 0; done   # something came: leave it
+  : > "$RUN/usbc-restarted"
+  q info "Starting the USB-C device: the USB port restarts"
+  pk_usbc_restart >> "$RUN/usbc.log" 2>&1 || q error "The USB port did not restart: USB is off until the unit restarts. Press a key"
 }
 # power ports and battery: a change must be seen on two looks in a row
 poll_watch() {
@@ -122,6 +136,7 @@ poll_watch() {
   while :; do
     mmc_set; [ "$MMC" != "$mmc" ] && { mmc=$MMC; card_changed; }
     usb_set; [ "$USB_SET" != "$usbs" ] && { usbs=$USB_SET; usb_devices_changed say; }
+    usbc_tick
     for p in "$R"/sys/class/power_supply/*; do
       [ -d "$p" ] || continue
       n=${p##*/}; t=; read -r t < "$p/type" 2>/dev/null

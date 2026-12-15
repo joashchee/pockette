@@ -1,0 +1,24 @@
+# The USB-C port on boards whose built-in Wi-Fi radio shares it (docs/USB-PORT-CHECK.md). Sourced after common.sh, never run. busybox ash, dash, bash.
+# A device plugged into the USB-C port takes the bus from the radio, but on the Wi-Fi unit it then failed to come up (-71) until the USB
+# controller was restarted with the power chip's OTG switch on and usbcore's older enumeration scheme (on a unit, 2026-12-15, u-2c9ef08c:
+# a USB-C headset then played). Which of the two the restart needs is not known yet, so both are set, as the stock firmware's Wi-Fi switch does.
+PK_USBC_DEV=${PK_USBC_DEV:-ff300000.usb}
+PK_USBC_DWC2=$R/sys/bus/platform/drivers/dwc2
+PK_USBC_SCHEME=$R/sys/module/usbcore/parameters/old_scheme_first
+# RK817 POWER_EN_REG(3) 0xb4: OTG_SWITCH is bit 2, its write enable bit 6, so 0x44 switches it on and touches nothing else
+_usbc_wait() { _uw=0; while [ "$_uw" -le "${PK_USBC_TRIES:-10}" ]; do if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi; sleep 0.5; _uw=$((_uw + 1)); done; return 1; }
+# pk_usbc_restart: the OTG switch on, the old scheme, the controller unbound and bound again. Every USB device drops off for a moment.
+# 0 when the controller came back; prints what it did, one line each.
+pk_usbc_restart() {
+  [ -e "$PK_USBC_DWC2/$PK_USBC_DEV" ] && [ -w "$PK_USBC_DWC2/unbind" ] || { echo "usbc: no $PK_USBC_DEV on dwc2: nothing restarted"; return 1; }
+  if command -v "${PK_I2CSET:-i2cset}" >/dev/null 2>&1; then
+    "${PK_I2CSET:-i2cset}" -f -y "$I2C_BUS" "$I2C_ADDR" 0xb4 0x44 2>/dev/null && echo "usbc: OTG switch on" || echo "usbc: OTG switch: the write failed"
+  fi
+  [ -w "$PK_USBC_SCHEME" ] && printf 1 > "$PK_USBC_SCHEME" 2>/dev/null && echo "usbc: old_scheme_first on"
+  printf '%s' "$PK_USBC_DEV" > "$PK_USBC_DWC2/unbind" 2>/dev/null
+  _usbc_wait "$PK_USBC_DWC2/$PK_USBC_DEV" gone || echo "usbc: still bound after unbind"
+  sleep "${PK_USBC_PAUSE:-1}"
+  printf '%s' "$PK_USBC_DEV" > "$PK_USBC_DWC2/bind" 2>/dev/null
+  if _usbc_wait "$PK_USBC_DWC2/$PK_USBC_DEV" there; then echo "usbc: controller bound again"; return 0; fi
+  echo "usbc: the controller did not bind again"; return 1
+}

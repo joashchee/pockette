@@ -93,7 +93,8 @@ EOT
 printf '#!/bin/sh\nexit 0\n' > "$B/pockette-cue"
 chmod +x "$B"/*
 for f in pockette-sound pockette-hotplug pockette-menu pockette-sound-check pockette-report; do cp "$OV/usr/bin/$f" "$B/$f"; chmod +x "$B/$f"; done
-export POCKETTE_ROUTE=jack POCKETTE_VOLUME=170 FAKE=$D PATH="$B:$PATH" PK_ROOT=$R PK_LIB="$OV/usr/lib/pockette" PK_NAP=0 PK_SETTLE=0.01 PK_WAIT=1 PK_CUES="$W/cues" PK_BOUNCE=0.05 PK_POLL=1 PK_USBPOLL=0.3
+printf '#!/bin/sh\necho "$*" >> "%s/i2cset.calls"\n' "$W" > "$W/i2cset-otg"; chmod +x "$W/i2cset-otg"   # the USB-C restart's OTG switch (usbc.sh)
+export POCKETTE_ROUTE=jack POCKETTE_VOLUME=170 FAKE=$D PATH="$B:$PATH" PK_ROOT=$R PK_LIB="$OV/usr/lib/pockette" PK_NAP=0 PK_SETTLE=0.01 PK_WAIT=1 PK_CUES="$W/cues" PK_BOUNCE=0.05 PK_POLL=1 PK_USBPOLL=0.3 PK_USBC_TRIES=0 PK_USBC_PAUSE=0 PK_USBC_AFTER=0 PK_I2CSET=$W/i2cset-otg
 python3 "$OV/../gen-cues.py" "$W/cues" >/dev/null 2>&1
 
 # ---------------------------------------------------------------- pockette-sound
@@ -196,9 +197,12 @@ chk "a hub and a sound card are left to themselves" "! grep -q 'USB connected: H
 rm -rf "$U/1-1" "$U/1-2" "$U/1-3"; sleep 5
 chk "and told when it goes" "grep -q 'info.USB removed: USB Keyboard' $EVF && [ \"\$(grep -c 'USB removed' $EVF)\" = 1 ]"
 # the built-in Wi-Fi radio leaving the bus (a USB-C device took it) and coming back: told in words a person knows
+DW=$R/sys/bus/platform/drivers/dwc2; mkdir -p "$DW/ff300000.usb"; : > "$DW/unbind"; : > "$DW/bind"
+mkdir -p "$R/sys/module/usbcore/parameters"; echo N > "$R/sys/module/usbcore/parameters/old_scheme_first"
 mkdir -p "$U/1-4/1-4:1.0"; echo 0bda > "$U/1-4/idVendor"; echo 8179 > "$U/1-4/idProduct"; echo 00 > "$U/1-4/bDeviceClass"; echo "802.11n WLAN NIC" > "$U/1-4/product"; echo ff > "$U/1-4/1-4:1.0/bInterfaceClass"; sleep 5
 rm -rf "$U/1-4"; sleep 5
 chk "the Wi-Fi radio: back and off, by name, never its chip's name" "grep -q 'info.Wi-Fi radio back' $EVF && grep -q 'info.Wi-Fi radio off: a USB-C device has the USB bus' $EVF && ! grep -q 'WLAN NIC' $EVF"
+chk "the radio gone and nothing in its place: the USB port restarts once, OTG switch on and the old scheme (usbc.sh)" "grep -q 'info.Starting the USB-C device' $EVF && grep -q '0xb4 0x44' $W/i2cset.calls && [ \"\$(cat $R/sys/module/usbcore/parameters/old_scheme_first)\" = 1 ] && grep -q ff300000.usb $DW/bind && [ \$(grep -c 'Starting the USB-C device' $EVF) = 1 ]"
 echo "# USB headphones, plugged and unplugged while pockette-hotplug runs"
 rm -f "$D/usb_novol"; rm -rf "$R/proc/asound/card1"; sleep 1
 mkdir -p "$R/proc/asound/card1/pcm0p"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"; sleep 2

@@ -443,10 +443,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   a replug: still nothing; then usbcore's `old_scheme_first` = 1 and `dwc2` unbound and bound: the headset (`3302:3bc2` "USB-C Digital Audio") came
   on the second try (one `-71` first) and **played in NTTFiles and Hydrolik**. Which of the two (the OTG switch, the old scheme) the restart
   needs is not known yet. Run once (the "twice" with the switch off is left to the item below).
-- [ ] [M] **The USB-C port on boards with the radio, without the check** (from that result): when a device in the USB-C port takes the bus from
-  the radio and does not come up, `pockette-hotplug` switches the OTG switch on, sets `old_scheme_first` and restarts `dwc2` once, with a toast
-  ("Starting the USB-C device"), then the radio's absence is the usual toast. Then on the unit: does it work with the OTG switch left off (which
-  of the two matters), and does the radio come back when the device is unplugged (a second controller restart).
+- [x] **The USB-C port on boards with the radio, without the check** (2026-12-15, `docs/USB-PORT-CHECK.md`): 3 s after the radio leaves the bus
+  with nothing in its place, `pockette-hotplug` toasts "Starting the USB-C device: the USB port restarts" and runs `usbc.sh`'s restart once (OTG
+  switch on, `old_scheme_first`, `dwc2` unbound and bound); again only after the radio is back. `tests/test_menu_sound.sh`. Not run on a unit.
+- [ ] [S] On `u-2c9ef08c` with that image: USB headphones plugged in play without the check (the two toasts), in NTTFiles or Hydrolik; unplugged,
+  does the radio come back; then with the OTG switch write taken out (`PK_I2CSET=false` in a test build) to see which setting matters.
 - [x] ~~If those fail: a tree like stock~~ Not needed (2026-12-15): the controller restart made the USB-C port work with TreeOS's tree.
 - [ ] [M] Radio off unless Wi-Fi is wanted (no longer blocked: the port works once the radio has left, 2026-12-15): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
