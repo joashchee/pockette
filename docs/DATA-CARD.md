@@ -13,6 +13,14 @@ kernel patch 0016); the hot-plug watcher opens a card a moment later. **Why boot
 (50 MHz) on `vcc_3v3`; stock and ROCKNIX run it UHS on `vccio_sd` at 1.8 V, which is to try. Made a few seconds after boot (not 30) is
 untested until the next card.
 
+**A test tree for one more boot-time try (2026-12-15, not run on a unit).** Andre Renaud's Linux 7.3 tree enables the slot at boot
+(github.com/AndreRenaud/linux-r36s `da47402`) with SD only (`no-mmc`, `no-sdio`) and **no `vqmmc-supply` at all**, so the boot card's signal
+supply is never asked to change for it; every tree of ours that stopped the boot gave the slot one. Whether he ran it on a unit is not said.
+The build now also writes `rk3326-r36s-dos-tf2.dtb`, our tree made that way (`board/r36s/tf2-in-tree.awk`, `tests/test_tf2_tree.sh`); the card
+image carries it beside the normal tree as `rk3326-r36s-treeos-tf2.dtb`. To try it on a **test card**: copy it over `rk3326-r36s-treeos.dtb` on
+BOOT (keep the old one), or `image/reflash.sh /dev/diskN --dos --tf2`. A dark screen before the menu means it fails like the others: put the old
+tree back. If it boots, a card in TF2 should be `mmcblk1` with no help from 0016.
+
 ## The hardware (copied from the ansiapps R36S notes, 2026-12-09; see above for the unit)
 
 - TF2 is the RK3326's **SDIO controller** (`mmc@ff380000`), card detect **GPIO3_B6** active low, power `vcc_sd` as TF1, signal voltage the

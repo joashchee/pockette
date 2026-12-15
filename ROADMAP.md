@@ -688,10 +688,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `/roms2`. Kernel patch 0016 makes it when `S01base` asks.
 - [ ] [S] On the unit: the build that makes the slot from `S01base` (a few seconds after boot, not 30): boots, a card in TF2 opens, put in and
   taken out while on, Eject, Format on a spare card, moving NTTFiles's data, settings kept across a reflash.
-- [ ] [S] TF2 enabled in the tree, Andre Renaud's way (github.com/AndreRenaud/linux-r36s `da47402`, 2026-11-11): `&sdio` with `cd-gpios`
-  GPIO3_B6, `cap-sd-highspeed`, `no-mmc`, `no-sdio`, `disable-wp`, `vmmc-supply = <&vcc_sd>` and **no `vqmmc-supply` at all**; every tree of
-  ours that stopped the boot gave it one. One test card on the unit: does it boot, is a card in TF2 `mmcblk1`. If it boots, 0016's late make can
-  go. Whether he ran it on a unit is not said. Read 2026-12-15, untested by us.
+- [x] TF2 enabled in the tree, Andre Renaud's way, as a test tree (2026-12-15, `docs/DATA-CARD.md`): the build writes `rk3326-r36s-dos-tf2.dtb`
+  (the slot enabled, `no-mmc`, `no-sdio`, no `vqmmc-supply`, no late-make mark; github.com/AndreRenaud/linux-r36s `da47402`), the card carries it,
+  `reflash.sh --tf2` writes it. `tests/test_tf2_tree.sh`; checked against the last built tree (compiles). No image built with it yet.
+- [ ] [S] On a test card on the unit: the `-tf2` tree over the normal one: does it boot, is a card in TF2 `mmcblk1` at boot. If it boots, 0016's
+  late make can go.
 - [ ] [M] Why enabling the slot in the tree stops the boot (a serial console would show it; the R36S has pads inside). Only if wanted: the
   late make works.
 - [ ] [M] UHS on TF2: stock and ROCKNIX run both slots on `vccio_sd` held at 1.8 V. Try it with the late make, both cards in, then speeds.

@@ -124,6 +124,13 @@ if [ -f $OUTD/images/Image ]; then
      && "$DTC" -I dts -O dtb -o /artifacts/rk3326-r36s$SUF-nodmc.dtb $OUTD/nodmc2.dts 2>/dev/null; then
     ( cd /artifacts && sha256sum rk3326-r36s$SUF-nodmc.dtb >> kernel$SUF.sha256 )
   else echo "no-DDR-clock dtb not made (no dtc, or no dmc node)"; fi
+  # a test tree that makes the second slot at boot the way Andre Renaud's 7.3 tree does (no vqmmc-supply; docs/DATA-CARD.md): `reflash.sh --tf2`,
+  # or copy it over the dtb on BOOT. A test card only: every earlier boot-time try stopped the boot
+  if [ -n "$DTC" ] && "$DTC" -I dtb -O dts -o $OUTD/tf2.dts $OUTD/images/rk3326-r36s.dtb 2>/dev/null \
+     && awk -f "$BR2_EXTERNAL/board/r36s/tf2-in-tree.awk" $OUTD/tf2.dts > $OUTD/tf2b.dts 2>$OUTD/tf2.log && grep -q 'tf2-in-tree: done' $OUTD/tf2.log \
+     && "$DTC" -I dts -O dtb -o /artifacts/rk3326-r36s$SUF-tf2.dtb $OUTD/tf2b.dts 2>/dev/null; then
+    ( cd /artifacts && sha256sum rk3326-r36s$SUF-tf2.dtb >> kernel$SUF.sha256 )
+  else echo "TF2-in-the-tree test dtb not made (no dtc, or no second-slot node)"; fi
 fi
 # our loader (stage 2b): u-boot-rockchip.bin goes at sector 64; built here, never written to a card by these scripts yet
 if [ -f $OUTD/images/u-boot-rockchip.bin ]; then

@@ -73,6 +73,7 @@ CONF
   fi
   mcopy -i boot.fat /in/rk3326-r36s-$CONFIG.dtb ::/$DTB.dtb
   [ -s /in/rk3326-r36s-$CONFIG-nodmc.dtb ] && mcopy -i boot.fat /in/rk3326-r36s-$CONFIG-nodmc.dtb ::/$DTB-nodmc.dtb
+  [ -s /in/rk3326-r36s-$CONFIG-tf2.dtb ] && mcopy -i boot.fat /in/rk3326-r36s-$CONFIG-tf2.dtb ::/$DTB-tf2.dtb
   dd if=boot.fat of=card.img bs=1M seek=$((P1 / MB)) conv=notrunc,sparse status=none
   dd if=/in/rootfs-$CONFIG.ext4 of=card.img bs=1M seek=$((P2 / MB)) conv=notrunc,sparse status=none
   truncate -s $((S3 * 512)) roms.exfat; mkfs.exfat -L EASYROMS roms.exfat >/dev/null
