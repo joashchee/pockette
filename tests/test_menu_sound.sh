@@ -472,6 +472,27 @@ chk "the saved USB level comes back at boot (11 is 8 percent of the device: 16)"
 echo 4000 > "$R/boot/pockette-volume-usb"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
 chk "a saved level beyond the cap is held at the cap" "[ \"\$(cat $D/usbvol)\" = 150 ]"
 echo none > "$R/boot/pockette-volume-usb"; rm -f "$R/boot/pockette-volume-usb"
+echo "# USB audio hold (usbaudio.sh): the controller's interrupt off CPU0 and the clock held up while sound is on USB"
+CF=$R/sys/devices/system/cpu/cpu0/cpufreq; mkdir -p "$CF" "$R/proc/irq/27" "$R/boot/pockette"
+echo "408000 600000 816000 1008000 1200000 1296000" > "$CF/scaling_available_frequencies"; echo 408000 > "$CF/scaling_min_freq"; echo 1296000 > "$CF/scaling_max_freq"; echo 600000 > "$CF/scaling_cur_freq"
+printf '           CPU0       CPU1       CPU2       CPU3\n 27:   1234567          0          0          0     GICv2  42 Level     ff300000.usb, ff300000.usb, usb1\n 28:         5          0          0          0     GICv2  43 Level     ff340000.usb\n' > "$R/proc/interrupts"
+echo f > "$R/proc/irq/27/smp_affinity"; rm -f "$R/boot/pockette/usb-audio-hold.txt" "$R/run/pockette/usb-audio-hold"
+$SH "$B/pockette-sound" apply > "$W/o.txt" 2>&1
+chk "USB sound: the dwc2 interrupt (27, not the EHCI's 28) goes to CPU3 and the clock floor to the top plain clock" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 1296000 ] && grep -q 'usb audio hold: interrupt 27 on cpu mask 8, clock at least 1296 MHz' $W/o.txt"
+$SH "$B/pockette-sound" apply >/dev/null 2>&1; echo 8 > "$R/proc/irq/27/smp_affinity"
+chk "applied twice while held: what to put back is still the first state" "grep -qx '27 f 408000' $R/run/pockette/usb-audio-hold"
+$SH "$B/pockette-sound" status > "$W/s.txt" 2>&1
+chk "status: the hold, the interrupt's mask and the clock floor" "grep -q '^usb audio hold: yes (mode both), interrupt 27 on mask 8, clock min 1296 MHz' $W/s.txt"
+mv "$R/proc/asound/card1" "$W/card1.away"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "USB card gone: the interrupt and the clock floor are put back" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = f ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ] && [ ! -e $R/run/pockette/usb-audio-hold ]"
+mv "$W/card1.away" "$R/proc/asound/card1"
+echo irq > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "usb-audio-hold.txt irq: the interrupt moves, the clock is left" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ]"
+echo 1008 > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "usb-audio-hold.txt 1008: the clock held at least 1008 MHz; put back to the first floor" "[ \"\$(cat $CF/scaling_min_freq)\" = 1008000 ] && grep -qx '27 f 408000' $R/run/pockette/usb-audio-hold"
+echo off > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply > "$W/o.txt" 2>&1
+chk "usb-audio-hold.txt off: everything put back, to compare by ear" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = f ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ] && grep -q 'usb audio hold: off' $W/o.txt"
+rm -rf "$R/boot/pockette/usb-audio-hold.txt" "$R/proc/irq" "$R/proc/interrupts" "$R/sys/devices/system/cpu"
 echo off > "$R/boot/pockette-usb-audio"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
 chk "policy off (pockette-usb-audio): sound stays on the board with a USB card plugged in" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf && ! grep -q pockette_usb $R/run/pockette/asound-out.conf && [ \"\$($SH $B/pockette-sound usb)\" = off ]"
 $SH "$B/pockette-sound" usb auto >/dev/null 2>&1

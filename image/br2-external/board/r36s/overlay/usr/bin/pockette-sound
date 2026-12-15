@@ -10,6 +10,7 @@
 # its sound helper re-sets it on EVERY jack event; and mainline's Playback Mux is ONE switch (HP or SPK), with the speaker's charge
 # pump (AHP_CP 0x3f) switched off by the driver whenever the route goes through HP. pockette-hotplug calls `apply` on every jack change.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/usbaudio.sh"
 VOL_MAX=190                       # 0 dB is 255; 215 was "very loud" on the speaker and 190 "clear" on headphones (docs/R36S-AUDIO.md): the keys stop at 190 (-24 dB)
 VOL_STEP=10                       # 3.75 dB
 VOL_DEFAULT=${POCKETTE_VOLUME:-150}   # the first heard level on the unit was 145 on the HP route; headphones may be plugged in, so start low
@@ -88,7 +89,8 @@ cmd_apply() {
   if [ -n "$usb" ]; then   # the USB card's volume: the saved level, or a soft one the first time
     set -- $usb; out="usb:$2"; uc=$(usb_ctl "$1")
     if [ -n "$uc" ]; then ud=$(( ($(usb_saved) * USB_CAP + 50) / 100 )); usb_dev_set "$1" "$uc" "$ud"; uvol=$(usb_level "$ud"); else uvol=none; fi
-  fi
+    pk_usba_hold            # the USB controller's interrupt off CPU0, the clock held up (usbaudio.sh: USB earphones stuttered, 2026-12-15)
+  else pk_usba_release; fi
   printf 'route=%s\njack=%s\nmux=%s\nvol=%s\npump=%s\nok=%s\nforced=%s\nout=%s\nusbvol=%s\n' "$want" "$jack" "$mux" "$vol" "$p" "$ok" "${FORCE:-no}" "$out" "$uvol" > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
   echo "pockette-sound: $want at $vol, jack $jack, pump $p, output $out$([ -z "$uvol" ] || echo " at level $uvol")$([ "$ok" = 1 ] || echo "; DID NOT STICK: $why")"
   [ "$ok" = 1 ]
@@ -114,6 +116,7 @@ cmd_status() {
   usb=$(pk_usb_card || true)
   if [ -n "$usb" ]; then set -- $usb; echo "usb audio: card $1 ($2), device $3, volume control '$(usb_ctl "$1")', level $(usb_volume get "$1") (sound plays there)"
   else echo "usb audio: none (policy $(pk_usb_policy))"; fi
+  pk_usba_status
   echo "cards: $(tr '\n' '|' < "$R/proc/asound/cards" 2>/dev/null)"
   jc=$(pk_jack); ji=$(pk_jack_input); jd=$(pk_jack_device)
   echo "jack control: $jc"

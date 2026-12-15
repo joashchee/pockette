@@ -408,6 +408,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   in sh, dash and bash; **not run on a unit** (needs the new image: `pockette-sound` and `pockette-hotplug` are in the overlay).
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
   on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
+- [x] **USB earphones stutter: the interrupt off CPU0 and the clock held up** (2026-12-15, `docs/R36S-AUDIO.md`, "USB audio"; Hydrolik's playback
+  report found its own side clean, the USB controller's ~10000 interrupts a second on CPU0 and schedutil's clock changes below it): while a USB
+  card is the output, `pockette-sound apply` moves the dwc2 interrupt to CPU3 and holds the clock at the top plain clock, and puts both back
+  when the card goes; `pockette/usb-audio-hold.txt` (`off`, `irq`, `clock`, a MHz) to compare. `tests/test_menu_sound.sh` (sh, dash, bash).
+  Not run on a unit.
+- [ ] [S] On a unit with the next image: play the same music on the USB earphones with the hold (the default), then with `irq`, `clock` and
+  `off` in `pockette/usb-audio-hold.txt`; which ends the stutter; the device report's `usb audio hold:` line; Hydrolik's `playback-report.txt`
+  and `hydrolik.log` back. Best first on `u-a1a10604` (no Wi-Fi radio on the lines), then on `u-2c9ef08c`. Then the battery cost with it held.
+- [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2
+  host's DMA and FIFO settings, and on a board with the radio, the radio on the same lines (Pockette's kernel has no Wi-Fi code, so its
+  firmware never runs; the chip stays powered from the 3.3 V supply).
 - [x] Apps built on r3i6nos's theme show the toast (2026-12-14, `docs/MENU.md`): NTTFiles, PlayFont and LÖVE apps with r3i6nos's toast read
   `/run/r3i6nos-hotplug/events`, the same line format as ours; `S12hotplug` links it to `/run/pockette`. `tests/test_toast_bridge.sh`. Not run on a unit.
 - [ ] [S] On the unit: plug headphones in while NTTFiles is open, then while PlayFont is: the toast over their top row.

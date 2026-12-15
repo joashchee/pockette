@@ -117,6 +117,16 @@ USB headphones and sound cards need our 6.12 kernel (`snd-usb-audio`, a module o
 - The board's own output is set as usual, so it is ready when the USB card is unplugged. **Off switch:** `pockette-sound usb off` (a one-line file `pockette-usb-audio` on the boot drive; `auto` is the default) keeps sound on the board whatever is plugged in.
 - `pockette-sound status` and the device report say which output plays and the card, its volume control and its level. `tests/test_menu_sound.sh` (a fake USB card in sh, dash and bash) checks the routing, the levels, the cap, the
   saved level, a microphone-only card, no volume control, the off switch and the toasts.
+- **USB earphones stuttered where the speaker and the 3.5 mm jack played clean** (2026-12-15, on a unit, a high-speed USB-C headset on the OTG
+  port; the player's own playback report found every buffer on time above ALSA). Below it the USB controller (dwc2, which in host mode
+  handles each 125 us microframe itself) took about 10000 interrupts a second, all on CPU0, while schedutil moved the clock between 600 and
+  1296 MHz about 100 times a second; the kernel log also showed `error -71` and `port1: disabled by hub (EMI?)` while the headset came up.
+  **So while a USB card is the output, `pockette-sound apply` moves the controller's interrupt to CPU3 and raises the clock's floor to the
+  top plain clock** (`usr/lib/pockette/usbaudio.sh`), and puts both back when the card goes. `pockette/usb-audio-hold.txt` on the boot
+  drive, first line, to compare by ear: `off`, `irq` (the interrupt only), `clock` (the clock only) or a clock in MHz; nothing there means
+  both at the top. The sound status and the device report have a `usb audio hold:` line. Tests pass with a fake interrupt table and
+  clock; **not run on a unit**: whether it ends the stutter, which of the two does, and what it costs in battery. The port errors are a
+  separate question (the port's signal and power; on a board with built-in Wi-Fi, the radio on the same lines).
 - **Untested on a unit:** that the OTG port runs a USB audio device (a USB keyboard enumerates and types there on our kernel, 2026-12-09, so host mode works; power for earphones and a hub with a keyboard are untested), that `hw:CARD=...` opens at the device's own rate and format through the plug, that the cap leaves enough
   level for a given pair, and the first time a card's controls are read (names other than `... Playback Volume`).
 
