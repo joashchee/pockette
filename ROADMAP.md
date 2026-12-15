@@ -2,9 +2,10 @@
 
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (2026-12-14):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
-from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The next graphics image is built (2026-12-14: the second slot made
-after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and PlayFont) with a whole-card image of it; a unit session with it is next.
+**Where it stands (2026-12-15):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
+from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The next graphics image is built (2026-12-15, at 1d27040: Hydrolik
+built in, nttplay 0.2.0, the USB-C port host only, the USB earphone hold, 399.6 MB within budget, `test_runtimes_image.sh` passes) with a whole-card
+image of it; a unit session with it is next.
 
 ## 0. Setup
 
