@@ -86,6 +86,11 @@ headset never came (`device not accepting address`, then `-71` on every descript
 Unplugged, the radio did not come back by itself: the kernel had given up on the port, and only a controller restart (the check's first step)
 brought it back. So once the radio has left, the port works only sometimes. Next: a tree like stock's for the port (the PHY's OTG port off).
 
+**With the controller host only it worked (2026-12-15, same unit and headset):** a test tree with `dr_mode = "host"` on the USB-C controller
+(which makes the PHY driver skip the port's charger detection and OTG state machine): the headset came up after the second of Pockette's
+automatic restarts, and in the port check it came up at once when plugged in again, with sound on it; unplugged, the radio came back at once.
+So kernel patch 0019 makes the port host only for every board. One session: to be repeated.
+
 ## What it does
 
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks

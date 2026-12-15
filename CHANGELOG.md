@@ -13,7 +13,8 @@ Not run on a unit.
 - **The audio clock's divider no longer runs at twice its rating** (its source was at 1200 MHz; now 600 MHz on a unit). The sound check's
   timing of the pitch no longer counts each play's start-up as slowness.
 - **USB headphones on a board with built-in Wi-Fi:** plugging them in now restarts the USB port by itself, as the USB port check did when
-  they first played on such a unit. On a second try they did not play: not solved yet.
+  they first played on such a unit. With the USB-C port now a host only (it is never used as a USB device), the
+  headset came up and played on such a unit.
 - **Restart is in the Power menu,** beside Sleep and Power off.
 - **Hydrolik, ansiapps' music player, is in the menu** (in images built with it): your music from its folder on the data card or the
   games card, played by the image's own decoder.

@@ -133,12 +133,6 @@ if [ -f $OUTD/images/Image ]; then
      && "$DTC" -I dts -O dtb -o /artifacts/rk3326-r36s$SUF-tf2.dtb $OUTD/tf2b.dts 2>/dev/null; then
     ( cd /artifacts && sha256sum rk3326-r36s$SUF-tf2.dtb >> kernel$SUF.sha256 )
   else echo "TF2-in-the-tree test dtb not made (no dtc, or no second-slot node)"; fi
-  # a test tree whose USB-C controller is a host only (no OTG or charger detection on the port; docs/USB-PORT-CHECK.md): `reflash.sh --usbhost`
-  if [ -n "$DTC" ] && cp $OUTD/tf2.dts $OUTD/usbhost.dts 2>/dev/null \
-     && awk -f "$BR2_EXTERNAL/board/r36s/usbhost-in-tree.awk" $OUTD/usbhost.dts > $OUTD/usbhostb.dts 2>$OUTD/usbhost.log && grep -q 'usbhost-in-tree: done' $OUTD/usbhost.log \
-     && "$DTC" -I dts -O dtb -o /artifacts/rk3326-r36s$SUF-usbhost.dtb $OUTD/usbhostb.dts 2>/dev/null; then
-    ( cd /artifacts && sha256sum rk3326-r36s$SUF-usbhost.dtb >> kernel$SUF.sha256 )
-  else echo "USB-host test dtb not made (no dtc, or no USB-C controller node)"; fi
 fi
 # our loader (stage 2b): u-boot-rockchip.bin goes at sector 64; built here, never written to a card by these scripts yet
 if [ -f $OUTD/images/u-boot-rockchip.bin ]; then

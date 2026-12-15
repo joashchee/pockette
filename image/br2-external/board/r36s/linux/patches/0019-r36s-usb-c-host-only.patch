@@ -1,0 +1,25 @@
+From: Pockette
+Subject: [PATCH] arm64: dts: rockchip: r36s: the USB-C port as a host only
+
+With dr_mode "otg" the PHY driver runs charger detection and the OTG state machine on the USB-C port's data lines. On the 2 GB R36S whose
+built-in Wi-Fi radio (RTL8188EU) shares that port, a USB-C headset came up only once in several tries after the radio left the bus
+(error -71); with the controller host only it came up and played (2026-12-15, unit u-2c9ef08c, on the second automatic port restart and
+at once when plugged in again). Pockette never uses the port as a USB device. Tried once; repeat before trusting it.
+
+---
+291:&usb20_otg {
+--- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+@@ -707,3 +707,12 @@
+ &rk817 {
+ 	system-power-controller;
+ };
++
++/*
++ * The USB-C port as a host only (Pockette). In the PHY driver (phy-rockchip-inno-usb2.c) a host-only controller makes the OTG port skip its
++ * charger detection and OTG state machine. On the 2 GB board whose built-in Wi-Fi radio shares the port, a USB-C headset came up with this
++ * and played (2026-12-15, u-2c9ef08c), where with "otg" it came up only once in several tries. Pockette uses the port only as a host.
++ */
++&usb20_otg {
++	dr_mode = "host";
++};

@@ -467,8 +467,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] On `u-2c9ef08c` with the `-usbhost` tree (2026-12-15, the maintainer): the toasts follow every plug and unplug, but the sound always stayed
   on the speaker; with the normal tree "Wi-Fi radio back" came after unplugging (the quiet restarts work). No report was taken, so whether the
   headset came up at all under the host-only tree is not known.
-- [ ] [S] On `u-2c9ef08c`, the `-usbhost` tree still on BOOT: headset in, wait for "Starting the USB-C device", then Checks and reports > Device
-  report (its `usbc` lines and the kernel's USB lines say whether it came up), and the USB port check once.
+- [x] On `u-2c9ef08c` with the `-usbhost` tree (2026-12-15, the maintainer, `device-report-1.txt`, `usb-port-check-1.txt`): **the headset came
+  up and played.** The automatic restart, then quiet retries at 106 s and 127 s: after the second the headset came up (128.8 s; the report taken
+  earlier, with the bus empty, said "usb audio: none"). In the port check, unplugged, the radio came back at once; plugged in again, the headset
+  came up at once ("no switching needed") and sound moved to it. With `dr_mode = "otg"` it had come up once in several tries. One session.
+- [x] **The USB-C port as a host only, by default** (2026-12-15, kernel patch 0019; the `-usbhost` test tree is gone): Pockette never uses the
+  port as a USB device. Applied after 0017 and compiled. Not built into an image yet.
+- [ ] [S] On both units with 0019: `u-2c9ef08c`: headset plugged and unplugged three times, does it come every time and how soon (one restart or
+  several), and the radio back after each; `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work.
 - [x] After a USB-C device that never came is unplugged, the radio stayed off the bus (2026-12-15): `pockette-hotplug` now restarts the controller
   again, quietly, every 20 s while nothing at all is on the bus, for 5 minutes at most; the radio or the device then brings its own toast. Each
   restart's lines go to the device report (`usbc`). Not run on a unit.
