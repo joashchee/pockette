@@ -81,6 +81,11 @@ place 3 s later, `pockette-hotplug` says "Starting the USB-C device: the USB por
 the OTG switch on, `old_scheme_first`, `dwc2` unbound and bound). It does not try again until the radio is back. On a board without the radio
 nothing happens. Left to find out on the unit: which of the two settings is needed, and whether the radio comes back when the device is unplugged.
 
+**Not repeatable (2026-12-15, the next card, same unit and headset):** the automatic restart ran, and later the check's own steps, but the
+headset never came (`device not accepting address`, then `-71` on every descriptor read, the OTG switch already on); sound stayed on the speaker.
+Unplugged, the radio did not come back by itself: the kernel had given up on the port, and only a controller restart (the check's first step)
+brought it back. So once the radio has left, the port works only sometimes. Next: a tree like stock's for the port (the PHY's OTG port off).
+
 ## What it does
 
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks

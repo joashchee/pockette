@@ -7,13 +7,14 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
-- **Sound should play at the right pitch:** the audio clock no longer runs its divider at twice its rating (48 kHz played about 4 % slow on a unit).
+- **The audio clock's divider no longer runs at twice its rating** (its source was at 1200 MHz; now 600 MHz on a unit). The sound check's
+  timing of the pitch no longer counts each play's start-up as slowness.
 - **USB headphones on a board with built-in Wi-Fi:** plugging them in now restarts the USB port by itself, as the USB port check did when
-  they first played on such a unit.
+  they first played on such a unit. On a second try they did not play: not solved yet.
 - **Restart is in the Power menu,** beside Sleep and Power off.
 - **Hydrolik, ansiapps' music player, is in the menu** (in images built with it): your music from its folder on the data card or the
   games card, played by the image's own decoder.
-- **Restart should come back instead of hanging on a black screen:** the kernel now restarts and powers off through the power chip,
+- **Restart comes back instead of hanging on a black screen (on a unit):** the kernel now restarts and powers off through the power chip,
   which power-cycles the board as a cold start does (the cause found by another R36S firmware's author).
 - **The sound check times the sound clock first:** 12 s of silence at three rates show whether sound plays at the right pitch (another
   firmware found mainline playing 48 kHz as slow as 20 kHz on R36S boards).

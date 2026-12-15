@@ -93,11 +93,12 @@ few per cent is hard to hear. **The sound check now measures it first:** it play
 hardware (`hw:`, no resampling), times each, and logs the rate it really played at and `clk_i2s1_src`'s rate from debugfs; more than 3 % off
 fails (`sc_rate`, `tests/test_sound_rate.sh`). If it fails, the fix is the cap in our tree.
 
-**Measured on a unit (2026-12-15, `u-2c9ef08c`, kernel 6.12.121-pockette):** 16 kHz played at about 15421 Hz (-3.6 %) with `clk_i2s1_src` at
-100 MHz, 44.1 kHz at 43771 Hz (-0.7 %), 48 kHz at 46153 Hz (-3.8 %), the source then at **1200 MHz**. So our kernel has the fault: smaller errors
-than Gizlet's units, the same cause. The cap is a kernel patch (6.12 does not export the `*_src` clocks to the tree); the timing itself is good
+**Measured on a unit (2026-12-15, `u-2c9ef08c`, kernel 6.12.121-pockette; the timing was later found wrong, see below):** 16 kHz played at about 15421 Hz (-3.6 %) with `clk_i2s1_src` at
+100 MHz, 44.1 kHz at 43771 Hz (-0.7 %), 48 kHz at 46153 Hz (-3.8 %), the source then at **1200 MHz**. What is certain: the source went to 1200 MHz, as on Gizlet's units. The cap is a kernel patch (6.12 does not export the `*_src` clocks to the tree); the timing itself is good
 to about 1 % (44.1 kHz lands within it). **Kernel patch 0018** (2026-12-15) caps what a PX30 fractional divider may take in at 600 MHz, as Rockchip's
-own tree pins it; untested on a unit.
+own tree pins it. **On the unit with 0018 the source stayed at 600 MHz, but the timings did not change** (16 kHz gave 15421 Hz both times): the
+one-play timing counted each play's start-up (about 0.15 s at 16 and 48 kHz, 0.03 s at 44.1 kHz) as slowness. So the "3.6 % slow" above is the
+measurement, not the pitch. The check now times 1 s and 5 s and uses the difference; the real pitch on our kernel is still to be measured.
 
 ## USB audio (written 2026-12-09, asked by the maintainer; **not run on a unit**)
 

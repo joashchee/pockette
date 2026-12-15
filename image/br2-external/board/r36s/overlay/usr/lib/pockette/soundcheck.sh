@@ -80,23 +80,27 @@ sc_events() { [ -r "$EV" ] && wc -l < "$EV" || echo 0; }
 sc_now_cs() { awk '{ printf "%d", $1 * 100 }' "$R/proc/uptime" 2>/dev/null; }
 # sc_rate_eff FRAMES CENTISECONDS: the rate those frames really played at, in Hz
 sc_rate_eff() { awk -v f="$1" -v cs="$2" 'BEGIN { if (cs <= 0) print 0; else printf "%d", f * 100 / cs }'; }
-# sc_rate: plays 4 s of silence at 16, 44.1 and 48 kHz straight to the hardware (hw:, no resampling) and times it, so the rate the I2S clock
-# really gives shows: mainline left the I2S source at 100 MHz and the first playback pushed it to 1200 MHz, twice the PX30's rating, and
-# 48 kHz then played at 20-41 kHz on a V30 and a V20 (Gizlet OS fc6640f; docs/R36S-AUDIO.md). Silent: nothing is heard. Over 3 % off fails.
+# sc_rate: plays silence at 16, 44.1 and 48 kHz straight to the hardware (hw:, no resampling), 1 s and then 5 s at each rate, and divides the
+# 4 s of frames between them by the difference in time, so the start-up of each play (about 0.1 s, more after a change of rate) cancels out.
+# It shows the rate the I2S clock really gives: mainline let the I2S source run at 1200 MHz, twice the PX30's rating, and 48 kHz played at
+# 20-41 kHz on a V30 and a V20 (Gizlet OS fc6640f; docs/R36S-AUDIO.md; kernel patch 0018 caps it). Silent: nothing is heard. Over 2 % off fails.
+sc_play_cs() {   # sc_play_cs RATE SECONDS: plays that much silence, prints how long it took in centiseconds, or nothing when aplay failed
+  _p0=$(sc_now_cs)
+  head -c $(($1 * $2 * 4)) /dev/zero | ${PK_APLAY:-aplay} -D "hw:$CARD" -q -t raw -f S16_LE -c 2 -r "$1" 2>"$RUN/aplay.err" || return 1
+  echo $(( $(sc_now_cs) - _p0 ))
+}
 sc_rate() {   # SC_RATES=none skips it (other tests of the sound check)
   [ "${SC_RATES:-}" = none ] && return 0
   _dk=$R/sys/kernel/debug
   [ -d "$_dk/clk" ] || mount -t debugfs debugfs "$_dk" 2>/dev/null
   for _r in ${SC_RATES:-16000 44100 48000}; do
-    _f=$((_r * 4)); _t0=$(sc_now_cs)
-    head -c $((_f * 4)) /dev/zero | ${PK_APLAY:-aplay} -D "hw:$CARD" -q -t raw -f S16_LE -c 2 -r "$_r" 2>"$RUN/aplay.err"; _rc=$?
-    _t1=$(sc_now_cs)
+    _a=$(sc_play_cs "$_r" 1) && _b=$(sc_play_cs "$_r" 5); _rc=$?
     _src=; [ -r "$_dk/clk/clk_i2s1_src/clk_rate" ] && read -r _src < "$_dk/clk/clk_i2s1_src/clk_rate"
     _src=${_src:+, clk_i2s1_src $((_src / 1000000)) MHz}
-    if [ "$_rc" -ne 0 ]; then sc_res INFO "rate $_r" "aplay on hw:$CARD failed ($_rc): $(head -c 100 "$RUN/aplay.err" 2>/dev/null | tr '\n' ' ')$_src"; continue; fi
-    _e=$(sc_rate_eff "$_f" $((_t1 - _t0))); _off=$(awk -v e="$_e" -v r="$_r" 'BEGIN { printf "%+.1f", (e - r) * 100 / r }')
-    if awk -v o="$_off" 'BEGIN { exit !(o <= 3 && o >= -3) }'; then sc_res PASS "rate $_r" "played at about $_e Hz ($_off %)$_src"
-    else sc_res FAIL "rate $_r" "played at about $_e Hz ($_off %): wrong pitch, the I2S clock is off$_src"; fi
+    if [ "$_rc" -ne 0 ] || [ -z "$_a" ] || [ -z "$_b" ]; then sc_res INFO "rate $_r" "aplay on hw:$CARD failed: $(head -c 100 "$RUN/aplay.err" 2>/dev/null | tr '\n' ' ')$_src"; continue; fi
+    _e=$(sc_rate_eff $((_r * 4)) $((_b - _a))); _off=$(awk -v e="$_e" -v r="$_r" 'BEGIN { printf "%+.1f", (e - r) * 100 / r }')
+    if awk -v o="$_off" 'BEGIN { exit !(o <= 2 && o >= -2) }'; then sc_res PASS "rate $_r" "plays at about $_e Hz ($_off %; start-up $(( _a - 100 )) cs)$_src"
+    else sc_res FAIL "rate $_r" "plays at about $_e Hz ($_off %): wrong pitch, the I2S clock is off (start-up $(( _a - 100 )) cs)$_src"; fi
   done
 }
 
@@ -111,7 +115,7 @@ sound_check() {
   have amixer || { sc_res FAIL "amixer" "not installed"; return 1; }
   [ -e "$R/proc/asound/card$CARD" ] && sc_res PASS "sound card" "card $CARD present" || { sc_res FAIL "sound card" "no card $CARD"; return 1; }
   pockette-sound status 2>/dev/null | while IFS= read -r l; do printf 'INFO %s\n' "$l" >> "$SC_OUT"; done
-  sc_say "First, 12 s of silence to time the sound clock."; sc_rate
+  sc_say "First, 18 s of silence to time the sound clock."; sc_rate
   jc=$(pk_jack); ji=$(pk_jack_input)
   sc_res INFO "jack" "sound card says $jc, input device says $ji"
   [ "$jc" != unknown ] && [ "$ji" != unknown ] && [ "$jc" != "$ji" ] && sc_res FAIL "jack agree" "card $jc, input $ji: the detect polarity or wiring is wrong"

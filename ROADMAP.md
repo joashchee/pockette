@@ -158,8 +158,12 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
   Gizlet OS found (smaller errors than its 20-58 %, the same cause).
 - [x] Cap the fractional dividers' input at 600 MHz (2026-12-15, kernel patch 0018, our own code): `rockchip_fractional_approximation()` took the
   1200 MHz GPLL whole; a ceiling the SoC sets, 600 MHz on the PX30, makes it take the largest whole fraction under it (I2S, PDM, UART). Not built yet.
-- [ ] [S] On the unit with 0018: the sound check's three `rate` lines within 1 % and `clk_i2s1_src` at 600 MHz (16 kHz was 3.6 % slow at 100 MHz,
-  which the cap may not explain: if it stays off, look at the divider at 100 MHz).
+- [x] On the unit with 0018 (2026-12-15, `u-2c9ef08c`): `clk_i2s1_src` now stays at **600 MHz** (it went to 1200 before). The rate lines still
+  said 16 and 48 kHz 3.6 % slow, but the numbers did not move with the clock (15421 Hz at 16 kHz both times): each play spent about 0.15 s
+  starting at those rates (0.03 s at 44.1 kHz), which the one-play timing counted as slowness. **The measurement was wrong, not the pitch.**
+- [x] The sound check's timing fixed (2026-12-15): 1 s and 5 s at each rate, divided by the difference, so the start-up cancels out; over 2 % fails.
+  `tests/test_sound_rate.sh` (a fake 0.15 s start-up passes). Not run on a unit.
+- [ ] [S] On the unit: the sound check's `rate` lines with the fixed timing (the real pitch, with 0018 in).
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
@@ -448,9 +452,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The USB-C port on boards with the radio, without the check** (2026-12-15, `docs/USB-PORT-CHECK.md`): 3 s after the radio leaves the bus
   with nothing in its place, `pockette-hotplug` toasts "Starting the USB-C device: the USB port restarts" and runs `usbc.sh`'s restart once (OTG
   switch on, `old_scheme_first`, `dwc2` unbound and bound); again only after the radio is back. `tests/test_menu_sound.sh`. Not run on a unit.
-- [ ] [S] On `u-2c9ef08c` with that image: USB headphones plugged in play without the check (the two toasts), in NTTFiles or Hydrolik; unplugged,
-  does the radio come back; then with the OTG switch write taken out (`PK_I2CSET=false` in a test build) to see which setting matters.
-- [x] ~~If those fail: a tree like stock~~ Not needed (2026-12-15): the controller restart made the USB-C port work with TreeOS's tree.
+- [x] On `u-2c9ef08c` (2026-12-15, the next-6 card, the maintainer): the automatic restart ran (toasts "Wi-Fi radio off" then "Starting the
+  USB-C device") but **the headset did not come up and sound stayed on the speaker**; unplugged, no "Wi-Fi radio back" (the kernel had given up on
+  the port, so nothing was seen until a controller restart); the USB port check then brought the radio back, but its own steps did not bring
+  the headset either (`device not accepting address`, `-71` on every try, the OTG switch already on). So the first success was not repeatable:
+  the port works only sometimes once the radio has left. Kept reports: `usb-port-check-1.txt` of both cards.
+- [ ] [M] **A tree like stock for the USB-C port** (reopened 2026-12-15: the controller restart worked once, then not): the PHY's OTG port
+  disabled (no charger detection on the data lines while a device enumerates), the controller host only, the OTG switch on at boot, as the
+  unit's own stock tree has it; or andr36oid's (the OTG port enabled with `vbus-always-on`, forced host). Built as a test tree beside the
+  normal one (as `-tf2`), then the headset on the unit. Risk: with the PHY's port off, mainline `dwc2` may not probe at all (stock is 4.4).
+- [ ] [S] After a USB-C device that never came is unplugged, the radio stays off the bus until a restart (the kernel gave up on the port):
+  restart the controller again when the radio has not come back some seconds after the bus went quiet, or offer it in Settings.
 - [ ] [M] Radio off unless Wi-Fi is wanted (no longer blocked: the port works once the radio has left, 2026-12-15): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
@@ -608,8 +620,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **A Restart item in the Power group** (2026-12-15, both menus): the menu had none (its restarts after a change are a power-off, since warm
   restarts hung before 0017), so 0017 could not be tried on 2026-12-15. `reboot` after a confirm; it says to hold the power key if the screen stays
   dark. `tests/test_menu_ui.lua`, `test_menu_sound.sh` (their steps now find groups by name where they can). Not run on a unit.
-- [ ] [S] On the unit, with 0017: Restart from the menu comes back (twice, and once after a game); power off still stays off (LED off), with the
-  charger out and in; `restart-by-alarm` still wakes it (the alarm is the RK817's own, but power-off now goes through it).
+- [x] On the unit with 0017 (2026-12-15, `u-2c9ef08c`, the maintainer): **Restart from the menu comes back** (the kept console ends in "reboot:
+  Restarting system", and the unit started again by itself).
+- [ ] [S] On the unit with 0017: power off still stays off (LED off), with the charger out and in; `restart-by-alarm` still wakes it; then the
+  menu's own restarts (after a change) can use `reboot` instead of a power-off.
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
 - [ ] [S] On the unit: *DOS IO Check* (mididos) with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
