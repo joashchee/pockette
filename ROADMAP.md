@@ -414,9 +414,14 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   card is the output, `pockette-sound apply` moves the dwc2 interrupt to CPU3 and holds the clock at the top plain clock, and puts both back
   when the card goes; `pockette/usb-audio-hold.txt` (`off`, `irq`, `clock`, a MHz) to compare. `tests/test_menu_sound.sh` (sh, dash, bash).
   Not run on a unit.
-- [ ] [S] On a unit with the next image: play the same music on the USB earphones with the hold (the default), then with `irq`, `clock` and
-  `off` in `pockette/usb-audio-hold.txt`; which ends the stutter; the device report's `usb audio hold:` line; Hydrolik's `playback-report.txt`
-  and `hydrolik.log` back. Best first on `u-a1a10604` (no Wi-Fi radio on the lines), then on `u-2c9ef08c`. Then the battery cost with it held.
+- [x] **The hold heard on both units** (2026-12-15, the maintainer, the 1d27040 image, Hydrolik 0.0.8 and 0.0.9 at 44100 Hz, a USB-C headset
+  that takes only 48000 Hz S32): on `u-2c9ef08c` (Wi-Fi) "much better, a little crackling on occasion"; on `u-a1a10604` (no radio) **no more
+  stutter, smooth, but a light background crackle "like a fireplace"** on a song; tracker and MIDI music sounded cleaner than recordings.
+  The reports show the interrupt on CPU3 (about 2.9 million there, 16583 on CPU0) and the clock held at 1296 MHz; Hydrolik found no gap on its side.
+- [ ] [S] The crackle: Hydrolik at **Settings > Sound rate 48000** on the same song (at 44100 the default plug converts every sample with
+  alsa-lib's linear converter; the headset takes 48000 only). Gone: the converter is the cause (then a better converter or 48000 for every
+  app). Still there: it is below ALSA (USB packets on dwc2). Then `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` to see which
+  half of the hold ended the stutter, and the battery cost with it held.
 - [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2
   host's DMA and FIFO settings, and on a board with the radio, the radio on the same lines (Pockette's kernel has no Wi-Fi code, so its
   firmware never runs; the chip stays powered from the 3.3 V supply).

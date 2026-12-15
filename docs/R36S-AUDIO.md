@@ -127,6 +127,9 @@ USB headphones and sound cards need our 6.12 kernel (`snd-usb-audio`, a module o
   both at the top. The sound status and the device report have a `usb audio hold:` line. Tests pass with a fake interrupt table and
   clock; **not run on a unit**: whether it ends the stutter, which of the two does, and what it costs in battery. The port errors are a
   separate question (the port's signal and power; on a board with built-in Wi-Fi, the radio on the same lines).
+  **Heard on both units the same day:** the stutter is gone (on the unit without Wi-Fi: smooth), the interrupt on CPU3 and the clock held,
+  but a light background crackle is left on recordings played at 44100 Hz; tracker and MIDI music sound cleaner. The headset takes 48000 Hz
+  only, so at 44100 ALSA's default plug converts every sample (alsa-lib's linear converter): a player at 48000 tells whether that is it.
 - **Untested on a unit:** that the OTG port runs a USB audio device (a USB keyboard enumerates and types there on our kernel, 2026-12-09, so host mode works; power for earphones and a hub with a keyboard are untested), that `hw:CARD=...` opens at the device's own rate and format through the plug, that the cap leaves enough
   level for a given pair, and the first time a card's controls are read (names other than `... Playback Volume`).
 
