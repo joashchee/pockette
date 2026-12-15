@@ -149,12 +149,15 @@ after boot, LAUNCHER 0.8.0, mididos 0.3.0 with its synth, toasts in NTTFiles and
   `step_wise`, which let four cores reach the 115 C power-off on a Soy Sauce in Arch R's test); `pockette/thermal-step-wise` on BOOT keeps the old
   one; the report lists each zone's policy. `tests/test_clock.sh`. Not run on a unit.
 - [ ] [S] On the unit, with that image: the Clock check's busy-cores step: peak heat and lowest clock under `power_allocator` (85 C and 816 MHz on
-  TreeOS under `step_wise`), and the report's `thermal` line.
+  TreeOS under `step_wise`). The report's `thermal` line reads `soc-thermal power_allocator; gpu-thermal step_wise` (2026-12-15, `u-2c9ef08c`).
 - [x] Sound pitch, the measurement (2026-12-15, `docs/R36S-AUDIO.md`): the sound check first plays 4 s of silence at 16, 44.1 and 48 kHz to `hw:`,
   times it and logs the rate it really played at and `clk_i2s1_src`'s rate; over 3 % off fails (Gizlet OS saw 48 kHz play at 20-41 kHz on
   mainline). `tests/test_sound_rate.sh`. Not run on a unit.
-- [ ] [S] On the unit: the sound check's three `rate` lines. If any fails, cap the I2S parents at 600 MHz in our tree (`assigned-clock-rates`, as
-  Rockchip's `px30.dtsi`; Gizlet's patch `rockchip-px30-frac-max-prate.patch`) and run it again.
+- [x] On the unit (2026-12-15, `u-2c9ef08c`, `sound-check-1.txt`): **the pitch is off on our kernel**: 16 kHz played at about 15421 Hz (-3.6 %,
+  `clk_i2s1_src` 100 MHz), 44.1 kHz at 43771 (-0.7 %), 48 kHz at 46153 (-3.8 %), the source then at **1200 MHz**, twice the dividers' rating, as
+  Gizlet OS found (smaller errors than its 20-58 %, the same cause).
+- [ ] [M] Cap the I2S and UART fractional dividers' parent at 600 MHz (a kernel patch: mainline 6.12 does not export the `*_src` clocks to set
+  them from the tree; Gizlet's `rockchip-px30-frac-max-prate.patch` is the model, written our own way), then the sound check's `rate` lines again.
 - [ ] [S] ROCKNIX's dark panel (`-a` and `-b`) is left unsolved on purpose (TreeOS's panel path works). Retry only if serial or a
   way into ROCKNIX appears.
 - [ ] [S] Spike leftovers on TreeOS, only if still wanted: stopwatch to the launcher, warm and cold reboot, power off, 30 minutes of
@@ -435,11 +438,17 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] The USB port check fixed for that (2026-12-15, `docs/USB-PORT-CHECK.md`): with no radio even with the port empty, it offers a controller
   restart (no old scheme) and looks again before deciding; the flow then goes on. `tests/test_usb_port_check.sh` cases 13 and 14 (a fake
   kernel); **not run on a unit**.
-- [ ] [S] On `u-2c9ef08c` (needs a card with the 2026-12-15 check): start the USB port check **with the USB-C port empty**, plug the headphones
-  in when it asks, and go through every step (OTG switch, replug, controller restart); run it twice (the OTG switch kept on, then off), and keep the reports.
-- [ ] [M] If those fail: a tree like stock, `u2phy_otg` disabled (no charger detection on the data lines), the OTG switch on at boot; rebuild and
-  run the check again.
-- [ ] [M] Radio off unless Wi-Fi is wanted (blocked on the check above): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
+- [x] **On `u-2c9ef08c` (2026-12-15, the maintainer, `usb-port-check-1.txt`): the USB-C port works on the Wi-Fi unit.** Port empty at the start
+  (radio at `1-1`); plugging the headset in took the radio off the bus at once, the headset did not come (`-71`); the OTG switch on (`0xb4` 0x06) and
+  a replug: still nothing; then usbcore's `old_scheme_first` = 1 and `dwc2` unbound and bound: the headset (`3302:3bc2` "USB-C Digital Audio") came
+  on the second try (one `-71` first) and **played in NTTFiles and Hydrolik**. Which of the two (the OTG switch, the old scheme) the restart
+  needs is not known yet. Run once (the "twice" with the switch off is left to the item below).
+- [ ] [M] **The USB-C port on boards with the radio, without the check** (from that result): when a device in the USB-C port takes the bus from
+  the radio and does not come up, `pockette-hotplug` switches the OTG switch on, sets `old_scheme_first` and restarts `dwc2` once, with a toast
+  ("Starting the USB-C device"), then the radio's absence is the usual toast. Then on the unit: does it work with the OTG switch left off (which
+  of the two matters), and does the radio come back when the device is unplugged (a second controller restart).
+- [x] ~~If those fail: a tree like stock~~ Not needed (2026-12-15): the controller restart made the USB-C port work with TreeOS's tree.
+- [ ] [M] Radio off unless Wi-Fi is wanted (no longer blocked: the port works once the radio has left, 2026-12-15): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
   Runtime check in one `bench-N.txt`. Fake-part tests.
@@ -593,6 +602,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the SoC (Andre Renaud's finding, github.com/AndreRenaud/linux-r36s `b8b0aba`: the card's supplies stay as Linux left them and the boot ROM
   cannot read it). 0017 adds it: a restart now sets the RK817's DEV_RST, a power-off its DEV_OFF. Applied on 0001-0016 and the tree compiled
   (the property is on `pmic@20`); no image built.
+- [ ] [S] **A Restart item in the Power group** (both menus): the menu had none: its restarts after a change are a power-off (warm restarts hung
+  before 0017), so 0017 could not be tried on 2026-12-15. `reboot` after a confirm; if it hangs, hold the power key.
 - [ ] [S] On the unit, with 0017: Restart from the menu comes back (twice, and once after a game); power off still stays off (LED off), with the
   charger out and in; `restart-by-alarm` still wakes it (the alarm is the RK817's own, but power-off now goes through it).
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
@@ -631,8 +642,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
   (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.
   `tests/test_hydrolik.sh`, the menu tests. No image built with it yet.
-- [ ] [S] On the unit, with an image built `--hydrolik --ntt`: Hydrolik starts, plays through the speaker and earphones, Select+Start quit keeps
-  the resume point, its report; a USB headset toast.
+- [x] On the unit (2026-12-15, `u-2c9ef08c`, the maintainer): Hydrolik starts from the menu, its files on the data card, and played through USB
+  headphones (after the USB port check); exit 0.
+- [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**
@@ -695,8 +707,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **The second slot works when made after boot** (2026-12-13, unit `u-2c9ef08c`, `docs/DATA-CARD.md`): enabled in the tree it stops the boot
   every way tried (supplies, no pins, no power domain, probe returning at once); made 30 s after boot by a debug kernel, a data card opened at
   `/roms2`. Kernel patch 0016 makes it when `S01base` asks.
-- [ ] [S] On the unit: the build that makes the slot from `S01base` (a few seconds after boot, not 30): boots, a card in TF2 opens, put in and
-  taken out while on, Eject, Format on a spare card, moving NTTFiles's data, settings kept across a reflash.
+- [x] On the unit (2026-12-15, `u-2c9ef08c`): the slot made from `S01base` comes up 1.5 s into the boot (`pockette: /mmc@ff380000 made after boot`),
+  the data card (122 GB) opens at `/roms2` by itself, and NTTFiles and Hydrolik keep their files there (13 MB/s write, 18 MB/s read).
+- [ ] [S] On the unit: a data card put in and taken out while on, Eject, Format on a spare card, moving NTTFiles's data, settings kept across a reflash.
 - [x] TF2 enabled in the tree, Andre Renaud's way, as a test tree (2026-12-15, `docs/DATA-CARD.md`): the build writes `rk3326-r36s-dos-tf2.dtb`
   (the slot enabled, `no-mmc`, `no-sdio`, no `vqmmc-supply`, no late-make mark; github.com/AndreRenaud/linux-r36s `da47402`), the card carries it,
   `reflash.sh --tf2` writes it. `tests/test_tf2_tree.sh`; checked against the last built tree (compiles). No image built with it yet.

@@ -68,6 +68,14 @@ What this suggests, in order of cost (each **untested**): (1) after the radio ha
 disabled, so the PHY's charger detection cannot touch the data lines while a device enumerates. Pockette's log already shows the kernel's
 own fallback to the old scheme failing (`device not accepting address`), so the setting alone is not expected to be enough.
 
+## What it found on the Wi-Fi unit (2026-12-15, `u-2c9ef08c`, `usb-port-check-1.txt`)
+
+**The USB-C port works there once the USB controller is restarted.** With the port empty the radio sat at `1-1`; plugging a USB-C headset in
+took the radio off the bus at once, but the headset did not come (`device descriptor read/8, error -71`). The OTG switch on (`0xb4` 0x06) and a
+replug changed nothing. Then usbcore's `old_scheme_first` = 1 and `dwc2` unbound and bound again: the headset (`3302:3bc2`, "USB-C Digital
+Audio") failed once more and came on the next try, and played in NTTFiles and Hydrolik. Which of the two (the OTG switch, the old scheme) the
+restart needs is not known yet; the switch alone was not enough. The radio's supply (LDO9) was off throughout and was never switched.
+
 ## What it does
 
 - *Developer > USB port check* (`pockette-usb-port-check --steps`). With no radio on USB it asks for the USB-C port to be emptied and looks
