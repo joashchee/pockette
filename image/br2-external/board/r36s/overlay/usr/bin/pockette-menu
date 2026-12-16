@@ -21,7 +21,7 @@ TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics 
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Screen mirror|Boot card >"
 PACKAGES="Check for updates|Get from the network"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
@@ -803,6 +803,26 @@ pkg_add() {
     _n=$CHOICE; pkg_job "Getting $_n..." get "$_n" || return 0
   done
 }
+screen_mirror() {   # the screen of apps drawn with the theme, as a web page on a computer (docs/SCREEN-MIRROR.md)
+  have pockette-mirror || { cls; echo "Screen mirror: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  if _ms=$(pockette-mirror status 2>/dev/null) && [ "$_ms" != "not running" ]; then
+    cls; echo "Screen mirror is on. Open in a browser:"; echo; printf '%s\n' "$_ms"; echo; echo "A = stop it     B = back"
+    while :; do wait_key; case $KEY in a) pockette-mirror stop >/dev/null 2>&1; return 0;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  fi
+  cls; echo "Screen mirror: looking for the network..."
+  ip link set lo up 2>/dev/null
+  _ml=$(pockette-mirror list 2>/dev/null)
+  if [ -z "$_ml" ] && [ -d "$R/sys/class/net/eth0" ]; then
+    ip link set eth0 up 2>/dev/null; udhcpc -i eth0 -n -q -t 5 >/dev/null 2>&1; _ml=$(pockette-mirror list 2>/dev/null)
+  fi
+  if [ -z "$_ml" ]; then pockette-cue error; cls; echo "No network. Plug in a USB Ethernet adapter"; echo "with its cable, and try again."; echo; echo "Press a button."; wait_key; return 0; fi
+  menu_list "Mirror over" "$(printf '%s\n' "$_ml" | awk -F'\t' '{ printf "%s%s %s", (NR > 1 ? "|" : ""), $1, $2 }')"; [ -n "$CHOICE" ] || return 0
+  if pockette-mirror start --iface "${CHOICE%% *}" > "$RUN/mirror.txt" 2>&1; then
+    pockette-cue 'done'; cls; echo "Open in a browser on the same network:"; echo; cat "$RUN/mirror.txt"
+    echo; echo "It shows apps drawn with the theme, not this"; echo "menu. It stops here, or at power off."
+  else pockette-cue error; cls; echo "It did not start:"; cat "$RUN/mirror.txt"; fi
+  echo; echo "Press a button."; wait_key
+}
 top_items() {   # the top list, with the added apps that have no item of their own before "Sound >"
   _added=$(have pockette-apps && pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont|hydrolik' | tr '\n' '|')
   printf '%s' "$TOP" | sed "s#|Sound >#|${_added}Sound >#"
@@ -862,6 +882,7 @@ do_item() {   # do_item NAME: what each item does
     "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
     "Restart") confirm "Restart" && { sync; ui_stop; echo "Restarting. If the screen stays dark, hold the power key until the unit is off."; reboot; } ;;   # through the RK817 since kernel patch 0017
+    "Screen mirror") screen_mirror ;;
     "Packages >") sub_menu Packages "$PACKAGES" ;;
     "Check for updates") pkg_updates ;;
     "Get from the network") pkg_add ;;

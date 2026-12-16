@@ -19,7 +19,7 @@ shift what another does. B goes back up a level; the top level has no B.
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
 | **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (IO Checker's self-run with mididos, and its figures for tuning), MIDI check (a USB MIDI device both ways, step by step with a stop for each check, `MIDI-CHECK.md`), LED check (each LED off, on and blinking, `LED-CHECK.md`) |
 | **Graphics >** | Graphics driver, Graphics compare |
-| **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`); **Packages >**: Check for updates, Get from the network (`PACKAGES-OTA.md`); **Boot card >**: Grow EASYROMS to fill card (`BOOT-CARD.md`) |
+| **Settings >** | CPU speed for games (`CLOCK.md`), **Data card >**: Data card status, Eject data card, Format as exFAT, Format as ext4 (`DATA-CARD.md`); **Screen mirror** (`SCREEN-MIRROR.md`); **Packages >**: Check for updates, Get from the network (`PACKAGES-OTA.md`); **Boot card >**: Grow EASYROMS to fill card (`BOOT-CARD.md`) |
 | **Power off** | |
 
 The selected row is black on cyan, as r3i6nos's theme draws it. `tests/test_menu_sound.sh` walks the groups.
