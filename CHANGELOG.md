@@ -12,6 +12,8 @@ Not run on a unit.
 - **Apps and tools over the network:** Settings > Packages checks a signed catalog, gets updates and adds packages (USB Ethernet).
 - **Screen mirror:** Settings > Screen mirror shows an app's screen as a web page on the same network.
 - **IO Checker** (input and output checks) ported; its package is not built yet.
+- **Image build fixes:** Python is built again when its module options change (an image came out with no TLS), the build stops when a
+  module asked for is missing, and Hydrolik's package is taken under either of its file names, stopping when the folder holds neither.
 - **The shared R36S build images are here now** (moved from r3i6nos): `tools/r36s-image.sh build|clean|buildroot`
   (`docs/BUILD-IMAGE.md`). The clean-room image also has `bsdtar`, which installs apps.
 - **USB earphones play clean (on a unit):** while sound plays on USB, the USB controller's interrupts move off the busiest core and the

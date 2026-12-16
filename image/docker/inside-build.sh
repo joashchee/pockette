@@ -84,6 +84,12 @@ if grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36
     mkdir -p $OUTD && echo "$MSUM" > $OUTD/.pockette-mididos
   fi
 fi
+# nor Python when its module options change: the old build stayed, with no ssl or zlib (2026-12-16)
+PYSUM=$(grep '^BR2_PACKAGE_PYTHON3' $OUTD/.config | sha256sum | cut -d' ' -f1)
+if [ "$(cat $OUTD/.pockette-python 2>/dev/null)" != "$PYSUM" ]; then
+  if ls -d $OUTD/build/python3-3* >/dev/null 2>&1; then echo "Python's options changed: python3-dirclean"; make -C /build/src O=$OUTD python3-dirclean; fi
+  echo "$PYSUM" > $OUTD/.pockette-python
+fi
 # nor BusyBox when its fragment changes (taskset, 2026-12-11)
 BB=$(ls -d $OUTD/build/busybox-[0-9]*/.stamp_configured 2>/dev/null | head -n 1 || true)
 if [ -n "$BB" ] && [ "$BR2_EXTERNAL/board/r36s/busybox.fragment" -nt "$BB" ]; then echo "BusyBox's fragment changed: busybox-dirclean"; make -C /build/src O=$OUTD busybox-dirclean; fi
@@ -102,6 +108,10 @@ if [ -e $OUTD/target/usr/bin/dosbox ]; then
   rm -rf $OUTD/target; find $OUTD/build -maxdepth 2 -name .stamp_target_installed -delete
 fi
 make -C /build/src O=$OUTD BR2_DL_DIR=/dl BR2_JLEVEL="${JOBS:-0}"
+for m in SSL:_ssl ZLIB:zlib PYEXPAT:pyexpat UNICODEDATA:unicodedata; do   # the modules asked for are there
+  grep -q "^BR2_PACKAGE_PYTHON3_${m%:*}=y" $OUTD/.config || continue
+  ls $OUTD/target/usr/lib/python3*/lib-dynload/${m#*:}.* >/dev/null 2>&1 || { echo "Python's ${m#*:} module is not in the image"; exit 1; }
+done
 python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
 # mididos (GPL): a build from a local checkout leaves a mark that the release script refuses (the pinned build's source is in legal-info)

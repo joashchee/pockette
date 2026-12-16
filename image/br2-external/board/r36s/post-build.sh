@@ -127,8 +127,11 @@ fi
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   rm -f "$T/usr/bin/hydrolik"; rm -rf "$T/usr/share/pockette/licences/hydrolik"
   HYD=${PK_HYDROLIK_DIR:-}
-  if [ -n "$HYD" ] && [ -f "$HYD/Hydrolik.deb" ]; then
-    W=$(mktemp -d); ( cd "$W" && ar x "$HYD/Hydrolik.deb" && tar xf data.tar.* ) || { echo "post-build: Hydrolik.deb cannot be unpacked" >&2; exit 1; }
+  # its build's file is Hydrolik.deb or r36s-Hydrolik.deb; a folder was named and holds neither: stop, never an image quietly without it
+  HDEB=; for d in "$HYD/r36s-Hydrolik.deb" "$HYD/Hydrolik.deb"; do [ -z "$HYD" ] || [ ! -f "$d" ] || { HDEB=$d; break; }; done
+  [ -z "$HYD" ] || [ -n "$HDEB" ] || { echo "post-build: no Hydrolik.deb or r36s-Hydrolik.deb in the --hydrolik folder" >&2; exit 1; }
+  if [ -n "$HDEB" ]; then
+    W=$(mktemp -d); ( cd "$W" && ar x "$HDEB" && tar xf data.tar.* ) || { echo "post-build: Hydrolik.deb cannot be unpacked" >&2; exit 1; }
     b=$W/usr/games/hydrolik
     if [ -f "$b" ] && od -A n -t x1 -j 18 -N 2 "$b" | grep -q 'b7 00'; then   # ELF machine 0xb7: aarch64
       install -m 0755 "$b" "$T/usr/bin/hydrolik"
@@ -143,9 +146,10 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     rm -rf "$W"
   else echo "post-build: no PK_HYDROLIK_DIR with Hydrolik.deb: no Hydrolik (the menu says so)"; fi
 fi
+HDEB=${HDEB:-}
 # the versions of the apps built in, so pockette-apps only takes a newer one from a card (docs/APPS.md)
 rm -rf "$T/usr/share/pockette/builtin"; mkdir -p "$T/usr/share/pockette/builtin"
-for app in nttfiles:${PK_NTTFILES_DIR:-}/NTTFiles.deb playfont:${PK_PLAYFONT_DIR:-}/PlayFont.deb hydrolik:${PK_HYDROLIK_DIR:-}/Hydrolik.deb; do
+for app in nttfiles:${PK_NTTFILES_DIR:-}/NTTFiles.deb playfont:${PK_PLAYFONT_DIR:-}/PlayFont.deb "hydrolik:${HDEB:-}"; do
   n=${app%%:*}; f=${app#*:}
   [ -x "$T/usr/bin/$n" ] && [ -f "$f" ] || continue
   W=$(mktemp -d); ( cd "$W" && ar x "$f" && tar xf control.tar.* ) && sed -n 's/^Version:[ ]*//p' "$W/control" > "$T/usr/share/pockette/builtin/$n.version"; rm -rf "$W"
