@@ -547,6 +547,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Try the mirror on a unit with a theme app and a USB Ethernet adapter.
 - [ ] [M] Mirror Pockette's own menu too (it draws on the console, not through the theme).
 
+- [x] **IO Checker** (`apps/io-checker/`, `docs/IO-CHECKER.md`): ported, both versions' tests pass on a computer.
+- [ ] [S] Build it (`apps/io-checker/build-deb.sh --clean-room`, Docker) and try it on a unit.
+
 ## 5c. Runtimes: parity with r3i6nos (decided 2026-12-08, `docs/RUNTIMES.md`)
 
 - [x] **Every runtime r3i6nos ships is in the graphics image** (2026-12-08): LÖVE 11.5 and 12.0, Solarus 1.6.5, SDL 3.4.20 and LuaJIT built from
