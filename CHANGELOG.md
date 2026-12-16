@@ -8,7 +8,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 Not run on a unit.
 
 - **From r3i6nos, which is retiring:** command-line tool packages install from a card and are on `PATH`; a template and build script
-  for ports of open-source programs (`ports/_template/`, `tools/build-port.sh`). Stream tool packages (yt-dlp, gallery-dl, streamlink) ported and built, not yet run.
+  for ports of open-source programs (`ports/_template/`, `tools/build-port.sh`). Stream tool packages (yt-dlp, gallery-dl, streamlink) ported and built; each starts under Python 3.14 in Docker.
 - **Apps and tools over the network:** Settings > Packages checks a signed catalog, gets updates and adds packages (USB Ethernet).
 - **Screen mirror:** Settings > Screen mirror shows an app's screen as a web page on the same network.
 - **IO Checker** (input and output checks) ported; its package is not built yet.

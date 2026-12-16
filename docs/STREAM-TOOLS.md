@@ -2,7 +2,8 @@
 
 > **Pockette (from r3i6nos, 2026-12-16).** The packages are `r36s-yt-dlp`, `r36s-gallery-dl` and `r36s-streamlink`, built by
 > `tools/build-streamtools.sh` for Python 3.14 into `build-out/streamtools/`. Install them from `pockette/install/` on a card or with
-> `pockette-pkg` (`docs/PACKAGES-OTA.md`). **All three built on 2026-12-16; none has been run.** Below is
+> `pockette-pkg` (`docs/PACKAGES-OTA.md`). **All three built on 2026-12-16 and give their version under Python 3.14 in Docker (arm64); no download
+> tried, and not run with the image's Python or on a unit.** Below is
 > r3i6nos's text: read its image, paths, `r3i6nos-pkg`, `scripts/` and test names as history.
 
 
