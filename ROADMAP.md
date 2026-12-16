@@ -424,10 +424,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   and song on a computer or phone (clean there: the R36S's side); on the charger against the battery; `off` in `pockette/usb-audio-hold.txt`
   (the clock held at 1296 MHz may add noise). Then, if it is data: a pure tone straight to `hw:` in the sound check, and dwc2's
   isochronous packets and the headset's feedback endpoint.
-- [ ] [S] (was: the crackle at 48000; done above) Hydrolik at **Settings > Sound rate 48000** on the same song (at 44100 the default plug converts every sample with
-  alsa-lib's linear converter; the headset takes 48000 only). Gone: the converter is the cause (then a better converter or 48000 for every
-  app). Still there: it is below ALSA (USB packets on dwc2). Then `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` to see which
-  half of the hold ended the stutter, and the battery cost with it held.
+- [ ] [S] Which half of the hold ended the stutter: `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` on the same song; then the battery
+  cost with it held.
 - [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2
   host's DMA and FIFO settings, and on a board with the radio, the radio on the same lines (Pockette's kernel has no Wi-Fi code, so its
   firmware never runs; the chip stays powered from the 3.3 V supply).
