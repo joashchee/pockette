@@ -420,10 +420,15 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   The reports show the interrupt on CPU3 (about 2.9 million there, 16583 on CPU0) and the clock held at 1296 MHz; Hydrolik found no gap on its side.
 - [x] **At 48000 Hz the crackle stays** (2026-12-16, `u-a1a10604`, the maintainer; `hydrolik.log`: opened at 48000 Hz, 4096 frames, no late
   callback; the hold on): so it is not alsa-lib's rate converter but below ALSA, or not in the data at all.
-- [ ] [S] The crackle, by ear with no build: during a pause or silence (crackle then is power noise on the port, not data); the same headset
-  and song on a computer or phone (clean there: the R36S's side); on the charger against the battery; `off` in `pockette/usb-audio-hold.txt`
-  (the clock held at 1296 MHz may add noise). Then, if it is data: a pure tone straight to `hw:` in the sound check, and dwc2's
-  isochronous packets and the headset's feedback endpoint.
+- [x] **The crackle is in the data, on our kernel** (2026-12-16, the maintainer): none in silence (not power noise); the same headset and song
+  clean on a Mac; music played clean on this R36S under r3i6nos (its stock kernel, Rockchip's own USB driver).
+- [x] **The hold keeps CPU3 out of deep sleep** (2026-12-16, `usbaudio.sh`): our tree's PSCI `cpu-sleep` takes 120 us to enter and 250 us to
+  leave, two microframes, so a USB interrupt that finds CPU3 asleep can miss one; while held, CPU3's idle states past WFI are off, put back with
+  the rest. `sleep` in `pockette/usb-audio-hold.txt` leaves them on, to compare. The status line counts each deep state's entries.
+  `tests/test_menu_sound.sh` (sh, dash, bash). Not run on a unit.
+- [ ] [S] On a unit with the next image: the same song on the USB earphones with the hold (default), then `sleep`: is the crackle gone? The
+  device report's `usb audio hold:` line (deep sleeps counted). If it stays: a pure tone straight to `hw:` in the sound check, dwc2's
+  isochronous scheduling and the headset's feedback endpoint, and the same on r3i6nos's kernel for its figures.
 - [ ] [S] Which half of the hold ended the stutter: `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` on the same song; then the battery
   cost with it held.
 - [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2

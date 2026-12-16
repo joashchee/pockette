@@ -130,6 +130,9 @@ USB headphones and sound cards need our 6.12 kernel (`snd-usb-audio`, a module o
   **Heard on both units the same day:** the stutter is gone (on the unit without Wi-Fi: smooth), the interrupt on CPU3 and the clock held,
   but a light background crackle is left on recordings played at 44100 Hz; tracker and MIDI music sound cleaner. The headset takes 48000 Hz
   only, so at 44100 ALSA's default plug converts every sample (alsa-lib's linear converter): a player at 48000 tells whether that is it.
+  **It stayed at 48000** (2026-12-16), was not there in silence, and the same headset and song played clean on a Mac and on this R36S under
+  r3i6nos's stock kernel: so it is in the data on our kernel. **The hold now also keeps CPU3 out of deep sleep** (PSCI `cpu-sleep`, 250 us to
+  wake, two microframes); `sleep` in `pockette/usb-audio-hold.txt` leaves it allowed, to compare. Not run on a unit.
 - **Untested on a unit:** that the OTG port runs a USB audio device (a USB keyboard enumerates and types there on our kernel, 2026-12-09, so host mode works; power for earphones and a hub with a keyboard are untested), that `hw:CARD=...` opens at the device's own rate and format through the plug, that the cap leaves enough
   level for a given pair, and the first time a card's controls are read (names other than `... Playback Volume`).
 

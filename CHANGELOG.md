@@ -9,7 +9,7 @@ Not run on a unit.
 
 - **USB earphones should stutter less:** while sound plays on USB, the USB controller's interrupts move off the busiest core and the
   processor's clock stops switching. `pockette/usb-audio-hold.txt` on the boot drive (`off`, `irq`, `clock` or a speed in MHz) turns
-  either off, to compare.
+  either off, to compare. The core that serves USB also stays out of deep sleep then (`sleep` in that file allows it again).
 - **nttplay 0.2.0** (starts faster; tracker music mixes 19 to 42 % faster), taken from ansiapps' shared packages' own build.
 - **Wi-Fi comes back after a USB-C device that did not start is unplugged:** the USB port restarts quietly every 4 s while nothing is
   on it, for 3 minutes.

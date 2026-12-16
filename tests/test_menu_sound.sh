@@ -476,22 +476,30 @@ echo "# USB audio hold (usbaudio.sh): the controller's interrupt off CPU0 and th
 CF=$R/sys/devices/system/cpu/cpu0/cpufreq; mkdir -p "$CF" "$R/proc/irq/27" "$R/boot/pockette"
 echo "408000 600000 816000 1008000 1200000 1296000" > "$CF/scaling_available_frequencies"; echo 408000 > "$CF/scaling_min_freq"; echo 1296000 > "$CF/scaling_max_freq"; echo 600000 > "$CF/scaling_cur_freq"
 printf '           CPU0       CPU1       CPU2       CPU3\n 27:   1234567          0          0          0     GICv2  42 Level     ff300000.usb, ff300000.usb, usb1\n 28:         5          0          0          0     GICv2  43 Level     ff340000.usb\n' > "$R/proc/interrupts"
-echo f > "$R/proc/irq/27/smp_affinity"; rm -f "$R/boot/pockette/usb-audio-hold.txt" "$R/run/pockette/usb-audio-hold"
+for c in 0 1 2 3; do for st in 0 1; do mkdir -p "$R/sys/devices/system/cpu/cpu$c/cpuidle/state$st"; echo 0 > "$R/sys/devices/system/cpu/cpu$c/cpuidle/state$st/disable"; done; done
+IDL=$R/sys/devices/system/cpu/cpu3/cpuidle
+echo f > "$R/proc/irq/27/smp_affinity"; rm -f "$R/boot/pockette/usb-audio-hold.txt" "$R/run/pockette/usb-audio-hold" "$R/run/pockette/usb-audio-hold.idle"
 $SH "$B/pockette-sound" apply > "$W/o.txt" 2>&1
-chk "USB sound: the dwc2 interrupt (27, not the EHCI's 28) goes to CPU3 and the clock floor to the top plain clock" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 1296000 ] && grep -q 'usb audio hold: interrupt 27 on cpu mask 8, clock at least 1296 MHz' $W/o.txt"
+chk "USB sound: the dwc2 interrupt (27, not the EHCI's 28) goes to CPU3 and the clock floor to the top plain clock" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 1296000 ] && grep -q 'usb audio hold: interrupt 27 on cpu mask 8, 1 deep idle state(s) off, clock at least 1296 MHz' $W/o.txt"
+chk "USB sound: CPU3's deep sleep (state1) off, its WFI (state0) and the other cores' sleep left" "[ \"\$(cat $IDL/state1/disable)\" = 1 ] && [ \"\$(cat $IDL/state0/disable)\" = 0 ] && [ \"\$(cat $R/sys/devices/system/cpu/cpu0/cpuidle/state1/disable)\" = 0 ]"
 $SH "$B/pockette-sound" apply >/dev/null 2>&1; echo 8 > "$R/proc/irq/27/smp_affinity"
-chk "applied twice while held: what to put back is still the first state" "grep -qx '27 f 408000' $R/run/pockette/usb-audio-hold"
+chk "applied twice while held: what to put back is still the first state" "grep -qx '27 f 408000' $R/run/pockette/usb-audio-hold && [ \$(grep -c . $R/run/pockette/usb-audio-hold.idle) = 1 ]"
 $SH "$B/pockette-sound" status > "$W/s.txt" 2>&1
-chk "status: the hold, the interrupt's mask and the clock floor" "grep -q '^usb audio hold: yes (mode both), interrupt 27 on mask 8, clock min 1296 MHz' $W/s.txt"
+chk "status: the hold, the interrupt's mask and the clock floor" "grep -q '^usb audio hold: yes (mode both), interrupt 27 on mask 8, deep idle off 1, clock min 1296 MHz' $W/s.txt"
 mv "$R/proc/asound/card1" "$W/card1.away"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
-chk "USB card gone: the interrupt and the clock floor are put back" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = f ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ] && [ ! -e $R/run/pockette/usb-audio-hold ]"
+chk "USB card gone: the interrupt, the clock floor and CPU3's sleep are put back" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = f ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ] && [ \"\$(cat $IDL/state1/disable)\" = 0 ] && [ ! -e $R/run/pockette/usb-audio-hold ] && [ ! -e $R/run/pockette/usb-audio-hold.idle ]"
 mv "$W/card1.away" "$R/proc/asound/card1"
 echo irq > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
-chk "usb-audio-hold.txt irq: the interrupt moves, the clock is left" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ]"
+chk "usb-audio-hold.txt irq: the interrupt moves and its core stays out of deep sleep, the clock is left" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $IDL/state1/disable)\" = 1 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ]"
+echo sleep > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
+chk "usb-audio-hold.txt sleep: the interrupt moved and the clock held, but CPU3 may sleep again" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = 8 ] && [ \"\$(cat $IDL/state1/disable)\" = 0 ] && [ \"\$(cat $CF/scaling_min_freq)\" = 1296000 ]"
+echo 1 > "$R/sys/devices/system/cpu/cpu3/cpuidle/state1/disable"; rm -f "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply >/dev/null 2>&1; mv "$R/proc/asound/card1" "$W/card1.away"; $SH "$B/pockette-sound" apply >/dev/null 2>&1; mv "$W/card1.away" "$R/proc/asound/card1"
+chk "a deep state someone else had switched off is left off" "[ \"\$(cat $IDL/state1/disable)\" = 1 ]"
+echo 0 > "$IDL/state1/disable"
 echo 1008 > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
 chk "usb-audio-hold.txt 1008: the clock held at least 1008 MHz; put back to the first floor" "[ \"\$(cat $CF/scaling_min_freq)\" = 1008000 ] && grep -qx '27 f 408000' $R/run/pockette/usb-audio-hold"
 echo off > "$R/boot/pockette/usb-audio-hold.txt"; $SH "$B/pockette-sound" apply > "$W/o.txt" 2>&1
-chk "usb-audio-hold.txt off: everything put back, to compare by ear" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = f ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ] && grep -q 'usb audio hold: off' $W/o.txt"
+chk "usb-audio-hold.txt off: everything put back, to compare by ear" "[ \"\$(cat $R/proc/irq/27/smp_affinity)\" = f ] && [ \"\$(cat $CF/scaling_min_freq)\" = 408000 ] && [ \"\$(cat $IDL/state1/disable)\" = 0 ] && grep -q 'usb audio hold: off' $W/o.txt"
 rm -rf "$R/boot/pockette/usb-audio-hold.txt" "$R/proc/irq" "$R/proc/interrupts" "$R/sys/devices/system/cpu"
 echo off > "$R/boot/pockette-usb-audio"; $SH "$B/pockette-sound" apply >/dev/null 2>&1
 chk "policy off (pockette-usb-audio): sound stays on the board with a USB card plugged in" "grep -q 'pockette_mono' $R/run/pockette/asound-out.conf && ! grep -q pockette_usb $R/run/pockette/asound-out.conf && [ \"\$($SH $B/pockette-sound usb)\" = off ]"
