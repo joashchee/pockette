@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **The shared R36S build images are here now** (moved from r3i6nos): `tools/r36s-image.sh build|clean|buildroot`
+  (`docs/BUILD-IMAGE.md`). The clean-room image also has `bsdtar`, which installs apps.
 - **USB earphones play clean (on a unit):** while sound plays on USB, the USB controller's interrupts move off the busiest core and the
   processor's clock stops switching. `pockette/usb-audio-hold.txt` on the boot drive (`off`, `irq`, `clock` or a speed in MHz) turns
   either off, to compare. The core that serves USB also stays out of deep sleep then (`sleep` in that file allows it again).

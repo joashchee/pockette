@@ -32,7 +32,7 @@ if grep -q '"credsStore"' "$HOME/.docker/config.json" 2>/dev/null && ! command -
 fi
 docker info >/dev/null 2>&1 || { echo "Docker is not running (try: colima start --cpu 4 --memory 8 --disk 60)"; exit 1; }
 OUT="$REPO/build-out"; mkdir -p "$OUT"
-BUILDER=$(sh "$HERE/builder.sh")   # r3i6nos's shared Buildroot image, or image/docker/ built here
+BUILDER=$(sh "$HERE/builder.sh")   # the shared Buildroot image (tools/build-image/)
 echo "building in $BUILDER"
 MOUNT=(); [ -n "$MODULES" ] && MOUNT=(-v "$(cd "$(dirname "$MODULES")" && pwd)/$(basename "$MODULES"):/modules.tgz:ro")
 [ -n "$NTT" ] && MOUNT+=(-v "$(cd "$NTT" && pwd):/ntt:ro")

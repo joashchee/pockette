@@ -52,6 +52,9 @@ image of it; a unit session with it is next.
   kernel, U-Boot and root file system build needs. Until r3i6nos's entry says it is delivered, builds stay as they are.
 - [x] The image is built in r3i6nos's shared Buildroot image (2026-12-11, `image/builder.sh`), when an r3i6nos checkout is beside this one;
   `image/docker/` stays for a build without it. Pong's and the pad-keys tests ran in it.
+- [x] The shared R36S build images are Pockette's (moved from r3i6nos 2026-12-16): `tools/r36s-image.sh`, `tools/build-image/`,
+  `docs/BUILD-IMAGE.md`. `image/docker/` is no longer used. The `build` and `clean` images have run a real app's package build and
+  install; the `buildroot` image has not built the firmware since the move.
 - [x] Read 2026-12-06 (`docs/FIRMWARE-RESEARCH.md`): `px30.dtsi`, U-Boot display init, ROCKNIX, TreeOS and dArkOS build
   files. Result: CPU 1296 MHz mainline (1416 turbo in ROCKNIX), no RGA node, the bootloader is built by us from U-Boot v2025.10.
 - [x] Licences read (2026-12-06): ROCKNIX software GPL-2.0 (its licences folder lists the non-commercial licences for
