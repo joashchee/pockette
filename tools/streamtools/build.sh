@@ -207,7 +207,8 @@ with zipfile.ZipFile(src) as z:
     z.extractall(x)
 if not os.path.isfile(os.path.join(x, "__main__.py")) or not os.path.isdir(os.path.join(x, "yt_dlp")):
     sys.exit("the zipapp has no __main__.py and yt_dlp/: upstream changed its layout")
-ok = compileall.compile_dir(x, force=True, quiet=2, legacy=True, ddir=ddir, workers=0, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+# one process: this script comes from stdin, which Python 3.14's worker processes cannot load again
+ok = compileall.compile_dir(x, force=True, quiet=2, legacy=True, ddir=ddir, workers=1, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
 if not ok:
     sys.exit("byte-compiling yt-dlp failed")
 names = sorted(os.path.relpath(os.path.join(r, f), x) for r, _, fs in os.walk(x) for f in fs)
