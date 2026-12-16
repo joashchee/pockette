@@ -2,6 +2,8 @@
 # pockette-apps: apps added from a card (docs/APPS.md), as r3i6nos installs its .deb apps. Put a .deb in EASYROMS/pockette/install/ (or
 # in the same folder on the data card, which wins a tie); the menu unpacks the newest version of each into /data/apps/<package>/.
 # An app's name is its package's without a leading r36s-, and its program has that name.
+# A package with the file usr/share/pockette/tool (or r3i6nos's usr/share/r3i6nos/tool) holds command-line tools: it gets no menu item,
+# and its programs are linked into /data/apps/.bin, which is last on PATH (an image command of the same name wins).
 # No maintainer script in a package is ever run. An app is removed only when the folder it came from is there to say its .deb is gone.
 #   pockette-apps pending        exit 0 when install would change something
 #   pockette-apps install        unpack what is new, remove what is gone; one line for each
@@ -58,7 +60,19 @@ gone() {   # the installed apps whose folder is here and no longer holds them, o
     if builtin_has "$p" "$(cat "$t.version" 2>/dev/null)" || [ -d "$(cat "$t.src")" ]; then echo "$p"; fi
   done
 }
+is_tool() { [ -f "$APPS/$1/usr/share/pockette/tool" ] || [ -f "$APPS/$1/usr/share/r3i6nos/tool" ]; }
+link_tools() {   # .bin again from the installed tools
+  rm -rf "${APPS:?}/.bin"
+  for t in "$APPS"/*/; do
+    p=${t%/}; p=${p##*/}; is_tool "$p" || continue
+    for f in "$APPS/$p"/usr/bin/* "$APPS/$p"/usr/games/*; do
+      [ -f "$f" ] && [ -x "$f" ] || continue
+      mkdir -p "$APPS/.bin" && ln -sf "../$p${f#"$APPS/$p"}" "$APPS/.bin/${f##*/}"
+    done
+  done
+}
 program() {   # program NAME: the installed app's program
+  is_tool "$1" && return 1
   for d in usr/games usr/bin; do [ -x "$APPS/$1/$d/$1" ] && { echo "$APPS/$1/$d/$1"; return 0; }; done
   return 1
 }
@@ -81,6 +95,7 @@ case ${1:-} in
         rm -rf "${APPS:?}/$p"; mv "$n" "$APPS/$p" && echo "installed $p $v"
       else rm -rf "$n"; echo "failed $p $v: it could not be unpacked (is /data full or missing?)"; fi
     done
+    [ -d "$APPS" ] && link_tools
     sync ;;
   list)
     for t in "$APPS"/*/; do

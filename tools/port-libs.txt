@@ -1,0 +1,5 @@
+# The Debian packages whose libraries Pockette's graphics image provides (Buildroot builds them), for tools/build-port.sh.
+# Add one only with the library in the image.
+libsdl2-2.0-0
+zlib1g
+libpng16-16

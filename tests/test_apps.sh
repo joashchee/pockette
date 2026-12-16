@@ -43,4 +43,21 @@ check "and is the program to run" "$(sh "$(apps bin nttfiles)")" 2.1
 echo 2.1 > "$R/usr/share/pockette/builtin/nttfiles.version"
 apps bin nttfiles >/dev/null; check "an image that caught up runs its own" $? 1
 echo junk > "$S/junk.deb"; apps install >/dev/null; check "a broken file is refused, said" "$(grep -c 'junk.deb' "$W/err" | grep -v '^0$' >/dev/null && echo yes)" yes
+
+# a command-line tool package: no menu item, its commands on PATH
+tool() {   # tool FILE PACKAGE VERSION COMMAND
+  d=$W/build; rm -rf "$d"; mkdir -p "$d/c" "$d/d/usr/bin" "$d/d/usr/share/pockette"
+  printf 'Package: r36s-%s\nVersion: %s\nArchitecture: arm64\n' "$2" "$3" > "$d/c/control"
+  printf '#!/bin/sh\necho tool %s\n' "$3" > "$d/d/usr/bin/$4"; chmod +x "$d/d/usr/bin/$4"; : > "$d/d/usr/share/pockette/tool"
+  echo 2.0 > "$d/debian-binary"
+  (cd "$d/c" && $TARB -czf ../control.tar.gz ./control) && (cd "$d/d" && $TARB -czf ../data.tar.gz .) || return 1
+  rm -f "$1"; (cd "$d" && ar -rc "$1" debian-binary control.tar.gz data.tar.gz) 2>/dev/null
+}
+rm -f "$S"/*.deb "$D"/*.deb; apps install >/dev/null
+tool "$S/hello.deb" hello 1.0 hello
+check "a tool installs" "$(apps install)" "installed hello 1.0"
+check "with no menu item" "$(apps list | grep -c '^hello')" 0
+check "its command is linked" "$("$R/data/apps/.bin/hello")" "tool 1.0"
+rm "$S/hello.deb"; apps install >/dev/null
+check "removed, the link goes too" "$([ -e "$R/data/apps/.bin/hello" ] && echo there)" ""
 exit $bad

@@ -18,6 +18,8 @@ pk_want_route() {   # pk_want_route [jack-reading]: the route the policy asks fo
     *) echo HP ;;
   esac
 }
+# command-line tools installed from a card or the network (pockette-apps), after the image's own commands
+case ":$PATH:" in *":$R/data/apps/.bin:"*) ;; *) PATH="$PATH:$R/data/apps/.bin"; export PATH ;; esac
 have() { command -v "$1" >/dev/null 2>&1; }
 # the time zone a person chose (pockette-clock), as TZ for every script and what it starts: whole hours from UTC; POSIX writes it backwards
 if [ -r "$R/boot/pockette/timezone" ] && read -r _tz < "$R/boot/pockette/timezone"; then

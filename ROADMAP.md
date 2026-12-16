@@ -528,6 +528,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] README Performance section written with every row as used, not used or to try (2026-12-06; all untested).
 - [ ] [M] README Performance section: replace each *to try* with the figures that decided it (needs the benchmark harness and the unit); required before any release.
 
+## 5a. Taken over from r3i6nos, which is retiring (asked 2026-12-16)
+
+- [x] **Command-line tool packages** (`docs/APPS.md`): `pockette-apps` links a tool's commands onto `PATH` (`tests/test_apps.sh`). Not run on a unit.
+- [x] **The port template** (`ports/_template/`, `tools/build-port.sh`, `tests/test_build_port.sh`). The offline checks pass; no port was built with it here.
+
 ## 5c. Runtimes: parity with r3i6nos (decided 2026-12-08, `docs/RUNTIMES.md`)
 
 - [x] **Every runtime r3i6nos ships is in the graphics image** (2026-12-08): LÖVE 11.5 and 12.0, Solarus 1.6.5, SDL 3.4.20 and LuaJIT built from

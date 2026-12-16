@@ -15,6 +15,12 @@ the first start. **Not run on a unit.**
 - **Trust:** a package from the card runs as root, unsigned, as r3i6nos's do (there as an ordinary user). Whoever can write the card can already
   replace the kernel on it.
 
+## Command-line tools
+
+A package that holds the file `usr/share/pockette/tool` (r3i6nos's `usr/share/r3i6nos/tool` counts too) is a tool package: it gets no menu item,
+and every program in its `usr/bin` and `usr/games` is linked into `/data/apps/.bin`, the last folder on `PATH`, so a command of the image with the
+same name wins. A tool finds its own files from where it is, following the link (`readlink -f "$0"`). **Not run on a unit.**
+
 `pockette-apps` (`pending`, `install`, `list`, `bin NAME`), `pockette-run-app NAME`; `tests/test_apps.sh`.
 
 The data card (the second slot) is off in the kernel until it boots on a unit (`DATA-CARD.md`); the games card's folder works without it.
