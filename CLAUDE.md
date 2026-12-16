@@ -8,8 +8,9 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   read it when it is there.
 - **R36S facts** in Pockette's docs (`docs/R36S-AUDIO.md` and the like) are short copies with their date and source; each says what
   is untested on a unit.
-- **Separate from r3i6nos.** r3i6nos (menu, ports, runtimes, docs) is only read until the maintainer decides what Pockette reuses,
-  piece by piece. r3i6nos's own installer keeps the original-card plans; Pockette ships its own installer.
+- **r3i6nos is retiring; Pockette replaces it** (the maintainer, 2026-12-16). Brought over: tool packages, the port template, stream tools,
+  network updates, the screen mirror and IO Checker (`ROADMAP.md` 5a). Not brought over: its font editor, PortMaster and DOS runtime.
+  Names that built apps rely on (`R3I6NOS_*` variables, `r3i6nos_*` theme files, `/run/r3i6nos-hotplug`, `/run/loveos/mirror`) stay.
 - **Shipping rules (decided 2026-12-06; r3i6nos's rule 2 binds r3i6nos, not Pockette):** the image's kernel is built from GPL
   source, with licence, source and pinned hash recorded in `NOTICE` and the GPL source offer with every release; patches pinned
   by hash; no ROMs, BIOS files, proprietary emulator assets or Mali blob (the installer may fetch Arm's G31 libmali to the user's

@@ -57,6 +57,9 @@ Vendored in the repository (copies, with their licences):
     maintainer's shared card code at commit dbde78d (see the lock file); every file's SHA-256 in ansiapps-packages.lock.json. Never edited here.
   - installer/app/src/ui/ : the ansiapps UI kit (errors, progress, startup, theme, glyphs), MIT, same maintainer; committed copies at
     commit d954189 (see the lock file), every file's hash in installer/app/ansiapps-ui.lock.json. Never edited here.
+  - image/br2-external/board/r36s/overlay/usr/share/pockette/mirror/page.html, tools/mirror/ansiapps-mono.json and apps/io-checker/ui/ :
+    ANSIapps Mono, by ANSI Apps, MIT (LICENSE-MIT in apps/io-checker/ui/r36s/font/ansiapps-mono/), in other formats; the page and the
+    theme's code are from r3i6nos and the ansiapps UI kit (MIT).
   - installer/app/public/fonts/ansiapps/ : ANSIapps Mono, by ANSI Apps, same maintainer; MIT (LICENSE-MIT and NOTICE with them),
     from github.com/joashchee/ansiapps-mono-font fonts/ at commit 18e6f8d5f77432e87d4c6c7c11485e014724c2f7, unmodified.
   - installer/app/src-tauri/Cargo.toml : the `xz2` crate (MIT or Apache-2.0) with `lzma-sys`, which builds liblzma from XZ Utils (0BSD and public domain) into the installer, to unpack a release's `.img.xz`; fetched by Cargo at build time, not in this repository.
