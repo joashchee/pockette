@@ -533,8 +533,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **Command-line tool packages** (`docs/APPS.md`): `pockette-apps` links a tool's commands onto `PATH` (`tests/test_apps.sh`). Not run on a unit.
 - [x] **The port template** (`ports/_template/`, `tools/build-port.sh`, `tests/test_build_port.sh`). The offline checks pass; no port was built with it here.
 
-- [ ] [M] **Stream tools** (`docs/STREAM-TOOLS.md`): ported to tool packages for Python 3.14, locks re-pinned. Left: run
-      `tools/build-streamtools.sh` (Docker), a test that installs and runs each in the image, an image build (TLS added to the graphics
+- [ ] [M] **Stream tools** (`docs/STREAM-TOOLS.md`): ported to tool packages for Python 3.14, locks re-pinned; all three
+      built 2026-12-16 and install with `pockette-apps` on a computer, not yet run. Left: a test that installs and runs each in the image, an image build (TLS added to the graphics
       image's config; its size budget is nearly full, 397.1 of 400 MB before this), then a unit run.
 
 - [x] **Network updates for apps and tools** (`docs/PACKAGES-OTA.md`): `pockette-pkg`, the signed catalog, Settings > Packages
