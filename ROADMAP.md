@@ -426,9 +426,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   leave, two microframes, so a USB interrupt that finds CPU3 asleep can miss one; while held, CPU3's idle states past WFI are off, put back with
   the rest. `sleep` in `pockette/usb-audio-hold.txt` leaves them on, to compare. The status line counts each deep state's entries.
   `tests/test_menu_sound.sh` (sh, dash, bash). Not run on a unit.
-- [ ] [S] On a unit with the next image: the same song on the USB earphones with the hold (default), then `sleep`: is the crackle gone? The
-  device report's `usb audio hold:` line (deep sleeps counted). If it stays: a pure tone straight to `hw:` in the sound check, dwc2's
-  isochronous scheduling and the headset's feedback endpoint, and the same on r3i6nos's kernel for its figures.
+- [x] **USB earphones play clean** (2026-12-16, `u-a1a10604`, the maintainer, the 5989f73 system): with CPU3 kept out of deep sleep the same
+  song plays clean at 44100 and at 48000 Hz; the crackle was the idle state. Written into the R36S notes as the rule for USB sound.
+- [ ] [S] The battery cost of the USB hold (the clock at 1296 MHz and CPU3 awake while USB sound plays): a song on USB earphones held and with
+  `off`, the device report's power lines; then whether a lower clock floor (`1008` in `pockette/usb-audio-hold.txt`) stays clean.
 - [ ] [S] Which half of the hold ended the stutter: `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` on the same song; then the battery
   cost with it held.
 - [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2

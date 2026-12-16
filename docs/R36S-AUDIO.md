@@ -117,22 +117,20 @@ USB headphones and sound cards need our 6.12 kernel (`snd-usb-audio`, a module o
 - The board's own output is set as usual, so it is ready when the USB card is unplugged. **Off switch:** `pockette-sound usb off` (a one-line file `pockette-usb-audio` on the boot drive; `auto` is the default) keeps sound on the board whatever is plugged in.
 - `pockette-sound status` and the device report say which output plays and the card, its volume control and its level. `tests/test_menu_sound.sh` (a fake USB card in sh, dash and bash) checks the routing, the levels, the cap, the
   saved level, a microphone-only card, no volume control, the off switch and the toasts.
-- **USB earphones stuttered where the speaker and the 3.5 mm jack played clean** (2026-12-15, on a unit, a high-speed USB-C headset on the OTG
-  port; the player's own playback report found every buffer on time above ALSA). Below it the USB controller (dwc2, which in host mode
-  handles each 125 us microframe itself) took about 10000 interrupts a second, all on CPU0, while schedutil moved the clock between 600 and
-  1296 MHz about 100 times a second; the kernel log also showed `error -71` and `port1: disabled by hub (EMI?)` while the headset came up.
-  **So while a USB card is the output, `pockette-sound apply` moves the controller's interrupt to CPU3 and raises the clock's floor to the
-  top plain clock** (`usr/lib/pockette/usbaudio.sh`), and puts both back when the card goes. `pockette/usb-audio-hold.txt` on the boot
-  drive, first line, to compare by ear: `off`, `irq` (the interrupt only), `clock` (the clock only) or a clock in MHz; nothing there means
-  both at the top. The sound status and the device report have a `usb audio hold:` line. Tests pass with a fake interrupt table and
-  clock; **not run on a unit**: whether it ends the stutter, which of the two does, and what it costs in battery. The port errors are a
-  separate question (the port's signal and power; on a board with built-in Wi-Fi, the radio on the same lines).
-  **Heard on both units the same day:** the stutter is gone (on the unit without Wi-Fi: smooth), the interrupt on CPU3 and the clock held,
-  but a light background crackle is left on recordings played at 44100 Hz; tracker and MIDI music sound cleaner. The headset takes 48000 Hz
-  only, so at 44100 ALSA's default plug converts every sample (alsa-lib's linear converter): a player at 48000 tells whether that is it.
-  **It stayed at 48000** (2026-12-16), was not there in silence, and the same headset and song played clean on a Mac and on this R36S under
-  r3i6nos's stock kernel: so it is in the data on our kernel. **The hold now also keeps CPU3 out of deep sleep** (PSCI `cpu-sleep`, 250 us to
-  wake, two microframes); `sleep` in `pockette/usb-audio-hold.txt` leaves it allowed, to compare. Not run on a unit.
+- **Clean USB sound needs three things while a USB card is the output** (on two units, 2026-12-15/16, our 6.12 kernel, a high-speed USB-C
+  headset heard by the maintainer; copied from the ansiapps R36S notes, 2026-12-16; corrections go there first). The USB controller (dwc2)
+  serves every 125 us microframe in its interrupt handler, about 10000 interrupts a second, so a late interrupt is a lost packet, heard as a
+  click; the player's own buffers were on time throughout.
+  1. The interrupt on CPU0 with everything else gave **stutter**: it is moved to CPU3.
+  2. schedutil switched the clock about 100 times a second: the clock's floor is raised to the top plain clock (1296 MHz).
+  3. With those two the stutter was gone but **a light crackle stayed**, at 44100 and 48000 Hz alike, not in silence, not with the same
+     headset on a Mac nor under r3i6nos's stock kernel: the cores' deep idle state (PSCI `cpu-sleep`) takes 250 us to leave, two microframes.
+     **With CPU3's idle states past WFI off, the same song played clean at both rates.**
+  `pockette-sound apply` does all three (`usr/lib/pockette/usbaudio.sh`) and puts them back when the card goes.
+  `pockette/usb-audio-hold.txt` on the boot drive, first line, to compare: `off`, `irq` (the interrupt and its core's sleep), `clock`,
+  `sleep` (all but the sleep) or a clock in MHz. The sound status and the device report have a `usb audio hold:` line with each deep state's
+  entries. Untested: the battery cost while held, other headsets. The enumeration errors on the board with Wi-Fi are a separate matter
+  (`docs/USB-PORT-CHECK.md`).
 - **Untested on a unit:** that the OTG port runs a USB audio device (a USB keyboard enumerates and types there on our kernel, 2026-12-09, so host mode works; power for earphones and a hub with a keyboard are untested), that `hw:CARD=...` opens at the device's own rate and format through the plug, that the cap leaves enough
   level for a given pair, and the first time a card's controls are read (names other than `... Playback Volume`).
 
