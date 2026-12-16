@@ -2,10 +2,10 @@
 
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (2026-12-15):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
-from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The next graphics image is built (2026-12-16, at 5989f73: Hydrolik 0.0.9
-built in, nttplay 0.2.0, the USB-C port host only, the USB earphone hold with CPU3 kept out of deep sleep, 397.3 MB within budget, `test_runtimes_image.sh` passes) with a whole-card
-image of it; a unit session with it is next.
+**Where it stands (2026-12-16):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
+from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. USB earphones play clean on a unit (the 5989f73 system). A newer
+graphics image (2026-12-16, 19:56: package updates, screen mirror, TLS, nttview from the shared packages) is built, with no whole-card image and not run
+on a unit; NTTFiles 1.4 and nttplay's SoundFont playback are not in it (section 5c).
 
 ## 0. Setup
 
@@ -535,13 +535,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 
 - [ ] [M] **Stream tools** (`docs/STREAM-TOOLS.md`): ported to tool packages for Python 3.14, locks re-pinned; all three
       built 2026-12-16 and install with `pockette-apps` on a computer; each gives its version under Python 3.14 in Docker
-      (arm64, Debian 12; not the image's Python). Left: a test that installs and runs each in the image, an image build (TLS added to the graphics
-      image's config: 406.1 MB, the budget raised to 410 MB), then a unit run.
+      (arm64, Debian 12; not the image's Python). The graphics image with TLS is built (406.1 MB, the budget raised to 410 MB).
+      Left: a test that installs and runs each in the image, then a unit run.
 
 - [x] **Network updates for apps and tools** (`docs/PACKAGES-OTA.md`): `pockette-pkg`, the signed catalog, Settings > Packages
       (`tests/test_pkg.py`). Not run on a unit.
 - [ ] [S] Publish the first catalog (`tools/publish-packages.sh`, the release key), once the stream tools are built.
-- [ ] [S] Try Packages on a unit with a USB Ethernet adapter (needs an image built with the new config).
+- [ ] [S] Try Packages on a unit with a USB Ethernet adapter (needs a card image of the 2026-12-16 19:56 graphics image, or a newer one).
 - [ ] [L] System updates with rollback (r3i6nos had them): the image is one read-only filesystem, so this needs a design first.
 
 - [x] **Screen mirror** (`docs/SCREEN-MIRROR.md`): `pockette-mirror`, the viewer page, Settings > Screen mirror (`tests/test_mirror.py`).
@@ -735,7 +735,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
 - [x] **Shared items come from ansiapps' shared packages** (the maintainer, 2026-12-15; `CLAUDE.md`, `NOTICE`): nttplay from their own R36S build
   (`image/build.sh --nttplay DIR`, which wins over `--ntt`'s), nttplay 0.2.0 (faster start, the tracker mixer 19 to 42 % faster) in the next card.
-- [ ] [S] nttview from the shared packages too, once they build one for the R36S (asked 2026-12-15); until then `--ntt` gives r3i6nos's build of it.
+- [x] nttview from the shared packages too (2026-12-16): their own R36S build (`image/build.sh --ntt` on their `c/nttview/build/r36s`); the 19:56
+  graphics image's `nttview` is it, byte for byte. Not run on a unit.
+- [ ] [S] Take NTTFiles 1.4 into the image, with nttplay from the shared packages' build that plays MIDI through a SoundFont (asked by NTTFiles,
+  2026-12-16); run `tests/test_runtimes_image.sh`.
+- [ ] [S] Say how a playing app holds the CPU at 1296 MHz or more (asked by the shared packages for nttplay, 2026-12-16; `pockette-sound` already does
+  it for USB sound).
+- [ ] [S] Decide whether images carry NTTPiano (38 MB package, 134 MB of memory for its piano; asked by its project). The maintainer's call.
 - [x] **Hydrolik built into the image** (2026-12-15, `docs/HYDROLIK.md`; decided by the maintainer 2026-12-14): `image/build.sh --hydrolik DIR`
   unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
   (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.
@@ -876,8 +882,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   stock dtb gives them `BTN_TRIGGER_HAPPY1`-`5` (704-708); our 0004 now does too, so every r3i6nos app and game gets the stock numbers unchanged.
   The menu's keys, the quit chord, Pong and the SDL mapping follow; `R3I6NOS_PAD_LAYOUT` is no longer set and Commander's pad patch is gone; the
   ask to r3i6nos is dropped. Tests updated (`test_runtimes.sh` expects r3i6nos's own mapping). **Built 2026-12-09** (graphics image `875b17dd…`, kernel `42a76fd7…`, dtb `b8688da0…`); **not run on a unit.**
-- [ ] [S] The maintainer's shared test corpus gets one working game a runtime (the benchmark games and r3i6nos's samples, from
-  `tools/runtimes/games/`). **Blocked on the project that writes the corpus** (asked, 2026-12-08); Pockette only reads it.
+- [x] The maintainer's shared test corpus has one working game a runtime (delivered, read 2026-12-16: the benchmark games, r3i6nos's samples and
+  AGS's auto-test game are listed in it).
 - [x] **An AGS test game: AGS's own `auto-test`** (2026-12-08, `docs/RUNTIMES.md`): the 3.6.3 edition (`ags3-auto-test.zip`, v0.5.15, MIT,
   pinned by hash) is in the image beside the engine, with its `acsetup.cfg`; the Runtime check runs it on the software renderer and on
   OpenGL ES under each driver (`AGS test`, `AGS test GL`: tests passed of those planned, wall time, failures by name, the TAP kept). On a
