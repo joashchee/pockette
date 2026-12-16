@@ -3,8 +3,8 @@
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
 **Where it stands (2026-12-15):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
-from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The next graphics image is built (2026-12-15, at 1d27040: Hydrolik
-built in, nttplay 0.2.0, the USB-C port host only, the USB earphone hold, 399.6 MB within budget, `test_runtimes_image.sh` passes) with a whole-card
+from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The next graphics image is built (2026-12-16, at 5989f73: Hydrolik 0.0.9
+built in, nttplay 0.2.0, the USB-C port host only, the USB earphone hold with CPU3 kept out of deep sleep, 397.3 MB within budget, `test_runtimes_image.sh` passes) with a whole-card
 image of it; a unit session with it is next.
 
 ## 0. Setup
