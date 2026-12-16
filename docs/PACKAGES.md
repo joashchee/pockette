@@ -65,6 +65,13 @@ One package (or sub-option) a line; `configs` names the defconfigs it is allowed
 | `BR2_PACKAGE_HOST_RUSTC` | dos | build host only (nothing reaches the target): Rust, to build Pyxel's engine |
 | `BR2_PACKAGE_HOST_RUSTC_BIN` | dos | build host only: Buildroot's prebuilt Rust toolchain, so Rust itself is not compiled |
 | `BR2_PACKAGE_POCKETTE_THEME` | dos | r3i6nos's LÖVE theme and ANSIapps Mono's tables (0.7 MB), so LÖVE games made for r3i6nos find `/opt/loveos/theme` (the r3i6nos theme rule) |
+| `BR2_PACKAGE_OPENSSL` | dos | TLS for `pockette-pkg` and the stream tools (the maintainer asked for network updates and stream tools, 2026-12-16) |
+| `BR2_PACKAGE_LIBOPENSSL_BIN` | dos | the `openssl` command: `pockette-pkg` checks the catalog's Ed25519 signature with it (`PACKAGES-OTA.md`) |
+| `BR2_PACKAGE_CA_CERTIFICATES` | dos | the roots that say a server is who it claims: without them no secure download works |
+| `BR2_PACKAGE_PYTHON3_SSL` | dos | HTTPS in Python: `pockette-pkg`, yt-dlp, gallery-dl, streamlink |
+| `BR2_PACKAGE_PYTHON3_ZLIB` | dos | compressed Python archives and web responses: yt-dlp is a zip, the stream tools read gzip |
+| `BR2_PACKAGE_PYTHON3_PYEXPAT` | dos | XML for the stream tools (DASH manifests) |
+| `BR2_PACKAGE_PYTHON3_UNICODEDATA` | dos | international host names and text in the stream tools |
 
 ## Budgets
 
