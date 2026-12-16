@@ -15,6 +15,15 @@ the first start. **Not run on a unit.**
 - **Trust:** a package from the card runs as root, unsigned, as r3i6nos's do (there as an ordinary user). Whoever can write the card can already
   replace the kernel on it.
 
+## Holding the CPU clock while playing
+
+The clock follows the load, and a decoder busy in short bursts may not raise it. An app that needs a steady clock **while it plays**
+writes a file named by its own process ID, `/run/pockette/cpu-hold/<pid>`, holding the clock in MHz (empty: 1296, the most a hold gets),
+and removes it when it pauses or stops. Within a second the lowest clock is raised to the highest asked; it goes back when no file is
+left, and a file whose process has ended is dropped, so a crash holds nothing. Where the folder does not exist (another system), do
+nothing. It costs battery: hold only while sound plays, and ask no more than is needed. USB earphones already hold the clock by
+themselves. Not run on a unit (`tests/test_cpu_hold.sh`, a fake `/sys`).
+
 ## Command-line tools
 
 A package that holds the file `usr/share/pockette/tool` (r3i6nos's `usr/share/r3i6nos/tool` counts too) is a tool package: it gets no menu item,

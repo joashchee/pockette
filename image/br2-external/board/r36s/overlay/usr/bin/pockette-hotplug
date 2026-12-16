@@ -9,6 +9,7 @@
 #   battery    low (15 percent, not charging), critical (5, an error), full
 #   USB audio  a USB sound card that can play (headphones) plugged in or out, looked for every PK_USBPOLL seconds (default 1; globs and reads only, no process) and
 #              announced after two looks agree: pockette-sound apply routes sound there (or back), "USB audio connected (<id>)" / "removed"
+#   CPU hold   a playing app's request for the CPU clock (cpuhold.sh), looked at on the USB audio poll
 #   USB        any other USB device in or out (a keyboard, an adapter, a stick), by its name, on the same poll as the power ports
 #   data card  the second slot (docs/DATA-CARD.md): on the same poll, a glob of /sys/block (no process) and pockette-cards only when the set
 #              of cards changed: a card put in is opened at /roms2 ("Data card in"); one taken out while open is an error (files being
@@ -18,6 +19,7 @@
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/gauge.sh"
 . "${PK_LIB:-/usr/lib/pockette}/usbc.sh"
+. "${PK_LIB:-/usr/lib/pockette}/cpuhold.sh"
 POLL=${PK_POLL:-4}
 FIFO=$RUN/q
 SOUND=${PK_SOUND:-pockette-sound}
@@ -66,6 +68,7 @@ usb_watch() {
   pk_usb_scan; old=$PK_USB; pend=$PK_USB    # what is plugged in at the start is the boot's apply, not a toast
   while :; do
     sleep "${PK_USBPOLL:-1}"
+    pk_cpu_hold_tick        # a playing app's clock hold (cpuhold.sh)
     pk_usb_scan
     if [ "$PK_USB" != "$old" ] && [ "$PK_USB" = "$pend" ]; then
       old=$PK_USB
@@ -195,6 +198,7 @@ cmd_status() {
 cmd_run() {
   rm -f "$FIFO"; mkfifo "$FIFO" || exit 1
   exec 3<>"$FIFO"
+  mkdir -p "$PK_CPUH_DIR"   # apps ask for the CPU clock here (docs/APPS.md)
   : > "$RUN/events.tmp"; [ -e "$RUN/events" ] || : > "$RUN/events"
   jack_watch & PIDS="$!"
   vol_watch & PIDS="$PIDS $!"

@@ -19,6 +19,7 @@ Not run on a unit.
 - **USB earphones play clean (on a unit):** while sound plays on USB, the USB controller's interrupts move off the busiest core and the
   processor's clock stops switching. `pockette/usb-audio-hold.txt` on the boot drive (`off`, `irq`, `clock` or a speed in MHz) turns
   either off, to compare. The core that serves USB also stays out of deep sleep then (`sleep` in that file allows it again).
+- **A playing app can hold the CPU clock up** (`docs/APPS.md`), so a decoder is not left at a low clock; it goes back when the app stops.
 - **NTTFiles 1.4** (in images built with it): MIDI plays through the General MIDI SoundFont, with seeking and retro pictures.
 - **nttplay 0.2.0** (starts faster; tracker music mixes 19 to 42 % faster), taken from ansiapps' shared packages' own build.
 - **Wi-Fi comes back after a USB-C device that did not start is unplugged:** the USB port restarts quietly every 4 s while nothing is

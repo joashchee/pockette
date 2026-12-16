@@ -739,9 +739,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   graphics image's `nttview` is it, byte for byte. Not run on a unit.
 - [x] NTTFiles 1.4 in the image, with the shared packages' nttplay `ff9f2ce` (MIDI through a SoundFont; asked by NTTFiles, 2026-12-16): built,
   409.3 of 410 MB, `tests/test_runtimes_image.sh` passes. No card image of it; not run on a unit.
-- [ ] [S] Say how a playing app holds the CPU at 1296 MHz or more (asked by the shared packages for nttplay, 2026-12-16; `pockette-sound` already does
-  it for USB sound).
-- [ ] [S] Decide whether images carry NTTPiano (38 MB package, 134 MB of memory for its piano; asked by its project). The maintainer's call.
+- [x] A playing app holds the CPU clock (`/run/pockette/cpu-hold/<pid>`, `docs/APPS.md`; asked by the shared packages for nttplay, 2026-12-16):
+  `cpuhold.sh`, shared cleanly with the USB earphone hold; `tests/test_cpu_hold.sh`. Not run on a unit.
+- [x] Images do not carry NTTPiano (decided by the maintainer 2026-12-16): it is added from `pockette/install/` on a card.
+- [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
 - [x] **Hydrolik built into the image** (2026-12-15, `docs/HYDROLIK.md`; decided by the maintainer 2026-12-14): `image/build.sh --hydrolik DIR`
   unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
   (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.

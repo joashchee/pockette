@@ -51,6 +51,7 @@ pk_usba_hold() {
   if [ "$_m" != irq ] && [ -w "$PK_USBA_CPUF/scaling_min_freq" ]; then
     case $_m in [0-9]*) _k=$((_m * 1000)) ;; *) _k=$(_usba_top) ;; esac
     _mx=$(_usba_rd "$PK_USBA_CPUF/scaling_max_freq"); [ -n "$_mx" ] && [ -n "$_k" ] && [ "$_k" -gt "$_mx" ] && _k=$_mx
+    [ -n "$_min0" ] || { [ -r "$RUN/cpu-hold.state" ] && read -r _min0 < "$RUN/cpu-hold.state"; }   # an app holds it (cpuhold.sh): take its "before"
     [ -n "$_min0" ] || _min0=$(_usba_rd "$PK_USBA_CPUF/scaling_min_freq")
     if [ -n "$_k" ] && { echo "$_k" > "$PK_USBA_CPUF/scaling_min_freq"; } 2>/dev/null; then _say="${_say:+$_say, }clock at least $((_k / 1000)) MHz"; else _say="${_say:+$_say, }the clock refused"; fi
   fi
