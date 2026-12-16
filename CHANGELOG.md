@@ -9,6 +9,7 @@ Not run on a unit.
 
 - **From r3i6nos, which is retiring:** command-line tool packages install from a card and are on `PATH`; a template and build script
   for ports of open-source programs (`ports/_template/`, `tools/build-port.sh`). Stream tool packages (yt-dlp, gallery-dl, streamlink) ported, not yet built.
+- **Apps and tools over the network:** Settings > Packages checks a signed catalog, gets updates and adds packages (USB Ethernet).
 - **The shared R36S build images are here now** (moved from r3i6nos): `tools/r36s-image.sh build|clean|buildroot`
   (`docs/BUILD-IMAGE.md`). The clean-room image also has `bsdtar`, which installs apps.
 - **USB earphones play clean (on a unit):** while sound plays on USB, the USB controller's interrupts move off the busiest core and the

@@ -537,6 +537,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
       `tools/build-streamtools.sh` (Docker), a test that installs and runs each in the image, an image build (TLS added to the graphics
       image's config; its size budget is nearly full, 397.1 of 400 MB before this), then a unit run.
 
+- [x] **Network updates for apps and tools** (`docs/PACKAGES-OTA.md`): `pockette-pkg`, the signed catalog, Settings > Packages
+      (`tests/test_pkg.py`). Not run on a unit.
+- [ ] [S] Publish the first catalog (`tools/publish-packages.sh`, the release key), once the stream tools are built.
+- [ ] [S] Try Packages on a unit with a USB Ethernet adapter (needs an image built with the new config).
+- [ ] [L] System updates with rollback (r3i6nos had them): the image is one read-only filesystem, so this needs a design first.
+
 ## 5c. Runtimes: parity with r3i6nos (decided 2026-12-08, `docs/RUNTIMES.md`)
 
 - [x] **Every runtime r3i6nos ships is in the graphics image** (2026-12-08): LÖVE 11.5 and 12.0, Solarus 1.6.5, SDL 3.4.20 and LuaJIT built from

@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""pockette-pkg: apps and tools over the network (docs/PACKAGES-OTA.md). Nothing runs unless a person asks.
+
+    pockette-pkg check            fetch the catalog and check its signature
+    pockette-pkg list             NAME<tab>VERSION<tab>new|update|current<tab>description, from the checked catalog
+    pockette-pkg get NAME...      download into pockette/install on the data card, else the games card, and install
+    pockette-pkg update           get every installed package the catalog has a newer version of
+
+The catalog is index.json with a minisign signature, index.json.minisig, made with the release key; the public key is
+usr/share/pockette/packages.pub. The signature is checked on every read, and each download against its size and SHA-256.
+Installing is pockette-apps's: nothing here unpacks a package.
+
+PK_ROOT (a fake /, tests), POCKETTE_CATALOG_URL (default the "packages" release), POCKETTE_PKG_PROGRESS (a file that gets
+"DONE TOTAL TEXT"), POCKETTE_OPENSSL, POCKETTE_APPS_CMD.
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(os.environ.get("PK_ROOT") or "/")
+URL = os.environ.get("POCKETTE_CATALOG_URL") or "https://github.com/joashchee/pockette/releases/download/packages"
+CACHE = ROOT / "data/pkg"
+APPS = ROOT / "data/apps"
+NAME_OK = re.compile(r"[a-z0-9][a-z0-9+.-]{0,63}")
+DER_ED25519 = bytes.fromhex("302a300506032b6570032100")   # an Ed25519 public key's DER before its 32 bytes
+
+
+class Stop(Exception):
+    pass
+
+
+def progress(done, total, text):
+    path = os.environ.get("POCKETTE_PKG_PROGRESS")
+    if path:
+        with open(path, "w") as f:
+            f.write(f"{int(done)} {max(int(total), 1)} {text}\n")
+
+
+def network():
+    """A USB Ethernet adapter that is in but has no address yet gets one (nothing does this at boot)."""
+    if not URL.startswith("https:") or not (ROOT / "sys/class/net/eth0").is_dir():
+        return
+    try:
+        routes = (ROOT / "proc/net/route").read_text().splitlines()[1:]
+        if any(line.split()[1] == "00000000" for line in routes):
+            return
+        subprocess.run(["ip", "link", "set", "eth0", "up"], check=False)
+        subprocess.run(["udhcpc", "-i", "eth0", "-n", "-q", "-t", "5"], check=False, capture_output=True, timeout=30)
+    except (OSError, IndexError, subprocess.TimeoutExpired):
+        pass
+
+
+def public_key():
+    lines = (ROOT / "usr/share/pockette/packages.pub").read_text().splitlines()
+    raw = base64.b64decode(lines[-1])
+    if len(raw) != 42 or raw[:2] != b"Ed":
+        raise Stop("the image's package key is not a minisign key")
+    return raw[2:10], raw[10:]
+
+
+def verify(data, signature):
+    """minisign's signature over data, checked with openssl. The trusted comment is not used, so not checked."""
+    keyid, key = public_key()
+    try:
+        raw = base64.b64decode(signature.decode().splitlines()[1], validate=True)
+    except (ValueError, IndexError, UnicodeDecodeError):
+        raise Stop("the catalog's signature cannot be read")
+    if len(raw) != 74 or raw[:2] not in (b"Ed", b"ED") or raw[2:10] != keyid:
+        raise Stop("the catalog is not signed with this image's key")
+    message = hashlib.blake2b(data).digest() if raw[:2] == b"ED" else data
+    with tempfile.TemporaryDirectory() as t:
+        for name, body in (("k", DER_ED25519 + key), ("m", message), ("s", raw[10:])):
+            Path(t, name).write_bytes(body)
+        ssl = os.environ.get("POCKETTE_OPENSSL", "openssl")
+        r = subprocess.run([ssl, "pkeyutl", "-verify", "-pubin", "-inkey", f"{t}/k", "-keyform", "DER", "-rawin",
+                            "-in", f"{t}/m", "-sigfile", f"{t}/s"], capture_output=True)
+    if r.returncode != 0:
+        raise Stop("the catalog's signature is wrong: nothing was taken from it")
+
+
+def open_url(url, start=0):
+    headers = {"User-Agent": "pockette-pkg"}
+    if start:
+        headers["Range"] = f"bytes={start}-"
+    try:
+        return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30)
+    except urllib.error.HTTPError as e:
+        raise Stop(f"{url}: the server said {e.code}")
+    except (urllib.error.URLError, OSError) as e:
+        raise Stop(f"no connection ({getattr(e, 'reason', e)}). Is the USB Ethernet adapter in, and the date right?")
+
+
+def parse(data):
+    try:
+        cat = json.loads(data)
+        assert cat["format"] == 1
+        out = []
+        for e in cat["packages"]:
+            assert NAME_OK.fullmatch(e["name"]) and isinstance(e["version"], str) and isinstance(e["size"], int)
+            assert re.fullmatch(r"[0-9a-f]{64}", e["sha256"]) and e["url"].startswith(("https://", "file://"))
+            out.append(e)
+        return out
+    except (ValueError, KeyError, TypeError, AssertionError, AttributeError):
+        raise Stop("the catalog is not one this image understands")
+
+
+def check():
+    network()
+    progress(0, 2, "Fetching the list")
+    data = open_url(f"{URL}/index.json").read(4 << 20)
+    progress(1, 2, "Fetching its signature")
+    signature = open_url(f"{URL}/index.json.minisig").read(4096)
+    verify(data, signature)
+    entries = parse(data)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    (CACHE / "index.json").write_bytes(data)
+    (CACHE / "index.json.minisig").write_bytes(signature)
+    progress(2, 2, "Checked")
+    return entries
+
+
+def cached():
+    try:
+        data, signature = (CACHE / "index.json").read_bytes(), (CACHE / "index.json.minisig").read_bytes()
+    except OSError:
+        raise Stop("no list yet: check for updates first")
+    verify(data, signature)
+    return parse(data)
+
+
+def version_key(v):
+    """The order of sort -V, as pockette-apps uses it, for the versions packages have."""
+    return [(1, int(p), "") if p.isdigit() else (0, 0, p) for p in re.findall(r"\d+|\D+", v)]
+
+
+def state(e):
+    try:
+        have = (APPS / e["name"] / ".version").read_text().strip()
+    except OSError:
+        return "new"
+    return "update" if version_key(e["version"]) > version_key(have) else "current"
+
+
+def install_dir():
+    mounts = (ROOT / "proc/mounts").read_text()
+    for card in (ROOT / "roms2", ROOT / "roms"):
+        if f" {card} " in mounts and os.access(card, os.W_OK):
+            d = card / "pockette/install"
+            d.mkdir(parents=True, exist_ok=True)
+            return d
+    raise Stop("no card to download to")
+
+
+def download(e, folder, before, total):
+    final, part = folder / f"{e['name']}.deb", folder / f"{e['name']}.deb.part"
+    have = part.stat().st_size if part.exists() else 0
+    if have > e["size"]:
+        have = 0
+    if shutil.disk_usage(folder).free < e["size"] - have + (16 << 20):
+        raise Stop(f"{e['name']}: not enough room on the card")
+    if have < e["size"]:
+        response = open_url(e["url"], have)
+        if have and getattr(response, "status", None) != 206:
+            have = 0                                   # the server sends the whole file again
+        with open(part, "ab" if have else "wb") as out:
+            while True:
+                try:
+                    chunk = response.read(64 << 10)
+                except OSError as err:
+                    raise Stop(f"{e['name']}: the connection broke ({err}); run it again to resume")
+                if not chunk:
+                    break
+                out.write(chunk)
+                have += len(chunk)
+                if have > e["size"]:
+                    break
+                progress(before + have, total, f"Getting {e['name']}")
+    if have < e["size"]:
+        raise Stop(f"{e['name']}: the download stopped part way; run it again to resume")
+    digest = hashlib.sha256()
+    with open(part, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    if part.stat().st_size != e["size"] or digest.hexdigest() != e["sha256"]:
+        part.unlink()
+        raise Stop(f"{e['name']}: the file is not the one in the catalog; it was deleted")
+    os.replace(part, final)
+
+
+def get(entries):
+    if not entries:
+        print("Nothing to get.")
+        return
+    network()
+    folder, total, before = install_dir(), sum(e["size"] for e in entries), 0
+    for e in entries:
+        download(e, folder, before, total)
+        before += e["size"]
+        print(f"got {e['name']} {e['version']}")
+    progress(total, total, "Installing")
+    r = subprocess.run([os.environ.get("POCKETTE_APPS_CMD", "pockette-apps"), "install"])
+    if r.returncode != 0:
+        raise Stop("downloaded, but installing failed")
+
+
+def main(argv):
+    command, names = (argv[0] if argv else ""), argv[1:]
+    try:
+        if command == "check" and not names:
+            found = [e for e in check() if state(e) == "update"]
+            print(f"{len(found)} update(s)." if found else "Everything installed is current.")
+        elif command == "list" and not names:
+            for e in cached():
+                print(f"{e['name']}\t{e['version']}\t{state(e)}\t{e.get('description', '')}")
+        elif command == "get" and names:
+            entries = {e["name"]: e for e in cached()}
+            missing = [n for n in names if n not in entries]
+            if missing:
+                raise Stop(f"not in the catalog: {', '.join(missing)}")
+            get([entries[n] for n in names])
+        elif command == "update" and not names:
+            get([e for e in check() if state(e) == "update"])
+        else:
+            print("usage: pockette-pkg check|list|get NAME...|update", file=sys.stderr)
+            return 2
+    except Stop as why:
+        print(f"pockette-pkg: {why}", file=sys.stderr)
+        return 1
+    except OSError as why:
+        print(f"pockette-pkg: {why}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

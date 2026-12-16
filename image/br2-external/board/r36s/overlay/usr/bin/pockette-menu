@@ -21,7 +21,8 @@ TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics 
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Boot card >"
+PACKAGES="Check for updates|Get from the network"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
 DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
@@ -766,6 +767,42 @@ install_apps() {   # apps dropped in pockette/install on a card (docs/APPS.md): 
   fi
   drop_keys
 }
+# ---- apps and tools over the network (pockette-pkg, docs/PACKAGES-OTA.md): only when chosen
+prog_bytes() {   # prog_bytes FILE: pockette-pkg's "DONE TOTAL TEXT"
+  P_DONE=0; P_TOTAL=1; P_TEXT=
+  [ -r "$1" ] || return 0
+  read -r P_DONE P_TOTAL P_TEXT < "$1" 2>/dev/null || return 0
+  case "$P_DONE$P_TOTAL" in *[!0-9]*|'') P_DONE=0; P_TOTAL=1; P_TEXT=;; esac
+}
+pkg_job() {   # pkg_job TEXT ARGS...: pockette-pkg with a bar; its status, what it said in $RUN/pkg.txt; an error stays until a button
+  cls; echo "$1"; shift; rm -f "$RUN/pkg.progress"
+  POCKETTE_PKG_PROGRESS="$RUN/pkg.progress" pockette-pkg "$@" > "$RUN/pkg.txt" 2>&1 & _pp=$!
+  watch_job "$_pp" 6 prog_bytes "$RUN/pkg.progress"
+  if wait "$_pp"; then _rc=0; pockette-cue 'done'; else _rc=1; pockette-cue error; fi
+  drop_keys
+  [ "$_rc" = 0 ] || pager "$RUN/pkg.txt"
+  return $_rc
+}
+pkg_names() { pockette-pkg list 2>/dev/null | awk -F'\t' -v s="$1" '$3 == s { print $1 }'; }
+pkg_updates() {
+  have pockette-pkg || { cls; echo "Packages: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  pkg_job "Checking for updates..." check || return 0
+  _u=$(pkg_names update)
+  if [ -z "$_u" ]; then cls; echo "Everything installed is current."; echo; echo "Press a button."; wait_key; return 0; fi
+  cls; echo "Updates for:"; echo; printf '%s\n' "$_u"; echo; echo "A = get them     B = back"
+  while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  pkg_job "Getting the updates..." update && pager "$RUN/pkg.txt"
+}
+pkg_add() {
+  have pockette-pkg || { cls; echo "Packages: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  pkg_job "Fetching the list..." check || return 0
+  while [ "$EOF_SEEN" = 0 ]; do
+    _new=$(pkg_names new | tr '\n' '|'); _new=${_new%|}
+    if [ -z "$_new" ]; then cls; echo "Nothing more to add."; echo; echo "Press a button."; wait_key; return 0; fi
+    menu_list "Get from the network" "$_new"; [ -n "$CHOICE" ] || return 0
+    _n=$CHOICE; pkg_job "Getting $_n..." get "$_n" || return 0
+  done
+}
 top_items() {   # the top list, with the added apps that have no item of their own before "Sound >"
   _added=$(have pockette-apps && pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont|hydrolik' | tr '\n' '|')
   printf '%s' "$TOP" | sed "s#|Sound >#|${_added}Sound >#"
@@ -825,6 +862,9 @@ do_item() {   # do_item NAME: what each item does
     "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
     "Restart") confirm "Restart" && { sync; ui_stop; echo "Restarting. If the screen stays dark, hold the power key until the unit is off."; reboot; } ;;   # through the RK817 since kernel patch 0017
+    "Packages >") sub_menu Packages "$PACKAGES" ;;
+    "Check for updates") pkg_updates ;;
+    "Get from the network") pkg_add ;;
     "Install apps from card") if pockette-apps pending 2>/dev/null; then install_apps; else cls; echo "Nothing new in pockette/install on the cards."; echo; echo "Press a button."; wait_key; fi ;;
     "app:"*) run_app "${1#app:}" ;;
     "clock:"*) _c=${1#clock:}; if pockette-clock set "${_c% *}" "${_c##* }" > "$RUN/clock-set.txt" 2>&1; then pockette-cue 'done'
