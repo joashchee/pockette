@@ -418,7 +418,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   that takes only 48000 Hz S32): on `u-2c9ef08c` (Wi-Fi) "much better, a little crackling on occasion"; on `u-a1a10604` (no radio) **no more
   stutter, smooth, but a light background crackle "like a fireplace"** on a song; tracker and MIDI music sounded cleaner than recordings.
   The reports show the interrupt on CPU3 (about 2.9 million there, 16583 on CPU0) and the clock held at 1296 MHz; Hydrolik found no gap on its side.
-- [ ] [S] The crackle: Hydrolik at **Settings > Sound rate 48000** on the same song (at 44100 the default plug converts every sample with
+- [x] **At 48000 Hz the crackle stays** (2026-12-16, `u-a1a10604`, the maintainer; `hydrolik.log`: opened at 48000 Hz, 4096 frames, no late
+  callback; the hold on): so it is not alsa-lib's rate converter but below ALSA, or not in the data at all.
+- [ ] [S] The crackle, by ear with no build: during a pause or silence (crackle then is power noise on the port, not data); the same headset
+  and song on a computer or phone (clean there: the R36S's side); on the charger against the battery; `off` in `pockette/usb-audio-hold.txt`
+  (the clock held at 1296 MHz may add noise). Then, if it is data: a pure tone straight to `hw:` in the sound check, and dwc2's
+  isochronous packets and the headset's feedback endpoint.
+- [ ] [S] (was: the crackle at 48000; done above) Hydrolik at **Settings > Sound rate 48000** on the same song (at 44100 the default plug converts every sample with
   alsa-lib's linear converter; the headset takes 48000 only). Gone: the converter is the cause (then a better converter or 48000 for every
   app). Still there: it is below ALSA (USB packets on dwc2). Then `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` to see which
   half of the hold ended the stutter, and the battery cost with it held.
