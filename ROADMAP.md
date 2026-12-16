@@ -4,8 +4,8 @@ Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARC
 less, M a few hours to a day, L several days, XL a week or more.
 **Where it stands (2026-12-16):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
 from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. USB earphones play clean on a unit (the 5989f73 system). A newer
-graphics image (2026-12-16, 19:56: package updates, screen mirror, TLS, nttview from the shared packages) is built, with no whole-card image and not run
-on a unit; NTTFiles 1.4 and nttplay's SoundFont playback are not in it (section 5c).
+graphics image (2026-12-16: package updates, screen mirror, TLS, NTTFiles 1.4, nttplay with SoundFonts, nttview; 409.3 of 410 MB) is built, with no
+whole-card image and not run on a unit.
 
 ## 0. Setup
 
@@ -737,8 +737,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`image/build.sh --nttplay DIR`, which wins over `--ntt`'s), nttplay 0.2.0 (faster start, the tracker mixer 19 to 42 % faster) in the next card.
 - [x] nttview from the shared packages too (2026-12-16): their own R36S build (`image/build.sh --ntt` on their `c/nttview/build/r36s`); the 19:56
   graphics image's `nttview` is it, byte for byte. Not run on a unit.
-- [ ] [S] Take NTTFiles 1.4 into the image, with nttplay from the shared packages' build that plays MIDI through a SoundFont (asked by NTTFiles,
-  2026-12-16); run `tests/test_runtimes_image.sh`.
+- [x] NTTFiles 1.4 in the image, with the shared packages' nttplay `ff9f2ce` (MIDI through a SoundFont; asked by NTTFiles, 2026-12-16): built,
+  409.3 of 410 MB, `tests/test_runtimes_image.sh` passes. No card image of it; not run on a unit.
 - [ ] [S] Say how a playing app holds the CPU at 1296 MHz or more (asked by the shared packages for nttplay, 2026-12-16; `pockette-sound` already does
   it for USB sound).
 - [ ] [S] Decide whether images carry NTTPiano (38 MB package, 134 MB of memory for its piano; asked by its project). The maintainer's call.
