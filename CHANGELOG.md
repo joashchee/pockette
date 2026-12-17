@@ -5,7 +5,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
-Not run on a unit.
+`pockette-next-14` booted on the 2 GB unit (2026-12-17); its menu, NTTFiles and PlayFont ran, and its endings and LAUNCHER were not tried. The entries below are otherwise not run on a unit.
 
 - **Only LÖVE and DOS built in:** Solarus, AGS, Godot, Ren'Py and Pyxel are now opt-in packages (`r36s-runtime-*.deb` in
   `pockette/install/`), built with the image.

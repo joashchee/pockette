@@ -6,15 +6,21 @@ less, M a few hours to a day, L several days, XL a week or more.
 from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The newest graphics image (NTTFiles 1.4) ran on the 2 GB unit
 (2026-12-17): every runtime passed, apps from the card ran, USB headset sound and microphone worked. Open from it: idle use of some apps, late
 PlayFont buffers on USB at small buffer sizes, a slow data card mount on some boots.
-`pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) is built and not run on a unit.
+`pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) booted on the 2 GB unit (2026-12-17, `u-2c9ef08c`): menu, NTTFiles,
+PlayFont and the sound status view ran, reports landed on the data card, 0 kernel errors. Its budgets failed: 10.65 s to the menu (`S04data` 7.3 s of it), idle load 0.93, 119 MB, 1.64 W.
+Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
 **Clean sound on every output (a click or a gap is a bug)**
 
+- [ ] [S] Startup: the data card mount (`S04data`) takes 7.3 s of the 10.65 s to the menu on `u-2c9ef08c` (next-14, 2026-12-17); goal 5 s. Find what it waits on (fsck, exFAT mount, the growth).
+- [ ] [S] The start-up cue found no sound card (`pockette-cue`: "Cannot get card index for 0", `cue done failed`, next-14): wait for the card or retry.
+- [ ] [S] Idle use on next-14: load 0.93 (goal 0.1), 119 MB (goal 100), 1.64 W (goal 1.3); PlayFont idle 21.7 % of a core and 1032 wake-ups/s (asked of PlayFont, worse than the 12.9 % of the earlier image).
+- [ ] [S] A USB device failed to enumerate at about 806 s of next-14's boot (`usb 1-1: device descriptor read/64, error -71`, dwc2 NYET/NAK lines): say which device and whether it came up on a retry.
 - [ ] [S] PlayFont through a USB headset (2026-12-17, `u-2c9ef08c`): late buffers at 128 and 256 frames (512 clean) and two ALSA underruns. Asked of PlayFont;
   if it is below the app, look at the USB hold.
-- [ ] [S] On the unit, with `pockette-next-14`: nttplay 0.2.1's MIDI and tracker endings no longer cut off or click (`STRIVING.MID`, `lyric mood.it`).
+- [ ] [S] On the unit, with `pockette-next-14` (it booted; this was not tried): nttplay 0.2.1's MIDI and tracker endings no longer cut off or click (`STRIVING.MID`, `lyric mood.it`).
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
