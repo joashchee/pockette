@@ -1,4 +1,14 @@
-# The runtimes: parity with r3i6nos (written 2026-12-08)
+# The runtimes (written 2026-12-08)
+
+## In the image, or a package (decided by the maintainer 2026-12-17)
+
+**In the image:** LÖVE 11.5, LÖVE 12.0 and DOS. **Opt-in packages:** Solarus, AGS, Godot, Ren'Py and Pyxel, as `r36s-runtime-<name>.deb`.
+To install one, copy it to `pockette/install/` on a card and choose *Settings > Install apps from card* (`APPS.md`; it needs the data
+partition). Its built-in benchmark game comes with it. A package is made by the image's own build (`board/r36s/split-runtimes.sh`, from the
+same compile, into `build-out/runtimes/`), so use the packages of the image you run. Their libraries stay in the image. This replaces the
+parity decision below; what follows about where each runtime sits in "the image" means its package for those five. Not run on a unit.
+
+*Earlier, replaced on 2026-12-17:*
 
 **Decided by the maintainer, 2026-12-08: Pockette ships every runtime r3i6nos ships, and parity is non-negotiable; where that costs more
 space than bare bones allows, the space is allowed** (`PACKAGES.md`, the graphics image's budget). Read from r3i6nos's `docs/RUNTIMES.md`,

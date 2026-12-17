@@ -1,5 +1,9 @@
 # pockette
 
+**What Pockette is for** (the maintainer, 2026-12-17): not gaming, which many R36S firmwares already do. It aims to be **the most performant
+audio and music apps handheld the R36S hardware allows**, with **MIDIDOS**, its audio/music optimised DOS environment. Games are an opt-in
+bonus. When choosing work, space, power or performance trade-offs, audio and music come first.
+
 ansiapps' own R36S CFW (RK3326 only) and its installer. Public, pre-release. Plan, blockers and order: `docs/PLAN.md`; first-run cues and
 panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/FIRMWARE-RESEARCH.md`. **Stage 1 and stage 2a (our 6.12 kernel on TreeOS's loader) boot to the menu on the unit. That loader is Pockette's bootloader (decided 2026-12-13, `docs/CARD-IMAGE.md`): test cards only until a release can carry its source; our own loader (stage 2b) has not run yet.**
 
@@ -30,9 +34,9 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   (`image/build.sh --playfont DIR`, `docs/PLAYFONT.md`); its source never comes into this repository.
 - **Hydrolik** (ansiapps' music player, proprietary, free for the R36S; decided 2026-12-14): built into the image and carried by releases as a
   binary only (`image/build.sh --hydrolik DIR`, `docs/HYDROLIK.md`); its source never comes into this repository.
-- **Reuse from r3i6nos:** the menu and theme in the first slice; ports one at a time after it. **Runtimes: parity with r3i6nos is
-  non-negotiable** (decided 2026-12-08): every runtime r3i6nos ships is in the graphics image, its space allowed past bare bones
-  (`docs/RUNTIMES.md`); games follow r3i6nos's input mapping and theme. The menu is nested, its items chosen by name.
+- **Reuse from r3i6nos:** the menu and theme in the first slice; ports one at a time after it. **Runtimes** (the maintainer, 2026-12-17,
+  replacing the parity rule of 2026-12-08): the image ships LÖVE 11.5 and 12.0, and DOS; Solarus, AGS, Godot, Ren'Py and Pyxel are opt-in
+  packages built beside it (`docs/RUNTIMES.md`); games follow r3i6nos's input mapping and theme. The menu is nested, its items chosen by name.
 - **Decided (maintainer, 2026-12-06):** kernel is mainline 6.12 LTS + Panfrost; the macOS installer is a direct download only,
   free and public. Licence and source of every vendored piece recorded; shared ansiapps packages come in only as granted,
   committed copies, never by path and never hand-copied.

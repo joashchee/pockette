@@ -6,7 +6,9 @@
 # draws as a bar while it pings (docs/MENU.md): "STEP OF START_CS EXPECTED_S TEXT", the expected time from the last compile of the game.
 # Nothing to compile: it returns at once. The menu runs this before the game; pockette-run-renpy runs it again (a no-op by then).
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
-RT=${POCKETTE_RENPY_DIR:-/usr/lib/pockette-runtimes/renpy}
+RT=${POCKETTE_RENPY_DIR:-${POCKETTE_APPS:-/data/apps}/runtime-renpy/usr/lib/pockette-runtimes/renpy}
+# the engine's programs were built for /usr/lib: tell the loader where they are now
+export LD_LIBRARY_PATH="$RT/lib/py3-linux-aarch64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 PROG=${PK_RENPY_PROGRESS:-$RUN/renpy-prepare.progress}
 game=${1:?usage: pockette-renpy-prepare <folder that holds game/>}
 dir=$(cd "$game" && pwd) || { echo "$game"; exit 0; }

@@ -3,10 +3,10 @@
 # Runs an Adventure Game Studio game with the AGS 3.6.3.17 engine, built from source (r3i6nos's r3i6nos-run-ags, Pockette's paths). Software
 # renderer unless the options name another (--gfxdriver) or POCKETTE_AGS_GFXDRIVER does (ogl: OpenGL ES through AGS's own driver; the Runtime
 # check runs both). Neither is measured on the unit yet.
-BIN=${POCKETTE_AGS:-/usr/lib/pockette-runtimes/ags/ags}
+BIN=${POCKETTE_AGS:-${POCKETTE_APPS:-/data/apps}/runtime-ags/usr/lib/pockette-runtimes/ags/ags}   # an opt-in package (r36s-runtime-ags)
 [ -n "${1:-}" ] || { echo "usage: pockette-run-ags <game folder | ac2game.dat | game.exe> [options]" >&2; exit 2; }
 target=$1; shift
-[ -x "$BIN" ] || { echo "pockette-run-ags: AGS is not in this image ($BIN)" >&2; exit 1; }
+[ -x "$BIN" ] || { echo "pockette-run-ags: AGS is not installed: put r36s-runtime-ags.deb in pockette/install on a card, then Settings > Install apps from card" >&2; exit 1; }
 [ -e "$target" ] || { echo "pockette-run-ags: $target does not exist" >&2; exit 2; }
 if [ -d "$target" ]; then
   dir=$target; game=

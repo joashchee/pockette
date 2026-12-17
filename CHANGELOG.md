@@ -7,6 +7,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 Not run on a unit.
 
+- **Only LÖVE and DOS built in:** Solarus, AGS, Godot, Ren'Py and Pyxel are now opt-in packages (`r36s-runtime-*.deb` in
+  `pockette/install/`), built with the image.
+- **nttplay 0.2.1:** MIDI and tracker endings are no longer cut off or click.
 - **Reports on the data card:** with a data card in, every report, log, benchmark and check result goes to its `pockette-units/<unit>/`, what was
   written to BOOT is copied there, and each shutdown adds the kernel's log.
 - **From r3i6nos, which is retiring:** command-line tool packages install from a card and are on `PATH`; a template and build script

@@ -70,8 +70,9 @@ pk_game_title() {
 # (the games card, partition 3 of the boot card), D (the data card) or B (built in). As r3i6nos lists them: a game of the same folder and
 # name on both cards is listed twice, never merged; a built-in game is replaced by one of the same folder and name on either card.
 pk_games_list() {
-  for _base in "$ROMS|S" "$ROMS2|D" "$BUILTIN_GAMES|B"; do
-    _tag=${_base##*|}; _base=${_base%|*}
+  # the last: the games that came with installed runtime packages, built in like the image's own
+  for _base in "$ROMS|S" "$ROMS2|D" "$BUILTIN_GAMES|B" "${POCKETTE_APPS:-$R/data/apps}"/runtime-*/usr/share/pockette/games; do
+    case $_base in *'|'*) _tag=${_base##*|}; _base=${_base%|*} ;; *) _tag=B ;; esac
     [ "$_tag" = D ] && ! pk_card_open "$_base" && continue
     printf '%s\n' "$PK_GAME_ROOTS" | while IFS='|' read -r _dir _type; do
       [ -d "$_base/$_dir" ] || continue

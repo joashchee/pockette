@@ -2,10 +2,10 @@
 # pockette-run-godot <game.pck | folder that holds a .pck> [options]
 # Plays an exported Godot 3 game with the Godot 3.6 player (FRT) and the image's SDL2 (r3i6nos's r3i6nos-run-godot, Pockette's paths). It
 # asks for OpenGL ES 2 unless the options name a --video-driver. Saves go to Godot's user:// folder (under HOME, on the games card).
-BIN=${POCKETTE_GODOT:-/usr/lib/pockette-runtimes/godot/frt_3.6}
+BIN=${POCKETTE_GODOT:-${POCKETTE_APPS:-/data/apps}/runtime-godot/usr/lib/pockette-runtimes/godot/frt_3.6}   # an opt-in package (r36s-runtime-godot)
 [ -n "${1:-}" ] || { echo "usage: pockette-run-godot <game.pck | folder that holds a .pck> [options]" >&2; exit 2; }
 target=$1; shift
-[ -x "$BIN" ] || { echo "pockette-run-godot: Godot is not in this image ($BIN)" >&2; exit 1; }
+[ -x "$BIN" ] || { echo "pockette-run-godot: Godot is not installed: put r36s-runtime-godot.deb in pockette/install on a card, then Settings > Install apps from card" >&2; exit 1; }
 [ -e "$target" ] || { echo "pockette-run-godot: $target does not exist" >&2; exit 2; }
 if [ -d "$target" ]; then
   dir=$target; pck=

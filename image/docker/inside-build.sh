@@ -112,7 +112,15 @@ for m in SSL:_ssl ZLIB:zlib PYEXPAT:pyexpat UNICODEDATA:unicodedata; do   # the 
   grep -q "^BR2_PACKAGE_PYTHON3_${m%:*}=y" $OUTD/.config || continue
   ls $OUTD/target/usr/lib/python3*/lib-dynload/${m#*:}.* >/dev/null 2>&1 || { echo "Python's ${m#*:} module is not in the image"; exit 1; }
 done
-python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $OUTD/target   # and the size budget
+# the runtimes that are packages (split-runtimes.sh): made from the full tree, and the size budget is checked on the tree without them
+SIZED=$OUTD/target
+if grep -q 'split-runtimes\.sh' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then
+  SPLIT=$BR2_EXTERNAL/board/r36s/split-runtimes.sh
+  sh "$SPLIT" --debs $OUTD/target /artifacts/runtimes "$(cat /repo/VERSION)"
+  SIZED=/build/slim-$CONFIG; rm -rf $SIZED; cp -al $OUTD/target $SIZED; sh "$SPLIT" $SIZED
+fi
+python3 /repo/tools/check-image-budget.py --config "$CONFIG" --target $SIZED   # and the size budget
+[ "$SIZED" = $OUTD/target ] || rm -rf $SIZED
 cp $OUTD/images/rootfs.ext4 /artifacts/rootfs$SUF.ext4
 # mididos (GPL): a build from a local checkout leaves a mark that the release script refuses (the pinned build's source is in legal-info)
 if [ -z "$FULL" ] && grep -q '^BR2_PACKAGE_MIDIDOS_POCKETTE=y' "$BR2_EXTERNAL/configs/pockette_r36s_${CONFIG}_defconfig"; then

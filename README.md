@@ -1,6 +1,8 @@
 # Pockette
 
-ansiapps' own optimised CFW for the **R36S** handheld (RK3326): pocket computing on a handheld console. Built from the
+ansiapps' own CFW for the **R36S** handheld (RK3326), made for **audio and music**: the aim is the most performant audio and music apps console
+the R36S's hardware allows, with **MIDIDOS** as its DOS environment optimised for audio and music. Gaming is not its focus (many other
+firmwares do that well): the game runtimes are an opt-in bonus. Built from the
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
 installer. Public and **pre-release**: nothing has been published to download yet.
 
@@ -10,15 +12,15 @@ and the units it has run on in `docs/UNITS-TESTED.md`.
 
 **Genuine RK3326 R36S boards only.** A wrong image can damage some clones' speakers.
 
-Pockette is separate from **r3i6nos**, which is installed from an original card by its own installer. Pockette runs every runtime r3i6nos
-ships, with its input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRYOVER.md`).
+Pockette is separate from **r3i6nos**, which is installed from an original card by its own installer. Pockette runs the same runtimes (most as opt-in
+packages), with r3i6nos's input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I6NOS-CARRYOVER.md`).
 
 ## What is in it
 
 - **Kernel:** mainline 6.12 LTS with the R36S's device tree, panel, pad and sound (from TreeOS and Arch R), Panfrost for the GPU, and
   patches for the speaker route, the panel's ID, the CPU's top clocks (`docs/CLOCK.md`), the memory clock (`docs/MEMORY-CLOCK.md`) and the
   second card slot (`docs/DATA-CARD.md`). It is cut to this board (21 MB, from 41). Every patch is pinned by hash in `NOTICE`.
-- **The graphics image:** Mesa, SDL2 and SDL3, and the runtimes, all built from source: LÖVE 11.5 and 12.0, Solarus, AGS, Godot 3,
+- **The graphics image:** Mesa, SDL2 and SDL3, and the runtimes, all built from source. In the image: LÖVE 11.5 and 12.0, and DOS. As opt-in packages: Solarus, AGS, Godot 3,
   Ren'Py, Pyxel and DOS (mididos). Nothing goes in unless the menu, a game or the boot needs it (`docs/BARE-BONES.md`,
   `docs/PACKAGES.md`). A small image without them (menu, sound and checks) also builds.
 - **The menu** (`docs/UI.md`, `docs/MENU.md`): a text-mode menu with icons and gradients in the Nord theme: Games, DOS, Files, PlayFont,

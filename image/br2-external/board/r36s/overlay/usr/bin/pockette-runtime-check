@@ -31,7 +31,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 TYPES=${*:-love115 love120 pyxel renpy solarus ags godot dos}
-AGS_TEST=${PK_AGS_TEST:-$R/usr/lib/pockette-runtimes/ags/auto-test}
+AGS_TEST=${PK_AGS_TEST:-${POCKETTE_APPS:-$R/data/apps}/runtime-ags/usr/lib/pockette-runtimes/ags/auto-test}
 UD=$(pk_unit_dir)
 n=1; while [ -e "$UD/runtime-check-$n.txt" ]; do n=$((n+1)); done
 OUT=$UD/runtime-check-$n.txt
@@ -116,10 +116,12 @@ for d in $DRIVERS; do
       echo >> "$OUT"; continue ;;
     esac
     g=
-    for c in "$BUILTIN_GAMES/$dir/Pockette_Bench" "$BUILTIN_GAMES/$dir/Pockette_Bench.pck"; do [ -e "$c" ] && { g=$c; break; }; done
+    for b0 in "$BUILTIN_GAMES" "${POCKETTE_APPS:-$R/data/apps}"/runtime-*/usr/share/pockette/games; do
+      for c in "$b0/$dir/Pockette_Bench" "$b0/$dir/Pockette_Bench.pck"; do [ -z "$g" ] && [ -e "$c" ] && g=$c; done
+    done
     echo "runtime check: $name on $dl" >&2; prog $((SECS * 4 + 10)) "$name on $dl"
     if [ -z "$g" ]; then
-      echo "== $dl $name: SKIP no benchmark game (docs/RUNTIMES.md)" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|no benchmark game$NL"; continue
+      echo "== $dl $name: SKIP not installed, or no benchmark game (docs/RUNTIMES.md)" >> "$OUT"; SUM="$SUM$dl|$name|SKIP|no benchmark game$NL"; continue
     fi
     b=$UD/bench-$t-check-$n-$dl.txt; rm -f "$b"
     POCKETTE_BENCH_OUT=$b POCKETTE_BENCH_SECONDS=$SECS POCKETTE_AGS_GFXDRIVER=$agsdrv pockette-run-game "$rt" "$g" > /dev/null 2>&1; rc=$?

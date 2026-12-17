@@ -1,11 +1,58 @@
 # Roadmap
 
-Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
+**Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
 **Where it stands (2026-12-17):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
 from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The newest graphics image (NTTFiles 1.4) ran on the 2 GB unit
 (2026-12-17): every runtime passed, apps from the card ran, USB headset sound and microphone worked. Open from it: idle use of some apps, late
 PlayFont buffers on USB at small buffer sizes, a slow data card mount on some boots.
+`pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) is built and not run on a unit.
+
+## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
+
+**Clean sound on every output (a click or a gap is a bug)**
+
+- [ ] [S] PlayFont through a USB headset (2026-12-17, `u-2c9ef08c`): late buffers at 128 and 256 frames (512 clean) and two ALSA underruns. Asked of PlayFont;
+  if it is below the app, look at the USB hold.
+- [ ] [S] On the unit, with `pockette-next-14`: nttplay 0.2.1's MIDI and tracker endings no longer cut off or click (`STRIVING.MID`, `lyric mood.it`).
+- [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
+- [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
+  count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
+- [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
+  or a quirk for the port's timing; and read why the radio's lines spoil the first tries (andr36oid's tree, `vbus-always-on`, forced host).
+- [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
+  on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
+- [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12). The window opened only after the tone
+  the prompt says to press during; fixed 2026-12-13 (the tone repeats for the 8 s, the file counts the Volume events). On the unit: run it again.
+
+**MIDIDOS**
+
+- [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
+- [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
+- [ ] [S] On the unit, after it: engine.log's `sound bank` and `built-in synthesizer:` lines, and `mididos-level` playing a General MIDI song
+  for the synth's cost (1.89 % of a Mac core); is 152 MB a DOS start too much beside the menu on a 1 GB unit?
+- [ ] [S] On the unit: *DOS IO Check* (mididos) with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
+- [ ] [M] mididos's core with link-time optimisation (mididos's own build; asked for there if the DOS check shows it is short of CPU on the unit).
+- [ ] [S] On the unit: a USB MIDI device plugged in before a DOS program starts under mididos plays on it.
+- [ ] [S] On the unit: run the MIDI check again with the fixes: the FM-1 part (`linux-fm1`), `mididos-found`, and the two ASK lines (chord and drum; the FM-1's screen); play a key during `--playfont`'s 15 s.
+- [ ] [S] On the unit: the MIDI check's plug-in step, and two devices behind a hub.
+- [ ] [S] On the unit: *DOS IO Check* chosen on 2026-12-17 came back after 18 s and left no report: find out whether it was quit or failed.
+
+**Music apps on the unit**
+
+- [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
+- [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
+- [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
+- [ ] [S] Idle use in the music apps (2026-12-17): Hydrolik about 527 wake-ups/s, PlayFont 12.9 % of a core; Hydrolik's benchmark opens read -1 ms.
+  Asked of them; check their next packages on the unit.
+
+**Battery while sound plays**
+
+- [ ] [S] The battery cost of the USB hold (the clock at 1296 MHz and CPU3 awake while USB sound plays): a song on USB earphones held and with
+  `off`, the device report's power lines; then whether a lower clock floor (`1008` in `pockette/usb-audio-hold.txt`) stays clean.
+- [ ] [S] Which half of the hold ended the stutter: `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` on the same song; then the battery
+  cost with it held.
+- [ ] [M] On the unit: a USB sound card and idle power on our kernel. (USB MIDI is answered: an FM-1 works both ways, `midi-check-1`, 2026-12-12.)
 
 ## 0. Setup
 
@@ -141,8 +188,6 @@ PlayFont buffers on USB at small buffer sizes, a slow data card mount on some bo
 - [x] Facts in the R36S notes say which units they were seen on (2026-12-13: a table of the two units, ID, memory, panel). Neither board name read yet.
 - [x] Pong's vblank probe (2026-12-13): it timed a partial first frame (81 and 95 Hz for the 77.4 Hz panel, 2026-12-12); now it syncs first and takes
   the median of nine. **Not run on a unit**: the next Pong run's `INFO pacing` line should read about 77 Hz.
-- [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12). The window opened only after the tone
-  the prompt says to press during; fixed 2026-12-13 (the tone repeats for the 8 s, the file counts the Volume events). On the unit: run it again.
 - [x] **USB host on our kernel** (2026-12-13): a keyboard, a card reader, an FM-1 and a USB-C Ethernet adapter work; SSH over the adapter.
 - [ ] [M] Idle power (rule 14): measure Pockette's menu with the USB Ethernet adapter out and the backlight fixed (stage 1 measured
   2.7 W with the adapter in; target 1.3 W). The first figure comes from the stage 2a boot's checks.
@@ -323,11 +368,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   mididos in a container. **No image built with it; not run on a unit.**
 - [x] Build the graphics image with `--launcher` and `--mididos` (2026-12-11; built again the same day with mididos `92c3de1`: 0.2.1's copy fix
   and USB MIDI used by itself; 262.2 MB). `snd_usb_audio` is loaded at every boot (`modules.allow`), its MIDI modules in the image. Not run on a unit.
-- [ ] [S] On the unit: a USB MIDI device plugged in before a DOS program starts under mididos plays on it.
 - [x] **DOSBox Staging removed** (decided by the maintainer 2026-12-12): everything that touches DOS is mididos. Gone: the `dosbox-staging-pockette` and `iir1` packages (and opusfile, speexdsp from the config),
   `pockette-engine.txt`, `POCKETTE_DOS_ENGINE`, the DOS IO Check's Staging column and `--engine` (it stays as a mididos-only check, `dos-check-N/<run>-stats/run.txt` first), the Staging on-screen keyboard test; `image/build.sh --config dos` needs `--mididos`.
   `tests/test_dos_check.sh` and the others pass. **Image rebuilt with every input: 243.9 MB (was 262.2), no Staging file in it (the build script now makes the target again when it finds one); budget lowered to 245 MB. Not run on a unit.**
-- [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [x] LAUNCHER still offers an engine setting, which is ignored now (`pockette-dos-launcher` takes no `engine=` line): its project is told (2026-12-12).
   Dropped there (2026-12-14, LAUNCHER 0.8.0, not released); the 0.0.16 image still has the old build.
 - [x] The graphics image built with LAUNCHER 0.8.0 (2026-12-14; no engine setting; every DOS program's About page, with a mididos badge):
@@ -344,10 +387,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] On the unit with the maintainer's FM-1 (2026-12-12, `midi-check-1`, `docs/MIDI-CHECK.md`): **MIDI works both ways**, through Linux (54 bytes in) and through mididos (114 bytes by IRQ 9). Found: Pockette
   routed the unit's sound to the FM-1's USB audio, which played PlayFont with heavy distortion and noise (the maintainer); `pk_usb_scan` now passes over a USB card with a MIDI port.
   Two faults in the check fixed (the host-report key, the FM-1 write). Facts went to the FM-1 and R36S notes.
-- [ ] [S] On the unit: run the MIDI check again with the fixes: the FM-1 part (`linux-fm1`), `mididos-found`, and the two ASK lines (chord and drum; the FM-1's screen); play a key during `--playfont`'s 15 s.
-- [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [x] The MIDI check tries a device plugged in while a DOS program runs and names a second port (2026-12-13; fakes only).
-- [ ] [S] On the unit: the MIDI check's plug-in step, and two devices behind a hub.
 - [x] **A screen while DOS starts** (2026-12-14, asked by the maintainer: LAUNCHER took about 15 s, black): `pockette-run-dos` draws a stage screen
   (`STARTING <PROGRAM>`, the sweep, the time, the ping) on the console until mididos logs its first picture, and writes how long that took to
   `launcher.txt` ("first picture: N s"); the DOS IO Check leaves it out. `tests/test_dos_launcher.sh`. Not run on a unit. On `u-2c9ef08c`
@@ -362,7 +402,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   switches; if they leave a black screen for more than a moment, give them progress. Blocked: the image above, the maintainer.
 - [x] A release image carries LAUNCHER, as a binary only (decided by the maintainer 2026-12-10). So release images are built with `--launcher`.
 - [ ] [S] On the unit: in mididos, type at the DOS prompt with R3's keyboard; in a game, change a button on the Keymap page, leave, start it again.
-- [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [x] Long file names in mididos (2026-12-10), as DOSBox Staging has them. Tested in a container, not on a unit.
 - [x] The DOS check's mididos underrun count (2026-12-11): taken from mididos's last line; without it (the engine was killed) the lines are counted and
   200 reads "200 or more". `tests/test_dos_check.sh`.
@@ -410,8 +449,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **USB headphones** (2026-12-09, `docs/R36S-AUDIO.md`, "USB audio"): a plugged-in USB sound card takes the default device (stereo, straight to `hw:`) and the volume keys (its own playback
   volume, capped at 75 percent of its range, its level kept apart on the boot drive); `pockette-hotplug` follows plug and unplug with a toast; `pockette-sound usb off` is the off switch. Tests with a fake USB card pass
   in sh, dash and bash; **not run on a unit** (needs the new image: `pockette-sound` and `pockette-hotplug` are in the overlay).
-- [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
-  on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
 - [x] **USB earphones stutter: the interrupt off CPU0 and the clock held up** (2026-12-15, `docs/R36S-AUDIO.md`, "USB audio"; Hydrolik's playback
   report found its own side clean, the USB controller's ~10000 interrupts a second on CPU0 and schedutil's clock changes below it): while a USB
   card is the output, `pockette-sound apply` moves the dwc2 interrupt to CPU3 and holds the clock at the top plain clock, and puts both back
@@ -431,10 +468,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `tests/test_menu_sound.sh` (sh, dash, bash). Not run on a unit.
 - [x] **USB earphones play clean** (2026-12-16, `u-a1a10604`, the maintainer, the 5989f73 system): with CPU3 kept out of deep sleep the same
   song plays clean at 44100 and at 48000 Hz; the crackle was the idle state. Written into the R36S notes as the rule for USB sound.
-- [ ] [S] The battery cost of the USB hold (the clock at 1296 MHz and CPU3 awake while USB sound plays): a song on USB earphones held and with
-  `off`, the device report's power lines; then whether a lower clock floor (`1008` in `pockette/usb-audio-hold.txt`) stays clean.
-- [ ] [S] Which half of the hold ended the stutter: `irq`, `clock` and `off` in `pockette/usb-audio-hold.txt` on the same song; then the battery
-  cost with it held.
 - [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2
   host's DMA and FIFO settings, and on a board with the radio, the radio on the same lines (Pockette's kernel has no Wi-Fi code, so its
   firmware never runs; the chip stays powered from the 3.3 V supply).
@@ -510,10 +543,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   3.3 V rail, not LDO9), and the kernel gives up after a few until the port restarts.
 - [x] More tries (2026-12-15): while nothing is on the bus, `pockette-hotplug` restarts the port every 4 s (was 20 s), for 3 minutes (was 5 at
   20 s). Not run on a unit.
-- [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
-  count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
-- [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
-  or a quirk for the port's timing; and read why the radio's lines spoil the first tries (andr36oid's tree, `vbus-always-on`, forced host).
 - [x] After a USB-C device that never came is unplugged, the radio stayed off the bus (2026-12-15): `pockette-hotplug` now restarts the controller
   again, quietly, every 20 s while nothing at all is on the bus, for 5 minutes at most; the radio or the device then brings its own toast. Each
   restart's lines go to the device report (`usbc`). Not run on a unit.
@@ -552,8 +581,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **IO Checker** (`apps/io-checker/`, `docs/IO-CHECKER.md`): ported, both versions' tests pass on a computer.
 - [ ] [S] Build it (`apps/io-checker/build-deb.sh --clean-room`, Docker) and try it on a unit.
 
-## 5c. Runtimes: parity with r3i6nos (decided 2026-12-08, `docs/RUNTIMES.md`)
+## 5c. Runtimes (`docs/RUNTIMES.md`)
 
+- [x] Only LÖVE 11.5, 12.0 and DOS in the image (the maintainer, 2026-12-17, replacing parity of 2026-12-08): Solarus, AGS, Godot, Ren'Py and
+  Pyxel are `r36s-runtime-*.deb` packages made by the build (`split-runtimes.sh`, `tests/test_split_runtimes.sh`). Not run on a unit.
+- [ ] [S] On the unit: install each runtime package from a card; its benchmark and a game run.
+- [ ] [S] Offer the runtime packages in the network catalog (`docs/PACKAGES-OTA.md`) and attach them to releases, with their source.
 - [x] **Every runtime r3i6nos ships is in the graphics image** (2026-12-08): LÖVE 11.5 and 12.0, Solarus 1.6.5, SDL 3.4.20 and LuaJIT built from
   source (our packages; Buildroot's LuaJIT refuses an arm64 build machine); the AGS 3.6 engine, the Godot 3.6 player (FRT), Ren'Py 8.3.4 and
   Pyxel 2.2.8's wheel (on Buildroot's Python 3.14) from the PortMaster files and hashes r3i6nos pins; DOS as before. r3i6nos's LÖVE theme at
@@ -641,8 +674,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`FluidR3_GM.sf2`, 148,398,306 bytes, MIT) from Debian's source package at mididos's pinned hash, in `/usr/share/mididos/`, its licence in the
   licences folder and `NOTICE`; the graphics image's budget raised to 400 MB (built 397.1 MB). `tests/test_runtimes_image.sh` checks the synth
   and the bank's hash. Not run on a unit.
-- [ ] [S] On the unit, after it: engine.log's `sound bank` and `built-in synthesizer:` lines, and `mididos-level` playing a General MIDI song
-  for the synth's cost (1.89 % of a Mac core); is 152 MB a DOS start too much beside the menu on a 1 GB unit?
 - [x] **`legal-info.tgz` for the graphics image** (2026-12-12): `image/build.sh --config dos --legal` makes it from the target sources (about 835 MB) with
   Pyxel's Rust crates added, and leaves Buildroot's tarball beside it; `image/release.sh` requires both, and the stage 2 archive with a card image.
 - [x] **The `legal-info` manifest read** (2026-12-12): every target package has a licence and saved source; nothing proprietary in it; Ren'Py's own source
@@ -705,8 +736,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   menu's own restarts (after a change) can use `reboot` instead of a power-off.
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
-- [ ] [S] On the unit: *DOS IO Check* (mididos) with and without `pockette/dos-pin-cores`; keep it only if more loads are kept or fewer underruns.
-- [ ] [M] mididos's core with link-time optimisation (mididos's own build; asked for there if the DOS check shows it is short of CPU on the unit).
 - [x] A setting in the menu for the game clock: *Settings > CPU speed for games* (2026-12-08, default 1416 since 2026-12-09). The menu itself stays on the
   standard clock.
 - [x] **Commander** (2026-12-09, `docs/COMMANDER.md`): r3i6nos's file manager built from r3i6nos's source at a pinned commit (never copied), with
@@ -732,8 +761,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   rebuilt with it, and it has never run on our kernel.**
 - [x] The graphics image rebuilt with `--playfont` (2026-12-11, v0.0.13: 262.0 MB, within budget). PlayFont's libraries resolve there; its `--selftest`
   cannot run (the image's SDL2 has no dummy video driver; PlayFont's own build runs it), which `tests/test_runtimes_image.sh` now says.
-- [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
-- [ ] [M] On the unit: a USB sound card and idle power on our kernel. (USB MIDI is answered: an FM-1 works both ways, `midi-check-1`, 2026-12-12.)
 - [x] A release image carries PlayFont, as a binary only (decided by the maintainer 2026-12-12). So release images are built with `--playfont`.
 - [x] **Shared items come from ansiapps' shared packages** (the maintainer, 2026-12-15; `CLAUDE.md`, `NOTICE`): nttplay from their own R36S build
   (`image/build.sh --nttplay DIR`, which wins over `--ntt`'s), nttplay 0.2.0 (faster start, the tracker mixer 19 to 42 % faster) in the next card.
@@ -744,14 +771,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] A playing app holds the CPU clock (`/run/pockette/cpu-hold/<pid>`, `docs/APPS.md`; asked by the shared packages for nttplay, 2026-12-16):
   `cpuhold.sh`, shared cleanly with the USB earphone hold; `tests/test_cpu_hold.sh`. Not run on a unit.
 - [x] Images do not carry NTTPiano (decided by the maintainer 2026-12-16): it is added from `pockette/install/` on a card.
-- [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
 - [x] **Hydrolik built into the image** (2026-12-15, `docs/HYDROLIK.md`; decided by the maintainer 2026-12-14): `image/build.sh --hydrolik DIR`
   unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
   (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.
   `tests/test_hydrolik.sh`, the menu tests. No image built with it yet.
 - [x] On the unit (2026-12-15, `u-2c9ef08c`, the maintainer): Hydrolik starts from the menu, its files on the data card, and played through USB
   headphones (after the USB port check); exit 0.
-- [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
 - [x] **The DOS item** (2026-12-09, `docs/DOS-RUNTIME.md`): a DOS prompt with the DOS IO Check's settings (the same launcher, governor, game clock,
   GPU driver and Select+Start), C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card or the games card, `C:\AUTOEXEC.BAT` run, `EXIT` leaves.
   `tests/test_dos_check.sh` checks DOSBox's configuration. **Not run on a unit.**
@@ -840,7 +865,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On the unit: with the next image, a session's reports are all on the data card, and on BOOT when there is none.
 - [ ] [S] The Runtime check counts a run as PASS when the engine exits 139 (Solarus, again 2026-12-17): say so in the summary.
 - [ ] [S] `S04data` takes 7.3 s on some boots of `u-2c9ef08c` (2026-12-13 to 17; 0.4-1 s on others), which alone misses the 5 s menu target: find why.
-- [ ] [S] On the unit: *DOS IO Check* chosen on 2026-12-17 came back after 18 s and left no report: find out whether it was quit or failed.
 - [x] (done by the cached copy and `pockette-renpy-prepare` above, which compile before the game starts so the in-game first-frame time no longer includes it; to see on the unit) Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
 - [x] Ren'Py 8.3.4 built from source **did not start on the unit** (`runtime-check-6`, 2026-12-12, both drivers: `kmsdrm not available`): renpy-build builds
