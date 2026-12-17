@@ -2,10 +2,10 @@
 
 Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (2026-12-16):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
-from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. USB earphones play clean on a unit (the 5989f73 system). A newer
-graphics image (2026-12-16: package updates, screen mirror, TLS, NTTFiles 1.4, nttplay with SoundFonts, nttview; 409.3 of 410 MB) is built, with no
-whole-card image and not run on a unit.
+**Where it stands (2026-12-17):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
+from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The newest graphics image (NTTFiles 1.4) ran on the 2 GB unit
+(2026-12-17): every runtime passed, apps from the card ran, USB headset sound and microphone worked. Open from it: idle use of some apps, late
+PlayFont buffers on USB at small buffer sizes, a slow data card mount on some boots.
 
 ## 0. Setup
 
@@ -335,7 +335,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **A LED probe** (asked by the maintainer 2026-12-12, `docs/LED-CHECK.md`): the device report lists `/sys/class/leds`, and *Checks and reports > LED check* takes each LED off, on and blinking and reads it back.
   `tests/test_led_check.sh`. Not run on a unit.
 - [x] On the unit (2026-12-12, `led-check-1`): three LEDs in sysfs (`red:charging`, `blue:status`, `led`); the maintainer saw a blue LED blink and the red LED stay on (charging); no steady state of any was seen.
-- [ ] [S] On the unit: run the LED check again (it now has a baseline, tests one LED at a time and asks "is any LED lit?"), **charger out**: which sysfs LED is the blue one, is `led` active low? Then decide: off at sleep, a status blink, or leave it
+- [ ] [S] (run 2026-12-17: `led` seen lit at 0 and dark at 1, so probably active low; which LED is the blue one is still unclear) On the unit: run the LED check again (it now has a baseline, tests one LED at a time and asks "is any LED lit?"), **charger out**: which sysfs LED is the blue one, is `led` active low? Then decide: off at sleep, a status blink, or leave it
   (a pulse while the board sleeps is not possible without a PWM LED or a wake-up timer).
 - [x] **A MIDI check** (asked by the maintainer 2026-12-12, `docs/MIDI-CHECK.md`): *Checks and reports > MIDI check* tests a USB MIDI device both ways: the
   kernel side, notes written from Linux and what the device sends, then `MIDICHK.COM` (original, nasm) talking to mididos's MPU-401 as a game does
@@ -521,7 +521,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
   Runtime check in one `bench-N.txt`. Fake-part tests.
-- [ ] [S] On the unit: run Benchmark charger out; its figures go in the README's Performance section.
+- [x] On the unit: Benchmark charger out (2026-12-17, `u-2c9ef08c`, `bench-1.txt`): every runtime passed, the memory check passed; figures in the
+  README's Performance section.
 - [ ] [XL] Panels beyond Panel 4: a panel table for the carousel, a board-name question, a boot-time picker, one owner per revision; each panel untested until an owner confirms it.
 - [ ] [XL] Ports re-tested on the new image; anything linking `librga.so.2` fixed or replaced (the runtimes: section 5c).
 - [ ] [XL] The tuning programme from the benchmarks (display load in the DOS runtime, CPU, GPU, memory, storage, power); ongoing.
@@ -615,7 +616,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   1296), 2.22 W against 2.13, 67 C peak from a 48 C start, no throttling.
 - [x] **1512 MHz taken out of patch 0007** (2026-12-08), put back at 1.40 V as an opt-in, and out again after it froze at 1.40 V too (next items).
 - [ ] [S] On the unit: the device report's `cpu clocks` lists `1416000` alone; then the Runtime check with `game-mhz.txt` at 1416 (the games and
-  20 minutes of heat), and a DOS game for 30 minutes at 1416.
+  20 minutes of heat), and a DOS game for 30 minutes at 1416. (2026-12-17: the report shows `1416000` alone and every runtime ran at 1416, peak
+  85 C over about 20 s each; the 20 and 30 minute runs are left.)
 - [x] **Default game clock 1416** (decided by the maintainer, 2026-12-09; `docs/CLOCK.md`, README Performance row): no `game-mhz.txt` means 1416 where the kernel offers it; the menu writes `keep` for 1296. `tests/test_clock.sh` covers it.
 - [x] The DOS check's per-thread CPU (2026-12-09): the sampler falls back to reading `/proc/*/comm` for a name starting `dosbox` when `pgrep -x` finds nothing. Whether that
   fixes it is for the next DOS check on a unit (the real process name is still unknown: the report should name it if it fails again).
@@ -738,7 +740,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] nttview from the shared packages too (2026-12-16): their own R36S build (`image/build.sh --ntt` on their `c/nttview/build/r36s`); the 19:56
   graphics image's `nttview` is it, byte for byte. Not run on a unit.
 - [x] NTTFiles 1.4 in the image, with the shared packages' nttplay `ff9f2ce` (MIDI through a SoundFont; asked by NTTFiles, 2026-12-16): built,
-  409.3 of 410 MB, `tests/test_runtimes_image.sh` passes. No card image of it; not run on a unit.
+  409.3 of 410 MB, `tests/test_runtimes_image.sh` passes. Card image made (`pockette-next-13`); not run on a unit.
 - [x] A playing app holds the CPU clock (`/run/pockette/cpu-hold/<pid>`, `docs/APPS.md`; asked by the shared packages for nttplay, 2026-12-16):
   `cpuhold.sh`, shared cleanly with the USB earphone hold; `tests/test_cpu_hold.sh`. Not run on a unit.
 - [x] Images do not carry NTTPiano (decided by the maintainer 2026-12-16): it is added from `pockette/install/` on a card.
@@ -799,7 +801,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTTFiles, PlayFont), which the menu cannot draw over: each needs its own few lines
   (mididos and DOSBox have an on-screen layer; the LÖVE and SDL runtimes could take it from a shared overlay file), or a hardware cursor plane if one
   can be had alongside SDL's. Pick one, then do each runtime.
-- [ ] [S] On the unit: what the fuel gauge reports (voltage, temperature, health, cycles), and a first drain figure.
+- [x] On the unit: what the fuel gauge reports (2026-12-17): capacity, status, `voltage_avg`, `current_avg`, `charge_now` and `charge_full`; no
+  temperature, health or cycles; no `current_now`. About 1.8 W in the menu with a USB headset (its hold on), 2.7-3.1 W in the runtime check.
 - [x] **The second card slot, the data card, parity with r3i6nos** (2026-12-09, `docs/DATA-CARD.md` with its parity table): kernel patch 0014 turns on
   the SDIO controller as TF2 (TreeOS's tree left it off: no card in TF2 was ever seen), `mmc1` so the boot card stays `mmcblk0`, `vcc_sd` kept on;
   `pockette-cards` mounts by role (partition 3 at `/roms`, the data card at `/roms2`, or `/roms` without a partition 3), a card put in while on
@@ -832,6 +835,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
   core or `strace` on the unit), likely on quitting.
+- [ ] [S] The Runtime check counts a run as PASS when the engine exits 139 (Solarus, again 2026-12-17): say so in the summary.
+- [ ] [S] `S04data` takes 7.3 s on some boots of `u-2c9ef08c` (2026-12-13 to 17; 0.4-1 s on others), which alone misses the 5 s menu target: find why.
+- [ ] [S] On the unit: *DOS IO Check* chosen on 2026-12-17 came back after 18 s and left no report: find out whether it was quit or failed.
 - [x] (done by the cached copy and `pockette-renpy-prepare` above, which compile before the game starts so the in-game first-frame time no longer includes it; to see on the unit) Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
 - [x] Ren'Py 8.3.4 built from source **did not start on the unit** (`runtime-check-6`, 2026-12-12, both drivers: `kmsdrm not available`): renpy-build builds

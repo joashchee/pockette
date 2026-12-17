@@ -53,7 +53,7 @@ art are not licensed.
 ## Performance
 
 Each row says *used*, *not used* (why) or *to try*, with the figures that decided it, weighed against battery use. Figures are from one unit
-(`u-a1a10604`, Panel 4).
+(`u-a1a10604`, Panel 4) unless a second (`u-2c9ef08c`, 2 GB) is named.
 
 | Consider | Answer | Figures and reason |
 |---|---|---|
@@ -66,10 +66,10 @@ Each row says *used*, *not used* (why) or *to try*, with the figures that decide
 | The CPU's own instructions | used (what we build); to try (link-time optimisation everywhere) | built for the Cortex-A35, **never `-march=native`** (it crashes on the unit); AGS with link-time optimisation |
 | GPU (Mali-G31) | used: Panfrost | Arm's driver is about twice as fast on a heavy shader but no faster in real games, and slower at the heaviest loads (LÖVE 14-21 %, Godot 12-17 %, 2026-12-08). The GPU stays at 200 MHz in most games: whether they are GPU- or CPU-bound is to find out |
 | Video decoder and 2D engine | not used | mainline has a Hantro decoder for this chip, but the trimmed kernel leaves it out; to try. There is no 2D engine (RGA) in mainline |
-| Runtimes | used | at 0/200/1000/3000 moving squares on Panfrost (2026-12-08): LÖVE 11.5 and 12.0 78/78/78/66 fps, Solarus 77/78/70/30, Godot 73/78/60/25, Pyxel 60 throughout; AGS (software) 60/60/34/14. Ren'Py with OpenGL ES 77/25/6/2 (2026-12-12) |
+| Runtimes | used | at 0/200/1000/3000 moving squares on Panfrost (2026-12-08): LÖVE 11.5 and 12.0 78/78/78/66 fps, Solarus 77/78/70/30, Godot 73/78/60/25, Pyxel 60 throughout; AGS (software) 60/60/34/14. Ren'Py with OpenGL ES 77/25/6/2 (2026-12-12). On `u-2c9ef08c` at 1416 MHz (2026-12-17): LÖVE 78/78/78/76-77, Solarus 78/78/68/26, Godot 76/78/68/25, Pyxel 60, AGS 60/60/40/15, Ren'Py 77/25/6/2; peak 85 C |
 | Display | to try | the panel refreshes about 77 times a second (pad test: 77.7 fps, 18 ms press to framebuffer). Pacing frames to it, direct scan-out and integer scaling for DOS |
 | Storage | to try | a data partition (ext4) in the card's free space keeps the shader cache and logs, made on the unit in 8 s. Card speeds and mount options not measured |
-| Power | measured; to try | **1.26 W idle** in the menu with nothing on USB (target 1.3 W), games 1.7 to 2.2 W, DOS up to 2.54 W. Sleep works; its draw and the new menu's are not measured |
+| Power | measured; to try | **1.26 W idle** in the menu with nothing on USB (target 1.3 W), games 1.7 to 2.2 W, DOS up to 2.54 W. Sleep works; its draw is not measured. On `u-2c9ef08c` on battery with a USB headset (2026-12-17, the gauge's averaged current): menu about 1.8 W, apps 2 to 2.3 W, DOS 3 W, runtime check 2.7 to 3.1 W |
 
 **Boot:** the menu came 2.7 s after the kernel started (target under 5 s; TreeOS takes 12.4 s), measured with the text menu; the new menu is
 not timed. Details: `docs/SPIKE-RESULTS.md`.
@@ -78,9 +78,9 @@ Required before any release: every *to try* row replaced with figures (`docs/PLA
 
 ## What has run, and what has not
 
-**Has run on the maintainer's R36S** (2026-12-06 to 2026-12-13): our kernel and both images (on TreeOS's loader); panel, pad, speaker and
+**Has run on the maintainer's R36S** (2026-12-06 to 2026-12-17): our kernel and both images (on TreeOS's loader); panel, pad, speaker and
 earphones; every runtime; DOS, NTTFiles, PlayFont and LAUNCHER; both graphics drivers; sleep; the memory clock; the data partition; a USB
-keyboard, card reader, synth (MIDI both ways) and Ethernet adapter; the new menu.
+keyboard, card reader, synth (MIDI both ways), Ethernet adapter and headset; the new menu; the second card slot; apps from a card. A second unit (2 GB).
 
-**Not yet:** our own boot loader, the second card slot (worked on a unit when made 30 s after boot; the build that makes it at boot is untested), apps from a card, any panel but Panel 4, any second unit. **The installer** has not
+**Not yet:** our own boot loader, any panel but Panel 4. **The installer** has not
 written a real card. **Nothing has run on Windows or Linux.**
