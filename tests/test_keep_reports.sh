@@ -13,4 +13,8 @@ rm "$W/boot/pockette-units/u-1111/device-report-1.txt"
 chk "a file gone from the card stays kept" 'run && [ -f "$W/keep/u-1111/device-report-1.txt" ]'
 mkdir -p "$W/boot/stock-card/u-1111/ScreenFiles/Panel 4"; echo dtb > "$W/boot/stock-card/u-1111/ScreenFiles/Panel 4/a.dtb"
 chk "files copied from the original card are kept too" 'run && [ -f "$W/keep/stock-card/u-1111/ScreenFiles/Panel 4/a.dtb" ]'
+mkdir -p "$W/vols/DATA/pockette-units/u-2222" "$W/vols/DATA/Hydrolik"; echo '{"id": "abcd1234", "made": "x"}' > "$W/vols/DATA/.r3i6nos-card"
+echo r > "$W/vols/DATA/pockette-units/u-2222/bench-1.txt"; echo h > "$W/vols/DATA/Hydrolik/r36s-report.txt"; echo s > "$W/vols/DATA/Hydrolik/settings.txt"
+run() { sh "$HERE/../tools/keep-reports.sh" "$W/vols/DATA" "$W/keep" > "$W/out" 2>&1; }
+chk "a data card: the unit's results and the apps' reports, not their other files" 'run && [ -f "$W/keep/u-2222/bench-1.txt" ] && [ -f "$W/keep/apps/abcd1234/Hydrolik/r36s-report.txt" ] && [ ! -e "$W/keep/apps/abcd1234/Hydrolik/settings.txt" ]'
 exit $bad

@@ -46,6 +46,9 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
   4 s, then the done or error cue, as the long checks do (`docs/MENU.md`); a wait with neither is a bug. Ren'Py's first compile has both.
 - **Audio fidelity is a prime priority** (the maintainer, 2026-12-16): sound plays clean on every output (speaker, jack, USB) before anything
   else is tuned; a click, crackle or stutter is a bug. USB sound needs the hold (`docs/R36S-AUDIO.md`, "USB audio").
+- **Reports go to the data card** (the maintainer, 2026-12-17, `docs/UNITS.md`): when a data card is open, every report, log, benchmark and check
+  result is written to its `pockette-units/<unit>/`, so a unit's results are harvested from one place; BOOT only when there is none, and for
+  state the system reads back (copied across). Write through `pk_unit_dir`, never a BOOT path.
 - **Sound is a report channel:** a long job pings softly, an error or the end of a routine has its own cue; volume capped and ramped; never the only report (`docs/FIRST-RUN.md`).
 - **Only genuine RK3326 R36S boards.** A wrong image can damage some clones (speaker over-drive reported by other firmwares).
 - **The user's data is theirs:** an installer erases only the card the user chose and confirmed, after saying what is erased.

@@ -97,7 +97,7 @@ watch_job() {   # watch_job PID ROW READER FILE: ping and draw until PID ends
 }
 drop_keys() { [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done; return 0; }
 run_full() {   # the spike's full report: about two minutes of measuring, a soft ping while it runs
-  cls; echo "Full report: about two minutes. Leave the unit alone."; echo "It is saved on the boot drive (pockette-units/$(pk_unit_id))."
+  cls; echo "Full report: about two minutes. Leave the unit alone."; echo "It is saved on the $(pk_unit_where) (pockette-units/$(pk_unit_id))."
   rm -f "$(pk_unit_dir)/progress.txt"
   pockette-spike-report --out "$(pk_unit_dir)" --no-cue --no-buttons > "$RUN/full.log" 2>&1 & fp=$!
   watch_job "$fp" 6 prog_steps "$(pk_unit_dir)/progress.txt"; drop_keys
@@ -109,7 +109,7 @@ run_pong() {   # the pad test and performance log (docs/PONG.md): the game holds
   cls; echo "Pad test (Pong)"; echo
   echo "Left paddle: D-pad or left stick."; echo "Right paddle: X and B or the right stick"; echo "(the unit plays it after 5 s)."
   echo "Press every control once: it lights under the court while held"; echo "and stays green once it has been seen."
-  echo; echo "Quit: hold Start and Select together."; echo "Figures on the boot drive:"; echo "  pockette-units/$(pk_unit_id)/pong-N.txt"
+  echo; echo "Quit: hold Start and Select together."; echo "Figures on the $(pk_unit_where):"; echo "  pockette-units/$(pk_unit_id)/pong-N.txt"
   echo; echo "A = start     B = back"
   while :; do wait_key; case $KEY in a) break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   f=$(pockette-pong --out "$(pk_unit_dir)" 2> "$RUN/pong.err"); rc=$?

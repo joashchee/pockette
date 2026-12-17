@@ -1,6 +1,8 @@
 # Which R36S this is, so one card can carry the results of many units (docs/UNITS.md). Sourced after common.sh, never run.
 # The unit ID is a hash of the RK3326's factory OTP cpu_id (mainline px30.dtsi: nvmem cell id@7, 16 bytes), never the raw serial, so reports
-# can be shared. Without a readable OTP the ID is bound to the card instead (c-...), and says so. Results go to BOOT/pockette-units/<id>/.
+# can be shared. Without a readable OTP the ID is bound to the card instead (c-...), and says so. Reports, logs and results go to
+# pockette-units/<id>/ on the data card when one is open, so they are harvested from one place, else on BOOT. What the system reads back (unit.txt,
+# the battery's history and measurements) stays on BOOT and is copied to the data card with everything else (pk_unit_harvest).
 UNITS=$R/boot/pockette-units
 
 pk_sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
@@ -42,10 +44,34 @@ pk_unit_id() {   # prints the unit ID; sets nothing else. Cached for the boot in
 }
 pk_unit_src() { pk_unit_id >/dev/null; cat "$RUN/unit-src" 2>/dev/null || echo card; }
 
-pk_unit_dir() {   # prints this unit's results folder on BOOT (made if needed); a RAM folder if BOOT cannot be written
+pk_unit_boot_dir() {   # prints this unit's folder on BOOT (made if needed); a RAM folder if BOOT cannot be written
   _d=$UNITS/$(pk_unit_id)
   mkdir -p "$_d" 2>/dev/null
   if pk_writable "$_d"; then echo "$_d"; else mkdir -p "$RUN/out" 2>/dev/null; echo "$RUN/out"; fi
+}
+pk_data_dir() {   # prints this unit's folder on the data card (made if needed); fails when no data card is open or it cannot be written
+  [ -r "$RUN/cards" ] && [ "$(sed -n 's/^DATA_STATE=//p' "$RUN/cards")" = open ] || return 1
+  _at=$(sed -n 's/^DATA_AT=//p' "$RUN/cards"); [ -n "$_at" ] && [ -d "$R$_at" ] || return 1
+  _dd=$R$_at/pockette-units/$(pk_unit_id)
+  mkdir -p "$_dd" 2>/dev/null && pk_writable "$_dd" && echo "$_dd"
+}
+pk_unit_dir() { pk_data_dir || pk_unit_boot_dir; }   # where reports, logs and results are written
+pk_unit_where() { if pk_data_dir >/dev/null; then echo "data card"; else echo "boot drive"; fi; }
+pk_unit_harvest() {   # copies what is in this unit's folder on BOOT (early boot, no data card then, the state files) to the data card
+  _to=$(pk_data_dir) || return 0
+  _from=$UNITS/$(pk_unit_id); [ -d "$_from" ] || return 0
+  ( cd "$_from" && find . -type f ! -name '*.tmp' ! -name '._*' ) | while IFS= read -r _f; do
+    _s=$_from/${_f#./}; _t=$_to/${_f#./}
+    if [ -e "$_t" ]; then
+      { [ "$_s" -nt "$_t" ] && ! cmp -s "$_s" "$_t"; } || continue
+      case ${_f##*/} in   # these only grow or are rewritten whole; any other file that differs is another run: keep both
+        unit.txt|battery-*.tsv|session.log|menu.log|sleep.txt) ;;
+        *) mv "$_t" "$_t.before-$(date +%Y%m%d-%H%M%S)" 2>/dev/null ;;
+      esac
+    fi
+    mkdir -p "${_t%/*}" 2>/dev/null && cp "$_s" "$_t" 2>/dev/null
+  done
+  return 0
 }
 
 pk_card_id() {   # a hash of the SD card's CID: the same card in another unit shows the same value
@@ -65,7 +91,7 @@ pk_genuine() {   # empty output: a genuine RK3326 by what Linux can see (4 x Cor
 pk_clone_suspect() { [ -e "$RUN/clone-suspect" ]; }   # set at boot by register: the menu then refuses the speaker and codec labs
 
 pk_unit_register() {   # writes UNITS/<id>/unit.txt (whole, through a .tmp) and rebuilds UNITS/index.tsv from every unit.txt
-  _id=$(pk_unit_id); _d=$(pk_unit_dir); _f=$_d/unit.txt
+  _id=$(pk_unit_id); _d=$(pk_unit_boot_dir); _f=$_d/unit.txt
   _boots=0; _first=
   if [ -r "$_f" ]; then
     _boots=$(sed -n 's/^boots: //p' "$_f"); _first=$(sed -n 's/^first-kernel: //p' "$_f")
@@ -74,7 +100,8 @@ pk_unit_register() {   # writes UNITS/<id>/unit.txt (whole, through a .tmp) and 
   _k=$(uname -r 2>/dev/null); [ -n "$_first" ] || _first=$_k
   _gen=$(pk_genuine)
   if [ -n "$_gen" ]; then mkdir -p "$RUN" 2>/dev/null; printf '%s\n' "$_gen" > "$RUN/clone-suspect"; else rm -f "$RUN/clone-suspect"; fi
-  _fpv() { sed -n "s/^$1: //p" "$_d/fingerprint.txt" 2>/dev/null; }   # from the last measuring report (pockette-spike-report)
+  _fp=$(pk_data_dir)/fingerprint.txt; [ -r "$_fp" ] || _fp=$_d/fingerprint.txt
+  _fpv() { sed -n "s/^$1: //p" "$_fp" 2>/dev/null; }   # from the last measuring report (pockette-spike-report)
   _mem=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' "$R/proc/meminfo" 2>/dev/null)
   _board=; _panel=
   if [ -r "$R/boot/pockette/board.txt" ]; then

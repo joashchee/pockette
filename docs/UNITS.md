@@ -15,7 +15,14 @@ report both give `u-a1a10604` from `rockchip-otp0`, grading cells `cpu-leakage` 
 - Also read from the OTP: the `cpu-leakage` (0x17) and `performance` (0x1e) cells, the chip's grading, which can explain heat and clock
   differences between units.
 
-## On the card (BOOT)
+## On the card
+
+**The data card first** (2026-12-17): with a data card open, every report, log, benchmark and check result goes to `pockette-units/<id>/` on it,
+so a unit's results are harvested from one place. With none, the same folder on BOOT. `unit.txt`, `index.tsv`, `card-id` and the battery's
+history and measurements stay on BOOT, where the system reads them back. What is in BOOT's folder (early boot files, a session without the data
+card, those state files) is copied to the data card when it opens and at shutdown; a file of another run with the same name is kept beside it
+(`.before-<time>`). Each shutdown adds `kernel-<time>.txt` (the last ten). Apps' own reports stay in their folders on the data card.
+`tests/test_report_place.sh`; not in an image yet.
 
 ```
 pockette-units/
@@ -32,7 +39,7 @@ pockette-units/
 
 ## Keeping what comes back
 
-Each time a card returns: `tools/keep-reports.sh` copies every unit's folder to `units/<id>/` (ignored by git; nothing kept is overwritten or removed),
+Each time a card returns: `tools/keep-reports.sh` (every mounted card with results) copies every unit's folder to `units/<id>/`, the data card's apps' reports to `units/apps/<card id>/` (ignored by git; nothing kept is overwritten or removed),
 and a unit that is new, or ran something new, gets its row in `UNITS-TESTED.md`, so a later test can be aimed at a variant.
 
 ## Where it runs

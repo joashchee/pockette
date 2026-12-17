@@ -11,4 +11,10 @@ if grep -q ' /data ' /proc/mounts 2>/dev/null; then
   ls -1t /data/log/dmesg-*.txt 2>/dev/null | tail -n +11 | while read -r f; do rm -f "$f"; done
   sync; umount /data 2>/dev/null || mount -o remount,ro /data 2>/dev/null
 fi
+# the same log where a computer can read it: the unit's reports folder, on the data card when one is open (the last ten kept)
+D=$(pockette-unit dir 2>/dev/null)
+if [ -n "$D" ]; then
+  dmesg > "$D/kernel-$(date '+%Y%m%d-%H%M%S' 2>/dev/null || echo last).txt" 2>/dev/null
+  ls -1t "$D"/kernel-*.txt 2>/dev/null | tail -n +11 | while read -r f; do rm -f "$f"; done
+fi
 sync

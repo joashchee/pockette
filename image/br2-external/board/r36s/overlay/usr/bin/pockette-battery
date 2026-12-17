@@ -7,7 +7,7 @@
 # Kept in the unit's folder on BOOT; the newest 1500 lines. The clock may be wrong, so
 # everything is ordered by boot and uptime. A sample never fails its caller.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
-LOG=$(pk_unit_dir)/battery-history.tsv   # on BOOT, so a Mac can read it (a line every 15 minutes: little wear)
+LOG=$(pk_unit_boot_dir)/battery-history.tsv   # on BOOT (read back here; copied to the data card by pockette-persist) (a line every 15 minutes: little wear)
 KEEP=${PK_BATTERY_KEEP:-1500}
 
 find_battery() { for _p in "$R"/sys/class/power_supply/*; do _t=; [ -r "$_p/type" ] && read -r _t < "$_p/type"; [ "$_t" = Battery ] && { B=$_p; return 0; }; done; return 1; }

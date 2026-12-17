@@ -835,6 +835,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
   core or `strace` on the unit), likely on quitting.
+- [x] Reports to the data card (asked 2026-12-17, `docs/UNITS.md`): `pk_unit_dir` is the data card's folder when one is open, BOOT's files are
+  copied across, `tools/keep-reports.sh` takes a data card and the apps' reports on it. `tests/test_report_place.sh`. Not in an image yet.
+- [ ] [S] On the unit: with the next image, a session's reports are all on the data card, and on BOOT when there is none.
 - [ ] [S] The Runtime check counts a run as PASS when the engine exits 139 (Solarus, again 2026-12-17): say so in the summary.
 - [ ] [S] `S04data` takes 7.3 s on some boots of `u-2c9ef08c` (2026-12-13 to 17; 0.4-1 s on others), which alone misses the 5 s menu target: find why.
 - [ ] [S] On the unit: *DOS IO Check* chosen on 2026-12-17 came back after 18 s and left no report: find out whether it was quit or failed.

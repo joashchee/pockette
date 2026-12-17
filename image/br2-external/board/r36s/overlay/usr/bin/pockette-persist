@@ -70,8 +70,9 @@ sync_all() {
   item volume-usb "$R/boot/pockette-volume-usb" words
   item output "$R/boot/pockette-output" output
   item usb-audio "$R/boot/pockette-usb-audio" usb
-  u=$(pk_unit_id); ud=$(pk_unit_dir)
+  u=$(pk_unit_id); ud=$(pk_unit_boot_dir)
   for f in battery-history.tsv battery-calibration.tsv; do item "units/$u/$f" "$ud/$f" any; done
+  pk_unit_harvest
   note "saved $n_saved, restored $n_restored, removed $n_removed, bad files left alone $n_bad"
   # a restored time or zone takes effect now, not at the next start
   case $restored in *" timezone"*|*" clock.txt"*) have pockette-clock && pockette-clock restore >/dev/null 2>&1 ;; esac
