@@ -19,7 +19,7 @@ export PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" PATH="$B:$PATH" PK_DMESG="$B/f
 ud() { $SH "$OV/usr/bin/pockette-usb-detect" "$@"; }
 dev() { mkdir -p "$U/$1"; echo "$2" > "$U/$1/idVendor"; echo "$3" > "$U/$1/idProduct"; echo "$4" > "$U/$1/product"; echo 480 > "$U/$1/speed"; }
 headset() { dev 1-1 3302 3bc2 "USB-C Digital Audio"; mkdir -p "$U/1-1/1-1:1.0/sound/card1" "$R/proc/asound/card1/pcm0p" "$R/proc/asound/card1/pcm0c"; echo Audio > "$R/proc/asound/card1/id"; : > "$R/proc/asound/card1/usbid"; }
-reset() { rm -rf "$U"/* "$R/proc/asound/card1" "$W/i2cset.calls" "$W/sound.calls" "$W/dmesg" "$W/kernel.log" "$W/out"; echo N > "$SC"; rm -rf "$DW"/*; mkdir -p "$DW/ff300000.usb"; : > "$DW/unbind"; : > "$DW/bind"; }
+reset() { rm -rf "$U"/* "$R/proc/asound/card1" "$W/i2cset.calls" "$W/sound.calls" "$W/dmesg" "$W/kernel.log" "$W/out" "$R/boot/pockette/wifi-radio"; echo N > "$SC"; rm -rf "$DW"/*; mkdir -p "$DW/ff300000.usb"; : > "$DW/unbind"; : > "$DW/bind"; }
 # the fake kernel: follows unbind and bind; at the bind number $2 it runs $3
 kernel() {
   _b=0
@@ -64,6 +64,15 @@ chk "no radio: controller restarts only" "[ ! -e $W/i2cset.calls ] && [ \"\$(cat
 reset; echo "usb 1-1: New USB device found, idVendor=0bda, idProduct=8179, bcdDevice= 0.00" > "$W/dmesg"
 ud --search --wait 1 --tries 2 --out "$W/out" > "$W/o" & sp=$!; kernel $sp 1 headset & kp=$!; wait $sp; rc=$?; wait $kp
 chk "radio board: OTG switch and old scheme" "[ $rc = 0 ] && grep -q '0xb4 0x44' $W/i2cset.calls && [ \"\$(cat $SC)\" = 1 ]"
+
+# 5b. the radio seen once is remembered: a later boot with a device in the port from the start never shows it
+reset; dev 1-1 0bda 8179 "radio"; ud --list > /dev/null; rm -rf "$U"/*; headset; ud --search --wait 1 --out "$W/out" > /dev/null; rm -rf "$U"/* "$R/proc/asound/card1"; rm -f "$W/i2cset.calls"
+ud --search --wait 1 --tries 2 --out "$W/out" > "$W/o" & sp=$!; kernel $sp 1 headset & kp=$!; wait $sp; rc=$?; wait $kp
+chk "radio remembered: OTG switch and old scheme with no sign of it" "[ $rc = 0 ] && grep -q '0xb4 0x44' $W/i2cset.calls && [ \"\$(cat $SC)\" = 1 ]"
+# 5c. another unit's mark does not count
+reset; mkdir -p "$R/boot/pockette"; echo u-00000000 > "$R/boot/pockette/wifi-radio"
+ud --search --wait 1 --tries 2 --out "$W/out" > "$W/o" & sp=$!; kernel $sp 1 headset & kp=$!; wait $sp; rc=$?; wait $kp
+chk "another unit's radio mark: plain restarts" "[ $rc = 0 ] && [ ! -e $W/i2cset.calls ]"
 
 # 6. nothing ever comes
 reset

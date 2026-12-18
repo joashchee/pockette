@@ -6,6 +6,15 @@ PK_USBC_DEV=${PK_USBC_DEV:-ff300000.usb}
 PK_USBC_DWC2=$R/sys/bus/platform/drivers/dwc2
 PK_USBC_SCHEME=$R/sys/module/usbcore/parameters/old_scheme_first
 # RK817 POWER_EN_REG(3) 0xb4: OTG_SWITCH is bit 2, its write enable bit 6, so 0x44 switches it on and touches nothing else
+# A radio once seen is remembered on BOOT, by unit ID (a card moves between units): with a device in the USB-C port from power-on the radio never
+# comes onto the bus, and the board looks like one without it (u-2c9ef08c, 2026-12-18).
+PK_RADIO_SEEN=$R/boot/pockette/wifi-radio
+pk_radio_remembered() { [ -r "$PK_RADIO_SEEN" ] && grep -q -x "$(pk_unit_id)" "$PK_RADIO_SEEN"; }
+pk_radio_remember() {
+  pk_radio_remembered && return 0
+  mkdir -p "${PK_RADIO_SEEN%/*}" 2>/dev/null && { pk_unit_id >> "$PK_RADIO_SEEN"; } 2>/dev/null
+  return 0
+}
 _usbc_wait() { _uw=0; while [ "$_uw" -le "${PK_USBC_TRIES:-10}" ]; do if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi; sleep 0.5; _uw=$((_uw + 1)); done; return 1; }
 # pk_usbc_restart: the OTG switch on, the old scheme, the controller unbound and bound again. Every USB device drops off for a moment.
 # With PK_USBC_PLAIN set, only the unbind and bind (a board without the radio: nothing written to the power chip).

@@ -25,8 +25,11 @@ devices() {   # the USB device folders, the root hub and interfaces left out
 }
 others() { devices | while read -r _o; do is_radio "$_o" || echo "$_o"; done; }
 radio_here() { devices | while read -r _o; do is_radio "$_o" && echo "${_o##*/}"; done; }
-# a radio board: it is on the bus now, or the kernel saw it since boot (a device in the USB-C port takes the bus from it)
-has_radio() { [ -n "$(radio_here)" ] || ${PK_DMESG:-dmesg} 2>/dev/null | grep -q -E 'idVendor=0bda, idProduct=(8179|0179)'; }
+# a radio board: it is on the bus now, the kernel saw it since boot (a device in the USB-C port takes the bus from it), or it was seen on this unit before
+has_radio() {
+  if [ -n "$(radio_here)" ] || ${PK_DMESG:-dmesg} 2>/dev/null | grep -q -E 'idVendor=0bda, idProduct=(8179|0179)'; then pk_radio_remember; return 0; fi
+  pk_radio_remembered
+}
 
 sound_lines() {   # sound_lines DEVICE: a line for each sound card the device made
   for _s in "$1/${1##*/}":*/sound/card[0-9]*; do
@@ -75,7 +78,7 @@ list() {
     printf '%s\n' "$_o" | while read -r _x; do echo; describe "$_x"; done
   fi
   _r=$(radio_here)
-  if [ -n "$_r" ]; then echo; echo "Built-in Wi-Fi radio ($_r): on the bus, not used by Pockette."
+  if [ -n "$_r" ]; then pk_radio_remember; echo; echo "Built-in Wi-Fi radio ($_r): on the bus, not used by Pockette."
   elif [ -n "$_o" ] && has_radio; then echo; echo "Built-in Wi-Fi radio: off the bus (the device has the port)."; fi
   echo; echo "Sound now plays on: $(sed -n 's/^out=//p' "$RUN/sound-state" 2>/dev/null | sed 's/^usb:/USB card /; s/^SPK$/the speaker/; s/^HP$/the headphone jack/' | grep . || echo 'not known')"
 }

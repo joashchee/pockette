@@ -127,6 +127,7 @@ if ! have i2cget || ! have i2cset; then
 fi
 stop_here() { report; rm -f "$RES" "$P.progress"; echo "$F"; exit "$fails"; }
 snap start
+[ -z "$radio" ] || pk_radio_remember
 if [ -z "$radio" ]; then
   # On u-2c9ef08c a device in the USB-C port took the bus from the radio (2026-12-14): so first empty the port and look again.
   ask empty go "USB port check
@@ -157,6 +158,17 @@ A = restart it and look    B = stop here"
       fi
     else r rescan INFO "no controller restart, at your choice"; fi
   fi
+  if [ -z "$radio" ] && pk_radio_remembered; then
+    r verdict INFO "this unit has the built-in Wi-Fi radio (seen before), but it is not on USB now, with the USB-C port empty: nothing switched"
+    ask none go "USB port check
+
+This unit has built-in Wi-Fi, but its radio is not on USB right now, so there is nothing to test: nothing was switched. Restart with the USB-C port empty and run the check again.
+
+USB devices now:
+$(usb_list | sed 's/^/  /' | grep . || echo '  none')"
+    stop_here
+  fi
+  [ -z "$radio" ] || pk_radio_remember
   if [ -z "$radio" ]; then
     r verdict INFO "no built-in Wi-Fi radio on USB, with the USB-C port empty: nothing switched (on a board without it LDO9 may feed something else)"
     ask none go "USB port check

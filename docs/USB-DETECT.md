@@ -19,6 +19,10 @@ It looks for 4 s; with nothing there it restarts the USB controller and looks ag
 even though Pockette does not use it. A device plugged in can fail detection (`error -71`), and after a few tries the
 kernel gives up until the port restarts. Each restart is a new try (`docs/USB-PORT-CHECK.md`). It is luck, not a fix.
 
+A board counts as a radio board when the radio is on the bus, the kernel has seen it since boot, or it was seen on this unit before (its unit ID in
+`pockette/wifi-radio` on the boot drive). With a device in the port from power-on the radio never appears, so a unit that has not been booted once with
+the port empty is still taken for a board without it.
+
 On a radio board each restart is `usbc.sh`'s (OTG switch on, old enumeration scheme, `dwc2` unbound and bound). On a board without the radio only
 `dwc2` is unbound and bound: nothing is written to the power chip. While it runs, `pockette-hotplug`'s own restarts stand back.
 

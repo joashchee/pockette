@@ -104,7 +104,7 @@ usb_name() {   # usb_name DEVICE: sets UN to its name, or empty for a hub or a s
   read -r UN < "$_p/product" 2>/dev/null; UN=${UN:-unnamed device}
   # the built-in Wi-Fi radio (RTL8188EU) has no name a person knows; a device in the USB-C port takes the bus from it (u-2c9ef08c, 2026-12-14)
   _uv=; _up=; read -r _uv < "$_p/idVendor" 2>/dev/null; read -r _up < "$_p/idProduct" 2>/dev/null   # not _d: the caller's loop holds it
-  case "$_uv:$_up" in 0bda:8179|0bda:0179) UN="Wi-Fi radio";; esac
+  case "$_uv:$_up" in 0bda:8179|0bda:0179) UN="Wi-Fi radio"; pk_radio_remember;; esac
 }
 usb_devices_changed() {   # usb_devices_changed quiet|say: against what was there, kept in $RUN/usb/
   for _d in $USB_SET; do

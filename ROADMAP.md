@@ -30,9 +30,11 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
   kind connected on both top bars. Fake-bus tests; not run on a unit.
 - [x] **USB devices and top bar marks on the Wi-Fi unit** (2026-12-18, `u-2c9ef08c`): searches found nothing after 10 restarts, then the headset
   after 4; once found it stayed, sound was clean, and the marks looked right.
-- [ ] [S] The search takes the Wi-Fi unit for a board with no radio when the radio has not appeared since boot (`radio board: 0` in all three reports,
-  2026-12-18), so it restarts the port without the OTG switch and the old enumeration scheme; the USB port check said the same. Remember a radio once
-  seen (on the boot drive), then count the restarts again.
+- [x] **The radio is remembered** (2026-12-18, `docs/USB-DETECT.md`): the search on the Wi-Fi unit took it for a board without one (`radio board: 0`),
+  because the radio had not appeared since boot, and restarted the port without the OTG switch and the old scheme. A radio once seen is now kept on the
+  boot drive by unit ID; the search and the USB port check use it. Fake-bus tests; not run on a unit.
+- [ ] [S] On `u-2c9ef08c` with the next image: boot once with the USB-C port empty (so the radio is seen), then search with the headset and count the
+  restarts.
 - [ ] [S] On `u-a1a10604`: the search, sound and the marks.
 - [ ] [S] The rest of NTT Tracker's headset asks (2026-12-18): keep retrying when the radio comes back with the headset still plugged in; try removing
   the radio's device before the restart; have the search go on until a sound card appears (it stops at the first device now).

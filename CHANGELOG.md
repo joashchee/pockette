@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 `pockette-next-14` booted on the 2 GB unit (2026-12-17); its menu, NTTFiles and PlayFont ran, and its endings and LAUNCHER were not tried. The entries below are otherwise not run on a unit.
 
+- **A board with built-in Wi-Fi is remembered,** so the headset search restarts the USB port the right way even when the radio has not appeared
+  since power-on (boot once with the USB-C port empty first).
 - **USB devices** (Tools): lists what is on the USB port and what each thing is wired to, and searches for one that did not show up by
   restarting the port, with a progress bar; it says why boards with built-in Wi-Fi need that.
 - **Top bar marks** for headphones, USB sound, MIDI, keys, network, storage and other USB devices.
