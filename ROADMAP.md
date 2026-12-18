@@ -28,6 +28,8 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
   kind connected on both top bars. Fake-bus tests; not run on a unit.
 - [ ] [S] On `u-2c9ef08c` and `u-a1a10604`, with the next image: the headset found by the search (how many restarts), sound on it afterwards, the
   marks right on both bars and readable, the graphical icons not crowding the volume.
+- [ ] [S] The rest of NTT Tracker's headset asks (2026-12-18): keep retrying when the radio comes back with the headset still plugged in; try removing
+  the radio's device before the restart; have the search go on until a sound card appears (it stops at the first device now).
 - [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
   until the power steps, then the messages flashed late. Its long steps redraw only the progress bar, which never reads the events (read from its
   code; no timestamps yet). The fix is the UI kit's report bar, asked of it; then an updated PlayFont in the image and a run on the unit.
@@ -40,6 +42,8 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 
 **MIDIDOS**
 
+- [ ] [S] Pin mididos v0.4.0 (`d4f780f`, tagged and pushed) in the next image, in place of v0.3.0: a splash until the first picture, Pockette's toasts over
+  DOS, load times in `engine.log`, the Sound Blaster's MIDI UART mode and SysEx in. Its own container tests passed; no image built with it.
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [ ] [S] On the unit, after it: engine.log's `sound bank` and `built-in synthesizer:` lines, and `mididos-level` playing a General MIDI song
@@ -56,8 +60,12 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
 - [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
-- [ ] [S] Idle use in the music apps (2026-12-17): Hydrolik about 527 wake-ups/s, PlayFont 12.9 % of a core; Hydrolik's benchmark opens read -1 ms.
-  Asked of them; check their next packages on the unit.
+- [ ] [S] PlayFont 0.4.0 in the next image (built 2026-12-18, not run on a unit): built for the Cortex-A35, waits on the pad instead of polling
+  (385 to 27 wake-ups/s in Docker), holds the clock while it plays. On the unit: idle use, start time, late buffers on a USB headset.
+- [ ] [S] Idle use in the music apps (2026-12-17): Hydrolik about 527 wake-ups/s, PlayFont 0.3.6 21.7 % of a core (0.4.0 above); Hydrolik's benchmark
+  opens read -1 ms. Asked of them; check their next packages on the unit.
+- [ ] [S] A clock hold above 1296 MHz (1416), asked by FM1-NTT for running firmware, "if wanted": a hold gets 1296 at most today (`docs/APPS.md`).
+  Weigh the heat and battery cost first.
 
 **Battery while sound plays**
 
@@ -487,7 +495,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Apps built on r3i6nos's theme show the toast (2026-12-14, `docs/MENU.md`): NTTFiles, PlayFont and LÖVE apps with r3i6nos's toast read
   `/run/r3i6nos-hotplug/events`, the same line format as ours; `S12hotplug` links it to `/run/pockette`. `tests/test_toast_bridge.sh`. Not run on a unit.
 - [ ] [S] On the unit: plug headphones in while NTTFiles is open, then while PlayFont is: the toast over their top row.
-- [ ] [S] DOS shows the toast: mididos reads `/run/r3i6nos-hotplug/events` and draws it in its own layer (asked of mididos 2026-12-14; its work, not ours).
+- [ ] [S] On the unit: DOS shows the toast (mididos 0.4.0 draws it; waits on the pin under MIDIDOS above).
 - [x] The toast's status glyph in the menu (2026-12-13; the console has no such glyphs).
 - [ ] [S] A Wi-Fi toast once the image has Wi-Fi.
 - [ ] [M] Built-in Wi-Fi, for boards that have it: a 2 GB unit carries a Realtek RTL8188EU on USB (`0bda:8179`, on the OTG port's controller; read on the unit under stock ArkOS, 2026-12-13). Our trimmed kernel has `CONFIG_WLAN` off. Needs the driver (mainline `rtl8xxxu`, to be confirmed on 6.12), its firmware file (licence and pinned hash in `NOTICE`), any power supply in the device tree, a way to join a network from the menu, and Wi-Fi off unless wanted (idle power). **Wi-Fi or USB-C is chosen at boot, and switching needs a restart** (the maintainer, 2026-12-18, andr36oid's way): the radio's driver is a module, never built in (TreeOS's config has `CONFIG_RTL8XXXU=y`), and with Wi-Fi off neither it nor its firmware is loaded. **On `u-2c9ef08c` the radio and the USB-C port share the only USB port** (2026-12-14, the card's reports; a device plugged into the USB-C port takes the bus from the radio, seen the same day, though headphones there did not play): the OTG controller's root hub has one port and the radio is on it directly (`1-1`, no hub), powered from boot, so no outer device enumerates; USB headphones played nothing there (all sound on the speaker). Its supply is not in TreeOS's device tree (RK817 LDO1 and LDO9 are not described, so the loader's state stands; LDO9 `vcc_wifi` on V30 boards), so Pockette cannot switch it off yet. The fix: the radio off unless Wi-Fi is wanted, and a USB device usable then, if the board's wiring allows it (next two items).
