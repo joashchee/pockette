@@ -25,7 +25,7 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
-  or a quirk for the port's timing; and read why the radio's lines spoil the first tries (andr36oid's tree, `vbus-always-on`, forced host).
+  or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
   on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
 - [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12). The window opened only after the tone
@@ -502,9 +502,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] On `u-2c9ef08c` under stock ArkOS: do the same USB headphones play from the USB-C port (Wi-Fi on, then off)? If not there either, the
   board shares the radio's data lines with the port and only cutting the radio's power can free it; then find that supply (a GPIO or a PMIC
   rail; the vendor's tree names none).
-- [ ] [S] On `u-2c9ef08c` under andr36oid's Android with "Disable radios at boot" on: plug the same headset ten times and count the successes. Pockette
-  already loads no Wi-Fi driver or firmware (its kernel has no Wi-Fi code; no line of either in the unit's kept logs), so if theirs is reliable
-  the difference is their port setup (PHY, `vbus-always-on`, BSP `dwc2`), not the firmware.
+- [x] On `u-2c9ef08c` under andr36oid's Android (release 2026-12-15, 5.10 BSP kernel) with radios off at boot (2026-12-18, the maintainer): the
+  USB headphones were **never detected**. Pockette, which gets them by chance or after its port restarts, does better; nothing of andr36oid's
+  port setup is worth copying for this board.
 - [ ] [S] On `u-2c9ef08c` under stock ArkOS: Wi-Fi toggled off, plug in USB headphones and a keyboard (do they work?); then toggle it on with them plugged in.
 - [x] **The Wi-Fi unit's own stock card read** (2026-12-14, `docs/USB-PORT-CHECK.md`, "What the unit's own stock card does"): its Wi-Fi Toggle
   v3.4 unloads and blacklists the radio's driver, removes the radio's USB device, sets usbcore `old_scheme_first` and **unbinds and binds the
@@ -555,7 +555,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] After a USB-C device that never came is unplugged, the radio stayed off the bus (2026-12-15): `pockette-hotplug` now restarts the controller
   again, quietly, every 20 s while nothing at all is on the bus, for 5 minutes at most; the radio or the device then brings its own toast. Each
   restart's lines go to the device report (`usbc`). Not run on a unit.
-- [ ] [M] Radio off unless Wi-Fi is wanted (no longer blocked: the port works once the radio has left, 2026-12-15): LDO9 described as `vcc_wifi` in the device tree with no always-on, so the kernel switches it off when unused, the radio's power for Wi-Fi only, and a USB device usable then. Saves the idle draw too.
+- [ ] [M] Radio off unless Wi-Fi is wanted: find a software switch for its supply, if there is one. LDO9 is not it (off while the radio ran), and TreeOS's board notes give the radio the 3.3 V DCDC rail through a 0-ohm resistor (read, untested by us), which software cannot switch: then only removing that resistor or the radio frees the port for good. Saves the idle draw too.
 - [ ] [M] Userland layer: Debian 13 on the mainline kernel (an optional layer for ports that need it; Buildroot is the base, decided 2026-12-06).
 - [x] Benchmark harness (2026-12-13, `docs/BENCHMARK.md`, `pockette-bench`, Developer > Benchmark): the full report, the Memory check and the
   Runtime check in one `bench-N.txt`. Fake-part tests.
