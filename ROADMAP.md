@@ -28,6 +28,9 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
   kind connected on both top bars. Fake-bus tests; not run on a unit.
 - [ ] [S] On `u-2c9ef08c` and `u-a1a10604`, with the next image: the headset found by the search (how many restarts), sound on it afterwards, the
   marks right on both bars and readable, the graphical icons not crowding the volume.
+- [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
+  until the power steps, then the messages flashed late. Its long steps redraw only the progress bar, which never reads the events (read from its
+  code; no timestamps yet). The fix is the UI kit's report bar, asked of it; then an updated PlayFont in the image and a run on the unit.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
