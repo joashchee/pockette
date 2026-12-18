@@ -50,8 +50,9 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 
 **MIDIDOS**
 
-- [ ] [S] Pin mididos v0.4.0 (`d4f780f`, tagged and pushed) in the next image, in place of v0.3.0: a splash until the first picture, Pockette's toasts over
-  DOS, load times in `engine.log`, the Sound Blaster's MIDI UART mode and SysEx in. Its own container tests passed; no image built with it.
+- [x] **mididos v0.4.0 pinned** (2026-12-18, `d4f780f`): a splash until the first picture, Pockette's toasts over DOS, load times in `engine.log`, the
+  Sound Blaster's MIDI UART mode and SysEx in. In `pockette-next-16`, whose image tests passed; not run on a unit.
+- [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times.
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [ ] [S] On the unit, after it: engine.log's `sound bank` and `built-in synthesizer:` lines, and `mididos-level` playing a General MIDI song
@@ -503,7 +504,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] Apps built on r3i6nos's theme show the toast (2026-12-14, `docs/MENU.md`): NTTFiles, PlayFont and LÖVE apps with r3i6nos's toast read
   `/run/r3i6nos-hotplug/events`, the same line format as ours; `S12hotplug` links it to `/run/pockette`. `tests/test_toast_bridge.sh`. Not run on a unit.
 - [ ] [S] On the unit: plug headphones in while NTTFiles is open, then while PlayFont is: the toast over their top row.
-- [ ] [S] On the unit: DOS shows the toast (mididos 0.4.0 draws it; waits on the pin under MIDIDOS above).
+- [ ] [S] On the unit: DOS shows the toast (mididos 0.4.0 draws it; in `pockette-next-16`).
 - [x] The toast's status glyph in the menu (2026-12-13; the console has no such glyphs).
 - [ ] [S] A Wi-Fi toast once the image has Wi-Fi.
 - [ ] [M] Built-in Wi-Fi, for boards that have it: a 2 GB unit carries a Realtek RTL8188EU on USB (`0bda:8179`, on the OTG port's controller; read on the unit under stock ArkOS, 2026-12-13). Our trimmed kernel has `CONFIG_WLAN` off. Needs the driver (mainline `rtl8xxxu`, to be confirmed on 6.12), its firmware file (licence and pinned hash in `NOTICE`), any power supply in the device tree, a way to join a network from the menu, and Wi-Fi off unless wanted (idle power). **Wi-Fi or USB-C is chosen at boot, and switching needs a restart** (the maintainer, 2026-12-18, andr36oid's way): the radio's driver is a module, never built in (TreeOS's config has `CONFIG_RTL8XXXU=y`), and with Wi-Fi off neither it nor its firmware is loaded. **On `u-2c9ef08c` the radio and the USB-C port share the only USB port** (2026-12-14, the card's reports; a device plugged into the USB-C port takes the bus from the radio, seen the same day, though headphones there did not play): the OTG controller's root hub has one port and the radio is on it directly (`1-1`, no hub), powered from boot, so no outer device enumerates; USB headphones played nothing there (all sound on the speaker). Its supply is not in TreeOS's device tree (RK817 LDO1 and LDO9 are not described, so the loader's state stands; LDO9 `vcc_wifi` on V30 boards), so Pockette cannot switch it off yet. The fix: the radio off unless Wi-Fi is wanted, and a USB device usable then, if the board's wiring allows it (next two items).

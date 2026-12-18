@@ -7,6 +7,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 `pockette-next-14` booted on the 2 GB unit (2026-12-17); its menu, NTTFiles and PlayFont ran, and its endings and LAUNCHER were not tried. The entries below are otherwise not run on a unit.
 
+- **mididos 0.4.0:** a splash while DOS loads, Pockette's notices over DOS programs, load times in `engine.log`, the Sound Blaster's MIDI port
+  and System Exclusive in.
 - **A board with built-in Wi-Fi is remembered,** so the headset search restarts the USB port the right way even when the radio has not appeared
   since power-on (boot once with the USB-C port empty first).
 - **USB devices** (Tools): lists what is on the USB port and what each thing is wired to, and searches for one that did not show up by

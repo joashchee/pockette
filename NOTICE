@@ -44,8 +44,8 @@ Vendored in the repository (copies, with their licences):
     378346e2ab8fe3eab9aebf98008077af670f702170abccfbadd085a2baa61287; Pockette's changes are in pockette.fragment beside it and, one level up, trim.fragment.
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-appdata (and tests/test_appdata.py) : r3i6nos's r3i6nos-appdata and its tests (MIT, same maintainer, commit fb7a264).
   - image/br2-external/board/r36s/overlay/usr/bin/pockette-run-dos : adapted from r3i6nos's tools/dos-runtime/run (MIT, same maintainer).
-  - mididos (GPL-2.0-or-later, same maintainer), its host (https://github.com/joashchee/mididos at commit 564608caa2e8cd7039f824e447d4da064a782e7f, v0.3.0, archive
-    SHA-256 523adbed6177557b08d0230ea82d2b07531dc68e3dcac637734a25afef2b8d6f), and DOSBox Pure
+  - mididos (GPL-2.0-or-later, same maintainer), its host (https://github.com/joashchee/mididos at commit d4f780fd4389af0b26d47764c8533126afb6dfb7, v0.4.0, archive
+    SHA-256 50e1144843dcb51edd79085cbeb53d829b1fea042e8d61dd7e19561d2020852a), and DOSBox Pure
     1.0-preview8 (GPL-2.0-or-later, https://codeberg.org/schelling/dosbox-pure) at commit 34362414999c5cf55e1481d93c3332d460df539d,
     downloaded at build time, archive SHA-256 50dc19b2e2362b5dde39456105a405bc5b33093344c6329f738dc17ddc1df8ae. Nothing of either is kept
     in this repository. mididos's cell screen draws with ANSIapps Mono (MIT), whose licence is in its LICENCES.txt. Its built-in General MIDI synthesizer is Neumetik MIDI (MIT, same

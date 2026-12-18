@@ -1,6 +1,6 @@
 # Codeberg's archive of the pinned commit, hashed 2026-12-10 (the same twice); LICENSE as in it
 sha256  50dc19b2e2362b5dde39456105a405bc5b33093344c6329f738dc17ddc1df8ae  34362414999c5cf55e1481d93c3332d460df539d.tar.gz
-# GitHub's archive of mididos's host at the pinned commit (v0.3.0), hashed 2026-12-14 (the same twice; 208 files, as in the commit)
-sha256  523adbed6177557b08d0230ea82d2b07531dc68e3dcac637734a25afef2b8d6f  564608caa2e8cd7039f824e447d4da064a782e7f.tar.gz
+# GitHub's archive of mididos's host at the pinned commit (v0.4.0), hashed 2026-12-18 (221 files, as in the commit)
+sha256  50e1144843dcb51edd79085cbeb53d829b1fea042e8d61dd7e19561d2020852a  d4f780fd4389af0b26d47764c8533126afb6dfb7.tar.gz
 # Debian's fluid-soundfont 3.1 source: the hash in mididos's soundfont/PIN (SF_SHA256)
 sha256  2621acaa1c78e4abdb24bdd163230cc577e61276936d6aa6e3180582142f0343  fluid-soundfont_3.1.orig.tar.gz

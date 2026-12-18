@@ -11,8 +11,8 @@
 MIDIDOS_POCKETTE_VERSION = 34362414999c5cf55e1481d93c3332d460df539d
 MIDIDOS_POCKETTE_SITE = https://codeberg.org/schelling/dosbox-pure/archive
 MIDIDOS_POCKETTE_SOURCE = $(MIDIDOS_POCKETTE_VERSION).tar.gz
-# mididos's host (github.com/joashchee/mididos), v0.3.0
-MIDIDOS_POCKETTE_HOST_VERSION = 564608caa2e8cd7039f824e447d4da064a782e7f
+# mididos's host (github.com/joashchee/mididos), v0.4.0
+MIDIDOS_POCKETTE_HOST_VERSION = d4f780fd4389af0b26d47764c8533126afb6dfb7
 # the synthesizer's bank: Debian's fluid-soundfont source (the URL and hash of the host's soundfont/PIN)
 MIDIDOS_POCKETTE_BANK_SOURCE = fluid-soundfont_3.1.orig.tar.gz
 MIDIDOS_POCKETTE_BANK_DIR = fluid-soundfont-3.1
