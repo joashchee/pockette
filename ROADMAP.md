@@ -18,16 +18,22 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 - [ ] [S] The start-up cue found no sound card (`pockette-cue`: "Cannot get card index for 0", `cue done failed`, next-14): wait for the card or retry.
 - [ ] [S] Idle use on next-14: load 0.93 (goal 0.1), 119 MB (goal 100), 1.64 W (goal 1.3); PlayFont idle 21.7 % of a core and 1032 wake-ups/s (asked of PlayFont, worse than the 12.9 % of the earlier image).
 - [ ] [S] A USB device failed to enumerate at about 806 s of next-14's boot (`usb 1-1: device descriptor read/64, error -71`, dwc2 NYET/NAK lines): say which device and whether it came up on a retry.
-- [ ] [S] PlayFont through a USB headset (2026-12-17, `u-2c9ef08c`): late buffers at 128 and 256 frames (512 clean) and two ALSA underruns. Asked of PlayFont;
-  if it is below the app, look at the USB hold.
-- [ ] [S] On the unit, with `pockette-next-14` (it booted; this was not tried): nttplay 0.2.1's MIDI and tracker endings no longer cut off or click (`STRIVING.MID`, `lyric mood.it`).
+- [x] **PlayFont through a USB headset** (2026-12-18, `u-2c9ef08c`, PlayFont 0.4.1's report): no late buffers at 128, 256 or 512 frames (was: late
+  at 128 and 256 with 0.3.6).
+- [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
+- [ ] [S] nttplay, heard on the unit (2026-12-18): `STRIVING.MID` seems to miss its orchestra hit at some points; `lyric mood.it` may clip or distort
+  in places. Asked of ansiapps' shared packages; then hear their next build.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
 - [x] **Tools > USB devices and top bar marks** (2026-12-18, `docs/USB-DETECT.md`): the list, the search with port restarts and why, and a mark per
   kind connected on both top bars. Fake-bus tests; not run on a unit.
-- [ ] [S] On `u-2c9ef08c` and `u-a1a10604`, with the next image: the headset found by the search (how many restarts), sound on it afterwards, the
-  marks right on both bars and readable, the graphical icons not crowding the volume.
+- [x] **USB devices and top bar marks on the Wi-Fi unit** (2026-12-18, `u-2c9ef08c`): searches found nothing after 10 restarts, then the headset
+  after 4; once found it stayed, sound was clean, and the marks looked right.
+- [ ] [S] The search takes the Wi-Fi unit for a board with no radio when the radio has not appeared since boot (`radio board: 0` in all three reports,
+  2026-12-18), so it restarts the port without the OTG switch and the old enumeration scheme; the USB port check said the same. Remember a radio once
+  seen (on the boot drive), then count the restarts again.
+- [ ] [S] On `u-a1a10604`: the search, sound and the marks.
 - [ ] [S] The rest of NTT Tracker's headset asks (2026-12-18): keep retrying when the radio comes back with the headset still plugged in; try removing
   the radio's device before the restart; have the search go on until a sound card appears (it stops at the first device now).
 - [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
@@ -60,10 +66,10 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
 - [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
-- [ ] [S] PlayFont 0.4.0 in the next image (built 2026-12-18, not run on a unit): built for the Cortex-A35, waits on the pad instead of polling
-  (385 to 27 wake-ups/s in Docker), holds the clock while it plays. On the unit: idle use, start time, late buffers on a USB headset.
-- [ ] [S] Idle use in the music apps (2026-12-17): Hydrolik about 527 wake-ups/s, PlayFont 0.3.6 21.7 % of a core (0.4.0 above); Hydrolik's benchmark
-  opens read -1 ms. Asked of them; check their next packages on the unit.
+- [ ] [S] PlayFont 0.4 on the unit: 0.4.1 (its `.deb` in `pockette/install/`, newer than the image's 0.4.0) ran on 2026-12-18: idle 10.2 % of a core
+  and 387 wake-ups/s (was 21.7 % and 1032; goals 2 % and 25), ready in 3.8 s (goal 3 s), no late buffers. Asked of PlayFont.
+- [ ] [S] Idle use in the music apps: Hydrolik about 527 wake-ups/s (2026-12-17) and its benchmark opens read -1 ms; PlayFont above. Asked of them;
+  check their next packages on the unit.
 - [ ] [S] A clock hold above 1296 MHz (1416), asked by FM1-NTT for running firmware, "if wanted": a hold gets 1296 at most today (`docs/APPS.md`).
   Weigh the heat and battery cost first.
 
