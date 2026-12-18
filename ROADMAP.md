@@ -24,6 +24,10 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
+- [x] **Tools > USB devices and top bar marks** (2026-12-18, `docs/USB-DETECT.md`): the list, the search with port restarts and why, and a mark per
+  kind connected on both top bars. Fake-bus tests; not run on a unit.
+- [ ] [S] On `u-2c9ef08c` and `u-a1a10604`, with the next image: the headset found by the search (how many restarts), sound on it afterwards, the
+  marks right on both bars and readable, the graphical icons not crowding the volume.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard

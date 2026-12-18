@@ -7,6 +7,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 `pockette-next-14` booted on the 2 GB unit (2026-12-17); its menu, NTTFiles and PlayFont ran, and its endings and LAUNCHER were not tried. The entries below are otherwise not run on a unit.
 
+- **USB devices** (Tools): lists what is on the USB port and what each thing is wired to, and searches for one that did not show up by
+  restarting the port, with a progress bar; it says why boards with built-in Wi-Fi need that.
+- **Top bar marks** for headphones, USB sound, MIDI, keys, network, storage and other USB devices.
 - **Only LÖVE and DOS built in:** Solarus, AGS, Godot, Ren'Py and Pyxel are now opt-in packages (`r36s-runtime-*.deb` in
   `pockette/install/`), built with the image.
 - **nttplay 0.2.1:** MIDI and tracker endings are no longer cut off or click.

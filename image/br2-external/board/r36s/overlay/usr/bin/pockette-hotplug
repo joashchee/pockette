@@ -20,6 +20,7 @@
 . "${PK_LIB:-/usr/lib/pockette}/gauge.sh"
 . "${PK_LIB:-/usr/lib/pockette}/usbc.sh"
 . "${PK_LIB:-/usr/lib/pockette}/cpuhold.sh"
+. "${PK_LIB:-/usr/lib/pockette}/connected.sh"
 POLL=${PK_POLL:-4}
 FIFO=$RUN/q
 SOUND=${PK_SOUND:-pockette-sound}
@@ -70,6 +71,7 @@ usb_watch() {
     sleep "${PK_USBPOLL:-1}"
     pk_cpu_hold_tick        # a playing app's clock hold (cpuhold.sh)
     pk_usb_scan
+    pk_connected_save       # the top bar's marks (connected.sh)
     if [ "$PK_USB" != "$old" ] && [ "$PK_USB" = "$pend" ]; then
       old=$PK_USB
       out=$("$SOUND" apply 2>&1); rc=$?
@@ -126,6 +128,10 @@ usb_devices_changed() {   # usb_devices_changed quiet|say: against what was ther
 # given up on the port, so the radio is not seen either), it restarts again quietly every 4 s, for 3 minutes at most: each restart is a fresh
 # round of tries, and whichever comes, the device or the radio, brings its own toast.
 usbc_tick() {
+  if [ -e "$RUN/usbc-manual" ]; then   # pockette-usb-detect has the port (Tools > USB devices): stand back while it runs
+    _p=; read -r _p < "$RUN/usbc-manual"; kill -0 "${_p:-0}" 2>/dev/null && { rm -f "$RUN/usbc-pending" "$RUN/usbc-restarted"; return 0; }
+    rm -f "$RUN/usbc-manual"
+  fi
   if [ -e "$RUN/usbc-pending" ]; then
     _t0=; read -r _t0 < "$RUN/usbc-pending"; [ $(( $(pk_cs) - ${_t0:-0} )) -ge "${PK_USBC_AFTER:-300}" ] || return 0
     rm -f "$RUN/usbc-pending"

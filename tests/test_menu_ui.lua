@@ -11,7 +11,7 @@ local function check(name, ok) print((ok and "ok   " or "FAIL ") .. name); if no
 
 local ALL = { pong = true, developer = true }
 local scr, s = T.screen(), model.new({}, ALL)
-local info = { battery = 82, volume = 70, clock = "12:00" }
+local info = { battery = 82, volume = 70, clock = "12:00", connected = "jack usbaudio midi keys net storage usb" }
 model.draw(scr, s, info)
 check("top list: Games first", s.items[1].label == "Games" and model.key(s, "accept") == "Games")
 check("Files runs NTTFiles", s.items[3].label == "Files" and s.items[3].run == "NTTFiles")

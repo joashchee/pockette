@@ -70,6 +70,8 @@ The result is `/boot/pockette-spike/sound-check-N.txt` (device-report grammar, e
 
 **The boot report runs once on each unit** (at its first boot with this report version, two tries at most), with the step count and the ping, and the menu waits for it; later boots go straight to the menu (the target is within 5 s). A file `report-on-boot` on the boot drive runs it at every boot (`S30firstrun`, `tests/test_boot_report.sh`).
 
+**USB devices** (Tools, or Checks and reports): what is connected and what it is wired to, a search for what is not, and the top bar's marks (`docs/USB-DETECT.md`).
+
 **Button check** (Checks and reports, or Tools in the graphical menu): names 26 controls in turn, 8 s each, and records the code each sends in `button-check-N.txt`; a silent control does not stop it (`tests/test_button_check.sh`).
 
 ## Long checks: the heartbeat and the bar (2026-12-08)

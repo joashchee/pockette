@@ -1,0 +1,145 @@
+#!/bin/sh
+# pockette-usb-detect: what is on the USB port and what Pockette does with each thing, and a search for a device that did not show up
+# (docs/USB-DETECT.md; the menu's Tools > USB devices).
+#
+#   pockette-usb-detect --list                          the devices now, for the screen; changes nothing
+#   pockette-usb-detect --search [--tries N] [--wait S] [--out DIR]
+#       looks for S seconds (default 4); with nothing there, restarts the USB controller and looks again, up to N times (default 10).
+#       Stops at the first device, or when $RUN/usb-detect.stop appears. Progress in $RUN/usb-detect.progress ("STEP OF START_CS S TEXT").
+#       Prints the report's path (usb-detect-N.txt). Exit 0 a device is there, 1 none, 2 it could not be done.
+#
+# On a board with the built-in Wi-Fi radio (RTL8188EU) each restart is usbc.sh's (the OTG switch on, the old enumeration scheme, dwc2 unbound and
+# bound: what got a headset up on u-2c9ef08c). On a board without it only the controller is unbound and bound: nothing is written to the power chip.
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/usbc.sh"
+say() { printf 'pockette-usb-detect: %s\n' "$*" >&2; }
+rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
+P=$RUN/usb-detect.progress; STOP=$RUN/usb-detect.stop; LOCK=$RUN/usbc-manual
+
+is_radio() { case "$(rd "$1/idVendor"):$(rd "$1/idProduct")" in 0bda:8179|0bda:0179) return 0;; esac; return 1; }
+devices() {   # the USB device folders, the root hub and interfaces left out
+  for _u in "$R"/sys/bus/usb/devices/[0-9]*-*; do
+    case ${_u##*/} in *:*) continue ;; esac
+    [ -e "$_u/idVendor" ] && echo "$_u"
+  done
+}
+others() { devices | while read -r _o; do is_radio "$_o" || echo "$_o"; done; }
+radio_here() { devices | while read -r _o; do is_radio "$_o" && echo "${_o##*/}"; done; }
+# a radio board: it is on the bus now, or the kernel saw it since boot (a device in the USB-C port takes the bus from it)
+has_radio() { [ -n "$(radio_here)" ] || ${PK_DMESG:-dmesg} 2>/dev/null | grep -q -E 'idVendor=0bda, idProduct=(8179|0179)'; }
+
+sound_lines() {   # sound_lines DEVICE: a line for each sound card the device made
+  for _s in "$1/${1##*/}":*/sound/card[0-9]*; do
+    [ -d "$_s" ] || continue
+    _cn=${_s##*card}; _c=$R/proc/asound/card$_cn
+    _what=; for _x in "$_c"/pcm[0-9]*p; do [ -e "$_x" ] && { _what="plays"; break; }; done
+    for _x in "$_c"/pcm[0-9]*c; do [ -e "$_x" ] && { _what="${_what:+$_what and }records"; break; }; done
+    _midi=; for _x in "$_c"/midi[0-9]*; do [ -e "$_x" ] && { _midi=1; break; }; done
+    [ -n "$_what" ] && echo "  Sound card $_cn '$(rd "$_c/id")': $_what"
+    [ -n "$_midi" ] && echo "  MIDI port (card $_cn): for MIDI check and apps that use MIDI"
+    if [ -n "$PK_USB" ] && [ "${PK_USB%% *}" = "$_cn" ]; then echo "  -> Pockette's sound plays here"
+    elif [ -n "$_what" ]; then echo "  -> not used for Pockette's sound$([ -n "$_midi" ] && echo ' (an instrument)')"; fi
+  done
+}
+describe() {   # describe DEVICE: its name, then what it is and what it is wired to
+  _d=$1; _n=${_d##*/}
+  printf '%s  (%s:%s, %s Mb/s)\n' "$(rd "$_d/product" | grep . || echo 'Unnamed device')" "$(rd "$_d/idVendor")" "$(rd "$_d/idProduct")" "$(rd "$_d/speed")"
+  _body=$(
+    [ "$(rd "$_d/bDeviceClass")" = 09 ] && echo "  Hub: what is plugged into it is listed too"
+    sound_lines "$_d"
+    for _i in "$_d/$_n":*/input/input[0-9]* "$_d/$_n":*/*/input/input[0-9]*; do
+      [ -r "$_i/name" ] || continue
+      echo "  Keys or pointer: $(rd "$_i/name")"
+    done
+    for _i in "$_d/$_n":*/net/*; do
+      [ -e "$_i" ] || continue
+      _if=${_i##*/}; _ip=$(${PK_IP:-ip} -4 -o addr show "$_if" 2>/dev/null | sed -n 's/.* inet \([0-9.]*\).*/\1/p' | head -n 1)
+      echo "  Network $_if: ${_ip:-no address yet}"
+    done
+    for _i in "$_d/$_n":*/host*/target*/*/block/*; do
+      [ -e "$_i" ] && echo "  Storage ${_i##*/}: seen; Pockette does not open USB storage"
+    done
+  )
+  if [ -n "$_body" ]; then printf '%s\n' "$_body"
+  else
+    _drv=; for _i in "$_d/$_n":*; do [ -e "$_i/driver" ] && _drv=1; done
+    if [ -n "$_drv" ]; then echo "  A driver has it; Pockette makes no use of it"; else echo "  No driver: nothing in Pockette uses it"; fi
+  fi
+}
+list() {
+  pk_usb_scan
+  _o=$(others)
+  if [ -z "$_o" ]; then echo "Nothing is detected in the USB-C port."
+  else
+    echo "Detected: $(printf '%s\n' "$_o" | grep -c .)"
+    printf '%s\n' "$_o" | while read -r _x; do echo; describe "$_x"; done
+  fi
+  _r=$(radio_here)
+  if [ -n "$_r" ]; then echo; echo "Built-in Wi-Fi radio ($_r): on the bus, not used by Pockette."
+  elif [ -n "$_o" ] && has_radio; then echo; echo "Built-in Wi-Fi radio: off the bus (the device has the port)."; fi
+  echo; echo "Sound now plays on: $(sed -n 's/^out=//p' "$RUN/sound-state" 2>/dev/null | sed 's/^usb:/USB card /; s/^SPK$/the speaker/; s/^HP$/the headphone jack/' | grep . || echo 'not known')"
+}
+
+search() {
+  [ -n "$out" ] || out=$(pk_unit_dir)
+  mkdir -p "$out" || { say "cannot write to $out"; exit 2; }
+  n=1; while [ -e "$out/usb-detect-$n.txt" ]; do n=$((n+1)); done; F=$out/usb-detect-$n.txt
+  : > "$RUN/usb-detect.log"
+  note() { echo "$*" >> "$RUN/usb-detect.log"; }
+  # pockette-hotplug restarts the port by itself too: it stands back while this runs
+  echo $$ > "$LOCK"; rm -f "$STOP" "$RUN/usbc-pending" "$RUN/usbc-restarted"
+  trap 'rm -f "$LOCK" "$P" "$STOP"' EXIT; trap 'exit 130' INT TERM
+  t0=$(${PK_DMESG:-dmesg} 2>/dev/null | grep -c -E 'error -71|unable to enumerate|not accepting address')
+  radio=0; has_radio && radio=1
+  note "radio board: $radio"
+  try=0; found=; end=
+  while :; do
+    printf '%s %s %s %s %s\n' $((try+1)) $((tries+1)) "$(pk_cs)" "$wait_s" \
+      "$([ "$try" = 0 ] && echo 'looking at the USB port' || echo "port restarted, looking (try $try)")" > "$P"
+    _i=0
+    while [ "$_i" -lt $((wait_s * 2)) ] && [ -z "$(others)" ] && [ ! -e "$STOP" ]; do sleep "${PK_NAP:-0.5}"; _i=$((_i+1)); done
+    found=$(others)
+    [ -n "$found" ] && { end="found after $try restart(s)"; break; }
+    [ -e "$STOP" ] && { end="stopped by you after $try restart(s)"; break; }
+    [ "$try" -ge "$tries" ] && { end="nothing after $try restart(s)"; break; }
+    try=$((try+1))
+    [ -n "$(radio_here)" ] && radio=1
+    note "== restart $try"
+    if [ "$radio" = 1 ]; then pk_usbc_restart >> "$RUN/usb-detect.log" 2>&1; _rc=$?
+    else PK_USBC_PLAIN=1 pk_usbc_restart >> "$RUN/usb-detect.log" 2>&1; _rc=$?; fi
+    [ "$_rc" = 0 ] || { end="the USB port could not be restarted"; break; }
+  done
+  if [ -n "$found" ]; then
+    sleep "${PK_NAP:-2}"   # a sound card's interfaces need a moment more
+    have pockette-sound && pockette-sound apply >> "$RUN/usb-detect.log" 2>&1
+  fi
+  t1=$(${PK_DMESG:-dmesg} 2>/dev/null | grep -c -E 'error -71|unable to enumerate|not accepting address')
+  errs=$((t1 - t0)); [ "$errs" -gt 0 ] || errs=0
+  {
+    echo "# pockette USB device search, $(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+    echo "unit: $(pk_unit_id)"; echo "kernel: $(uname -r 2>/dev/null)"; echo "image: $(rd "$R/etc/pockette-version")"
+    echo; echo "result: $end"
+    [ -n "$found" ] || [ "$errs" = 0 ] || echo "the kernel saw something on the port but could not talk to it ($errs errors)"
+    echo; list
+    echo; echo "== what was done =="; cat "$RUN/usb-detect.log"
+    echo; echo "== the kernel's USB lines (the last 40) =="
+    ${PK_DMESG:-dmesg} 2>/dev/null | grep -i -E 'usb|dwc2|otg|vbus|hub' | tail -n 40
+  } > "$F"
+  sync
+  echo "$F"
+  [ -n "$found" ] && return 0
+  [ "$end" = "the USB port could not be restarted" ] && return 2
+  return 1
+}
+
+mode=; tries=10; wait_s=4; out=
+while [ $# -gt 0 ]; do
+  case $1 in --list) mode=list;; --search) mode=search;; --tries) shift; tries=$1;; --wait) shift; wait_s=$1;; --out) shift; out=$1;; *) mode=; break;; esac
+  shift
+done
+case $tries$wait_s in *[!0-9]*) say "--tries and --wait take numbers"; exit 2;; esac
+case $mode in
+  list) list ;;
+  search) search; exit $? ;;
+  *) say "usage: pockette-usb-detect --list | --search [--tries N] [--wait S] [--out DIR]"; exit 2 ;;
+esac

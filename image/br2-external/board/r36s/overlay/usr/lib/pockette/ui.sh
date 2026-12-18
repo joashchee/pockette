@@ -48,6 +48,7 @@ toast_init() {
   T_SHOW=0; QI=; QE=; QIN=0; T_DIRTY=1
 }
 toast_poll() {
+  _cv=; [ -r "$RUN/connected" ] && read -r _cv < "$RUN/connected"; [ "$_cv" = "${MARKS_SEEN:-}" ] || { MARKS_SEEN=$_cv; T_DIRTY=1; }
   [ -r "$EV" ] && while IFS="$TAB" read -r ns lv tx; do
     [ "$ns" -gt "$SEEN" ] 2>/dev/null || continue
     SEEN=$ns
@@ -69,6 +70,23 @@ toast_next() {
 }
 toast_key() { [ "$T_SHOW" = 1 ] && [ "$T_ERR" = 1 ] && { T_SHOW=0; T_DIRTY=1; return 0; }; return 1; }   # true: the key cleared an error and is used up
 
+# The marks of what is connected (connected.sh, written by pockette-hotplug), one console glyph each (CP437):
+# \342\210\251 headphone jack, \342\231\253 USB sound, \342\231\252 MIDI, \342\211\241 keyboard or pad, \342\206\225 network, \342\226\240 storage, \342\227\231 another USB device
+bar_marks() {
+  [ -r "$RUN/connected" ] || return 0
+  read -r _bm < "$RUN/connected" || return 0
+  for _m in $_bm; do
+    case $_m in jack) printf '\342\210\251' ;; usbaudio) printf '\342\231\253' ;; midi) printf '\342\231\252' ;; keys) printf '\342\211\241' ;;
+      net) printf '\342\206\225' ;; storage) printf '\342\226\240' ;; usb) printf '\342\227\231' ;; esac
+  done
+}
+# marks_draw: at the right end of the bar, placed by count (printf pads by bytes, so they cannot be part of the padded text)
+marks_draw() {
+  [ -r "$RUN/connected" ] && read -r _bm < "$RUN/connected" || return 0
+  _bn=0; for _m in $_bm; do _bn=$((_bn+1)); done
+  [ "$_bn" -gt 0 ] || return 0
+  printf '\033[1;%sH\033[97;44m%s\033[0m' "$((COLS-1-_bn))" "$(bar_marks)"
+}
 top_text() {   # what the bar says when there is no toast: the unit's output and levels, always in view because they are the audio clues
   rt='?'; jk='?'
   [ -r "$RUN/sound-state" ] && while IFS='=' read -r k v; do case $k in route) rt=$v;; jack) jk=$v;; esac; done < "$RUN/sound-state"
@@ -76,7 +94,9 @@ top_text() {   # what the bar says when there is no toast: the unit's output and
   bt=
   for p in "$R"/sys/class/power_supply/*; do t=; read -r t < "$p/type" 2>/dev/null; [ "$t" = Battery ] && { read -r bt < "$p/capacity" 2>/dev/null; break; }; done
   sw=; [ -e "$R/boot/ssh-on" ] && sw='   SSH on'   # the development switch is on: say so (BARE-BONES.md)
-  printf 'POCKETTE %s   out: %s   vol: %s%%   bat: %s%%%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"
+  if [ -n "$(bar_marks)" ]; then   # shorter, to leave the right end of the bar to the marks
+    printf '%s  out: %s  vol: %s%%  bat: %s%%%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"
+  else printf 'POCKETTE %s   out: %s   vol: %s%%   bat: %s%%%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"; fi
 }
 toast_draw() {
   [ "$T_DIRTY" = 1 ] || return 0
@@ -85,7 +105,7 @@ toast_draw() {
   printf '\0337\033[1;1H'
   if [ "$T_SHOW" = 1 ] && [ "$T_ERR" = 1 ]; then printf "\\033[97;41m %-$((w-14)).$((w-14))s%12s \\033[0m" "$T_TEXT" "Press a key"
   elif [ "$T_SHOW" = 1 ]; then printf "\\033[30;102m %-$((w-2)).$((w-2))s \\033[0m" "$T_TEXT"
-  else printf "\\033[97;44m %-$((w-2)).$((w-2))s \\033[0m" "$(top_text)"; fi
+  else printf "\\033[97;44m %-$((w-2)).$((w-2))s \\033[0m" "$(top_text)"; marks_draw; fi
   printf '\0338'
   DOT_ON=0; dot_draw
 }

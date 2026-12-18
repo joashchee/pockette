@@ -19,7 +19,7 @@ while [ -e "$R/run/pockette-report-running" ] && [ ! -e "$R/run/pockette-report-
 # chosen by its name, never its position, so adding one cannot shift what the others do. B goes back up a level.
 TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics >|Settings >|Power off|Restart"
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
-CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check"
+CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check|USB devices"
 GRAPHICS="Graphics driver|Graphics compare"
 SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Screen mirror|Boot card >"
 PACKAGES="Check for updates|Get from the network"
@@ -31,7 +31,7 @@ DATACARD="Data card status|Eject data card|Format as exFAT|Format as ext4"
 if [ ! -e "$R/boot/pockette/developer" ]; then
   TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Settings >|Power off|Restart"
   SOUND="Sound check|Output: mono/stereo|Sound status"
-  CHECKS="Pad test (Pong)|Device report|MIDI check|Button check"
+  CHECKS="Pad test (Pong)|Device report|MIDI check|Button check|USB devices"
   BATTERY="Battery status|Use by app|Battery history|Clear battery history"
 fi
 have pockette-pong || CHECKS=$(printf '%s' "$CHECKS" | sed 's/Pad test (Pong)|//')
@@ -252,6 +252,60 @@ run_usb_port_check() {   # the built-in Wi-Fi radio's power (LDO9) off for a mom
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   { echo "Saved: $f"; echo; sed -n '/^== results/,/^== summary/p' "$f" | cut -f1,2,3 | sed 's/\t/  /g; 1d; $d'; sed -n '/^== summary/,$p' "$f" | sed 1d; } > "$RUN/usb-port-check.txt"
   pager "$RUN/usb-port-check.txt"
+}
+usb_screen() {   # usb_screen FILE TOP FOOTER: the list from line TOP, above the footer
+  cls; echo "USB devices"; echo; sed -n "$2,$(($2 + ROWS - 7))p" "$1" | cut -c1-"$((COLS-1))"; footer "$3"
+}
+usb_search_ok() {   # says why, and asks before the port is restarted; 0 to go on. Fits 64x24.
+  cls; echo "USB devices: search"; echo
+  echo "Why: on R36S boards with built-in Wi-Fi, the radio shares"; echo "the USB-C port's data wires and stays powered, even unused."
+  echo "A device you plug in can fail detection. Each port restart"; echo "is a new try. Boards without Wi-Fi rarely need it."
+  echo; echo "Plug the device into the USB-C port, and nothing else:"; echo "no charger, no computer."
+  echo; echo "If it does not show up, the port is restarted and looked at"; echo "again, up to 10 times (about a minute). Every USB device"
+  echo "drops off for a moment: a keyboard, a network adapter and"; echo "a remote login over it too."
+  footer "A = start     B = back"
+  while :; do wait_key; case $KEY in a) return 0;; b) return 1;; esac; [ "$EOF_SEEN" = 1 ] && return 1; done
+}
+usb_search() {
+  cls; echo "USB devices: searching"
+  rm -f "$RUN/usb-detect.stop" "$RUN/usb-detect.progress"
+  pockette-usb-detect --search > "$RUN/usb-detect.out" 2> "$RUN/usb-detect.err" & _sp=$!
+  _ut=0; footer "B = stop"
+  while kill -0 "$_sp" 2>/dev/null; do
+    prog_read "$RUN/usb-detect.progress"; [ -n "$P_TEXT" ] || P_TEXT="working"
+    progress_bar 5 "$P_DONE" "$P_TOTAL" "$P_TEXT"
+    [ $((_ut % 4)) = 0 ] && pockette-cue working; _ut=$((_ut+1)); wait_key 1
+    [ "$KEY" = b ] && { : > "$RUN/usb-detect.stop"; footer "stopping..."; }
+    [ "$EOF_SEEN" = 1 ] && : > "$RUN/usb-detect.stop"
+  done
+  wait "$_sp"; _rc=$?
+  drop_keys; ui_start; _f=$(cat "$RUN/usb-detect.out" 2>/dev/null)
+  if [ "$_rc" -ge 2 ] || [ ! -r "$_f" ]; then
+    pockette-cue error; cls; echo "The search stopped with an error:"; tail -n 5 "$RUN/usb-detect.err"; [ -r "$_f" ] && sed -n 's/^result: //p' "$_f"
+    footer "Press a button."; wait_key; return 0
+  fi
+  if [ "$_rc" = 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
+  # the result, then the list, for the screen the person comes back to
+  { sed -n 's/^result: /Search: /p; /^the kernel saw/p' "$_f" | fold -s -w $((COLS-1)); echo "Saved: ${_f##*/} (pockette-units)"; echo; } > "$RUN/usb-detect.note"
+}
+run_usb_devices() {   # what is on the USB port and what each thing is wired to, and a search for one that did not show up (docs/USB-DETECT.md)
+  have pockette-usb-detect || { cls; echo "USB devices: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  : > "$RUN/usb-detect.note"; _top=1
+  while [ "$EOF_SEEN" = 0 ]; do
+    { cat "$RUN/usb-detect.note"; pockette-usb-detect --list | fold -s -w $((COLS-1))
+      printf '\nTop bar marks: \342\210\251 jack  \342\231\253 USB sound  \342\231\252 MIDI  \342\211\241 keys or pad\n  \342\206\225 network  \342\226\240 card or stick  \342\227\231 other USB\n'; } > "$RUN/usb-devices.txt"
+    _lines=$(grep -c '' "$RUN/usb-devices.txt"); [ "$_top" -gt "$_lines" ] && _top=1
+    usb_screen "$RUN/usb-devices.txt" "$_top" "A search  X refresh  Y test tone  B back"
+    wait_key 3   # the list keeps up with what is plugged in
+    case $KEY in
+      a) usb_search_ok && { usb_search; _top=1; } ;;
+      x) : > "$RUN/usb-detect.note"; _top=1 ;;
+      y) pockette-cue 'done' ;;
+      up) [ "$_top" -gt 1 ] && _top=$((_top-1)) ;;
+      down) [ $((_top + ROWS - 7)) -lt "$_lines" ] && _top=$((_top+1)) ;;
+      b|start) return 0 ;;
+    esac
+  done
 }
 run_button_check() {   # every button and stick direction in turn, with the code each one sends (pockette-button-check)
   have pockette-button-check || { cls; echo "Button check: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
@@ -857,6 +911,7 @@ do_item() {   # do_item NAME: what each item does
     "MIDI check") run_midi_check ;;
     "LED check") run_led_check ;;
     "USB port check") run_usb_port_check ;;
+    "USB devices") run_usb_devices ;;
     "Memory check") run_mem_check ;;
     "Button check") run_button_check ;;
     "CPU speed for games") run_cpu_speed ;;

@@ -8,13 +8,14 @@ PK_USBC_SCHEME=$R/sys/module/usbcore/parameters/old_scheme_first
 # RK817 POWER_EN_REG(3) 0xb4: OTG_SWITCH is bit 2, its write enable bit 6, so 0x44 switches it on and touches nothing else
 _usbc_wait() { _uw=0; while [ "$_uw" -le "${PK_USBC_TRIES:-10}" ]; do if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi; sleep 0.5; _uw=$((_uw + 1)); done; return 1; }
 # pk_usbc_restart: the OTG switch on, the old scheme, the controller unbound and bound again. Every USB device drops off for a moment.
+# With PK_USBC_PLAIN set, only the unbind and bind (a board without the radio: nothing written to the power chip).
 # 0 when the controller came back; prints what it did, one line each.
 pk_usbc_restart() {
   [ -e "$PK_USBC_DWC2/$PK_USBC_DEV" ] && [ -w "$PK_USBC_DWC2/unbind" ] || { echo "usbc: no $PK_USBC_DEV on dwc2: nothing restarted"; return 1; }
-  if command -v "${PK_I2CSET:-i2cset}" >/dev/null 2>&1; then
+  if [ -z "${PK_USBC_PLAIN:-}" ] && command -v "${PK_I2CSET:-i2cset}" >/dev/null 2>&1; then
     "${PK_I2CSET:-i2cset}" -f -y "$I2C_BUS" "$I2C_ADDR" 0xb4 0x44 2>/dev/null && echo "usbc: OTG switch on" || echo "usbc: OTG switch: the write failed"
   fi
-  [ -w "$PK_USBC_SCHEME" ] && printf 1 > "$PK_USBC_SCHEME" 2>/dev/null && echo "usbc: old_scheme_first on"
+  [ -z "${PK_USBC_PLAIN:-}" ] && [ -w "$PK_USBC_SCHEME" ] && printf 1 > "$PK_USBC_SCHEME" 2>/dev/null && echo "usbc: old_scheme_first on"
   printf '%s' "$PK_USBC_DEV" > "$PK_USBC_DWC2/unbind" 2>/dev/null
   _usbc_wait "$PK_USBC_DWC2/$PK_USBC_DEV" gone || echo "usbc: still bound after unbind"
   sleep "${PK_USBC_PAUSE:-1}"

@@ -55,7 +55,7 @@ function M.items(apps, opt)
   local added = {}
   for _, a in ipairs(apps or {}) do added[#added + 1] = run(a, "app:" .. a, "icon.sys.packages") end
   if #added == 0 then added[1] = run("Install apps from card", nil, "icon.sys.update") end
-  local tools = { view("Device report"), run("Sound check") }
+  local tools = { run("USB devices"), view("Device report"), run("Sound check") }
   if opt.pong then tools[#tools + 1] = run("Pad test (Pong)") end
   for _, it in ipairs({ run("Button check"), run("MIDI check"), view("Use by app"), sure("Clear battery history", "Delete the battery history?") }) do
     tools[#tools + 1] = it
@@ -219,7 +219,19 @@ function M.wrap(text, width)
   return out
 end
 
---- Draws the whole screen for state s. info: battery (percent), charging, volume (percent), clock (text), toast (text), toastError.
+-- What is connected, a mark each on the top bar (connected.sh's words): between the name and the volume.
+M.MARKS = { jack = "sys.headphones", usbaudio = "icon.sys.sound", midi = "icon.file.midi", keys = "icon.sys.keyboard",
+  net = "icon.sys.network", storage = "sys.card", usb = "sys.usb" }
+
+local function marks(scr, col, info)
+  for word in (info.connected or ""):gmatch("%S+") do
+    local g = M.MARKS[word]
+    if g and col < 34 then col = P.text(scr, col, 0, T.glyph(g), P.rgb(N.green)) + 1 end
+  end
+end
+
+--- Draws the whole screen for state s. info: battery (percent), charging, volume (percent), clock (text), toast (text), toastError,
+--- connected (the words of /run/pockette/connected).
 function M.draw(scr, s, info)
   info = info or {}
   local top = s.items
@@ -231,6 +243,7 @@ function M.draw(scr, s, info)
     P.text(scr, x, 0, ("%3d%%"):format(info.volume), P.rgb(N.snow2))
   end
   battery(scr, 46, info)
+  marks(scr, 13, info)
   if info.clock then P.text(scr, T.COLS - 1 - T.width(info.clock), 0, info.clock, P.rgb(N.snow2)) end
 
   for i, it in ipairs(top) do

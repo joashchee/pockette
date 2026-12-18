@@ -26,6 +26,7 @@ local function sample()
   info.charging = read(bat .. "/status") == "Charging"
   info.volume = tonumber(read(RUN .. "/volume-pct"))
   info.clock = os.date("%H:%M")
+  info.connected = read(RUN .. "/connected")
   -- the newest line of the events file, once: "number<TAB>info|error<TAB>text"
   local f = io.open(RUN .. "/events", "r")
   if f then
@@ -98,9 +99,9 @@ function love.update(dt)
   if age >= 1 then
     age = 0
     if info.battery and info.battery < 20 and not info.charging then info.blink = not info.blink; dirty = true end
-    local before = tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging)
+    local before = tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) .. tostring(info.connected)
     sample()
-    if before ~= tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) then dirty = true end
+    if before ~= tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) .. tostring(info.connected) then dirty = true end
   end
 end
 
