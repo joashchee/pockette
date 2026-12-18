@@ -202,7 +202,7 @@ mkdir -p "$R/sys/module/usbcore/parameters"; echo N > "$R/sys/module/usbcore/par
 mkdir -p "$U/1-4/1-4:1.0"; echo 0bda > "$U/1-4/idVendor"; echo 8179 > "$U/1-4/idProduct"; echo 00 > "$U/1-4/bDeviceClass"; echo "802.11n WLAN NIC" > "$U/1-4/product"; echo ff > "$U/1-4/1-4:1.0/bInterfaceClass"; sleep 5
 rm -rf "$U/1-4"; sleep 5
 chk "the Wi-Fi radio: back and off, by name, never its chip's name" "grep -q 'info.Wi-Fi radio back' $EVF && grep -q 'info.Wi-Fi radio off: a USB-C device has the USB bus' $EVF && ! grep -q 'WLAN NIC' $EVF"
-chk "the radio gone and nothing in its place: the USB port restarts once, OTG switch on and the old scheme (usbc.sh)" "grep -q 'info.Starting the USB-C device' $EVF && grep -q '0xb4 0x44' $W/i2cset.calls && [ \"\$(cat $R/sys/module/usbcore/parameters/old_scheme_first)\" = 1 ] && grep -q ff300000.usb $DW/bind && [ \$(grep -c 'Starting the USB-C device' $EVF) = 1 ]"
+chk "the radio gone and nothing in its place: the USB port restarts once, plain first (usbc.sh)" "grep -q 'info.Starting the USB-C device' $EVF && ! grep -qs '0xb4 0x44' $W/i2cset.calls && [ \"\$(cat $R/sys/module/usbcore/parameters/old_scheme_first)\" = 0 ] && grep -q ff300000.usb $DW/bind && [ \$(grep -c 'Starting the USB-C device' $EVF) = 1 ]"
 echo "# USB headphones, plugged and unplugged while pockette-hotplug runs"
 rm -f "$D/usb_novol"; rm -rf "$R/proc/asound/card1"; sleep 1
 mkdir -p "$R/proc/asound/card1/pcm0p"; echo "0d8c:0014" > "$R/proc/asound/card1/usbid"; echo Headset > "$R/proc/asound/card1/id"; sleep 2

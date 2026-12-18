@@ -9,8 +9,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 - **mididos 0.4.0:** a splash while DOS loads, Pockette's notices over DOS programs, load times in `engine.log`, the Sound Blaster's MIDI port
   and System Exclusive in.
-- **A board with built-in Wi-Fi is remembered,** so the headset search restarts the USB port the right way even when the radio has not appeared
-  since power-on (boot once with the USB-C port empty first).
+- **A board with built-in Wi-Fi is remembered,** and the USB port restarts on it take turns between a plain one and one with the OTG switch and
+  the old enumeration scheme: the second alone often failed to find a headset.
 - **USB devices** (Tools): lists what is on the USB port and what each thing is wired to, and searches for one that did not show up by
   restarting the port, with a progress bar; it says why boards with built-in Wi-Fi need that.
 - **Top bar marks** for headphones, USB sound, MIDI, keys, network, storage and other USB devices.

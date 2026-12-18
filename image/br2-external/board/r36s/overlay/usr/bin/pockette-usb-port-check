@@ -17,6 +17,7 @@
 # RK817 (mainline rk808-regulator.c): LDO9's enable is bit 0 of POWER_EN_REG(3), 0xb4, and bit 4 is its write enable, so writing 0x10 switches
 # LDO9 off and 0x11 on without touching the boost or the switches that share the register. Its voltage is in 0xdc (0.6 V + 25 mV a step).
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/usbc.sh"
 say() { printf 'pockette-usb-port-check: %s\n' "$*" >&2; }
 rd() { _v=; [ -r "$1" ] && read -r _v < "$1"; printf '%s' "$_v"; }
 out=; settle=10; steps=0

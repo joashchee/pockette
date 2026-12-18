@@ -23,7 +23,9 @@ A board counts as a radio board when the radio is on the bus, the kernel has see
 `pockette/wifi-radio` on the boot drive). With a device in the port from power-on the radio never appears, so a unit that has not been booted once with
 the port empty is still taken for a board without it.
 
-On a radio board each restart is `usbc.sh`'s (OTG switch on, old enumeration scheme, `dwc2` unbound and bound). On a board without the radio only
+On a radio board the restarts take turns (`usbc.sh`), for the search and for `pockette-hotplug` alike: first plain (`dwc2` unbound and bound, the old
+enumeration scheme off), then with the OTG switch on and the old scheme, and so on. Neither is sure (on `u-2c9ef08c`, 2026-12-18, plain found the
+headset twice in three searches, 34 full restarts never; full found it on 2026-12-15). On a board without the radio only
 `dwc2` is unbound and bound: nothing is written to the power chip. While it runs, `pockette-hotplug`'s own restarts stand back.
 
 ## Top bar marks

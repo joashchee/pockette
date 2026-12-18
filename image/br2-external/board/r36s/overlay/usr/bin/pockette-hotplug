@@ -138,6 +138,7 @@ usbc_tick() {
     for _d in $USB_SET; do _n=; read -r _n < "$RUN/usb/$_d" 2>/dev/null; [ "$_n" = "Wi-Fi radio" ] || return 0; done   # something came: leave it
     echo "1 $(pk_cs)" > "$RUN/usbc-restarted"
     q info "Starting the USB-C device: the USB port restarts"
+    rm -f "$RUN/usbc-turn"   # plain first (usbc.sh)
     pk_usbc_restart >> "$RUN/usbc.log" 2>&1 || q error "The USB port did not restart: USB is off until the unit restarts. Press a key"
     return 0
   fi

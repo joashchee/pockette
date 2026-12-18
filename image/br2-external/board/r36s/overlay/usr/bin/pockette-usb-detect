@@ -90,7 +90,7 @@ search() {
   : > "$RUN/usb-detect.log"
   note() { echo "$*" >> "$RUN/usb-detect.log"; }
   # pockette-hotplug restarts the port by itself too: it stands back while this runs
-  echo $$ > "$LOCK"; rm -f "$STOP" "$RUN/usbc-pending" "$RUN/usbc-restarted"
+  echo $$ > "$LOCK"; rm -f "$STOP" "$RUN/usbc-pending" "$RUN/usbc-restarted" "$RUN/usbc-turn"   # each search starts with a plain restart
   trap 'rm -f "$LOCK" "$P" "$STOP"' EXIT; trap 'exit 130' INT TERM
   t0=$(${PK_DMESG:-dmesg} 2>/dev/null | grep -c -E 'error -71|unable to enumerate|not accepting address')
   radio=0; has_radio && radio=1

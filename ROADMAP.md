@@ -32,7 +32,10 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
   after 4; once found it stayed, sound was clean, and the marks looked right.
 - [x] **The radio is remembered** (2026-12-18, `docs/USB-DETECT.md`): the search on the Wi-Fi unit took it for a board without one (`radio board: 0`),
   because the radio had not appeared since boot, and restarted the port without the OTG switch and the old scheme. A radio once seen is now kept on the
-  boot drive by unit ID; the search and the USB port check use it. Fake-bus tests; not run on a unit.
+  boot drive by unit ID; the search and the USB port check use it. In `pockette-next-16` the headset was then hardly found (below).
+- [x] **Restarts take turns** (2026-12-18): in `next-16` five searches (34 restarts) with the OTG switch and old scheme never found the headset, the
+  search with plain ones had after 1. The restarts now alternate, plain first; the USB port check, which did not load the radio memory, now does.
+  Fake-bus tests; not run on a unit.
 - [ ] [S] On `u-2c9ef08c` with the next image: boot once with the USB-C port empty (so the radio is seen), then search with the headset and count the
   restarts.
 - [ ] [S] On `u-a1a10604`: the search, sound and the marks.

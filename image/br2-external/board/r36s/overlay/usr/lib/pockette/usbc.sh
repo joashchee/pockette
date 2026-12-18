@@ -21,10 +21,19 @@ _usbc_wait() { _uw=0; while [ "$_uw" -le "${PK_USBC_TRIES:-10}" ]; do if [ "$2" 
 # 0 when the controller came back; prints what it did, one line each.
 pk_usbc_restart() {
   [ -e "$PK_USBC_DWC2/$PK_USBC_DEV" ] && [ -w "$PK_USBC_DWC2/unbind" ] || { echo "usbc: no $PK_USBC_DEV on dwc2: nothing restarted"; return 1; }
-  if [ -z "${PK_USBC_PLAIN:-}" ] && command -v "${PK_I2CSET:-i2cset}" >/dev/null 2>&1; then
+  # On a radio board the restarts take turns, plain first: neither way is sure. On u-2c9ef08c (2026-12-18) plain restarts found the headset twice in
+  # three searches, and 34 with the OTG switch and the old scheme never did; those had found it on 2026-12-15.
+  _full=
+  if [ -z "${PK_USBC_PLAIN:-}" ]; then
+    _k=0; [ -r "$RUN/usbc-turn" ] && read -r _k < "$RUN/usbc-turn"; echo $((_k + 1)) > "$RUN/usbc-turn"
+    if [ $((_k % 2)) = 1 ]; then _full=1; else
+      [ -w "$PK_USBC_SCHEME" ] && printf 0 > "$PK_USBC_SCHEME" 2>/dev/null && echo "usbc: plain restart (old_scheme_first off)"
+    fi
+  fi
+  if [ -n "$_full" ] && command -v "${PK_I2CSET:-i2cset}" >/dev/null 2>&1; then
     "${PK_I2CSET:-i2cset}" -f -y "$I2C_BUS" "$I2C_ADDR" 0xb4 0x44 2>/dev/null && echo "usbc: OTG switch on" || echo "usbc: OTG switch: the write failed"
   fi
-  [ -z "${PK_USBC_PLAIN:-}" ] && [ -w "$PK_USBC_SCHEME" ] && printf 1 > "$PK_USBC_SCHEME" 2>/dev/null && echo "usbc: old_scheme_first on"
+  [ -n "$_full" ] && [ -w "$PK_USBC_SCHEME" ] && printf 1 > "$PK_USBC_SCHEME" 2>/dev/null && echo "usbc: old_scheme_first on"
   printf '%s' "$PK_USBC_DEV" > "$PK_USBC_DWC2/unbind" 2>/dev/null
   _usbc_wait "$PK_USBC_DWC2/$PK_USBC_DEV" gone || echo "usbc: still bound after unbind"
   sleep "${PK_USBC_PAUSE:-1}"

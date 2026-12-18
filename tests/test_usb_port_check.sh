@@ -49,7 +49,7 @@ chmod +x "$B/i2cget" "$B/i2cset"
 printf '#!/bin/sh\necho "[  101.0] usb 1-1: USB disconnect, device number 2"\necho "[  101.2] dwc2 ff300000.usb: fake kernel line"\n' > "$B/fakedmesg"; chmod +x "$B/fakedmesg"
 export PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" TMPDIR="$W" FAKE="$D" PATH="$B:$PATH" PK_CUES="$W/cues" PK_DMESG="$B/fakedmesg"
 pc() { $SH "$OV/usr/bin/pockette-usb-port-check" --out "$W/out" --wait 1 "$@"; }
-reset() { rm -rf "$U" "$R/proc/asound/card1" "$D"/*; mkdir -p "$U"; dev usb1 1d6b 0002 "DWC OTG Controller"; echo 0x0b > "$D/regb4"; echo 0x0c > "$D/regdc"; }
+reset() { rm -rf "$U" "$R/proc/asound/card1" "$D"/* "$R/boot/pockette/wifi-radio"; mkdir -p "$U"; dev usb1 1d6b 0002 "DWC OTG Controller"; echo 0x0b > "$D/regb4"; echo 0x0c > "$D/regdc"; }
 
 # 1. no radio: nothing is written to the power chip
 reset
@@ -201,6 +201,9 @@ reset; mkdir -p "$DW/ff300000.usb"; : > "$DW/unbind"; : > "$DW/bind"; echo resca
 : > "$W/asks.log"; : > "$W/kernel.log"; pc --steps > "$W/steps.out" 2>"$W/steps.err" & sp=$!; responder_given_up $sp & rp=$!; fake_kernel_radio $sp & kp=$!
 wait $sp; wait $rp $kp 2>/dev/null; f=$(cat "$W/steps.out")
 chk "B to the restart: nothing restarted, no radio said" "[ ! -s $W/kernel.log ] && grep -q '^rescan	INFO	no controller restart' $f && grep -q '^verdict	INFO	no built-in Wi-Fi radio' $f || { cat $W/asks.log $f; false; }"
+# 15. a radio seen before and not on the bus now: the check does not call it a board without one
+reset; dev 1-1 0bda 8179 "802.11n WLAN NIC"; echo 0x0a > "$D/regb4"; pc >/dev/null 2>&1; rm -rf "$U/1-1"; f=$(pc 2>"$W/e15")
+chk "a remembered radio is named, nothing written" "grep -q '^verdict	INFO	this unit has the built-in Wi-Fi radio (seen before)' $f && [ ! -e $D/writes ] || { cat $f $W/e15; false; }"
 rm -rf "$R/sys/bus/platform" "$R/sys/module"
 
 chk "refuses a bad --wait" "! $SH $OV/usr/bin/pockette-usb-port-check --wait abc 2>/dev/null && ! $SH $OV/usr/bin/pockette-usb-port-check --wait 0 2>/dev/null"
