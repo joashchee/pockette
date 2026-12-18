@@ -4,6 +4,8 @@ The R36S's DDR3 runs at whatever clock the loader trained it at, **332 MHz**, fo
 controller (DMC) driver, so nothing ever moves it. IO Checker for DOS measures 32 MB/s for memory copy inside DOSBox on our unit, and the
 heaviest DOS sound loads still fall behind at 1416 MHz (`CLOCK.md`). The stock firmware and Arch R run the DDR faster.
 
+*R36S knowledge: the DDR clock, the patches' effects and the BL31 and `vdd_logic` conditions are kept in `ansiapps-apps/r36s/HARDWARE.md`; this file keeps the checks and what is not done yet.*
+
 ## What the image does (kernel patches 0008 to 0013; written 2026-12-08)
 
 The DDR's clock can only be changed by Rockchip's BL31 (the ARM trusted firmware the loader starts): the kernel asks for a rate through SIP
