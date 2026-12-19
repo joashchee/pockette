@@ -21,7 +21,8 @@ TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics 
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check|USB devices"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Screen mirror|Boot card >"
+CALIBRATE="Full calibration|Battery run-down|Calibration results|Use the results|Stop using the results"
+SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Screen mirror|Device calibration >|Boot card >"
 PACKAGES="Check for updates|Get from the network"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
@@ -48,6 +49,52 @@ run_bench() {   # every measurement in one run (docs/BENCHMARK.md)
   if [ ! -r "$f" ]; then pockette-cue error; cls; echo "Benchmark stopped with an error:"; tail -n 5 "$RUN/bench.log"; echo; echo "Press a button."; wait_key; return 0; fi
   if [ "$rc" -eq 0 ]; then pockette-cue 'done'; else pockette-cue error; fi
   pager "$f"
+}
+calib_wait() {   # calib_wait PID TEXT: the progress of pockette-calibrate, the ping, B stops it (everything is put back)
+  _cp=$1; CAL_STOPPED=
+  while kill -0 "$_cp" 2>/dev/null; do
+    [ -e "$RUN/calibrate.quiet" ] || calib_cue working
+    if [ "$2" = full ]; then prog_read "$RUN/calibrate.progress"; progress_bar 6 "$P_DONE" "$P_TOTAL" "${P_TEXT:-starting}"
+    else at 6 1; printf '%s\033[K' "$(cat "$RUN/calibrate.progress" 2>/dev/null)"; fi
+    footer "B stops it"; wait_key 4
+    [ "$KEY" = b ] && { CAL_STOPPED=1; kill "$_cp" 2>/dev/null; break; }
+    [ "$EOF_SEEN" = 1 ] && break
+  done
+}
+calib_cue() { [ -n "$CAL_SILENT" ] || pockette-cue "$1"; }   # a silent run: the screen is the only report
+run_calibrate() {   # run_calibrate full|rundown (docs/CALIBRATION.md)
+  have pockette-calibrate || { cls; echo "Device calibration: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  cls
+  if [ "$1" = full ]; then echo "Full calibration"; echo; echo "Idle, screen, every CPU and GPU clock, 5 minutes of full load,"
+    echo "sound, memory and the cards. About 25 minutes."; echo "Unplug the charger and any USB headphones; leave it alone."
+  else echo "Battery run-down"; echo; echo "Charge it full, then unplug. It runs as a playing music app"; echo "would until 3.45 V, hours, and powers off."
+    echo "Do not charge or sleep it meanwhile."; fi
+  echo; echo "A = start with sounds (a soft ping, a tone when done)"; echo "X = start silently (the screen alone shows progress)"; echo "B = back"
+  CAL_SILENT=
+  while :; do wait_key; case $KEY in a) break;; x) CAL_SILENT=1; break;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
+  cls; echo "Calibrating${CAL_SILENT:+ silently}. Leave the unit alone."
+  rm -f "$RUN/calibrate.progress"
+  if [ "$1" = full ]; then pockette-calibrate full > "$RUN/calibrate.out" 2> "$RUN/calibrate.log" & cp=$!
+  else pockette-calibrate rundown > "$RUN/calibrate.out" 2> "$RUN/calibrate.log" & cp=$!; fi
+  calib_wait "$cp" "$1"; wait "$cp"; rc=$?
+  drop_keys; ui_start
+  [ -n "$CAL_STOPPED" ] && { cls; echo "Stopped. The clocks and the screen are as before."; echo; echo "Press a button."; wait_key; return 0; }
+  f=$(cat "$RUN/calibrate.out" 2>/dev/null)
+  if [ "$1" != full ] || [ ! -r "$f" ]; then
+    if [ "$rc" -eq 0 ]; then calib_cue 'done'; else calib_cue error; fi
+    cls; echo "Calibration:"; echo; tail -n 5 "$RUN/calibrate.log"; cat "$RUN/calibrate.out"; echo; echo "Press a button."; wait_key; return 0
+  fi
+  if [ "$rc" -eq 0 ]; then calib_cue 'done'; else calib_cue error; fi
+  { echo "Saved: $f"; sed -n '/^== summary/,$p' "$f"; echo; echo "Device calibration > Use the results applies the clocks."; } > "$RUN/calibrate.txt"
+  pager "$RUN/calibrate.txt"
+}
+calibrate_results() { pockette-calibrate results > "$RUN/calibrate.txt" 2>&1; pager "$RUN/calibrate.txt"; }
+calibrate_use() {   # calibrate_use apply|unapply
+  cls
+  if pockette-calibrate "$1" > "$RUN/calibrate.log" 2>&1; then pockette-cue 'done'
+    if [ "$1" = apply ]; then echo "The measured clocks are in use, now and at every start."; else echo "The measured clocks are no longer used."; fi
+  else pockette-cue error; sed 's/^pockette-calibrate: //' "$RUN/calibrate.log"; fi
+  echo; echo "Press a button."; wait_key
 }
 run_report() {   # the quick device report on screen and on the boot drive
   busy "Device report: reading the unit and its cards..." "$RUN/report.txt" pockette-report --save
@@ -900,6 +947,12 @@ do_item() {   # do_item NAME: what each item does
        cls; echo "Output is now: $(pockette-sound mode)"; echo "mono mixes both channels into one"; echo "(the speaker plays only the left)."; echo "It applies to programs started from now on."; echo; echo "Press a button."; wait_key ;;
     "Runtime check") run_runtime_check ;;
     "Benchmark") run_bench ;;
+    "Device calibration >") sub_menu "Device calibration" "$CALIBRATE" ;;
+    "Full calibration") run_calibrate full ;;
+    "Battery run-down") run_calibrate rundown ;;
+    "Calibration results") calibrate_results ;;
+    "Use the results") calibrate_use apply ;;
+    "Stop using the results") calibrate_use unapply ;;
     "Pad test (Pong)") run_pong ;;
     "Device report") run_report ;;
     "Sound status") run_status ;;

@@ -74,6 +74,9 @@ function M.items(apps, opt)
       run("Grow EASYROMS to fill card"), run("Install apps from card"),
     }),
     group("Tools", "icon.sys.report", "checks and reports", tools),
+    group("Device calibration", "icon.sys.report", "stress tests, clocks and the battery", {
+      run("Full calibration"), run("Battery run-down"), view("Calibration results"), run("Use the results"), run("Stop using the results"),
+    }),
     group("Power", "icon.sys.power", "sleep, restart and power off", { run("Sleep"), sure("Restart", "Restart the unit?"), sure("Power off", "Turn the unit off?") }),
   }
   if opt.developer then

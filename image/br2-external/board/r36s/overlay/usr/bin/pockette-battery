@@ -108,6 +108,16 @@ calibration_summary() {   # calibration_summary PCT GAUGE_FULL GAUGE_DESIGN (µA
         printf "%-16s%d mA lately; about %d h %02d min left at that\n", "Draw", draw, left, (left - int(left)) * 60 }
     }' "$CAL"
 }
+# the charge by the curve of a complete run-down (pockette-calibrate rundown), from the voltage now: it holds for a load like that run's
+curve_percent() {   # curve_percent MICROVOLTS
+  _cf=${LOG%/*}/battery-curve.tsv
+  [ -r "$_cf" ] && head -n 1 "$_cf" | grep -q '^# complete' || return 0
+  case ${1:-} in ''|*[!0-9]*) return 0 ;; esac
+  awk -v mv=$(($1 / 1000)) 'NF == 2 && $1 ~ /^[0-9]+$/ {
+      if (!done && mv >= $2) { p = (n && pv > $2) ? $1 + (pp - $1) * (mv - $2) / (pv - $2) : $1; done = 1 }
+      pp = $1; pv = $2; n++ }
+    END { if (n) printf "%-16s%d %% by the measured curve\n", "Calibrated", done ? p : 0 }' "$_cf"
+}
 gauge() {   # every figure the fuel gauge offers, to see what this board reports
   find_battery || { echo "This unit reports no battery."; return; }
   echo "Gauge: ${B##*/}"
@@ -134,6 +144,7 @@ status() {
     _cy=$(val cycle_count); case $_cy in *[!0-9]*) _cy="not reported" ;; esac
     printf '%-16s%s\n' "Charge cycles" "$_cy"
     _ua=$(val2 current_now current_avg); _ua=${_ua#-}; case $_ua in ''|*[!0-9]*) ;; *) printf '%-16s%s mA\n' "Current" "$((_ua / 1000))" ;; esac
+    curve_percent "$_uv"
     echo
     calibration_summary "$_pct" "$_full" "$_des"
     echo

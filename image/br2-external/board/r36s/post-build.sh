@@ -26,10 +26,10 @@ for d in "$T"/lib/modules/*/; do
   DM=$(ls "${HOST_DIR:-}"/sbin/depmod 2>/dev/null || command -v depmod || true)
   [ -n "$DM" ] && "$DM" -b "$T" "$(basename "$d")"
 done
-# Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S04data, S05clock, S05modules, S06unit, S07gpu, S08persist, S10sound, S12hotplug, S20devnet, S30firstrun, S90power, S95report).
+# Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S04data, S05clock, S05modules, S06unit, S07gpu, S08persist, S09calibration, S10sound, S12hotplug, S20devnet, S30firstrun, S90power, S95report).
 # Dropbear in particular must NOT start by itself: SSH is the development switch (S20devnet), off unless /boot/ssh-on exists.
 for f in "$T"/etc/init.d/S*; do
-  case $(basename "$f") in S01base|S04data|S05clock|S05modules|S06unit|S07gpu|S08persist|S10sound|S12hotplug|S20devnet|S30firstrun|S90power|S95report) ;; *) rm -f "$f";; esac
+  case $(basename "$f") in S01base|S04data|S05clock|S05modules|S06unit|S07gpu|S08persist|S09calibration|S10sound|S12hotplug|S20devnet|S30firstrun|S90power|S95report) ;; *) rm -f "$f";; esac
 done
 mkdir -p "$T/boot" "$T/data" "$T/roms" "$T/roms2"   # /data: the data partition's mount point (docs/DATA-PARTITION.md); /roms and /roms2 the
 # games partition and the data card (docs/DATA-CARD.md); the root is read-only at run time

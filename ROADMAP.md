@@ -8,7 +8,9 @@ from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is publish
 PlayFont buffers on USB at small buffer sizes, a slow data card mount on some boots.
 `pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) booted on the 2 GB unit (2026-12-17, `u-2c9ef08c`): menu, NTTFiles,
 PlayFont and the sound status view ran, reports landed on the data card, 0 kernel errors. Its budgets failed: 10.65 s to the menu (`S04data` 7.3 s of it), idle load 0.93, 119 MB, 1.64 W.
-Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
+Since then (2026-12-18, `next-15` and `next-16`): endings clean, the USB search and top bar marks work, PlayFont had no late buffers on USB.
+`pockette-next-17` (the newest, 2026-12-18) is not run on a unit. PlayFont 0.4.5 ran on a unit on our kernel (its report, 2026-12-19).
+Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
@@ -22,7 +24,10 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
   at 128 and 256 with 0.3.6).
 - [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
 - [ ] [S] nttplay, heard on the unit (2026-12-18): `STRIVING.MID` seems to miss its orchestra hit at some points; `lyric mood.it` may clip or distort
-  in places. Asked of ansiapps' shared packages; then hear their next build.
+  in places. Fixed in nttplay 0.2.2 (not heard); `next-17` carries an older build.
+- [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
+- [ ] [S] MIDI voices: set `NTTPLAY_VOICES=128` where the frontends run nttplay (suggested by the shared packages, estimated on a Mac; default 64).
+  Settle it on the unit with `citadel_at_dawn_256.mid` and `voices-256.mid` at 64, 128 and 256 voices, then hear the two fixes.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
@@ -74,12 +79,24 @@ Not yet listened to: nttplay's endings, the LAUNCHER's idle use, MIDIDOS.
 - [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
 - [ ] [S] PlayFont 0.4 on the unit: 0.4.1 (its `.deb` in `pockette/install/`, newer than the image's 0.4.0) ran on 2026-12-18: idle 10.2 % of a core
   and 387 wake-ups/s (was 21.7 % and 1032; goals 2 % and 25), ready in 3.8 s (goal 3 s), no late buffers. Asked of PlayFont.
+  0.4.5 ran on 2026-12-19 (speaker or headphones, no keyboard): no late buffers at 128, 256 and 512 frames with 64 voices; idle 16.7 % of a
+  core and 390 wake-ups/s, ready 3.8 s (a 127 MB saved SoundFont). Its run with a USB sound card and a keyboard is left.
 - [ ] [S] Idle use in the music apps: Hydrolik about 527 wake-ups/s (2026-12-17) and its benchmark opens read -1 ms; PlayFont above. Asked of them;
   check their next packages on the unit.
+- [ ] [S] In PlayFont 0.4.5's report `sugov` took 19 % of a core while it idled (the clock moving between 600 and 1296 MHz): measure it in our
+  own idle, and whether a slower governor rate limit helps without costing latency or sound.
 - [ ] [S] A clock hold above 1296 MHz (1416), asked by FM1-NTT for running firmware, "if wanted": a hold gets 1296 at most today (`docs/APPS.md`).
   Weigh the heat and battery cost first.
 
 **Battery while sound plays**
+
+- [x] **Device Calibration** (2026-12-19, `docs/CALIBRATION.md`): idle, screen, every CPU and GPU clock, sustained load, sound at each clock,
+  memory and cards, then a battery run-down with its curve; results applied only when chosen. Fake-part tests; not run on a unit.
+- [ ] [S] On the unit, with the 0.0.17 image: a full calibration (does `aplay` report underruns at 256 frames; are the watts steady enough to
+  compare), *Use the results*, and a restart.
+- [ ] [S] On the unit: one battery run-down (hours): where the board really stops, and the curve against the gauge.
+- [ ] [S] From the calibration's figures: the sound floor and top clock as the image's defaults, if the units agree.
+- [ ] [M] Calibration's gaps: sleep draw (an RTC alarm wake, untried), speaker and headphone draw at volume, per unit on clones never loud.
 
 - [ ] [S] The battery cost of the USB hold (the clock at 1296 MHz and CPU3 awake while USB sound plays): a song on USB earphones held and with
   `off`, the device report's power lines; then whether a lower clock floor (`1008` in `pockette/usb-audio-hold.txt`) stays clean.

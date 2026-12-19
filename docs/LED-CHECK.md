@@ -36,3 +36,7 @@ read them back. The maintainer saw: **a blue LED blink**, and **the red LED stay
 
 Run it again with the charger out (so the red LED is not the charger's), and read the baseline and the polarity lines: which sysfs LED is the blue one, and is `led` inverted? Then decide: off at sleep, a status
 blink, or leave it. `tests/test_led_check.sh`.
+
+**From another firmware** (2026-12-19, read, untested by us: [djparentx/But-My-LEDS-Are-Green](https://github.com/djparentx/But-My-LEDS-Are-Green), MIT):
+on stock kernels the two-colour status LED is GPIO 77 (GPIO2_B5, our `led`): 1 is red, 0 the other colour (blue in the stock scripts, green by
+that author). Look for the colour at both values on the next LED check.

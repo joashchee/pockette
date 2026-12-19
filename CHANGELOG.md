@@ -5,8 +5,15 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+## 0.0.17
+
 `pockette-next-14` booted on the 2 GB unit (2026-12-17); its menu, NTTFiles and PlayFont ran, and its endings and LAUNCHER were not tried. The entries below are otherwise not run on a unit.
 
+- **Device Calibration:** stress tests of the screen, CPU, GPU, sound, memory and cards find this unit's useful clocks and what they cost, and a
+  battery run-down records its discharge curve, which Battery status then shows. Nothing changes until *Use the results* is chosen.
+  Either run can be started silently (X).
+- **nttplay 0.2.3:** a chord no longer loses notes when voices run out, a loud module is turned down instead of clipping, and the number of MIDI
+  voices can be set (`NTTPLAY_VOICES`; not set yet). Not heard on a unit.
 - **mididos 0.4.0:** a splash while DOS loads, Pockette's notices over DOS programs, load times in `engine.log`, the Sound Blaster's MIDI port
   and System Exclusive in.
 - **A board with built-in Wi-Fi is remembered,** and the USB port restarts on it take turns between a plain one and one with the OTG switch and
