@@ -13,15 +13,15 @@ for c in pockette-cue pockette-sound reboot poweroff; do printf '#!/bin/sh\necho
 export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PK_NAP=0.01 PATH="$B:$PATH"
 menu() { printf '%s\n' "$@" eof > "$W/keys"; : > "$R/calls"; PK_KEYFILE="$W/keys" $SH "$OV/usr/bin/pockette-menu" > "$W/screen" 2>&1 < /dev/null; }
 down() { i=0; while [ $i -lt "$1" ]; do echo down; i=$((i+1)); done; }
-: > "$R/boot/pockette/developer"   # Settings is then the 8th item of the top menu, Sleep the 3rd of Settings (docs/UI.md)
+: > "$R/boot/pockette/developer"   # Settings is then the 9th item of the top menu, Sleep the 3rd of Settings (docs/UI.md)
 # do_restart alone, taken from the menu script
 restart() { : > "$R/calls"; $SH -c 'R=$PK_ROOT; ui_stop() { :; }; nap() { :; }; eval "$(sed -n "/^do_restart()/,/^}/p" "$1")"; do_restart' x "$OV/usr/bin/pockette-menu" > "$W/screen" 2>&1; }
 cp "$OV/usr/bin/pockette-sleep" "$B/"; chmod +x "$B/pockette-sleep"
 echo "freeze mem" > "$R/sys/power/state"
-menu $(down 7) a $(down 2) a a
+menu $(down 8) a $(down 2) a a
 chk "Sleep writes mem to the kernel, sets the sound up again on waking, and drops its guard" "[ \"\$(cat $R/sys/power/state)\" = mem ] && grep -q 'pockette-sound apply' $R/calls && [ ! -e $R/run/pockette/sleep-guard ]"
 echo "freeze" > "$R/sys/power/state"
-menu $(down 7) a $(down 2) a a
+menu $(down 8) a $(down 2) a a
 chk "a kernel with no suspend to RAM says so and writes nothing" "grep -q 'this kernel cannot' $W/screen && [ \"\$(cat $R/sys/power/state)\" = freeze ]"
 : > "$R/sys/class/rtc/rtc0/wakealarm"
 restart
