@@ -941,15 +941,16 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **A battery one can read** (2026-12-24, the graphical menu's top bar): five cells and a tip; green while the charger is in, with a bolt and the empty part lit every other second while it
   charges; yellow under 20 %, red from 8 %. The text screens put a `+` after the percent. Not run on a unit.
 - [x] **The volume beside it** (2026-12-24, asked by the maintainer): the speaker, five rising steps (20 % each, half lit in between) and the percent, moved next to the battery.
-  Not run on a unit.
+  next-22 stopped the graphical menu on the unit (the steps were not given as `T.cell`; the text menu came up in its place, as meant): fixed, and the menu's test now draws every screen through
+  the theme's own drawing on a stand-in for LÖVE. The fixed menu ran in LÖVE 11.4 on a virtual screen, not on a unit.
 - [x] **The font's left eighth blocks were reversed** (U+2589 to U+258F, found 2026-12-24 while drawing the battery): fixed in ansiapps-mono-font, taken into the theme, the screen mirror's
   page and NTTFiles (the small level bars of its voices).
 - [ ] [S] IO Checker's own copy of the UI kit still has the reversed blocks (its glyph page shows them); sync it, which also brings the kit's newer report and toasts, and build it.
-- [ ] [S] On the unit, next-22: the battery and the volume beside it; the battery on the charger and off; the charger in with a game running, and at power on.
+- [ ] [S] On the unit, next-23: the menu comes up; the battery and the volume beside it; the battery on the charger and off; the charger in with a game running, and at power on.
 - [ ] [M] **The percent jumps at a start after 30 minutes or more off** (kept samples from two units: at such starts it moves by up to 29 points; within a run it moves smoothly). Mainline's gauge then drops its count and guesses from the battery's voltage, which reads high with the charger in. MustardOS's port also found the chip's off-time stale after
   a warm restart, which makes it guess again (read, not checked here). Compare the count with the guess at a start and keep the count when it is believable; clear the off-time once read.
-- [ ] [S] **How fast a unit that is on charges:** the kept samples say 400 to 600 mA going in and 1 % each 3 to 5 minutes, by the gauge's own count. The maintainer saw 85, 90, then 92 % on the
-  charger with next-20 or before (2026-12-24): expected over about half an hour, a fault within a minute or two. Read that unit's history when its card is back.
+- [x] **How fast a unit that is on charges:** 400 to 600 mA going in, 1 % each 3 to 5 minutes, by the gauge's own count. The maintainer saw a rise on the charger; that unit's
+  history has 89 to 92 % in 9 minutes at 560 mA (2026-12-24), the usual rate.
 - [ ] [S] **After it: 100 % when full, and a word to charge switched off.** The DC port charges through a chip of its own that software cannot stop, and that never ends a charge while
   the unit is on (ZyperOS, read 2026-12-24): it stays hot, and the gauge never hears "full". Count over 4.1 V with under 500 mA going in as full; say to turn it off.
 - [ ] [S] Say it when a card goes into TF2 while the unit is on: the slots share their supply, so the system card is reset and tuned again (ZyperOS saw it at 5 of 5 inserts under a

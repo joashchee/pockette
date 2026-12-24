@@ -223,7 +223,7 @@ local function volume(scr, col, info)
   local halves = math.max(n > 0 and 1 or 0, math.floor(n / 10 + 0.5))
   for i, u in ipairs(M.VOLUME) do
     local k = halves - (i - 1) * 2
-    scr:put(x + i - 1, 0, u, P.rgb(k >= 2 and N.snow2 or k == 1 and N.blue or N.dusk))
+    scr:put(x + i - 1, 0, T.cell(u) or 219, P.rgb(k >= 2 and N.snow2 or k == 1 and N.blue or N.dusk))
   end
   P.text(scr, x + #M.VOLUME, 0, (" %d%%"):format(n), P.rgb(N.snow2))
 end

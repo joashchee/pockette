@@ -9,6 +9,26 @@ local model = require("model")
 local bad = 0
 local function check(name, ok) print((ok and "ok   " or "FAIL ") .. name); if not ok then bad = 1 end end
 
+-- Every screen the tests draw also goes through the theme's own drawing (T.draw), on a stand-in for LOVE that refuses what LOVE refuses: a cell
+-- with no picture stopped the menu on the unit (2026-12-24), and the screen's contents alone did not show it.
+local function object() return setmetatable({}, { __index = function() return function() end end }) end
+local quads = {}
+local function batch()
+  local b = object()
+  rawset(b, "add", function(_, quad, x, y) assert(quads[quad] and x and y, "SpriteBatch:add: no Quad (a cell that is neither CP437 nor T.cell)") end)
+  return b
+end
+love = { image = { newImageData = object }, graphics = setmetatable({
+  newQuad = function() local q = {}; quads[q] = true; return q end, newSpriteBatch = batch, newImage = object, newCanvas = object,
+  getDimensions = function() return 640, 480 end }, { __index = function() return function() end end }) }
+T.init()
+local drawn, contents = 0, model.draw
+model.draw = function(scr, s, info)
+  contents(scr, s, info)
+  local ok, err = pcall(T.draw, scr)
+  if ok then drawn = drawn + 1 elseif bad == 0 then check("the theme draws every cell: " .. tostring(err), false) end
+end
+
 local ALL = { pong = true, developer = true }
 local scr, s = T.screen(), model.new({}, ALL)
 local info = { battery = 82, volume = 70, clock = "12:00", connected = "jack usbaudio midi keys net storage usb" }
@@ -85,7 +105,7 @@ local function vol(n)
   local halves, rising = 0, true
   for c = 36, 40 do
     halves = halves + (is(scr.fg[c], "snow2") and 2 or is(scr.fg[c], "blue") and 1 or 0)
-    rising = rising and scr.ch[c] == model.VOLUME[c - 35]
+    rising = rising and scr.ch[c] == T.EXT + model.VOLUME[c - 35]
   end
   local t = {}
   for c = 41, 63 do t[#t + 1] = scr.ch[c] >= 33 and scr.ch[c] < 127 and string.char(scr.ch[c]) or " " end
@@ -158,4 +178,5 @@ for i, it in ipairs(model.level(s)) do if it.label == "Format as exFAT" then s.s
 check("Format asks, then asks again", model.key(s, "accept") == nil and model.key(s, "accept") == nil and s.ask and model.key(s, "accept") == "yes:Format as exFAT")
 model.key(s, "accept"); model.draw(scr, s, {}); check("B at either window keeps the card", model.key(s, "back") == nil and s.ask == nil)
 check("wrap breaks between words", table.concat(model.wrap("aaa bbb ccc", 7), "|") == "aaa bbb|ccc")
+check("the theme drew every screen (" .. drawn .. ")", bad == 0 and drawn > 50)
 os.exit(bad)
