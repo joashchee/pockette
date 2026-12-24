@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **A loader that a release can carry** (started a unit on 2026-12-24: picture, sound, Restart, power off and charging while off were right): mainline U-Boot 2026.01 from its published source, unpatched, in the same places on the
+  card and behind the same Rockchip start-up code as the loader used until now. `image/loader/build-loader.sh` builds it, `image/write-loader.sh` changes only the
+  loader of a card and puts the old one back, `make-card.sh --loader pockette` makes a whole card. Its boot commands are tested in QEMU.
 - **File transfer:** send files and folders to the cards, and get them back, from any web browser on the same network, with a PIN from the handheld's
   screen. Needs a USB Ethernet adapter. A cut transfer leaves no half files. Tested on a computer only, not run on a unit.
 - **Device Calibration is taken out:** on a unit it found nothing to change and froze in its GPU stage. The battery run-down stays, now under

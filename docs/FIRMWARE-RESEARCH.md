@@ -92,7 +92,7 @@ R36S V30, and an "R36S universal" image for genuine Panel 4 boards that it has n
 
 | What | For us |
 |---|---|
-| Mainline U-Boot 2026.01 from published source, in the vendor U-Boot slot behind rkbin's DDR v2.12, miniloader and BL31 v1.34 | a loader a release could carry (`ROADMAP.md`, section 4) |
+| Mainline U-Boot 2026.01 from published source, in the vendor U-Boot slot behind rkbin's DDR v2.12, miniloader and BL31 v1.34 | a loader a release could carry: ours is built the same way since 2026-12-24 (`CARD-IMAGE.md`) |
 | Its figure: power-on to menu 1.7 s on a V30 (an SD tuning cache, an LZ4 kernel, caches on early in U-Boot, services after the first frame) | ideas for the 5 s target |
 | The GPU's power domain kept on; one retry of a failed panel start; the sound card powered down at shutdown; the charger's detect pin | roadmap items, or leads if we see the same |
 

@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * U-Boot's own device tree on the R36S: the boot card's slot and the debug serial port, nothing else. Linux gets its own tree from BOOT.
+ * No power chip, I/O domains, display, keys or second slot on purpose: the DDR code and miniloader before us have just read this card, and
+ * U-Boot leaves the rails, the pins' voltage and the card's signalling exactly as they left them.
+ * The card is there (we were read from it), so its detect pin is not asked.
+ */
+
+/dts-v1/;
+#include "rk3326.dtsi"
+
+/ {
+	model = "Pockette R36S loader";
+	compatible = "ansiapps,pockette-r36s", "rockchip,rk3326";
+
+	aliases {
+		mmc0 = &sdmmc;
+	};
+
+	chosen {
+		stdout-path = "serial2:1500000n8";
+	};
+};
+
+&sdmmc {
+	broken-cd;
+	cap-sd-highspeed;
+	disable-wp;
+	status = "okay";
+};
+
+&uart2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart2m1_xfer>;
+	status = "okay";
+};

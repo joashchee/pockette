@@ -331,12 +331,20 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **Room kept for `/data` when growing** (2026-12-13; a card from the image had 64 MB), and the grow powers off instead of restarting (the hang
   seen on `u-2c9ef08c` too). `tests/test_bootcard.sh`, `tests/test_power.sh`.
 - [x] **On a unit, from a fresh whole card** (2026-12-13, `u-2c9ef08c`): `/data` 2048 MB after the grow, the unit turned off, stayed off and started again.
-- [ ] [S] The same power off with the charger plugged in: does it stay off?
+- [ ] [S] The same power off with the charger plugged in: does it stay off? (Plugged in after power off it does, with our loader, 2026-12-24.)
 - [x] No data partition on a first start that is about to grow EASYROMS (2026-12-13, `pockette-bootcard auto`, `tests/test_bootcard.sh`; not run on a unit).
 - [x] The boot log's first line has its start time (2026-12-13: `rcS` mounts `/proc`; not run on a unit).
 - [ ] [S] Unit `u-2c9ef08c` ran hotter and drew more than the first: 84 C busy against 74 C, 1.6 W idle against 1.4 W (one report each, different charge).
   Measure both again alike; the Wi-Fi chip is powered with no driver (and Pockette cannot switch it off yet: the Wi-Fi item).
-- [ ] [L] A loader a release can carry (blocks the first release): the same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
+- [x] **A loader a release can carry, built** (2026-12-24, `docs/CARD-IMAGE.md`): mainline U-Boot 2026.01, unpatched, in the vendor slot behind the same DDR
+  code, miniloader and BL31 v1.34 the units start with, without OP-TEE. `image/loader/build-loader.sh`, `image/write-loader.sh`, `make-card.sh --loader pockette`,
+  and the release script asks for its source. Same bytes in two builds; its boot commands started a card image in QEMU (`tests/test_loader.sh`).
+- [x] **It starts a unit** (2026-12-24, the maintainer; which unit is not noted yet): written with `image/write-loader.sh` on a card in use: normal picture, NTTFiles played
+  `STRIVING.MID`, Restart came back, power off with the LED out, the charger plugged in while off left it off with the red LED on. Felt a bit faster; not timed.
+- [ ] [S] The same loader on the other unit, `pockette.loader=` seen in the kernel log, a whole card made with `--loader pockette`, sleep, and the time to the menu
+  against TreeOS's. Then once with `--bl31 1.37`.
+- [ ] [S] Once it starts both units: make it the default (`make-card.sh`, `CLAUDE.md`, `docs/`), and TreeOS's the option.
+- [ ] [L] Only if it fails on the other unit: the other ways to a loader with source. The same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
   with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.
   **Two leads with published source (read 2026-12-15, neither run by us):** andr36oid's mainline U-Boot v2026.10 for the R36S family
   (github.com/andr36oid/uboot-mainline, branch `andr36oid`: board `gameconsole/r36s`, panel and boot logo from the BOOT DTB, RK817 gauge and
@@ -351,7 +359,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `chips/rk3326/loader-mainline/`, GPL) ships mainline U-Boot 2026.01 from published source in the vendor U-Boot slot (sector 16384), behind the same
   DDR v2.12, miniloader and BL31 v1.34 places as the loader we use, on its R36S V30; its image for our boards (Panel 4 V21, V22) is not confirmed yet. Only the
   slot would change, so a bad build is undone by writing that slot back. It boots `extlinux.conf`, not `boot.ini`, and turns off when a charger starts it.
-  **Suggested first step:** its published "R36S universal" image on a spare card, only to see whether its loader starts our units.
+  Our own loader above is built this way; its "R36S universal" image on a spare card is a cross-check if ours fails there.
 - [ ] [M] **Our own loader on a card (stage 2b, `--own-loader`)**: the card image is made (2026-12-11): our U-Boot at sector
   64, BOOT with `extlinux.conf`, the system, EASYROMS; `tests/test_card_image.sh`. Left: write it to a spare card and see whether `odroid-go2`'s
   U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device tree; then U-Boot's log saved on BOOT. **Blocked: the unit.**

@@ -75,3 +75,11 @@ the bootloader plan, but **TreeOS boots through the vendor loader with a `boot.i
   `1174a89ad30b7e4fb21d3f3794f23946f659c45de8e0414c9dbf717199f43b7b`, `LICENSE` `1b3cfbd212ef0e645b34aa6beee07343ce954a4f512338f12317ab297a9c9829`.
 - Result: `u-boot-rockchip.bin` 9.5 MB (SHA-256 `8b0b638e27bf926e8209406080814a5e7e83c6fa0ee17cc0a2ef0e5b834a5dd5`), for sector 64; no OP-TEE (optional).
   Whether `odroid-go2`'s U-Boot and device tree bring up the R36S (power hold, SD, DRAM at 333 MHz) is unknown until a card is tried.
+
+## The loader with source, in the vendor layout (2026-12-24; started a unit the same day)
+
+- `image/loader/build-loader.sh`: **U-Boot 2026.01** (`u-boot-2026.01.tar.bz2`, SHA-256 `b60d5865cefdbc75da8da4156c56c458e00de75a49b80c1a2e58a96e30ad0d54`, Buildroot's
+  hash), `evb-px30_defconfig` and our fragment, no patches; rkbin as stage 2b's, with its `rk3326_miniloader_v1.40.bin`.
+- **BL31 v1.34** from rkbin commit `11c6b64cf68b15575bba2de11c6b074018f0ab11`, SHA-256 `387aaee716a6753a9e6dd18c72b27783d125a294f6aa817531a5a6f340f16080`: the same code as in
+  TreeOS's trust image (compared). `--bl31 1.37` takes the one above.
+- Two builds give the same bytes: `loader.bin` `57c1b64c59ea2a14fb4d10347d051675bce7f9242c206b37b0c9373b0fdc0464`.

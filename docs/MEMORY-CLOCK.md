@@ -32,7 +32,7 @@ boards without the DDR settings, so it is behind the cap.
 ## What it depends on
 
 - **The loader's BL31** must have the DDR interface. Arch R uses rkbin's BL31 v1.37, which is what our own loader (stage 2b) is built with.
-  **Today the unit boots through TreeOS's loader, whose BL31 is not checked.** Without the interface the driver logs it and the DDR stays at
+  TreeOS's loader, which the units boot through today, has BL31 v1.34, and it has the interface (`BL31 DDR interface 0x106` in a unit's kernel log). Without the interface the driver logs it and the DDR stays at
   332 MHz: no harm, no gain. The device report's `ddr clock` line and the Memory check say which happened.
 - A **genuine RK3326**: the driver refuses a PX30S (RK3326S), whose BL31 needs a setup only the vendor kernel does.
 

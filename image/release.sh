@@ -4,7 +4,8 @@
 #
 # usage: image/release.sh [--publish] [--extra FILE]... FILE...
 #   FILE       what the release carries (the card image, e.g. build-out/pockette-0.1.0.img.xz); required among them: legal-info.tgz and
-#              buildroot-<version>.tar.xz (image/build.sh --legal), and with a card image legal-info-stage2.tgz (its U-Boot)
+#              buildroot-<version>.tar.xz (image/build.sh --legal), and with a card image its U-Boot's source: loader-source.tgz for a
+#              *pocketteloader* image (image/loader/build-loader.sh), legal-info-stage2.tgz for any other
 #   --extra    a further source archive for a part built outside Buildroot (listed in SOURCE-OFFER.txt)
 #   --publish  gh release create v<VERSION> --prerelease with every file (default: make and check the folder only)
 # env: POCKETTE_MINISIGN_KEY (default ~/.minisign/minisign.key; minisign asks for its password), POCKETTE_PUBKEY (default: the key
@@ -18,7 +19,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     --publish) PUBLISH=1;;
     --extra) shift; EXTRAS+=("$1");;
-    -h|--help) sed -n '2,12p' "$0"; exit 0;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0;;
     -*) echo "unknown option $1" >&2; exit 2;;
     *) FILES+=("$1");;
   esac; shift
@@ -32,16 +33,17 @@ PUB=${POCKETTE_PUBKEY:-$(sed -n 's/.*RELEASE_PUBLIC_KEY: Option<&str> = Some("\(
 
 OUT=${POCKETTE_RELEASE_OUT:-$REPO/build-out/release-$VERSION}
 [ -e "$OUT" ] && { echo "$OUT exists: move it away first (a release folder is made once)" >&2; exit 1; }
-have_legal=0; have_stage2=0; have_br=0; have_card=0
+have_legal=0; have_stage2=0; have_br=0; have_card=0; have_slot=0; have_slotsrc=0
 for f in "${FILES[@]}" ${EXTRAS[@]+"${EXTRAS[@]}"}; do
   [ -f "$f" ] || { echo "missing: $f" >&2; exit 1; }
   case $(basename "$f") in SHA256SUMS|SHA256SUMS.minisig|SOURCE-OFFER.txt|NOTICE|LICENSE) echo "$(basename "$f") is made by this script: do not pass it" >&2; exit 1;; esac
   case $(basename "$f") in *treeosloader*) echo "$(basename "$f") carries TreeOS's loader, whose source is not published: not for a release (docs/CARD-IMAGE.md)" >&2; exit 1;; esac
-  case $(basename "$f") in legal-info.tgz) have_legal=1;; legal-info-stage2.tgz) have_stage2=1;; buildroot-*.tar.*) have_br=1;; *.img|*.img.*) have_card=1;; esac
+  case $(basename "$f") in legal-info.tgz) have_legal=1;; legal-info-stage2.tgz) have_stage2=1;; buildroot-*.tar.*) have_br=1;; loader-source.tgz) have_slotsrc=1;; *pocketteloader*) have_slot=1;; *.img|*.img.*) have_card=1;; esac
 done
 [ $have_legal = 1 ] || { echo "no legal-info.tgz: every release carries the source of its free software (docs/SOURCE-OFFER.md)" >&2; exit 1; }
 [ $have_br = 1 ] || { echo "no buildroot-<version>.tar.xz: legal-info does not hold Buildroot's own source (image/build.sh --legal leaves it in build-out)" >&2; exit 1; }
 [ $have_card = 0 ] || [ $have_stage2 = 1 ] || { echo "a card image carries our U-Boot: add its source, build-out/legal-info-stage2.tgz" >&2; exit 1; }
+[ $have_slot = 0 ] || [ $have_slotsrc = 1 ] || { echo "a card image with Pockette's loader carries U-Boot: add its source, build-out/loader/loader-source.tgz" >&2; exit 1; }
 # a name the installer would refuse (release.rs: no paths, no dot files, no duplicates) is refused here too
 names=$(for f in "${FILES[@]}" ${EXTRAS[@]+"${EXTRAS[@]}"}; do basename "$f"; done | sort)
 [ "$(echo "$names" | uniq -d)" = "" ] || { echo "two files share a name: $(echo "$names" | uniq -d)" >&2; exit 1; }

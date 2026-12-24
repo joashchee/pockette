@@ -22,6 +22,9 @@ grep -q "kernel-src.tar.xz" "$W/out/SOURCE-OFFER.txt" && grep -q "Pockette $V: s
 if POCKETTE_RELEASE_OUT="$W/out2" "$R" "$W/pockette-test.img" "$S2" "$B" >/dev/null 2>&1; then bad "no legal-info is refused"; else ok "no legal-info is refused"; fi
 if POCKETTE_RELEASE_OUT="$W/out4" "$R" "$W/pockette-test.img" "$W/legal-info.tgz" "$S2" >/dev/null 2>&1; then bad "no Buildroot source is refused"; else ok "no Buildroot source is refused"; fi
 if POCKETTE_RELEASE_OUT="$W/out5" "$R" "$W/pockette-test.img" "$W/legal-info.tgz" "$B" >/dev/null 2>&1; then bad "a card image without its U-Boot source is refused"; else ok "a card image without its U-Boot source is refused"; fi
+echo image > "$W/pockette-test-pocketteloader.img"; echo ub > "$W/loader-source.tgz"
+if POCKETTE_RELEASE_OUT="$W/out6" "$R" "$W/pockette-test-pocketteloader.img" "$W/legal-info.tgz" "$S2" "$B" >/dev/null 2>&1; then bad "Pockette's loader without its own source is refused"; else ok "Pockette's loader without its own source is refused"; fi
+if POCKETTE_RELEASE_OUT="$W/out7" "$R" "$W/pockette-test-pocketteloader.img" "$W/legal-info.tgz" "$W/loader-source.tgz" "$B" >/dev/null 2>&1; then ok "and taken with it"; else bad "and taken with it"; fi
 [ -e "$W/out2" ] && bad "nothing made when refused" || ok "nothing made when refused"
 echo x > "$W/SHA256SUMS"
 if POCKETTE_RELEASE_OUT="$W/out3" "$R" "$W/SHA256SUMS" "$W/legal-info.tgz" "$B" >/dev/null 2>&1; then bad "a file named SHA256SUMS is refused"; else ok "a file named SHA256SUMS is refused"; fi

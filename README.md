@@ -6,7 +6,8 @@ firmwares do that well): the game runtimes are an opt-in bonus. Built from the
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
 installer. Public and **pre-release**: nothing has been published to download yet.
 
-Our own Linux 6.12 kernel and Buildroot userland boot to the menu on the maintainer's unit, on TreeOS's boot loader, which Pockette uses for now.
+Our own Linux 6.12 kernel and Buildroot userland boot to the menu on the maintainer's unit, on TreeOS's boot loader, which Pockette uses for now;
+its own, built from published source, started a unit on 2026-12-24 (`docs/CARD-IMAGE.md`).
 Its source is not published, so no release can carry it yet. The plan and blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`, what changed in `CHANGELOG.md`,
 and the units it has run on in `docs/UNITS-TESTED.md`.
 
@@ -84,5 +85,5 @@ Required before any release: every *to try* row replaced with figures (`docs/PLA
 earphones; every runtime; DOS, NTTFiles, PlayFont and LAUNCHER; both graphics drivers; sleep; the memory clock; the data partition; a USB
 keyboard, card reader, synth (MIDI both ways), Ethernet adapter and headset; the new menu; the second card slot; apps from a card. A second unit (2 GB).
 
-**Not yet:** our own boot loader, any panel but Panel 4. **The installer** has not
+**Not yet:** any panel but Panel 4. **The installer** has not
 written a real card. **Nothing has run on Windows or Linux.**

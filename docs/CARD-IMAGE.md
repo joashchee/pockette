@@ -19,6 +19,42 @@ gunzip -c treeos-preview-0.1.3-r36s-20261121.img.gz | head -c 16777216 > build-o
 **Not for a release:** U-Boot is GPL-2.0+ and no source for this build is published, so `release.sh` refuses any file named `*treeosloader*`.
 Known with it: a restart hangs on a black screen (power off and on works).
 
+## The loader with source (built 2026-12-24, started a unit the same day)
+
+**On one unit** (2026-12-24, the maintainer; which one is not noted yet), written over TreeOS's on a card that was in use: the menu came up with a normal picture,
+NTTFiles played a MIDI file, Restart came back, power off turned the LED out, and the charger plugged in while off left it off with the red LED on.
+It felt a little faster to start; not timed. Not tried: the other unit, a whole card made with it, `--bl31 1.37`, sleep, long runs.
+
+`--loader pockette` puts a loader in the same three places that a release can carry (`image/loader/`):
+
+| Sectors | What | Against TreeOS's |
+|---|---|---|
+| 64 | rkbin's DDR v2.12 and miniloader v1.40 | byte for byte the same |
+| 16384 | mainline U-Boot 2026.01 from its published tarball, **no patches**: our configuration, a small device tree and the boot commands | the new part |
+| 24576 | BL31 v1.34 alone | the same BL31, without OP-TEE |
+
+- **Why OP-TEE is left out:** it sits in 8 MB of memory (`0x8400000` to `0x8bfffff`) that TreeOS's U-Boot hides from Linux and mainline's does not.
+  Nothing here uses it, and Linux gets the 8 MB. So the slot and the trust image are always changed together.
+- **What it does:** `extlinux/extlinux.conf` on BOOT, or without one `Image` and `rk3326-r36s-treeos.dtb` by name. The kernel's command line gets
+  `pockette.loader=uboot-2026.01`, so a report shows which loader started the unit. If nothing starts it writes `pockette/loader-failed.txt` on BOOT
+  (`pk_step` says how far it came). It logs on the debug serial port (UART2, 1500000 baud).
+- **What it leaves alone:** the power chip, the rails, the pins' voltages, the screen. So **our kernel must light the
+  panel with no help from U-Boot**; it does, on a unit. There is no charging screen: with the unit off, the
+  charger lights the red LED and it stays off.
+- `--bl31 1.37` builds it with Rockchip's newer BL31 (it fixes kernel panics when the memory clock changes). Try 1.34 first: it is what the units have run.
+
+```
+sh image/loader/build-loader.sh                        # build-out/loader/loader.bin, and loader-source.tgz for a release (half a minute)
+image/write-loader.sh /dev/diskN                       # only the loader of a card that already starts a unit (macOS, a spare card)
+image/write-loader.sh /dev/diskN --restore             # TreeOS's back; no file on the card is touched either way
+sh image/make-card.sh --config dos --loader pockette   # or a whole card image: ...-pocketteloader.img
+```
+
+`tests/test_loader.sh` checks the containers (its packer makes TreeOS's own again byte for byte) and starts a card image in QEMU with the same U-Boot
+source and boot commands: a normal start, one with no `extlinux.conf`, one with no kernel. QEMU has no RK3326: **the memory setup, the miniloader's
+hand-over and the card slot are only tested on a unit.** The idea of mainline U-Boot in the vendor slot behind rkbin is PaperPlane OS's
+(`FIRMWARE-RESEARCH.md`), which runs it on an R36S V30; none of its code is used.
+
 ## Building it
 
 ```
@@ -30,13 +66,13 @@ sh image/make-card.sh --config dos --xz    # build-out/pockette-<version>-dos-r3
 | Where | What |
 |---|---|
 | sectors 64 to 32767 | the loader above (with `--own-loader`: `u-boot-rockchip.bin`, U-Boot 2026.01 `odroid-go2`, at sector 64) |
-| 16 MB, partition 1 | FAT32 `BOOT`, 256 MB: `Image`, `boot.ini`, `rk3326-r36s-treeos.dtb` and its `-nodmc` twin (with `--own-loader`: `extlinux/extlinux.conf`, `rk3326-r36s.dtb`, `pockette/rkbin-LICENSE`) |
+| 16 MB, partition 1 | FAT32 `BOOT`, 256 MB: `Image`, `boot.ini`, `extlinux/extlinux.conf`, `rk3326-r36s-treeos.dtb` and its `-nodmc` twin (with `--own-loader`: `extlinux/extlinux.conf`, `rk3326-r36s.dtb`, `pockette/rkbin-LICENSE`) |
 | partition 2 | the root file system |
 | partition 3 | exFAT `EASYROMS`, 64 MB |
 
 On the first start the unit makes its data partition in the free space (`DATA-PARTITION.md`) and EASYROMS grows to fill the card
 (`BOOT-CARD.md`). `boot.ini` sets the command line the unit's cards have run with: `root=/dev/mmcblk0p2 rootwait rw fsck.repair=yes net.ifnames=0 console=tty0 loglevel=7`.
 
-`tests/test_card_image.sh` reads both layouts back (the table, the loader's bytes, BOOT's files, the system byte for byte). It cannot say
+`tests/test_card_image.sh` reads the TreeOS and `--own-loader` layouts back (the table, the loader's bytes, BOOT's files, the system byte for byte). It cannot say
 whether the card starts a unit. With our own loader, whether `odroid-go2`'s U-Boot holds the power, finds the card and trains the memory on an
 R36S is the first thing to see; U-Boot's log saved on BOOT (as Gizlet OS does) is not there yet.

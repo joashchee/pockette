@@ -1,0 +1,38 @@
+# Pockette's U-Boot for the R36S, merged into evb-px30_defconfig by build-loader.sh; every line must reach the final .config.
+# Only U-Boot proper is used: rkbin's DDR code and miniloader start it from sector 16384 at 0x00200000.
+CONFIG_TEXT_BASE=0x00200000
+CONFIG_DEFAULT_DEVICE_TREE="rockchip/rk3326-pockette"
+CONFIG_DEFAULT_FDT_FILE="rockchip/rk3326-pockette.dtb"
+CONFIG_ENV_SOURCE_FILE="pockette"
+CONFIG_ENV_IS_NOWHERE=y
+# CONFIG_ENV_IS_IN_MMC is not set
+CONFIG_BOOTCOMMAND="run pk_boot"
+# CONFIG_BOOTSTD is not set
+# start at once and never listen for a key: noise on the open serial pins must not stop a boot
+CONFIG_BOOTDELAY=-2
+CONFIG_BAUDRATE=1500000
+# CONFIG_DEBUG_UART is not set
+# what pk_boot uses
+CONFIG_CMD_SYSBOOT=y
+CONFIG_CMD_BOOTI=y
+CONFIG_CMD_FS_GENERIC=y
+CONFIG_CMD_FAT=y
+CONFIG_FAT_WRITE=y
+CONFIG_CMD_EXPORTENV=y
+# the power chip and the pins' voltages stay as the miniloader left them
+# CONFIG_DM_PMIC is not set
+# CONFIG_DM_REGULATOR is not set
+# CONFIG_ROCKCHIP_IODOMAIN is not set
+# no serial number or random seed written into Linux's tree, as before
+# CONFIG_MISC_INIT_R is not set
+# CONFIG_ROCKCHIP_OTP is not set
+# CONFIG_DM_RNG is not set
+# nothing the boot does not use
+# CONFIG_USB is not set
+# CONFIG_VIDEO is not set
+# CONFIG_SOUND is not set
+# CONFIG_ADC is not set
+# CONFIG_DM_PWM is not set
+# CONFIG_CMD_GPT is not set
+CONFIG_NO_NET=y
+# CONFIG_TOOLS_MKEFICAPSULE is not set

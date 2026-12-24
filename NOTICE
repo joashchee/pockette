@@ -12,8 +12,9 @@ Origins read (nothing vendored yet; record each pinned patch here when taken):
   - ROCKNIX distribution: software GPL-2.0; its branding and images are CC BY-NC-SA 4.0 and are NOT used.
   - Arch R: kernel patches GPL-2.0 (0002 via TreeOS; 0009 to 0012 directly, see below); its branding, themes and boot images are CC BY-NC-SA 4.0 and are NOT used.
   - TreeOS: dts and panel driver GPL-2.0+ (its own licence file for the rest still to read).
-  - U-Boot 2026.01 (Buildroot's pinned tarball): GPL-2.0+, its source in legal-info. Rockchip rkbin at 3e288fe814e059dd06833495f845cab04ac20a5c:
-    Rockchip's own LICENSE, fetched at build time (image/br2-external/package/pockette-rkbin), never committed; the LICENSE ships with the loader.
+  - U-Boot 2026.01 (Buildroot's pinned tarball): GPL-2.0+, its source in legal-info, or in loader-source.tgz for the loader of image/loader/ (unpatched;
+    our device tree there is GPL-2.0+ OR MIT). Rockchip rkbin at 3e288fe814e059dd06833495f845cab04ac20a5c:
+    Rockchip's own LICENSE, fetched at build time (image/br2-external/package/pockette-rkbin, image/loader/build-loader.sh), never committed; the LICENSE ships with the loader.
 Vendored in the repository (copies, with their licences):
   - image/br2-external/board/r36s/patches/sdl2/0001-evdev-find-input-devices-without-libudev.patch: Pockette's change to SDL 2.32.10
     (Buildroot's, zlib licence; the patch is zlib too): keyboards and mice found without libudev. SHA-256 f2442650e22f08165c88a50d44a2e06ae0dc786568c33c13ea48b72a42c97627.
