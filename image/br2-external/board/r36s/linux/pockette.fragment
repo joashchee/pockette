@@ -26,3 +26,5 @@ CONFIG_ARM_PX30_DMC_DEVFREQ=y
 # freeze leaves. S06unit copies it to the unit's folder on the next boot. RAM keeps it across a reset, perhaps not across a power cut.
 CONFIG_PSTORE_RAM=y
 CONFIG_PSTORE_CONSOLE=y
+# The charger in the DC port, by its detect pin (patch 0020): "online" for the charger, and the battery's status right.
+CONFIG_CHARGER_GPIO=y

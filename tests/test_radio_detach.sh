@@ -1,0 +1,87 @@
+#!/bin/sh
+# The built-in Wi-Fi radio told to let go of the USB-C port (docs/USB-DETECT.md): the request pockette-radio-detach sends (its ioctl caught, not
+# sent), and pockette-hotplug and the search with a fake USB bus: the radio leaves, refuses, is kept, or a device was there since power on.
+# Says nothing about a real radio. usage: sh tests/test_radio_detach.sh [shell]
+SH=${1:-sh}
+OV=$(cd "$(dirname "$0")/.." && pwd)/image/br2-external/board/r36s/overlay
+command -v python3 >/dev/null || { echo "SKIP no python3"; exit 0; }
+W=$(mktemp -d "${TMPDIR:-/tmp}/pk-radio.XXXXXX") || exit 1; HP=
+quit() { [ -z "$HP" ] || { kill "$HP" 2>/dev/null; wait "$HP" 2>/dev/null; }; HP=; }
+trap 'quit; rm -rf "$W"' EXIT
+fail=0; chk() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+R=$W/root; U=$R/sys/bus/usb/devices; B=$W/bin; DW=$R/sys/bus/platform/drivers/dwc2; EV=$R/run/pockette/events
+mkdir -p "$B"
+export PK_ROOT="$R" PK_LIB="$OV/usr/lib/pockette" PK_RADIO_WAIT=0.3
+
+# 1. the tool: what it sends
+cat > "$W/tool.py" <<'P'
+import ctypes, importlib.machinery, importlib.util, io, contextlib, os, shutil, struct, sys
+ov, root, how = sys.argv[1:4]
+sys.dont_write_bytecode = True
+l = importlib.machinery.SourceFileLoader("t", ov + "/usr/bin/pockette-radio-detach")
+s = importlib.util.spec_from_loader("t", l); t = importlib.util.module_from_spec(s); l.exec_module(t)
+dev = root + "/sys/bus/usb/devices/1-1"; calls = []
+def ioctl(fd, request, arg):
+    assert len(arg) == 24 and request >> 16 & 0x3fff == 24
+    kind, req, value, index, length, timeout, data = struct.unpack("=BBHHHI4xQ", arg)
+    calls.append((hex(request), hex(kind), hex(req), hex(value), index, length, ctypes.string_at(data, length).hex()))
+    if kind == 0xC0: ctypes.memset(data, 0x1f, length)
+    elif how == "leaves": shutil.rmtree(dev)
+    elif how == "replaced": open(dev + "/devnum", "w").write("9")
+    elif how == "error": shutil.rmtree(dev); raise OSError(71, "Protocol error")
+t.fcntl.ioctl = ioctl
+sys.argv = ["t", dev]
+rc = t.main(); print("rc", rc); print("calls", calls)
+P
+bus() { rm -rf "$R"; mkdir -p "$R/dev/bus/usb/001" "$U"; : > "$R/dev/bus/usb/001/002"; }
+radio() { mkdir -p "$U/1-1/1-1:1.0"; echo 0bda > "$U/1-1/idVendor"; echo "${1:-8179}" > "$U/1-1/idProduct"; echo 1 > "$U/1-1/busnum"; echo 2 > "$U/1-1/devnum"; echo 00 > "$U/1-1/bDeviceClass"; }
+tool() { python3 "$W/tool.py" "$OV" "$R" "$1" > "$W/t" 2>&1; }
+bus; radio; tool leaves
+chk "reads REG_SYS_FUNC, then writes 0x03 to it, by the 64-bit usbfs request" "grep -qF \"calls [('0xc0185500', '0xc0', '0x5', '0x2', 0, 1, '00'), ('0xc0185500', '0x40', '0x5', '0x2', 0, 1, '03')]\" $W/t || { cat $W/t; false; }"
+chk "the radio left: 0" "grep -q '^rc 0' $W/t && grep -q 'was 0x1f' $W/t"
+bus; radio; tool stays; chk "it stayed: 1" "grep -q '^rc 1' $W/t && grep -q 'still on the bus' $W/t"
+bus; radio; tool error; chk "gone before it answered: 0 all the same" "grep -q '^rc 0' $W/t && grep -q 'Protocol error' $W/t"
+bus; radio; tool replaced; chk "another device in its place at once: 0" "grep -q '^rc 0' $W/t"
+bus; radio 0179; tool leaves; chk "the other board's ID too" "grep -q '^rc 0' $W/t"
+bus; radio 8153; tool leaves; chk "any other device: nothing sent" "grep -q '^rc 2' $W/t && grep -q 'calls \[\]' $W/t"
+bus; radio; mkdir "$U/1-1/1-1:1.0/driver"; tool leaves; chk "a driver has it: nothing sent" "grep -q '^rc 2' $W/t && grep -q 'calls \[\]' $W/t"
+bus; tool leaves; chk "not there any more: 0" "grep -q '^rc 0' $W/t"
+
+# 2. pockette-hotplug with a stand-in tool
+for f in pockette-sound pockette-cards pockette-battery evtest i2cset; do printf '#!/bin/sh\nexit 0\n' > "$B/$f"; done
+printf '#!/bin/sh\necho "$1" >> "%s/tool.calls"\n[ -e "%s/refuse" ] && exit 1\nrm -rf "$1"; exit 0\n' "$W" "$W" > "$B/pockette-radio-detach"
+chmod +x "$B"/*; export PATH="$B:$PATH" PK_POLL=0.3 PK_USBPOLL=5 PK_USBC_PAUSE=0.02 PK_USBC_TRIES=0 PK_USBC_AFTER=30 PK_USBC_RETRY=20 PK_USBC_BOOT=60 PK_TICK_CS=999999 PK_SAVE_CS=999999
+fresh() { quit; bus; rm -f "$W/tool.calls" "$W/refuse"; mkdir -p "$R/run/pockette" "$R/boot/pockette" "$R/proc/asound" "$R/sys/class/power_supply" "$R/sys/block" "$DW/ff300000.usb"; : > "$DW/unbind"; : > "$DW/bind"; echo u-test > "$R/run/pockette/unit-id"; }
+start() { ( while :; do python3 -c 'import time; print("%.2f 0" % (time.time() % 100000))' > "$R/proc/uptime.n" && mv "$R/proc/uptime.n" "$R/proc/uptime"; sleep 0.1; done ) 2>/dev/null & CP=$!; sleep 0.3
+          $SH "$OV/usr/bin/pockette-hotplug" run > "$W/hp.log" 2>&1 & HP=$!; }
+dbg() { ls "$R/run/pockette"; cat "$EV" "$W/hp.log" "$R/run/pockette/usbc.log" "$W/tool.calls" 2>/dev/null; }
+stop() { quit; kill "$CP" 2>/dev/null; wait "$CP" 2>/dev/null; }
+restarts() { grep -c 'plain restart\|OTG switch\|== retry' "$R/run/pockette/usbc.log" 2>/dev/null; }
+headset() { mkdir -p "$U/1-1/1-1:1.0"; echo 3302 > "$U/1-1/idVendor"; echo 3bc2 > "$U/1-1/idProduct"; echo 00 > "$U/1-1/bDeviceClass"; echo Keys > "$U/1-1/product"; echo 03 > "$U/1-1/1-1:1.0/bInterfaceClass"; }
+fresh; radio; start; sleep 2.5
+chk "the radio at the start: told once, gone, nothing said, the port not restarted" "[ \$(wc -l < $W/tool.calls) = 1 ] && [ ! -e $U/1-1 ] && [ -e $R/run/pockette/radio-detached ] && ! grep -q 'Wi-Fi\|USB' $EV && [ ! -s $DW/bind ] || { cat $EV $W/hp.log $R/run/pockette/usbc.log; false; }"
+headset; sleep 1.5
+chk "a device plugged in then, at the radio's own place, is seen" "grep -q 'info.USB connected: Keys' $EV"
+rm -rf "$U/1-1"; sleep 1.5
+chk "and taken out: the empty port is left alone" "grep -q 'info.USB removed: Keys' $EV && [ ! -s $DW/bind ]"
+stop
+fresh; : > "$R/boot/pockette/keep-radio"; radio; start; sleep 1.5
+chk "keep-radio on BOOT: not told" "[ ! -e $W/tool.calls ] && [ -e $U/1-1 ] && [ ! -e $R/run/pockette/radio-detached ]"
+stop
+fresh; : > "$W/refuse"; radio; start; sleep 1.5; rm -rf "$U/1-1"; sleep 2
+chk "a radio that refuses: as before, its leaving restarts the port" "[ -s $W/tool.calls ] && grep -q 'info.Wi-Fi radio off' $EV && grep -q 'info.Starting the USB-C device' $EV"
+stop
+fresh; echo u-test > "$R/boot/pockette/wifi-radio"; start; sleep 3
+chk "a unit with the radio, nothing on the bus since the start: the port is restarted" "grep -q 'nothing on the bus since the start' $R/run/pockette/usbc.log && grep -q ff300000.usb $DW/bind || { dbg; false; }"
+mkdir -p "$DW/ff300000.usb"; radio; sleep 2; n=$(wc -l < "$R/run/pockette/usbc.log")
+chk "the radio that comes is told, and the device can" "[ -e $R/run/pockette/radio-detached ] && [ ! -e $U/1-1/devnum ] || { dbg; false; }"
+headset; sleep 1.5; rm -rf "$U/1-1"; : > "$DW/bind"; sleep 2.5
+chk "once it came, no more restarts" "[ ! -s $DW/bind ] && [ ! -e $R/run/pockette/usbc-restarted ]"
+stop
+fresh; start; sleep 2.5; chk "a unit without the radio: an empty port is left alone" "[ ! -s $DW/bind ]"; stop
+
+# 3. the search (Tools > USB devices)
+fresh; radio; printf '#!/bin/sh\nexit 0\n' > "$B/fakedmesg"; chmod +x "$B/fakedmesg"; echo "1.00 0" > "$R/proc/uptime"
+PK_DMESG=$B/fakedmesg PK_NAP=0.05 $SH "$OV/usr/bin/pockette-usb-detect" --search --tries 0 --wait 1 --out "$W/out" > /dev/null
+chk "the search tells a radio it finds, and its report says so" "[ -s $W/tool.calls ] && grep -q 'told to let go of the port (until a restart)' $W/out/usb-detect-1.txt"
+[ $fail = 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; exit 1; }

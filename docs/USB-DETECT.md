@@ -17,7 +17,7 @@ It looks for 4 s; with nothing there it restarts the USB controller and looks ag
 
 **Why it is needed** (the dialog says this): on R36S boards with built-in Wi-Fi, the radio shares the USB-C port's data lines and stays powered
 even though Pockette does not use it. A device plugged in can fail detection (`error -71`), and after a few tries the
-kernel gives up until the port restarts. Each restart is a new try (`docs/USB-PORT-CHECK.md`). It is luck, not a fix.
+kernel gives up until the port restarts. Each restart is a new try (`docs/USB-PORT-CHECK.md`). It is luck, not a fix; the next section may be one.
 
 A board counts as a radio board when the radio is on the bus, the kernel has seen it since boot, or it was seen on this unit before (its unit ID in
 `pockette/wifi-radio` on the boot drive). With a device in the port from power-on the radio never appears, so a unit that has not been booted once with
@@ -27,6 +27,27 @@ On a radio board the restarts take turns (`usbc.sh`), for the search and for `po
 enumeration scheme off), then with the OTG switch on and the old scheme, and so on. Neither is sure (on `u-2c9ef08c`, 2026-12-18, plain found the
 headset twice in three searches, 34 full restarts never; full found it on 2026-12-15). On a board without the radio only
 `dwc2` is unbound and bound: nothing is written to the power chip. While it runs, `pockette-hotplug`'s own restarts stand back.
+
+## The radio lets go (2026-12-24, not run on a unit)
+
+The radio is wired straight onto the port's two data lines, with no switch between them. Gizlet OS found (github.com/gizlet/os `1249f6f`, on an R36S V30) that one byte written
+to it over USB, 0x03 to its register `REG_SYS_FUNC`, switches its USB part off while it stays powered, and the lines are free. Cutting its power
+instead does not free them. Pockette has no use for the radio yet, so it does this by itself:
+
+- **At the start, and whenever the radio shows up on the bus,** `pockette-hotplug` runs `pockette-radio-detach`. Nothing is said on the screen; `usbc.log` in
+  `/run/pockette` has it, and the list says *told to let go of the port (until a restart)*. The radio stays off until the unit is restarted or turned off.
+- **With a device in the port from power on** the radio is not on the bus to be told, and the device may not have come up. On a unit known to have the radio, the port is
+  then restarted up to 10 times, from 6 s after the start: either the device comes, or the radio, which is told, and the device can come after it.
+- **The search** (above) tells a radio it finds, too.
+- If the radio does not leave, everything is as it was before: restarts, and luck.
+- An empty file `pockette/keep-radio` on the boot drive leaves the radio alone (for the USB port check, or to compare).
+
+A plug-in USB Wi-Fi adapter with the same chip (`0bda:8179`, `0bda:0179`) is told as well; unplugging it brings it back. Pockette has no driver for either.
+
+`tests/test_radio_detach.sh` checks the exact USB request (caught, not sent) and each case on a fake bus.
+
+**On the unit (`u-2c9ef08c`):** 1. Start with the port empty; *Tools > USB devices* should say the radio was told to let go. 2. Plug the headset in and out 10 times: does it come at
+once each time? 3. Start with the headset already in. 4. The same with `keep-radio`, to compare. Then the report (*Full report*) or `usb-detect-N.txt`.
 
 ## Top bar marks
 

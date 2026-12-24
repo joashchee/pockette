@@ -1,0 +1,50 @@
+From: Pockette
+Subject: [PATCH] r36s: say when the charger is in, and that the battery charges
+
+The R36S charges from its DC port through a charger chip of its own, so the RK817's plug-in bit stays 0: its "online" never changes and the
+battery says "Discharging" or "Not charging" with the charger in (355 kept samples from two units, never "Charging"). The vendor's tree reads
+a detect pin, GPIO0_B3, high with a charger in: here a gpio-charger node, as Andre Renaud's and ZyperOS's R36S trees have it (the node is
+written from the binding, nothing copied). The RK817 driver then says "Charging" when current goes into the battery while that supply is
+online, so everything that reads the battery's status is right. Needs CONFIG_CHARGER_GPIO. Not run on a unit.
+
+---
+--- a/drivers/power/supply/rk817_charger.c
++++ b/drivers/power/supply/rk817_charger.c
+@@ -473,7 +473,16 @@
+ 		}
+ 		switch (charger->charge_status) {
+ 		case CHRG_OFF:
+-			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
++			/*
++			 * The R36S charges its battery with a chip of its own
++			 * on the DC port, not with this one: current going in
++			 * while another supply is online is that charger.
++			 */
++			if (charger->cur_avg_ua > 0 &&
++			    power_supply_is_system_supplied() > 0)
++				val->intval = POWER_SUPPLY_STATUS_CHARGING;
++			else
++				val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
+ 			break;
+ 		/*
+ 		 * Dead charge is documented, but not explained. I never
+--- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+@@ -716,3 +716,17 @@
+ &usb20_otg {
+ 	dr_mode = "host";
+ };
++
++/*
++ * The charger in the DC port (Pockette). The board charges the battery with a chip of its own there, so the RK817 never sees a charger. The
++ * vendor's tree reads this pin for it (dc_det_gpio), high with a charger in. Its "online" is /sys/class/power_supply/dc-charger/online.
++ */
++/ {
++	dc-charger {
++		compatible = "gpio-charger";
++		charger-type = "mains";
++		gpios = <&gpio0 RK_PB3 GPIO_ACTIVE_HIGH>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&dc_det>;
++	};
++};

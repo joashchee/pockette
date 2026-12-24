@@ -36,6 +36,7 @@ Vendored in the repository (copies, with their licences):
     0013 27b2f7f33364dee77a89da1767ed169de82dc2cdf8b50a0cfdc35a086a39754d.
     0015 (a crashed boot's log kept in RAM, and the SoC watchdog's node) is Arch R's kernel patch 047 unchanged, GPL-2.0, same commit and folder;
     SHA-256 55a9a39eb1848c92a956495e61b7a0f1e699aaec52fbecba3e6f55a161fbecc5.
+    0020 (the charger's detect pin as a gpio-charger, and "Charging" in the rk817 driver, GPL-2.0) is Pockette's, SHA-256 535975b996e9e61b97c9938e9dab392e6e6b80ab33c4a3495088c93a45428c31.
     0014 (the second card slot, TF2, on the SDIO controller) is Pockette's; its node restates ROCKNIX's rk3326-gameconsole-r3xs.dtsi &sdio
     (distribution commit da6856852cf76e1f04a2ddc4f26119a4258dc12d, GPL-2.0+ OR MIT), SHA-256 73b19c6ca1f421b1f1b8d635f055280c0946cebc645b85c1ca5adacb8e743aa6. Its signal supply is vcc_3v3 and it offers no UHS mode, unlike ROCKNIX's; the node is disabled and made after boot by 0016.
     0016 (makes that slot after boot, when the boot scripts ask; dw_mmc-rockchip, GPL-2.0) is Pockette's, SHA-256 3375ed593a1e0b012f27cc33f717262671ffddcb47914df6681bb01392f03afc.

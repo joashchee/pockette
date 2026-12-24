@@ -5,6 +5,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **NTTFiles shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Not run on a unit.
+- **The charger is seen:** Pockette says when it is plugged in or out, and the battery reads *Charging* (it read *Not charging*). Not run on a unit.
+- **USB headphones on a board with built-in Wi-Fi:** the Wi-Fi radio, which Pockette does not use and which shares the USB-C port's wires, is now told to let go of them at the start.
+  It should make headphones show up at once; not run on a unit. A file `pockette/keep-radio` on the boot drive leaves it alone.
 - **MIDI plays with 256 voices** (was 64) in NTTFiles, Hydrolik and apps that use the image's nttplay, so dense songs no longer lose notes: at 64 the last chord of
   `STRIVING.MID` lost most of its orchestra hit. The same engine played 240 voices at twice real time on a unit in NTT Tracker; not heard through nttplay there yet.
 - **A piece of music comes with the image:** "Citadel at Dawn" (74 s, up to 252 voices) is put in `Music/` on the games card once. Not run on a unit.

@@ -159,6 +159,13 @@ A = restart it and look    B = stop here"
       fi
     else r rescan INFO "no controller restart, at your choice"; fi
   fi
+  if [ -z "$radio" ] && [ -e "$PK_RADIO_OFF" ]; then
+    r verdict INFO "Pockette told the built-in radio to let go of the port since the start: it is off until a restart, nothing to test"
+    ask none go "USB port check
+
+This unit has built-in Wi-Fi, and Pockette has already told its radio to let go of the USB-C port, so there is nothing to test: nothing was switched. To run this check, make an empty file keep-radio in the pockette folder of the boot drive and restart."
+    stop_here
+  fi
   if [ -z "$radio" ] && pk_radio_remembered; then
     r verdict INFO "this unit has the built-in Wi-Fi radio (seen before), but it is not on USB now, with the USB-C port empty: nothing switched"
     ask none go "USB port check

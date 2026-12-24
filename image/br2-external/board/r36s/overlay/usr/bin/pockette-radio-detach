@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""pockette-radio-detach DEVICE: tells the built-in Wi-Fi radio to let go of the USB-C port (docs/USB-DETECT.md, "The radio lets go").
+
+DEVICE is its folder in /sys/bus/usb/devices. On R36S boards that have it, the radio (Realtek RTL8188EU) is wired straight onto the port's two
+data lines and keeps answering there. One byte written to its REG_SYS_FUNC register (0x0002) switches its USB part off while it stays powered,
+so the lines are free. It stays off until its power is cut. Found by Gizlet OS (github.com/gizlet/os 1249f6f) on another board; written here from
+that fact. Exit 0: it is off the bus. 1: it is still there. 2: not a radio we know, or a driver has it: nothing was sent.
+"""
+import array
+import fcntl
+import os
+import struct
+import sys
+import time
+
+IDS = {("0bda", "8179"), ("0bda", "0179")}
+USBDEVFS_CONTROL = 0xC0185500      # _IOWR('U', 0, struct usbdevfs_ctrltransfer), 24 bytes on a 64-bit kernel
+REALTEK_REQUEST = 0x05             # read or write chip registers; wValue is the register
+REG_SYS_FUNC = 0x0002
+USB_PART_OFF = 0x03                # keeps the two baseband reset bits, clears USBA, UPLL and USBD
+
+
+def control(fd, request_type, data, timeout_ms=1000):
+    """One register transfer of len(data) bytes at REG_SYS_FUNC: 0x40 writes data, 0xc0 reads into it."""
+    buf = array.array("B", data)
+    arg = struct.pack("=BBHHHI4xQ", request_type, REALTEK_REQUEST, REG_SYS_FUNC, 0, len(buf), timeout_ms, buf.buffer_info()[0])
+    fcntl.ioctl(fd, USBDEVFS_CONTROL, arg)
+    return bytes(buf)
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    dev = sys.argv[1].rstrip("/")
+    name = os.path.basename(dev)
+    if not os.path.exists(dev + "/idVendor"):
+        print(f"radio: {name} is not on the bus")
+        return 0
+    if (read(dev + "/idVendor"), read(dev + "/idProduct")) not in IDS:
+        print(f"radio: {name} is not the built-in radio: nothing sent")
+        return 2
+    if any(os.path.exists(f"{dev}/{i}/driver") for i in os.listdir(dev) if i.startswith(name + ":")):
+        print(f"radio: a driver uses {name}: nothing sent")
+        return 2
+    number = read(dev + "/devnum")
+    node = "%s/dev/bus/usb/%03d/%03d" % (os.environ.get("PK_ROOT", ""), int(read(dev + "/busnum") or 0), int(number or 0))
+    try:
+        fd = os.open(node, os.O_RDWR)
+    except OSError as e:
+        print(f"radio: cannot open {node}: {e.strerror}")
+        return 1
+    try:
+        try:
+            print("radio: REG_SYS_FUNC was 0x%02x" % control(fd, 0xC0, b"\0")[0])
+            control(fd, 0x40, bytes([USB_PART_OFF]))
+            print("radio: told to let go of the port")
+        except OSError as e:   # it may be gone before it answers: what counts is whether it leaves
+            print(f"radio: the transfer ended with: {e.strerror}")
+    finally:
+        os.close(fd)
+    end = time.monotonic() + float(os.environ.get("PK_RADIO_WAIT", "3"))
+    while time.monotonic() < end:
+        if read(dev + "/devnum") != number:   # gone, or something else is in its place already
+            print("radio: off the bus")
+            return 0
+        time.sleep(0.05)
+    print("radio: still on the bus")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

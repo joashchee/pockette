@@ -78,7 +78,8 @@ list() {
     printf '%s\n' "$_o" | while read -r _x; do echo; describe "$_x"; done
   fi
   _r=$(radio_here)
-  if [ -n "$_r" ]; then pk_radio_remember; echo; echo "Built-in Wi-Fi radio ($_r): on the bus, not used by Pockette."
+  if [ -z "$_r" ] && [ -e "$PK_RADIO_OFF" ]; then echo; echo "Built-in Wi-Fi radio: told to let go of the port (until a restart)."
+  elif [ -n "$_r" ]; then pk_radio_remember; echo; echo "Built-in Wi-Fi radio ($_r): on the bus, not used by Pockette."
   elif [ -n "$_o" ] && has_radio; then echo; echo "Built-in Wi-Fi radio: off the bus (the device has the port)."; fi
   echo; echo "Sound now plays on: $(sed -n 's/^out=//p' "$RUN/sound-state" 2>/dev/null | sed 's/^usb:/USB card /; s/^SPK$/the speaker/; s/^HP$/the headphone jack/' | grep . || echo 'not known')"
 }
@@ -100,7 +101,10 @@ search() {
     printf '%s %s %s %s %s\n' $((try+1)) $((tries+1)) "$(pk_cs)" "$wait_s" \
       "$([ "$try" = 0 ] && echo 'looking at the USB port' || echo "port restarted, looking (try $try)")" > "$P"
     _i=0
-    while [ "$_i" -lt $((wait_s * 2)) ] && [ -z "$(others)" ] && [ ! -e "$STOP" ]; do sleep "${PK_NAP:-0.5}"; _i=$((_i+1)); done
+    while [ "$_i" -lt $((wait_s * 2)) ] && [ -z "$(others)" ] && [ ! -e "$STOP" ]; do
+      _rh=$(radio_here); [ -z "$_rh" ] || pk_radio_detach "${_rh%%[!0-9.-]*}" >> "$RUN/usb-detect.log" 2>&1   # a radio that is there is told to let go
+      sleep "${PK_NAP:-0.5}"; _i=$((_i+1))
+    done
     found=$(others)
     [ -n "$found" ] && { end="found after $try restart(s)"; break; }
     [ -e "$STOP" ] && { end="stopped by you after $try restart(s)"; break; }

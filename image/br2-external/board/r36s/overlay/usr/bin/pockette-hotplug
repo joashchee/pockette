@@ -106,10 +106,19 @@ usb_name() {   # usb_name DEVICE: sets UN to its name, or empty for a hub or a s
   _uv=; _up=; read -r _uv < "$_p/idVendor" 2>/dev/null; read -r _up < "$_p/idProduct" 2>/dev/null   # not _d: the caller's loop holds it
   case "$_uv:$_up" in 0bda:8179|0bda:0179) UN="Wi-Fi radio"; pk_radio_remember;; esac
 }
+# the radio was told to let go of the port and did: nothing to say. If the port was being restarted for a device that did not come, five more
+# tries are enough now. What is on the bus is looked at afresh: a device may have come under the radio's own name (1-1) already.
+radio_gone() {
+  rm -f "$RUN/usbc-pending" "$RUN/usbc-boot"
+  [ -e "$RUN/usbc-restarted" ] && echo "$(( ${PK_USBC_TRIES_MAX:-45} - 5 )) $(pk_cs)" > "$RUN/usbc-restarted"
+  usb_set; usbs=afresh
+}
 usb_devices_changed() {   # usb_devices_changed quiet|say: against what was there, kept in $RUN/usb/
   for _d in $USB_SET; do
     [ -e "$RUN/usb/$_d" ] && continue
-    usb_name "$_d"; echo "$UN" > "$RUN/usb/$_d"
+    usb_name "$_d"
+    if [ "$UN" = "Wi-Fi radio" ] && pk_radio_detach "$_d" >> "$RUN/usbc.log" 2>&1; then radio_gone; continue; fi
+    echo "$UN" > "$RUN/usb/$_d"
     [ "$1" = say ] && [ -n "$UN" ] && { if [ "$UN" = "Wi-Fi radio" ]; then q info "Wi-Fi radio back: the USB-C port is free again"; else q info "USB connected: $UN"; fi; }
   done
   for _f in "$RUN"/usb/*; do
@@ -142,7 +151,19 @@ usbc_tick() {
     pk_usbc_restart >> "$RUN/usbc.log" 2>&1 || q error "The USB port did not restart: USB is off until the unit restarts. Press a key"
     return 0
   fi
+  # A unit known to have the radio, and nothing on the bus since the start: a device in the port from power on keeps the radio off it and may
+  # not have come up itself. Ten restarts: either comes, and the radio is then told to let go.
+  if [ -e "$RUN/usbc-boot" ]; then
+    _t0=; read -r _t0 < "$RUN/usbc-boot"
+    if [ -n "$USB_SET" ]; then rm -f "$RUN/usbc-boot"
+    elif [ $(( $(pk_cs) - ${_t0:-0} )) -ge "${PK_USBC_BOOT:-600}" ]; then
+      rm -f "$RUN/usbc-boot"; echo "$(( ${PK_USBC_TRIES_MAX:-45} - 10 )) 0" > "$RUN/usbc-restarted"
+      echo "== nothing on the bus since the start, on a unit with the radio" >> "$RUN/usbc.log"
+    fi
+  fi
   [ -e "$RUN/usbc-restarted" ] || return 0
+  # the radio is off the port and a device is there: from now on an empty port is only an empty port
+  [ -n "$USB_SET" ] && [ -e "$PK_RADIO_OFF" ] && { rm -f "$RUN/usbc-restarted"; return 0; }
   [ -z "$USB_SET" ] || { echo "0 $(pk_cs)" > "$RUN/usbc-restarted"; return 0; }   # something is on the bus: the count starts again later
   _n=0; _t=0; read -r _n _t < "$RUN/usbc-restarted"
   [ "${_n:-0}" -lt "${PK_USBC_TRIES_MAX:-45}" ] || return 0
@@ -155,7 +176,9 @@ poll_watch() {
   mkdir -p "$RUN/ps"; first=1; low=1; crit=1; bstat=
   ticked=$(pk_cs); saved=$ticked
   mmc_set; mmc=$MMC; card_changed     # a card that came up after boot mounted the cards
-  mkdir -p "$RUN/usb"; rm -f "$RUN"/usb/*; usb_set; usbs=$USB_SET; usb_devices_changed quiet   # what is plugged in at the start is not news
+  mkdir -p "$RUN/usb"; rm -f "$RUN"/usb/*; usb_set; usbs=$USB_SET
+  [ -z "$USB_SET" ] && pk_radio_remembered && pk_cs > "$RUN/usbc-boot"   # usbc_tick
+  usb_devices_changed quiet   # what is plugged in at the start is not news
   while :; do
     mmc_set; [ "$MMC" != "$mmc" ] && { mmc=$MMC; card_changed; }
     usb_set; [ "$USB_SET" != "$usbs" ] && { usbs=$USB_SET; usb_devices_changed say; }

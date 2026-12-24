@@ -33,10 +33,14 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   in places. Fixed in nttplay 0.2.2, so in the 0.0.17 image (0.2.3): hear both again on the unit.
 - [x] nttplay 0.2.4 is in the image built 2026-12-24 (seeking in a module is exact); not heard on a unit.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
-- [ ] [S] **`STRIVING.MID`'s orchestra hits, measured** (2026-12-24, rendered in Docker with nttplay 0.2.4 and FluidR3_GM; on `u-2c9ef08c` the maintainer hears them, but weaker than
-  on a computer or with the Gravis patches). They come at 0:05, 0:42, 1:59 and 4:15. The first three are whole at 64 voices. **At 4:15, the last chord, 64 voices leave about
-  30 % of the hit at its start, 128 leave 50 to 80 %, 256 all of it.** The rest is the SoundFont: FluidSynth with the same one has the hit as far or further under
-  the rest of the song (4 dB at 0:05, 9 to 19 after). 256 voices are set now (next item). Left: whether another bank's hit is wanted (its licence first).
+- [x] **`STRIVING.MID`'s orchestra hits: no note is swallowed at 256 voices** (2026-12-24, counted by nttplay itself with FluidR3_GM on a Mac): 3,657 notes cut short at 64 voices, 1,245 at 128,
+  none at 256 (peak 224); Citadel 1,671, 930, none. The hits play at 0:05, 0:42, 1:59 and 4:15 on channel 6. What is left is the sound itself, which FluidSynth has the same
+  with that SoundFont. **Against the maintainer's Gravis set** (2026-12-24: Gravis's own `PLAYMIDI` 5.12 in DOSBox 0.74 with GUS on, the first minute, against nttplay with FluidR3): the
+  hits stand about 3 dB further out of the band, 4 dB above 1.5 kHz at 0:42. That set's `ORCHHIT.PAT` is a 1994 replacement (Jesus Villena); with the 1993 original the difference is
+  about nothing (-1 and +1 dB). In TiMidity both patches are as far under the band as FluidR3's, so the player's own volume rule is part of it.
+- [x] **NTTFiles shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; not run on a unit): the voices, the limit, the notes cut short.
+- [ ] [M] **The maintainer's own Gravis patches on the handheld**, if wanted: a converter from an `ULTRASND` folder to a `.sf2` on the user's computer, and NTTFiles taking a `.sf2` from its data
+  folder. The patches are Gravis's and others' copyright: never in the image, a release or this repository.
 - [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
   voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
 - [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` (the image puts it in `Music/` on the games card) and `voices-256.mid` in NTTFiles: no dropouts.
@@ -61,12 +65,11 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
   until the power steps, then the messages flashed late. Its long steps redraw only the progress bar, which never reads the events (read from its
   code; no timestamps yet). Fixed in the UI kit's report bar (2026-12-19); left: PlayFont built with it, in the image, and a run on the unit.
-- [ ] [M] **Detach the radio from the port's data lines (the best lead yet for the USB headset; do before more restart tuning).** Gizlet OS found
-  (github.com/gizlet/os `1249f6f`, 2026-12-15, run by them on a V30 with a computer on the port; read 2026-12-24, not run by us) that the RTL8188EU is
-  wired straight onto the port's D+/D-, with no switch, and that a one-byte write to it (its `REG_SYS_FUNC` register set to 0x03) makes it let go
-  while it stays powered. Try it from user space, on our own code: with the port empty and the radio on the bus, send the write, see it leave, then plug the
-  headset in, 10 times. The radio then probably stays off until power off (its supply is not switchable on this board), which suits us: no Wi-Fi yet.
-  Needs a run on `u-2c9ef08c`; a boot with the headset already in is the hard case (the radio is not on the bus to be told).
+- [x] **The radio is told to let go of the port's data lines** (2026-12-24, `docs/USB-DETECT.md`, "The radio lets go"; Gizlet OS's finding, `1249f6f`, own code): by
+  `pockette-hotplug` at the start and whenever the radio shows up, and by the search. A unit with the radio and nothing on the bus since power on gets up to 10 port restarts first. Fake-bus
+  tests; **not run on a unit.**
+- [ ] [S] **On `u-2c9ef08c`, next-19:** start with the port empty, then the headset in and out 10 times; start with it already in; the same with `pockette/keep-radio` to compare. If it comes
+  at once each time, the restart items below and the search's other asks can go.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
@@ -929,9 +932,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   4000000 design (84 % health), and no temperature or cycle count). The history now keeps the current as a 14th field. Then run off the charger through
   20 %: do measurements appear (they need 10 % unbroken on `Discharging`; the gauge also says `Not charging` now and then, which restarts one), and is
   the middle one near the gauge's 3380 mAh? If not, what is its sign and unit?
-- [ ] [S] **"Not charging" while the charger is in** (was M: no driver patch is needed). The charger's detect pin, GPIO0_B3, as a `gpio-charger` node in our tree and
-  `CONFIG_CHARGER_GPIO=y` (ZyperOS and Andre Renaud do it so, read 2026-12-24); the menu, the battery page and the history then read its `online`. It fits ours: 355 kept history
-  samples say `Discharging` or `Not charging`, never `Charging`.
+- [x] **The charger is seen, and "Charging" is said** (2026-12-24, kernel patch 0020): the detect pin GPIO0_B3 as `dc-charger`, and the battery says `Charging` when current goes in while it
+  is online, so the menu, the low-battery warnings, the capacity measurement and every app are right at once. "DC power connected" shows as a message. **Not run on a unit.**
+- [ ] [S] On the unit, next-19: the charger in and out in the menu (the message within 10 s, the battery's charging mark); in with a game running; plugged in at power on.
 - [ ] [S] **After it: 100 % when full, and a word to charge switched off.** The DC port charges through a chip of its own that software cannot stop, and that never ends a charge while
   the unit is on (ZyperOS, read 2026-12-24): it stays hot, and the gauge never hears "full". Count over 4.1 V with under 500 mA going in as full; say to turn it off.
 - [ ] [S] Say it when a card goes into TF2 while the unit is on: the slots share their supply, so the system card is reset and tuned again (ZyperOS saw it at 5 of 5 inserts under a
