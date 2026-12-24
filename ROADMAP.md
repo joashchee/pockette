@@ -35,12 +35,13 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [x] **`STRIVING.MID`'s orchestra hits: no note is swallowed at 256 voices** (2026-12-24, counted by nttplay itself with FluidR3_GM on a Mac): 3,657 notes cut short at 64 voices, 1,245 at 128,
   none at 256 (peak 224); Citadel 1,671, 930, none. The hits play at 0:05, 0:42, 1:59 and 4:15 on channel 6. What is left is the sound itself, which FluidSynth has the same
-  with that SoundFont. **Against the maintainer's Gravis set** (2026-12-24: Gravis's own `PLAYMIDI` 5.12 in DOSBox 0.74 with GUS on, the first minute, against nttplay with FluidR3): the
-  hits stand about 3 dB further out of the band, 4 dB above 1.5 kHz at 0:42. That set's `ORCHHIT.PAT` is a 1994 replacement (Jesus Villena); with the 1993 original the difference is
-  about nothing (-1 and +1 dB). In TiMidity both patches are as far under the band as FluidR3's, so the player's own volume rule is part of it.
+  with that SoundFont. **Against the maintainer's Gravis set** (2026-12-24: Gravis's own `PLAYMIDI` 5.12 in DOSBox 0.74
+  with GUS on, each part recorded alone and lined up, as DOSBox's clock drifts): at 0:05 the hits stand 3.4 dB further out of the band than with FluidR3 (+2.2 against -1.2 dB), at 0:42 no
+  further (-8.6 against -8.5). 1:59 and 4:15 were not recorded.
 - [x] **NTTFiles shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; not run on a unit): the voices, the limit, the notes cut short.
-- [ ] [M] **The maintainer's own Gravis patches on the handheld**, if wanted: a converter from an `ULTRASND` folder to a `.sf2` on the user's computer, and NTTFiles taking a `.sf2` from its data
-  folder. The patches are Gravis's and others' copyright: never in the image, a release or this repository.
+- [x] **The maintainer's own Gravis patches on the handheld** (2026-12-24): `nttplay soundfont ULTRASND OUT.sf2` on a computer, and NTTFiles plays MIDI through a `.sf2` in its data folder. Within
+  about 1 dB of Gravis's own player on the piano, bass, drums and hits of the first minute of `STRIVING.MID`. The patches are others' copyright: never in the image, a release or this repository.
+- [ ] [S] On the unit (next-20): the converted set in the `NTTFiles` folder, `STRIVING.MID` through it.
 - [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
   voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
 - [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` (the image puts it in `Music/` on the games card) and `voices-256.mid` in NTTFiles: no dropouts.

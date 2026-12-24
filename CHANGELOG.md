@@ -5,6 +5,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Your own SoundFont in NTTFiles:** a `.sf2` in its data folder plays MIDI in place of the image's. The image's nttplay can make one from a Gravis UltraSound folder. Not run on a unit.
 - **NTTFiles shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Not run on a unit.
 - **The charger is seen:** Pockette says when it is plugged in or out, and the battery reads *Charging* (it read *Not charging*). Not run on a unit.
 - **USB headphones on a board with built-in Wi-Fi:** the Wi-Fi radio, which Pockette does not use and which shares the USB-C port's wires, is now told to let go of them at the start.
