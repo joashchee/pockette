@@ -52,6 +52,7 @@ wanted() {
   }
 }
 changed() { [ "$(cat "$APPS/$1/.stamp" 2>/dev/null)" != "$2" ]; }   # changed PACKAGE STAMP
+folders() { for d in $(dirs); do _c=${d%/pockette/install}; pk_card_open "$_c" && mkdir -p "$d" 2>/dev/null; done; }
 gone() {   # the installed apps whose folder is here and no longer holds them, or that the image has caught up with
   for t in "$APPS"/*/; do
     [ -r "$t.src" ] || continue
@@ -79,11 +80,12 @@ program() {   # program NAME: the installed app's program
 
 case ${1:-} in
   pending)
+    folders   # the menu asks this at every start and installs only on a yes: a card with nothing to install still gets its folder
     w=$(wanted 2>/dev/null)
     [ -n "$(gone "$w")" ] && exit 0
     printf '%s\n' "$w" | grep . | while IFS="$TAB" read -r p v s f; do changed "$p" "$s" && echo "$p"; done | grep -q . ;;
   install)
-    for d in $(dirs); do _c=${d%/pockette/install}; pk_card_open "$_c" && mkdir -p "$d" 2>/dev/null; done
+    folders
     w=$(wanted)
     gone "$w" | while read -r p; do rm -rf "${APPS:?}/$p" && echo "removed $p"; done
     printf '%s\n' "$w" | grep . | while IFS="$TAB" read -r p v s f; do

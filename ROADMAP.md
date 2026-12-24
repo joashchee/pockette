@@ -29,7 +29,7 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
 - [ ] [S] nttplay, heard on the unit (2026-12-18): `STRIVING.MID` seems to miss its orchestra hit at some points; `lyric mood.it` may clip or distort
   in places. Fixed in nttplay 0.2.2, so in the 0.0.17 image (0.2.3): hear both again on the unit.
-- [ ] [S] nttplay 0.2.4 in the next image (built by the shared packages 2026-12-23: seeking in a module is exact).
+- [x] nttplay 0.2.4 is in the image built 2026-12-24 (seeking in a module is exact); not heard on a unit.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [ ] [S] **`STRIVING.MID`'s orchestra hits, measured** (2026-12-24, rendered in Docker with nttplay 0.2.4 and FluidR3_GM; on `u-2c9ef08c` the maintainer hears them, but weaker than
   on a computer or with the Gravis patches). They come at 0:05, 0:42, 1:59 and 4:15. The first three are whole at 64 voices. **At 4:15, the last chord, 64 voices leave about
@@ -37,7 +37,7 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   the rest of the song (4 dB at 0:05, 9 to 19 after). 256 voices are set now (next item). Left: whether another bank's hit is wanted (its licence first).
 - [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
   voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
-- [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` and `voices-256.mid` in NTTFiles: no dropouts.
+- [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` (the image puts it in `Music/` on the games card) and `voices-256.mid` in NTTFiles: no dropouts.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.

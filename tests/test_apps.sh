@@ -18,7 +18,8 @@ apps() { PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette POCKETTE_BSDTAR=$TARB ${PK_SH:-s
 bad=0; check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: '$2', expected '$3'"; bad=1; fi; }
 S=$R/roms/pockette/install; D=$R/roms2/pockette/install
 
-apps install >/dev/null; check "the folders are made on both cards" "$([ -d "$S" ] && [ -d "$D" ] && echo yes)" yes
+apps pending; check "nothing to install" $? 1
+check "the folders are made on both cards all the same" "$([ -d "$S" ] && [ -d "$D" ] && echo yes)" yes
 apps pending; check "empty folders: nothing to do" $? 1
 deb "$S/one_1.0.deb" one 1.0 arm64; deb "$S/bad.deb" bad 1.0 amd64; : > "$S/._one.deb"
 apps pending; check "a new package is pending" $? 0

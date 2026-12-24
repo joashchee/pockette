@@ -1,0 +1,19 @@
+#!/bin/sh
+# The image's own music (/usr/share/pockette/music) goes to Music/ on the games card, each file once: a file already there is never written over, and
+# one the user deleted stays deleted (what was given is listed on the boot drive, pockette/music-given). docs/NTTFILES.md
+. "${PK_LIB:-/usr/lib/pockette}/common.sh"
+. "${PK_LIB:-/usr/lib/pockette}/games.sh"
+case "${1:-start}" in stop) exit 0;; esac
+GIVEN=$R/boot/pockette/music-given
+grep -q " ${ROMS%/} " "$R/proc/mounts" 2>/dev/null || exit 0
+mkdir -p "$R/boot/pockette" 2>/dev/null && : >> "$GIVEN" || exit 0   # nothing could be remembered: give nothing
+for f in "$R"/usr/share/pockette/music/*; do
+  [ -f "$f" ] || continue
+  n=${f##*/}
+  grep -qxF "$n" "$GIVEN" && continue
+  if [ ! -e "$ROMS/Music/$n" ]; then
+    mkdir -p "$ROMS/Music" 2>/dev/null && cp "$f" "$ROMS/Music/.$n.part" 2>/dev/null && mv "$ROMS/Music/.$n.part" "$ROMS/Music/$n" || { rm -f "$ROMS/Music/.$n.part"; continue; }
+  fi
+  echo "$n" >> "$GIVEN"; sync
+done
+exit 0

@@ -54,6 +54,9 @@ Vendored in the repository (copies, with their licences):
     at build time from Debian's fluid-soundfont_3.1.orig.tar.gz (https://deb.debian.org/debian/pool/main/f/fluid-soundfont/, SHA-256
     2621acaa1c78e4abdb24bdd163230cc577e61276936d6aa6e3180582142f0343; the bank's SHA-256 74594e8f4250680adf590507a306655a299935343583256f3b722c48a1bc1cb0);
     its COPYING and README are in the image's licences folder (mididos/FluidR3_GM-COPYING, -README). A release carries both sources in legal-info.tgz. (image/build.sh --mididos DIR builds a local checkout instead; not for a release.)
+  - image/br2-external/board/r36s/overlay/usr/share/pockette/music/citadel_at_dawn_256.mid : "Citadel at Dawn", ansiapps' own test piece for many voices
+    (2026-12-18), made by a script written with an AI (Google's Gemini) and then edited; no one else's music, MIDI file or samples are in it. SHA-256
+    3854b0b7c4715af232faabf7e34bdf239c71a338b04d6b8e9a68d5e18bf73c40.
   - installer/app/src-tauri/vendor/card/ : ansiapps-card 0.1.0 (MIT, same maintainer; its LICENSE is with it), a committed copy of the
     maintainer's shared card code at commit dbde78d (see the lock file); every file's SHA-256 in ansiapps-packages.lock.json. Never edited here.
   - installer/app/src/ui/ : the ansiapps UI kit (errors, progress, startup, theme, glyphs), MIT, same maintainer; committed copies at

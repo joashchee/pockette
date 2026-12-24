@@ -29,7 +29,7 @@ done
 # Buildroot's own boot scripts are not ours: the image starts only the S* scripts of this overlay (S01base, S04data, S05clock, S05modules, S06unit, S07gpu, S08persist, S10sound, S12hotplug, S20devnet, S30firstrun, S90power, S95report).
 # Dropbear in particular must NOT start by itself: SSH is the development switch (S20devnet), off unless /boot/ssh-on exists.
 for f in "$T"/etc/init.d/S*; do
-  case $(basename "$f") in S01base|S04data|S05clock|S05modules|S06unit|S07gpu|S08persist|S10sound|S12hotplug|S20devnet|S30firstrun|S90power|S95report) ;; *) rm -f "$f";; esac
+  case $(basename "$f") in S01base|S04data|S05clock|S05modules|S06unit|S07gpu|S08persist|S10sound|S12hotplug|S20devnet|S30firstrun|S31music|S90power|S95report) ;; *) rm -f "$f";; esac
 done
 mkdir -p "$T/boot" "$T/data" "$T/roms" "$T/roms2"   # /data: the data partition's mount point (docs/DATA-PARTITION.md); /roms and /roms2 the
 # games partition and the data card (docs/DATA-CARD.md); the root is read-only at run time
@@ -52,7 +52,7 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
     done
     rm -rf "$RH"
   fi
-else rm -f "$T/usr/bin/pockette-runtime-check"; fi
+else rm -rf "$T/usr/bin/pockette-runtime-check" "$T/usr/share/pockette/music" "$T/etc/init.d/S31music"; fi   # nothing plays music there
 # bare bones: no docs, man pages, info, locales
 rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/locale" "$T/usr/share/bash-completion" 2>/dev/null || true
 # nttplay and nttview (ansiapps' own, proprietary, shipped under an R36S-only grant; decided 2026-12-06): only as binaries built by ansiapps'

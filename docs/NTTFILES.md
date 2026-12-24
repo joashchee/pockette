@@ -32,6 +32,8 @@ the left panel opens on it and the right on the games card; without one, the gam
 (L1 + R1); Select and Start held for 2 seconds end it if it hangs (`pockette-quit`, as for games). Its output and which of nttplay, ffmpeg
 and bsdtar it found go to `nttfiles.log` in the unit's folder on BOOT. `tools/make-nttfiles-corpus.sh` makes a test corpus for it.
 
+The image brings one piece of music, "Citadel at Dawn" (`S31music` puts it in `Music/` on the games card once; delete it and it stays deleted).
+
 ## Performance (the R36S's hardware for speed; untested on our kernel)
 
 | Lever | Answer |
