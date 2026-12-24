@@ -79,6 +79,24 @@ bat({ battery = 100, clock = "12:00", volume = 100 }); local row = {}
 for c = 1, T.COLS do row[c] = scr.ch[c] >= 33 and scr.ch[c] < 127 and string.char(scr.ch[c]) or " " end
 check("the percent and the clock keep apart", table.concat(row):find("100%% 12:00") ~= nil)
 
+-- the volume: a speaker, five rising steps lit by tens of a percent, the percent right after, next to the battery
+local function vol(n)
+  model.draw(scr, s, { volume = n, battery = 82, clock = "12:00", connected = "jack usbaudio midi keys net storage usb" })
+  local halves, rising = 0, true
+  for c = 36, 40 do
+    halves = halves + (is(scr.fg[c], "snow2") and 2 or is(scr.fg[c], "blue") and 1 or 0)
+    rising = rising and scr.ch[c] == model.VOLUME[c - 35]
+  end
+  local t = {}
+  for c = 41, 63 do t[#t + 1] = scr.ch[c] >= 33 and scr.ch[c] < 127 and string.char(scr.ch[c]) or " " end
+  return halves, rising, scr.ch[35], table.concat(t)
+end
+local h, rising, icon, tail = vol(70)
+check("volume 70 %: three steps and a half, rising", h == 7 and rising and icon == T.glyph("sys.vol.2")[1])
+check("its percent is right after it", tail:find("^ 70%%") ~= nil and tail:find("82%%") ~= nil)
+check("full, 5 % and silent", vol(100) == 10 and vol(5) == 1 and vol(0) == 0 and select(3, vol(0)) == T.glyph("sys.mute")[1])
+check("100 % clear of the battery", select(4, vol(100)):find("^ 100%% ") ~= nil)
+
 -- the games list: a window of runtimes, then the games; A starts one by its line, Y says what it is
 local games = model.parseGames({ "love115\tMaze\t/roms/Love 11.5/Maze\tS", "pyxel\tSnake\t/roms2/Pyxel/Snake.pyxapp\tD", "love115\tZoo\t/roms/Love 11.5/Zoo\tS" })
 check("games parsed", #games == 3 and games[2].n == 2 and games[2].card == "D")

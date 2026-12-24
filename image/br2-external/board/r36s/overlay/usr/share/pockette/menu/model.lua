@@ -211,7 +211,21 @@ local function battery(scr, col, info)
     scr:put(col + mid, 0, T.glyph("effect.lightning")[1], over and P.rgb(N.dusk) or P.rgb(N.snow2), over and ink or slot)
   end
   P.text(scr, col + M.BATTERY, 0, "\226\150\160", halves >= M.BATTERY * 2 and ink or P.rgb(N.dusk))
-  P.text(scr, col + M.BATTERY + 1, 0, ("%4d%%"):format(n), P.rgb(on and N.green or N.snow2))
+  P.text(scr, col + M.BATTERY + 1, 0, (" %d%%"):format(n), P.rgb(on and N.green or N.snow2))
+end
+
+-- The volume: the speaker, five steps rising to the right, and the percent. A step is 20 %, half lit in between; at 0 the speaker is crossed out.
+M.VOLUME = { 0x2582, 0x2583, 0x2585, 0x2586, 0x2588 } -- lower blocks: 2, 3, 5, 6 and 8 eighths
+local function volume(scr, col, info)
+  local n = info.volume
+  if not n then return end
+  local x = P.text(scr, col, 0, T.glyph(n == 0 and "sys.mute" or "sys.vol." .. math.min(3, math.floor(n / 26))), P.rgb(N.snow2))
+  local halves = math.max(n > 0 and 1 or 0, math.floor(n / 10 + 0.5))
+  for i, u in ipairs(M.VOLUME) do
+    local k = halves - (i - 1) * 2
+    scr:put(x + i - 1, 0, u, P.rgb(k >= 2 and N.snow2 or k == 1 and N.blue or N.dusk))
+  end
+  P.text(scr, x + #M.VOLUME, 0, (" %d%%"):format(n), P.rgb(N.snow2))
 end
 
 --- The toast's status glyph, from what it says.
@@ -243,7 +257,7 @@ M.MARKS = { jack = "sys.headphones", usbaudio = "icon.sys.sound", midi = "icon.f
 local function marks(scr, col, info)
   for word in (info.connected or ""):gmatch("%S+") do
     local g = M.MARKS[word]
-    if g and col < 34 then col = P.text(scr, col, 0, T.glyph(g), P.rgb(N.green)) + 1 end
+    if g and col < 32 then col = P.text(scr, col, 0, T.glyph(g), P.rgb(N.green)) + 1 end
   end
 end
 
@@ -254,11 +268,7 @@ function M.draw(scr, s, info)
   local top = s.items
   P.gradient(scr, 0, 0, T.COLS, T.ROWS, N.night1, N.dusk)
   P.hgradient(scr, 0, 0, T.COLS, N.deep, N.night1, "  Pockette", P.rgb(N.snow2))
-  if info.volume then
-    local n = info.volume == 0 and "sys.mute" or ("sys.vol." .. math.min(3, math.floor(info.volume / 26)))
-    local x = P.text(scr, 37, 0, T.glyph(n), P.rgb(N.snow2))
-    P.text(scr, x, 0, ("%3d%%"):format(info.volume), P.rgb(N.snow2))
-  end
+  volume(scr, 34, info)
   battery(scr, 46, info)
   marks(scr, 13, info)
   if info.clock then P.text(scr, T.COLS - 1 - T.width(info.clock), 0, info.clock, P.rgb(N.snow2)) end

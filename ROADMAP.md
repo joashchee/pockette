@@ -940,7 +940,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] The "DC power connected" message on the unit (2026-12-24, the maintainer). The one-cell battery mark was too small to tell charging by.
 - [x] **A battery one can read** (2026-12-24, the graphical menu's top bar): five cells and a tip; green while the charger is in, with a bolt and the empty part lit every other second while it
   charges; yellow under 20 %, red from 8 %. The text screens put a `+` after the percent. Not run on a unit.
-- [ ] [S] On the unit, next-21: that battery on the charger and off; the charger in with a game running, and at power on.
+- [x] **The volume beside it** (2026-12-24, asked by the maintainer): the speaker, five rising steps (20 % each, half lit in between) and the percent, moved next to the battery.
+  Not run on a unit.
+- [x] **The font's left eighth blocks were reversed** (U+2589 to U+258F, found 2026-12-24 while drawing the battery): fixed in ansiapps-mono-font, taken into the theme, the screen mirror's
+  page and NTTFiles (the small level bars of its voices).
+- [ ] [S] IO Checker's own copy of the UI kit still has the reversed blocks (its glyph page shows them); sync it, which also brings the kit's newer report and toasts, and build it.
+- [ ] [S] On the unit, next-22: the battery and the volume beside it; the battery on the charger and off; the charger in with a game running, and at power on.
 - [ ] [M] **The percent jumps at a start after 30 minutes or more off** (seen by the maintainer 2026-12-24; in 378 kept samples it never rises while the unit runs, and at such starts moves by up to 29
   points). Mainline's gauge then drops its count and guesses from the battery's voltage, which reads high with the charger in. MustardOS's port also found the chip's off-time stale after
   a warm restart, which makes it guess again (read, not checked here). Compare the count with the guess at a start and keep the count when it is believable; clear the off-time once read.
