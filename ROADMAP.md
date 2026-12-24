@@ -2,21 +2,25 @@
 
 **Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (2026-12-17):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
+**Where it stands (refreshed 2026-12-24):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
 from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The newest graphics image (NTTFiles 1.4) ran on the 2 GB unit
-(2026-12-17): every runtime passed, apps from the card ran, USB headset sound and microphone worked. Open from it: idle use of some apps, late
-PlayFont buffers on USB at small buffer sizes, a slow data card mount on some boots.
+(2026-12-17): every runtime passed, apps from the card ran, USB headset sound and microphone worked. Open from it: idle use of some apps, one
+slow start.
 `pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) booted on the 2 GB unit (2026-12-17, `u-2c9ef08c`): menu, NTTFiles,
 PlayFont and the sound status view ran, reports landed on the data card, 0 kernel errors. Its budgets failed: 10.65 s to the menu (`S04data` 7.3 s of it), idle load 0.93, 119 MB, 1.64 W.
 Since then (2026-12-18, `next-15` and `next-16`): endings clean, the USB search and top bar marks work, PlayFont had no late buffers on USB.
-`pockette-next-17` (the newest, 2026-12-18) is not run on a unit. PlayFont 0.4.5 ran on a unit on our kernel (its report, 2026-12-19).
+`pockette-0.0.17` (the newest, 2026-12-19: nttplay 0.2.3, mididos 0.4.0, LAUNCHER `f56e85e`) booted on the 2 GB unit the same day; its calibration froze in the
+GPU stage and is taken out since. PlayFont 0.4.5 ran on a unit on our kernel (its report, 2026-12-19). For the next image: nttplay 0.2.4 is built.
 Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
 **Clean sound on every output (a click or a gap is a bug)**
 
-- [ ] [S] Startup: the data card mount (`S04data`) takes 7.3 s of the 10.65 s to the menu on `u-2c9ef08c` (next-14, 2026-12-17); goal 5 s. Find what it waits on (fsck, exFAT mount, the growth).
+- [ ] [S] Startup: `S04data` (the check and mount of Pockette's own data partition, not the data card) took 7.3 s of the 10.65 s to the menu on
+  `u-2c9ef08c` on 2026-12-17; goal 5 s. In the kernel logs kept since (read 2026-12-24) that is **one boot of 19**: the others took 0.4-1.0 s. Likely
+  `e2fsck -p` doing a full check after an unclean power-off (`S04data` runs it before the mount; not proven): keep its log line with the time it took,
+  then decide whether a full check may wait until after the menu.
 - [ ] [S] The start-up cue found no sound card (`pockette-cue`: "Cannot get card index for 0", `cue done failed`, next-14): wait for the card or retry.
 - [ ] [S] Idle use on next-14: load 0.93 (goal 0.1), 119 MB (goal 100), 1.64 W (goal 1.3); PlayFont idle 21.7 % of a core and 1032 wake-ups/s (asked of PlayFont, worse than the 12.9 % of the earlier image).
 - [ ] [S] A USB device failed to enumerate at about 806 s of next-14's boot (`usb 1-1: device descriptor read/64, error -71`, dwc2 NYET/NAK lines): say which device and whether it came up on a retry.
@@ -24,7 +28,8 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   at 128 and 256 with 0.3.6).
 - [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
 - [ ] [S] nttplay, heard on the unit (2026-12-18): `STRIVING.MID` seems to miss its orchestra hit at some points; `lyric mood.it` may clip or distort
-  in places. Fixed in nttplay 0.2.2 (not heard); `next-17` carries an older build.
+  in places. Fixed in nttplay 0.2.2, so in the 0.0.17 image (0.2.3): hear both again on the unit.
+- [ ] [S] nttplay 0.2.4 in the next image (built by the shared packages 2026-12-23: seeking in a module is exact).
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [ ] [S] MIDI voices: set `NTTPLAY_VOICES=128` where the frontends run nttplay (suggested by the shared packages, estimated on a Mac; default 64).
   Settle it on the unit with `citadel_at_dawn_256.mid` and `voices-256.mid` at 64, 128 and 256 voices, then hear the two fixes.
@@ -48,11 +53,19 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   the radio's device before the restart; have the search go on until a sound card appears (it stops at the first device now).
 - [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
   until the power steps, then the messages flashed late. Its long steps redraw only the progress bar, which never reads the events (read from its
-  code; no timestamps yet). The fix is the UI kit's report bar, asked of it; then an updated PlayFont in the image and a run on the unit.
+  code; no timestamps yet). Fixed in the UI kit's report bar (2026-12-19); left: PlayFont built with it, in the image, and a run on the unit.
+- [ ] [M] **Detach the radio from the port's data lines (the best lead yet for the USB headset; do before more restart tuning).** Gizlet OS found
+  (github.com/gizlet/os `1249f6f`, 2026-12-15, run by them on a V30 with a computer on the port; read 2026-12-24, not run by us) that the RTL8188EU is
+  wired straight onto the port's D+/D-, with no switch, and that a one-byte write to it (its `REG_SYS_FUNC` register set to 0x03) makes it let go
+  while it stays powered. Try it from user space, on our own code: with the port empty and the radio on the bus, send the write, see it leave, then plug the
+  headset in, 10 times. The radio then probably stays off until power off (its supply is not switchable on this board), which suits us: no Wi-Fi yet.
+  Needs a run on `u-2c9ef08c`; a boot with the headset already in is the hard case (the radio is not on the bus to be told).
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
   on the OTG port; a pair with no volume control; the rate and format through `hw:CARD=...`).
+- [ ] [S] A click or noise at power-off: listen for it when powering off within 5 s of a sound. The amplifier is still up then (PaperPlane's patch 1021
+  powers the card down first; read 2026-12-24). If heard, close the card and wait, or our own shutdown step in the kernel.
 - [ ] [S] The sound check's volume-key step FAILs though the keys work (`sound-check-3/4.txt`, 2026-12-12). The window opened only after the tone
   the prompt says to press during; fixed 2026-12-13 (the tone repeats for the 8 s, the file counts the Volume events). On the unit: run it again.
 
@@ -76,13 +89,16 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
-- [ ] [S] On the unit: nttplay (once it asks) holds 1296 MHz while a song plays and the clock drops after; the battery cost.
+- [ ] [S] The clock hold while a song plays on the speaker or jack: the program that runs nttplay asks for it, not nttplay (settled 2026-12-19); asked of
+  NTTFiles and Hydrolik. Then on the unit: 1296 MHz while it plays, the clock drops after, the battery cost. **First ask whether it is needed:** 256-frame
+  periods had no underrun at 600 MHz with three busy cores (2026-12-19, silence).
 - [ ] [S] PlayFont 0.4 on the unit: 0.4.1 (its `.deb` in `pockette/install/`, newer than the image's 0.4.0) ran on 2026-12-18: idle 10.2 % of a core
   and 387 wake-ups/s (was 21.7 % and 1032; goals 2 % and 25), ready in 3.8 s (goal 3 s), no late buffers. Asked of PlayFont.
   0.4.5 ran on 2026-12-19 (speaker or headphones, no keyboard): no late buffers at 128, 256 and 512 frames with 64 voices; idle 16.7 % of a
   core and 390 wake-ups/s, ready 3.8 s (a 127 MB saved SoundFont). Its run with a USB sound card and a keyboard is left.
 - [ ] [S] Idle use in the music apps: Hydrolik about 527 wake-ups/s (2026-12-17) and its benchmark opens read -1 ms; PlayFont above. Asked of them;
-  check their next packages on the unit.
+  check their next packages on the unit. A lead for all: SDL's `SDLHotplugALSA` thread wakes 10 times a second while its audio subsystem is up; closing the
+  subsystem while nothing sounds ends it (NTT Tracker, 2026-12-23, in a container).
 - [ ] [S] In PlayFont 0.4.5's report `sugov` took 19 % of a core while it idled (the clock moving between 600 and 1296 MHz): measure it in our
   own idle, and whether a slower governor rate limit helps without costing latency or sound.
 - [ ] [S] A clock hold above 1296 MHz (1416), asked by FM1-NTT for running firmware, "if wanted": a hold gets 1296 at most today (`docs/APPS.md`).
@@ -93,6 +109,9 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [x] **Battery run-down** (2026-12-19, `docs/CALIBRATION.md`): the discharge curve, shown in *Battery status*. Fake-part tests; not run on a unit.
   The rest of Device Calibration was taken out the same day: on the unit sound was clean from 600 MHz and the CPU right to 1416 MHz, so there was
   nothing to change, and it froze in its GPU stage.
+- [ ] [S] **The freeze in the calibration's GPU stage** (2026-12-19, `u-2c9ef08c`: the 200 MHz step failed, then a blank screen and the speaker stuck sounding) is
+  unexplained, and games change the same GPU clocks. Leads (read 2026-12-24): PaperPlane's 7.2 patch 1011 (the GPU's power domain not coming back leaves it
+  dead) and andr36oid's `53b5722` (the GPU kept powered while a job timeout is handled). First: set each clock by hand over SSH and read `dmesg`.
 - [ ] [S] On the unit: one battery run-down (hours): where the board really stops, and the curve against the gauge.
 
 - [ ] [S] The battery cost of the USB hold (the clock at 1296 MHz and CPU3 awake while USB sound plays): a song on USB earphones held and with
@@ -328,6 +347,11 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   the RK817 boost, DWC2 host VBUS), so Panel 4 only; andr36oid's reads the panel from the DTB on BOOT (any panel), keeps `boot.ini` (our cards'
   format), adds the charge screen and the low-battery stop, and its SPL tries the SD card before eMMC. BL31 v1.37 fixes a DDR
   frequency-change panic our DMC driver can hit (Arch R `dd31fcb`).
+  **A third lead, the closest to our card (read 2026-12-24, not run by us):** PaperPlane OS (github.com/PaperPlaneOS/paperplane `4c6443b`,
+  `chips/rk3326/loader-mainline/`, GPL) ships mainline U-Boot 2026.01 from published source in the vendor U-Boot slot (sector 16384), behind the same
+  DDR v2.12, miniloader and BL31 v1.34 places as the loader we use, on its R36S V30; its image for our boards (Panel 4 V21, V22) is not confirmed yet. Only the
+  slot would change, so a bad build is undone by writing that slot back. It boots `extlinux.conf`, not `boot.ini`, and turns off when a charger starts it.
+  **Suggested first step:** its published "R36S universal" image on a spare card, only to see whether its loader starts our units.
 - [ ] [M] **Our own loader on a card (stage 2b, `--own-loader`)**: the card image is made (2026-12-11): our U-Boot at sector
   64, BOOT with `extlinux.conf`, the system, EASYROMS; `tests/test_card_image.sh`. Left: write it to a spare card and see whether `odroid-go2`'s
   U-Boot brings the R36S up (power hold, SD, DRAM); if not, an R36S U-Boot device tree; then U-Boot's log saved on BOOT. **Blocked: the unit.**
@@ -768,10 +792,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: the data partition** (2026-12-09): made on the first boot (2 GB, `/dev/mmcblk0p4`, 8 s, the log on BOOT; on TreeOS's kernel,
   since ours had not booted), found and checked clean on every boot since, `S04data` 0.4 s, 117 files after a few games (Mesa's cache). macOS's
   `diskutil list` showed the new partition as free space until the card was put in again; `fdisk -d` showed it.
-- [ ] [S] On the unit: a restart leaves `/data/log/dmesg-*.txt` (needs a restart that comes back: below).
-- [ ] [S] On the unit: **Restart hangs on a black screen with the power LED on** (2026-12-09, again 2026-12-13 on a second unit; TreeOS's notes say its U-Boot can stall on a warm
-  reboot). Try `pockette/restart-by-alarm` (built 2026-12-11, `docs/MENU.md`: the RK817's alarm wakes it after a power off). Our loader (stage 2b)
-  is the other fix.
+- [ ] [S] On the unit: a restart leaves `/data/log/dmesg-*.txt` (a restart comes back since 0017, below).
+- [x] **Restart hung on a black screen with the power LED on** (2026-12-09, 2026-12-13 on a second unit): fixed by kernel patch 0017 (below), seen on the unit
+  2026-12-15. `pockette/restart-by-alarm` (`docs/MENU.md`) is only a fallback now.
 - [x] Restart through the RK817 (2026-12-15, kernel patch 0017): neither our tree nor mainline's `rk3326-odroid-go.dtsi` (6.12) marks the RK817
   `system-power-controller`, so 6.12's rk8xx driver registered no restart or power-off handler and a restart went through PSCI, which resets only
   the SoC (Andre Renaud's finding, github.com/AndreRenaud/linux-r36s `b8b0aba`: the card's supplies stay as Linux left them and the boot ROM
@@ -784,7 +807,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   Restarting system", and the unit started again by itself).
 - [ ] [S] On the unit with 0017: power off still stays off (LED off), with the charger out and in; `restart-by-alarm` still wakes it; then the
   menu's own restarts (after a change) can use `reboot` instead of a power-off.
-- [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves `pstore-1/` in the unit's folder.
+- [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves a new `pstore-N/` in the unit's
+  folder. `pstore-1/` is there from 2026-12-15, `u-2c9ef08c`: the log of a menu restart, not a crash, so the memory does survive a warm restart.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
 - [x] A setting in the menu for the game clock: *Settings > CPU speed for games* (2026-12-08, default 1416 since 2026-12-09). The menu itself stays on the
   standard clock.
@@ -872,6 +896,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   4000000 design (84 % health), and no temperature or cycle count). The history now keeps the current as a 14th field. Then run off the charger through
   20 %: do measurements appear (they need 10 % unbroken on `Discharging`; the gauge also says `Not charging` now and then, which restarts one), and is
   the middle one near the gauge's 3380 mAh? If not, what is its sign and unit?
+- [ ] [M] **"Not charging" while the charger is in:** Gizlet OS (`130676b`) and PaperPlane (patch 1017) both found that mainline's RK817 driver never sees the
+  charger on these boards and read the vendor's detect pin instead (GPIO0_B3; read 2026-12-24). It fits ours: 355 kept history samples say `Discharging` or
+  `Not charging`, never `Charging`. Check on the unit: `rk817-charger/online` with the charger
+  in and out. If it does not follow, a small kernel patch of our own; capacity measurements, which `Not charging` restarts, gain from it too.
 - [x] The low-battery dot (asked 2026-12-12): under 20 % a small red dot blinks slowly at the top left of every menu screen.
 - [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTTFiles, PlayFont), which the menu cannot draw over: each needs its own few lines
   (mididos and DOSBox have an on-screen layer; the LÖVE and SDL runtimes could take it from a shared overlay file), or a hardware cursor plane if one
@@ -914,7 +942,6 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   copied across, `tools/keep-reports.sh` takes a data card and the apps' reports on it. `tests/test_report_place.sh`. Not in an image yet.
 - [ ] [S] On the unit: with the next image, a session's reports are all on the data card, and on BOOT when there is none.
 - [ ] [S] The Runtime check counts a run as PASS when the engine exits 139 (Solarus, again 2026-12-17): say so in the summary.
-- [ ] [S] `S04data` takes 7.3 s on some boots of `u-2c9ef08c` (2026-12-13 to 17; 0.4-1 s on others), which alone misses the 5 s menu target: find why.
 - [x] (done by the cached copy and `pockette-renpy-prepare` above, which compile before the game starts so the in-game first-frame time no longer includes it; to see on the unit) Ren'Py's benchmark game ships its compiled scripts (`.rpyc`): the image is read only, so Ren'Py compiles them again on every start
   (29.7 s to the first frame in `runtime-check-2.txt`, `Read-only file system`) and the first-frame figure measures the compile.
 - [x] Ren'Py 8.3.4 built from source **did not start on the unit** (`runtime-check-6`, 2026-12-12, both drivers: `kmsdrm not available`): renpy-build builds

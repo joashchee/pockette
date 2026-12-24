@@ -85,6 +85,20 @@ dArkOS. Each point names the file; check there before relying on one.
 **dArkOS:** its kernel script clones `christianhaitian/linux` (branch `rg351`, `rg351p_tweaked_defconfig`), a 4.4 route
 that needs the Mali blob: confirmed not Pockette's route. Its package lists and bootloader scripts were not worth reading further for the mainline plan.
 
+## Read 2026-12-24: PaperPlane OS, and Gizlet OS again (nothing run)
+
+**PaperPlane OS** 0.1.0 (github.com/PaperPlaneOS/paperplane at `4c6443b`, GPL-3.0, its kernel and U-Boot changes GPL-2.0): Linux 7.2 and Panfrost for the
+R36S V30, and an "R36S universal" image for genuine Panel 4 boards that it has not confirmed on a device. Emulators only. What matters here:
+
+| What | For us |
+|---|---|
+| Mainline U-Boot 2026.01 from published source, in the vendor U-Boot slot behind rkbin's DDR v2.12, miniloader and BL31 v1.34 | a loader a release could carry (`ROADMAP.md`, section 4) |
+| Its figure: power-on to menu 1.7 s on a V30 (an SD tuning cache, an LZ4 kernel, caches on early in U-Boot, services after the first frame) | ideas for the 5 s target |
+| The GPU's power domain kept on; one retry of a failed panel start; the sound card powered down at shutdown; the charger's detect pin | roadmap items, or leads if we see the same |
+
+**Gizlet OS** (`1249f6f`, 2026-12-15): the built-in RTL8188EU is wired straight onto the USB-C port's data lines, and can be told to let go of them while it
+stays powered. The best lead yet for USB headsets on boards with the radio (`ROADMAP.md`, section A). `130676b`: the charger's detect pin.
+
 ## Read 2026-12-09: Gizlet OS and a DTB board-revision write-up (asked by the maintainer; nothing run)
 
 **Gizlet OS** (github.com/gizlet/os at `63e786d`, own code Apache-2.0): one read-only Debian 13 image for the R36S **V30** (NV3051D panel) and
