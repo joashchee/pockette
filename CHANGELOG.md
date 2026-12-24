@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **MIDI plays with 256 voices** (was 64) in NTTFiles, Hydrolik and apps that use the image's nttplay, so dense songs no longer lose notes: at 64 the last chord of
+  `STRIVING.MID` lost most of its orchestra hit. The same engine played 240 voices at twice real time on a unit in NTT Tracker; not heard through nttplay there yet.
 - **A loader that a release can carry** (started a unit on 2026-12-24: picture, sound, Restart, power off and charging while off were right): mainline U-Boot 2026.01 from its published source, unpatched, in the same places on the
   card and behind the same Rockchip start-up code as the loader used until now. `image/loader/build-loader.sh` builds it, `image/write-loader.sh` changes only the
   loader of a card and puts the old one back, `make-card.sh --loader pockette` makes a whole card. Its boot commands are tested in QEMU.

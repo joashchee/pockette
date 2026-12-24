@@ -31,8 +31,13 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   in places. Fixed in nttplay 0.2.2, so in the 0.0.17 image (0.2.3): hear both again on the unit.
 - [ ] [S] nttplay 0.2.4 in the next image (built by the shared packages 2026-12-23: seeking in a module is exact).
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
-- [ ] [S] MIDI voices: set `NTTPLAY_VOICES=128` where the frontends run nttplay (suggested by the shared packages, estimated on a Mac; default 64).
-  Settle it on the unit with `citadel_at_dawn_256.mid` and `voices-256.mid` at 64, 128 and 256 voices, then hear the two fixes.
+- [ ] [S] **`STRIVING.MID`'s orchestra hits, measured** (2026-12-24, rendered in Docker with nttplay 0.2.4 and FluidR3_GM; on `u-2c9ef08c` the maintainer hears them, but weaker than
+  on a computer or with the Gravis patches). They come at 0:05, 0:42, 1:59 and 4:15. The first three are whole at 64 voices. **At 4:15, the last chord, 64 voices leave about
+  30 % of the hit at its start, 128 leave 50 to 80 %, 256 all of it.** The rest is the SoundFont: FluidSynth with the same one has the hit as far or further under
+  the rest of the song (4 dB at 0:05, 9 to 19 after). 256 voices are set now (next item). Left: whether another bank's hit is wanted (its licence first).
+- [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
+  voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
+- [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` and `voices-256.mid` in NTTFiles: no dropouts.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
@@ -339,10 +344,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **A loader a release can carry, built** (2026-12-24, `docs/CARD-IMAGE.md`): mainline U-Boot 2026.01, unpatched, in the vendor slot behind the same DDR
   code, miniloader and BL31 v1.34 the units start with, without OP-TEE. `image/loader/build-loader.sh`, `image/write-loader.sh`, `make-card.sh --loader pockette`,
   and the release script asks for its source. Same bytes in two builds; its boot commands started a card image in QEMU (`tests/test_loader.sh`).
-- [x] **It starts a unit** (2026-12-24, the maintainer; which unit is not noted yet): written with `image/write-loader.sh` on a card in use: normal picture, NTTFiles played
-  `STRIVING.MID`, Restart came back, power off with the LED out, the charger plugged in while off left it off with the red LED on. Felt a bit faster; not timed.
-- [ ] [S] The same loader on the other unit, `pockette.loader=` seen in the kernel log, a whole card made with `--loader pockette`, sleep, and the time to the menu
-  against TreeOS's. Then once with `--bl31 1.37`.
+- [x] **It starts a unit** (`u-2c9ef08c`, 2026-12-24, the maintainer): written with `image/write-loader.sh` on a card in use: normal picture, NTTFiles played
+  `STRIVING.MID`, Restart came back, power off with the LED out, the charger plugged in while off left it off with the red LED on. Its kernel log names the loader and has 8 MB more memory; Linux itself is no faster (init at 1.20 s, 1.18 to 1.25 before).
+- [ ] [S] The same loader on `u-a1a10604`, a whole card made with `--loader pockette`, sleep, and power on to the menu by stopwatch against TreeOS's. Then once with `--bl31 1.37`.
 - [ ] [S] Once it starts both units: make it the default (`make-card.sh`, `CLAUDE.md`, `docs/`), and TreeOS's the option.
 - [ ] [L] Only if it fails on the other unit: the other ways to a loader with source. The same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
   with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.

@@ -21,9 +21,11 @@ Known with it: a restart hangs on a black screen (power off and on works).
 
 ## The loader with source (built 2026-12-24, started a unit the same day)
 
-**On one unit** (2026-12-24, the maintainer; which one is not noted yet), written over TreeOS's on a card that was in use: the menu came up with a normal picture,
+**On one unit** (`u-2c9ef08c`, 2 GB with Wi-Fi, 2026-12-24, the maintainer), written over TreeOS's on a card that was in use: the menu came up with a normal picture,
 NTTFiles played a MIDI file, Restart came back, power off turned the LED out, and the charger plugged in while off left it off with the red LED on.
-It felt a little faster to start; not timed. Not tried: the other unit, a whole card made with it, `--bl31 1.37`, sleep, long runs.
+Its kernel log names the loader (`pockette.loader=uboot-2026.01`) and shows the 8 MB more. Linux reaches init at 1.20 s, as with TreeOS's (1.18 to 1.25 s on this unit):
+the messages on the screen now end there because Pockette quiets them (`S01base`). The loader's own time, before Linux, is not measured.
+Not tried: the other unit, a whole card made with it, `--bl31 1.37`, sleep, long runs.
 
 `--loader pockette` puts a loader in the same three places that a release can carry (`image/loader/`):
 
