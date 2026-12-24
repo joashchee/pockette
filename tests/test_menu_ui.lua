@@ -98,6 +98,7 @@ local function labels(opt)
 end
 local plain = labels({})
 check("no Developer group, lab or pad test by default", not plain.Developer and not plain["Speaker lab"] and not plain["Kernel log"] and not plain["Pad test (Pong)"])
+check("File transfer is a top item that runs the text menu's screen", plain["File transfer"])
 check("the developer file shows them", labels({ developer = true, pong = true })["Speaker lab"] and labels({ pong = true })["Pad test (Pong)"])
 check("toast icons", model.toastIcon("Battery low: 15%") == "icon.sys.battery" and model.toastIcon("x", true) == "icon.sys.warning")
 for _, n in ipairs({ "icon.sys.warning", "icon.sys.bug", "icon.sys.datacard", "icon.sys.sound" }) do check("glyph " .. n, T.glyph(n)[1] ~= 63) end

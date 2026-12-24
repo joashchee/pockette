@@ -648,8 +648,23 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Try Packages on a unit with a USB Ethernet adapter (needs a card image of the 2026-12-16 19:56 graphics image, or a newer one).
 - [ ] [L] System updates with rollback (r3i6nos had them): the image is one read-only filesystem, so this needs a design first.
 
+**Files without taking the card out** (the maintainer, 2026-12-24, to spare the card slots)
+
+- [x] **File transfer** (2026-12-24, `docs/FILE-TRANSFER.md`): the cards' files in any browser over a USB Ethernet adapter, behind a PIN, while its
+  screen is open. Tests on a computer, the page used in Chrome on a Mac. No image built with it; not run on a unit.
+- [ ] [S] On the unit: File transfer over the USB Ethernet adapter from a Mac, a Windows PC and a phone: a 1 GB file (time, heat), a folder of many small
+  files, the cable pulled half way, the data card taken out, B while files move; does the done tone come once.
+- [ ] [S] `tools/keep-reports.sh` over the network (the SSH switch): a unit's reports without its card. After it, a report no longer needs a card out.
+- [ ] [M] A QR code of the address on File transfer's screen, for phones, and a name (`pockette.local`) beside the address.
+- [ ] [L] **One cable to a computer:** the same page over the USB-C port. In this order: the port's 5 V (`vcc_host`, GPIO0_B7, always on in our tree)
+  made switchable and **off first**, since a computer brings its own; the port made a device by hand (it cannot sense a computer); on radio boards
+  the radio told to let go of the data lines (section A); a network link the computer knows (CDC-NCM; Windows 10 has no driver); addresses. A USB-A to
+  USB-C cable only. Not possible on boards with a USB hub inside. No headset or adapter in the port meanwhile. Waits on the radio item's unit run.
+- The biggest saver of card swaps is *System updates with rollback* (above): an image without a reflash.
+
 - [x] **Screen mirror** (`docs/SCREEN-MIRROR.md`): `pockette-mirror`, the viewer page, Settings > Screen mirror (`tests/test_mirror.py`).
 - [ ] [S] Try the mirror on a unit with a theme app and a USB Ethernet adapter.
+- [ ] [S] Screen mirror and Packages are only in the text menu (seen 2026-12-24): give them a place in the graphical one.
 - [ ] [M] Mirror Pockette's own menu too (it draws on the console, not through the theme).
 
 - [x] **IO Checker** (`apps/io-checker/`, `docs/IO-CHECKER.md`): ported, both versions' tests pass on a computer.

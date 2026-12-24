@@ -1,0 +1,833 @@
+#!/usr/bin/env python3
+"""pockette-transfer - the cards' files in any web browser on the same network (docs/FILE-TRANSFER.md).
+
+    pockette-transfer serve (--iface NAME | --bind ADDR) [--port N] [--with-parent]   run until stopped (the menu's File transfer screen)
+    pockette-transfer status                                                          what it is doing, or "not running"
+    pockette-transfer list                                                            the network interfaces that have an IPv4 address
+
+It runs only while the menu's screen is open, listens only on the chosen interface's address, and shows only the open cards. A person signs in with
+the PIN on the unit's screen, new each time. An upload goes to a hidden part file on the same card and gets its name only when all of it has
+arrived and is written out, so a pulled cable leaves nothing that looks like a whole file. Nothing is replaced unless the person says so.
+Paths are walked one name at a time from the card's root without following links, so a request cannot leave the card.
+
+Standard library only. For tests: PK_TRANSFER_DIR (the state), PK_TRANSFER_PAGE, PK_ROMS, PK_ROMS2, PK_MOUNTS, PK_SYS_NET.
+"""
+
+import argparse
+import base64
+import errno
+import fcntl
+import hashlib
+import hmac
+import http.server
+import json
+import os
+import re
+import secrets
+import signal
+import socket
+import socketserver
+import stat
+import struct
+import sys
+import threading
+import time
+import urllib.parse
+from pathlib import Path
+
+DIR = Path(os.environ.get("PK_TRANSFER_DIR", "/run/pockette/transfer"))
+PAGE = Path(os.environ.get("PK_TRANSFER_PAGE", "/usr/share/pockette/transfer/page.html"))
+SYS_NET = Path(os.environ.get("PK_SYS_NET", "/sys/class/net"))
+MOUNTS = os.environ.get("PK_MOUNTS", "/proc/mounts")
+CARDS = (("games", "Games card", os.environ.get("PK_ROMS", "/roms")), ("data", "Data card", os.environ.get("PK_ROMS2", "/roms2")))
+PARTS = ".pockette-part"            # uploads on their way, at the card's root
+CHUNK = 256 * 1024
+FLUSH_EVERY = 32 * 1024 * 1024      # written out this often, so the end of a big file is not one long wait
+KEEP_FREE = 16 * 1024 * 1024
+FAT_MAX = 4 * 1024 ** 3 - 1
+IDLE_S = 60                         # a connection with no progress for this long is dropped
+MAX_CONNECTIONS = 12
+TRIES, LOCK_S = 5, 30               # wrong PINs in a row, then a wait for everyone
+JUNK = {".ds_store", "thumbs.db", "desktop.ini", ".spotlight-v100", ".trashes", ".fseventsd", ".temporaryitems", "system volume information", PARTS}
+DIRFLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+class Refused(Exception):
+    """An answer the person can act on: the HTTP status, the words, and a short code for the page."""
+
+    def __init__(self, status, text, code=""):
+        super().__init__(text)
+        self.status, self.text, self.code = status, text, code
+
+
+def why(e):
+    """An OSError in words."""
+    return {
+        errno.ENOSPC: "The card is full.", errno.EROFS: "The card is read-only.", errno.EIO: "The card did not answer (read or write error).",
+        errno.ENOENT: "It is no longer there.", errno.ENODEV: "The card was taken out.", errno.ENAMETOOLONG: "The name is too long.",
+        errno.EINVAL: "The card does not accept that name.", errno.EFBIG: "The file is too big for this card.",
+    }.get(e.errno, "The card gave an error: %s." % (e.strerror or e))
+
+
+# ---- names and paths ------------------------------------------------------------------------------------------------------------------
+
+def check_name(name):
+    """A name a card can hold (exFAT and FAT's rules, also on ext4, so the card stays readable elsewhere)."""
+    if not name or name in (".", ".."):
+        raise Refused(400, "That name cannot be used.", "name")
+    if re.search(r'[\x00-\x1f"*/:<>?\\|]', name):
+        raise Refused(400, 'A name cannot contain " * / : < > ? \\ or |.', "name")
+    if name[-1] in ". ":
+        raise Refused(400, "A name cannot end with a dot or a space.", "name")
+    try:
+        if len(name.encode("utf-16-le")) > 510 or len(name.encode()) > 255:
+            raise Refused(400, "That name is too long.", "name")
+    except UnicodeEncodeError:
+        raise Refused(400, "That name cannot be used.", "name")
+    return name
+
+
+def split_path(text, new=False):
+    """The names of a path inside a card. new: the last one is about to be made, so it must be a good name."""
+    parts = [p for p in text.split("/") if p]
+    for p in parts:
+        if p in (".", "..") or "\0" in p or p.lower() == PARTS:
+            raise Refused(400, "That path cannot be used.", "path")
+    if new:
+        if not parts:
+            raise Refused(400, "That name cannot be used.", "name")
+        for p in parts:
+            check_name(p)
+    return parts
+
+
+class Card:
+    """One open card. Every request opens it afresh, so nothing keeps it busy between requests, and a card taken out is noticed."""
+
+    def __init__(self, key, label, path, fs):
+        self.key, self.label, self.path, self.fs = key, label, path, fs
+        self.dev = os.stat(path).st_dev
+
+    def open_dir(self, parts, make=False):
+        """A descriptor of the folder; the caller closes it."""
+        try:
+            fd = os.open(self.path, DIRFLAGS)
+        except OSError:
+            raise Refused(410, "The %s is not open any more." % self.label.lower(), "card")
+        try:
+            if os.fstat(fd).st_dev != self.dev:
+                raise Refused(410, "The %s was taken out." % self.label.lower(), "card")
+            for p in parts:
+                if make:
+                    try:
+                        os.mkdir(p, 0o755, dir_fd=fd)
+                    except FileExistsError:
+                        pass
+                try:
+                    nxt = os.open(p, DIRFLAGS, dir_fd=fd)
+                except OSError as e:
+                    if e.errno in (errno.ENOTDIR, errno.ELOOP):
+                        raise Refused(409, "“%s” is a file, not a folder." % p, "path")
+                    raise
+                os.close(fd)
+                fd = nxt
+                if os.fstat(fd).st_dev != self.dev:
+                    raise Refused(400, "That path cannot be used.", "path")
+            return fd
+        except BaseException:
+            os.close(fd)
+            raise
+
+    def room(self):
+        v = os.statvfs(self.path)
+        return max(0, v.f_bavail * v.f_frsize - KEEP_FREE), v.f_blocks * v.f_frsize
+
+    def sweep(self):
+        """Remove part files an earlier run left (a power cut): only ours, only in our own folder."""
+        try:
+            fd = os.open(self.path, DIRFLAGS)
+        except OSError:
+            return
+        try:
+            pf = os.open(PARTS, DIRFLAGS, dir_fd=fd)
+            try:
+                for name in os.listdir(pf):
+                    if re.fullmatch(r"[0-9a-f]{16}\.part", name):
+                        os.unlink(name, dir_fd=pf)
+            finally:
+                os.close(pf)
+            os.rmdir(PARTS, dir_fd=fd)
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
+
+
+def find_cards(any_folder=False):
+    """The cards that are open now: mounted, never the empty folder of a closed one (any_folder: tests)."""
+    mounted = {}
+    try:
+        with open(MOUNTS) as f:
+            for line in f:
+                w = line.split()
+                if len(w) >= 3:
+                    mounted[w[1]] = w[2]
+    except OSError:
+        pass
+    out = {}
+    for key, label, path in CARDS:
+        if path in mounted or (any_folder and os.path.isdir(path)):
+            try:
+                out[key] = Card(key, label, path, mounted.get(path, "exfat"))
+            except OSError:
+                pass
+    return out
+
+
+def lstat_at(name, fd):
+    try:
+        return os.stat(name, dir_fd=fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+
+
+# ---- what the unit's screen shows ---------------------------------------------------------------------------------------------------
+
+class State:
+    """What is going on, written to DIR/info for the menu: at most twice a second while files move, not at all at rest."""
+
+    def __init__(self, fixed):
+        self.fixed = fixed
+        self.cond = threading.Condition()
+        self.active, self.next_id = {}, 0
+        self.files = self.failed = self.signed_in = 0
+        self.last = ""
+        self.dirty = self.closed = False
+
+    def begin(self, name, total):
+        with self.cond:
+            self.next_id += 1
+            self.active[self.next_id] = [name, 0, total]
+            self._touch()
+            return self.next_id
+
+    def moved(self, ident, n):
+        with self.cond:
+            self.active[ident][1] += n
+            self._touch()
+
+    def end(self, ident, ok, error=""):
+        with self.cond:
+            self.active.pop(ident, None)
+            if ok:
+                self.files += 1
+            else:
+                self.failed += 1
+                self.last = error
+            self._touch()
+
+    def sign_in(self):
+        with self.cond:
+            self.signed_in += 1
+            self._touch()
+
+    def _touch(self):
+        self.dirty = True
+        self.cond.notify()
+
+    def text(self):
+        plain = lambda s: "".join(c if " " <= c <= "~" else "?" for c in s)
+        name, done, total = next(iter(self.active.values()), ("", 0, 0))
+        d = dict(self.fixed, signed_in=self.signed_in, active=len(self.active), name=plain(name), done_kb=done // 1024,
+                 total_kb=(total + 1023) // 1024, files=self.files, failed=self.failed, last=plain(self.last))
+        return "".join("%s=%s\n" % kv for kv in d.items())
+
+    def write(self):
+        tmp = DIR / "info.tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # it holds the PIN
+        with os.fdopen(fd, "w") as f:
+            f.write(self.text())
+        os.replace(tmp, DIR / "info")
+
+    def run(self):
+        while True:
+            with self.cond:
+                while not self.dirty and not self.closed:
+                    self.cond.wait()
+                if self.closed:
+                    return
+                self.dirty = False
+                try:
+                    self.write()
+                except OSError:
+                    pass
+            time.sleep(0.5)
+
+    def close(self):
+        with self.cond:
+            self.closed = True
+            self.cond.notify()
+
+
+class Door:
+    """The PIN. Wrong ones are counted for everyone together, so many addresses gain nothing."""
+
+    def __init__(self, pin):
+        self.pin, self.token = pin, secrets.token_urlsafe(24)
+        self.lock = threading.Lock()
+        self.wrong, self.until = 0, 0.0
+
+    def try_pin(self, pin):
+        with self.lock:
+            left = self.until - time.monotonic()
+            if left > 0:
+                raise Refused(429, "Too many wrong PINs. Try again in %d seconds." % (int(left) + 1), "wait")
+            if hmac.compare_digest(str(pin).encode("utf-8", "replace"), self.pin.encode()):
+                self.wrong = 0
+                return self.token
+            self.wrong += 1
+            if self.wrong >= TRIES:
+                self.wrong, self.until = 0, time.monotonic() + LOCK_S
+            raise Refused(403, "That is not the PIN on the handheld's screen.", "pin")
+
+    def knows(self, cookie):
+        for part in (cookie or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == "pk" and hmac.compare_digest(v.encode("utf-8", "replace"), self.token.encode()):
+                return True
+        return False
+
+
+# ---- the web server -----------------------------------------------------------------------------------------------------------------
+
+def page_policy(body):
+    """The page's own script and style by their hashes: nothing else may run in it."""
+    def src(tag):
+        found = re.findall(rb"<" + tag + rb">(.*?)</" + tag + rb">", body, re.S)
+        return " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(x).digest()).decode() for x in found) or "'none'"
+    return ("default-src 'none'; script-src %s; style-src %s; connect-src 'self'; img-src data:; form-action 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'" % (src(b"script"), src(b"style")))
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "pockette"
+    sys_version = ""
+    timeout = IDLE_S
+
+    def log_message(self, *args):   # nothing is logged: no addresses, no names, no PIN
+        pass
+
+    # -- answers
+    def answer(self, status, body, kind="application/json", extra=()):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in extra:
+            self.send_header(k, v)
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def refuse(self, r):
+        if self.body_left:            # a body not read would be taken for the next request
+            self.close_connection = True
+        self.answer(r.status, {"error": r.text, "code": r.code})
+        if self.body_left:            # read a little of it, so the browser sees the answer and not a reset
+            self.connection.settimeout(2)
+            left = min(self.body_left, 4 * 1024 * 1024)
+            try:
+                while left > 0:
+                    got = self.rfile.read(min(left, CHUNK))
+                    if not got:
+                        break
+                    left -= len(got)
+            except OSError:
+                pass
+
+    def handle_any(self):
+        self.body_left = 0
+        try:
+            url = urllib.parse.urlsplit(self.path)
+            self.query = {k: v[-1] for k, v in urllib.parse.parse_qs(url.query, keep_blank_values=True, errors="strict").items()}
+            length = self.headers.get("Content-Length", "0")
+            if self.headers.get("Transfer-Encoding") or not re.fullmatch(r"\d{1,15}", length):
+                self.close_connection = True
+                raise Refused(411, "The size of the file must be said first.", "length")
+            self.body_left = int(length)
+            if self.headers.get("Host", "") not in self.server.hosts:   # a name that only points here (DNS rebinding)
+                raise Refused(421, "Open the address shown on the handheld.", "host")
+            if self.command not in ("GET", "HEAD") and self.headers.get("X-Pockette") != "1":   # another site cannot send this header
+                raise Refused(403, "This request did not come from the page.", "origin")
+            route = getattr(self, "%s_%s" % (self.command.lower(), url.path.strip("/").replace("/", "_") or "page"), None)
+            if route is None or not re.fullmatch(r"/|/api/[a-z]+", url.path):
+                raise Refused(404, "Not found.", "path")
+            if url.path not in ("/", "/api/login") and not self.server.door.knows(self.headers.get("Cookie")):
+                raise Refused(401, "Sign in with the PIN on the handheld's screen.", "login")
+            route()
+        except Refused as r:
+            self.refuse(r)
+        except UnicodeDecodeError:
+            self.refuse(Refused(400, "That name cannot be used.", "name"))
+        except (ConnectionError, socket.timeout):
+            self.close_connection = True
+        except OSError as e:
+            self.refuse(Refused(404 if e.errno == errno.ENOENT else 507 if e.errno == errno.ENOSPC else 500, why(e), "card"))
+
+    do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = handle_any
+
+    def body_json(self):
+        if self.body_left > 16384:
+            raise Refused(413, "That request is too long.", "length")
+        raw = self.rfile.read(self.body_left)
+        self.body_left = 0
+        try:
+            d = json.loads(raw)
+        except ValueError:
+            d = None
+        if not isinstance(d, dict):
+            raise Refused(400, "That request was not understood.", "request")
+        return d
+
+    def card(self, key=None):
+        c = self.server.cards.get(self.query.get("card", "") if key is None else key)
+        if not c:
+            raise Refused(410, "That card is not open.", "card")
+        return c
+
+    # -- the page and the PIN
+    def get_page(self):
+        try:
+            body = PAGE.read_bytes()
+        except OSError:
+            raise Refused(500, "The page is not installed on this unit.", "page")
+        self.answer(200, body, "text/html; charset=utf-8", [("Content-Security-Policy", page_policy(body))])
+
+    head_page = get_page
+
+    def post_api_login(self):
+        token = self.server.door.try_pin(self.body_json().get("pin", ""))
+        self.server.state.sign_in()
+        self.answer(200, {"ok": True}, extra=[("Set-Cookie", "pk=%s; Path=/; HttpOnly; SameSite=Strict" % token)])
+
+    # -- the cards
+    def get_api_cards(self):
+        out = []
+        for c in self.server.cards.values():
+            try:
+                os.close(c.open_dir([]))
+                free, size = c.room()
+                out.append({"card": c.key, "label": c.label, "free": free, "size": size})
+            except (Refused, OSError):
+                pass
+        self.answer(200, {"cards": out})
+
+    def get_api_list(self):
+        c = self.card()
+        fd = c.open_dir(split_path(self.query.get("path", "")))
+        items, hidden = [], 0
+        try:
+            with os.scandir(fd) as it:
+                for e in it:
+                    if e.name.lower() in JUNK or e.name.startswith("._"):
+                        continue
+                    try:
+                        e.name.encode()
+                        s = e.stat(follow_symlinks=False)
+                    except (UnicodeEncodeError, OSError):
+                        hidden += 1
+                        continue
+                    if stat.S_ISDIR(s.st_mode):
+                        items.append({"name": e.name, "dir": True, "time": int(s.st_mtime)})
+                    elif stat.S_ISREG(s.st_mode):
+                        items.append({"name": e.name, "size": s.st_size, "time": int(s.st_mtime)})
+                    else:
+                        hidden += 1
+        finally:
+            os.close(fd)
+        self.answer(200, {"items": items, "hidden": hidden, "free": c.room()[0]})
+
+    def post_api_folder(self):
+        d = self.body_json()
+        c, parts = self.card(d.get("card", "")), split_path(str(d.get("path", "")), new=True)
+        fd = c.open_dir(parts[:-1])
+        try:
+            os.mkdir(parts[-1], 0o755, dir_fd=fd)
+        except FileExistsError:
+            raise Refused(409, "“%s” is already there." % parts[-1], "exists")
+        finally:
+            os.close(fd)
+        self.answer(200, {"ok": True})
+
+    def delete_api_file(self):
+        c, parts = self.card(), split_path(self.query.get("path", ""))
+        if not parts:
+            raise Refused(400, "That path cannot be used.", "path")
+        fd = c.open_dir(parts[:-1])
+        try:
+            s = lstat_at(parts[-1], fd)
+            if s is None:
+                raise Refused(404, "It is no longer there.", "path")
+            if stat.S_ISDIR(s.st_mode):
+                try:
+                    os.rmdir(parts[-1], dir_fd=fd)
+                except OSError as e:
+                    if e.errno in (errno.ENOTEMPTY, errno.EEXIST):
+                        raise Refused(409, "“%s” is not empty. Delete what is in it first." % parts[-1], "full")
+                    raise
+            else:
+                os.unlink(parts[-1], dir_fd=fd)
+        finally:
+            os.close(fd)
+        self.answer(200, {"ok": True})
+
+    # -- files out and in
+    def get_api_file(self):
+        c, parts = self.card(), split_path(self.query.get("path", ""))
+        if not parts:
+            raise Refused(400, "That path cannot be used.", "path")
+        dfd = c.open_dir(parts[:-1])
+        try:
+            try:
+                fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
+            except OSError as e:
+                if e.errno == errno.ELOOP:
+                    raise Refused(400, "That path cannot be used.", "path")
+                raise
+        finally:
+            os.close(dfd)
+        s = os.fstat(fd)
+        if not stat.S_ISREG(s.st_mode):
+            os.close(fd)
+            raise Refused(400, "A folder cannot be downloaded: open it and choose files.", "path")
+        with os.fdopen(fd, "rb", buffering=0) as f:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(s.st_size))
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(parts[-1], safe=""))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            state, left, ok = self.server.state, s.st_size, False
+            ident = state.begin(parts[-1], s.st_size)
+            try:
+                while left > 0:
+                    buf = f.read(min(CHUNK, left))
+                    if not buf:
+                        break
+                    self.wfile.write(buf)
+                    left -= len(buf)
+                    state.moved(ident, len(buf))
+                ok = left == 0
+            except OSError:
+                pass
+            finally:
+                if not ok:
+                    self.close_connection = True   # the browser sees a short file, never a whole-looking one
+                state.end(ident, ok, "%s: the download stopped" % parts[-1])
+
+    head_api_file = get_api_file
+
+    def plan(self, c, parts, size, replace):
+        """Why this upload cannot be, or nothing. The folders on the way may not exist yet."""
+        if c.fs in ("vfat", "msdos") and size > FAT_MAX:
+            raise Refused(413, "“%s” is over 4 GB, the most this card's format (FAT32) can hold." % parts[-1], "big")
+        have = None
+        try:
+            fd = c.open_dir(parts[:-1])
+        except FileNotFoundError:
+            fd = None
+        if fd is not None:
+            try:
+                have = lstat_at(parts[-1], fd)
+            finally:
+                os.close(fd)
+        if have is not None and not stat.S_ISREG(have.st_mode):
+            raise Refused(409, "A folder named “%s” is already there." % parts[-1], "folder")
+        if have is not None and not replace:
+            raise Refused(409, "“%s” is already there." % parts[-1], "exists")
+        free = c.room()[0]
+        if size > free:
+            raise Refused(507, "Not enough room on the %s for “%s”." % (c.label.lower(), parts[-1]), "room")
+
+    def post_api_plan(self):   # asked before each upload: a refused upload would look like a broken connection to a browser
+        d = self.body_json()
+        size = d.get("size")
+        if not isinstance(size, int) or size < 0:
+            raise Refused(400, "That request was not understood.", "request")
+        self.plan(self.card(d.get("card", "")), split_path(str(d.get("path", "")), new=True), size, d.get("replace") is True)
+        self.answer(200, {"ok": True})
+
+    def put_api_file(self):
+        c, parts = self.card(), split_path(self.query.get("path", ""), new=True)
+        replace, size = self.query.get("replace") == "1", self.body_left
+        self.plan(c, parts, size, replace)
+        root = c.open_dir([])
+        part, pfd, state = secrets.token_hex(8) + ".part", None, self.server.state
+        ident, done, text = state.begin(parts[-1], size), False, "%s: the upload stopped" % parts[-1]
+        try:
+            with self.server.naming:   # another upload that ends now removes the folder when it is empty
+                try:
+                    os.mkdir(PARTS, 0o755, dir_fd=root)
+                except FileExistsError:
+                    pass
+                pfd = os.open(PARTS, DIRFLAGS, dir_fd=root)
+                fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=pfd)
+            with os.fdopen(fd, "wb", buffering=0) as f:
+                unwritten = 0
+                while self.body_left > 0:
+                    if self.server.stopping:
+                        raise ConnectionError()
+                    buf = self.rfile.read1(min(CHUNK, self.body_left))
+                    if not buf:
+                        raise ConnectionError()
+                    self.body_left -= len(buf)
+                    view = memoryview(buf)
+                    while view:
+                        view = view[f.write(view):]
+                    state.moved(ident, len(buf))
+                    unwritten += len(buf)
+                    if unwritten >= FLUSH_EVERY:
+                        os.fsync(fd)
+                        unwritten = 0
+                os.fsync(fd)
+            when = self.query.get("time", "")
+            if re.fullmatch(r"\d{1,11}", when):
+                try:
+                    os.utime(part, (int(when), int(when)), dir_fd=pfd)
+                except (OSError, OverflowError):
+                    pass
+            with self.server.naming:   # two uploads of one name: the second is asked about, not silently lost
+                self.plan(c, parts, 0, replace)
+                dfd = c.open_dir(parts[:-1], make=True)
+                try:
+                    os.rename(part, parts[-1], src_dir_fd=pfd, dst_dir_fd=dfd)
+                    try:
+                        os.fsync(dfd)
+                    except OSError:
+                        pass
+                finally:
+                    os.close(dfd)
+            done = True
+        except Refused as r:
+            text = r.text
+            raise
+        except ConnectionError:
+            raise
+        except socket.timeout:
+            raise
+        except OSError as e:
+            text = "%s: %s" % (parts[-1], why(e))
+            raise
+        finally:
+            if pfd is not None:
+                with self.server.naming:
+                    if not done:
+                        try:
+                            os.unlink(part, dir_fd=pfd)
+                        except OSError:
+                            pass
+                    os.close(pfd)
+                    try:
+                        os.rmdir(PARTS, dir_fd=root)   # only when no other upload is in it
+                    except OSError:
+                        pass
+            os.close(root)
+            state.end(ident, done, text)
+        self.answer(200, {"ok": True})
+
+
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, address, cards, door):
+        self.cards, self.door, self.state = cards, door, None
+        self.stopping, self.naming = False, threading.Lock()
+        self.open_lock, self.open = threading.Lock(), set()
+        super().__init__(address, Handler)
+        addr, port = self.server_address[:2]
+        self.hosts = {"%s:%d" % (addr, port)} | ({addr} if port == 80 else set())
+
+    def server_bind(self):   # HTTPServer's own asks the name server for our name, which can take many seconds
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+    def process_request(self, request, client_address):
+        with self.open_lock:
+            full = len(self.open) >= MAX_CONNECTIONS
+            if not full:
+                self.open.add(request)
+        if full:
+            self.shutdown_request(request)
+        else:
+            super().process_request(request, client_address)
+
+    def shutdown_request(self, request):
+        with self.open_lock:
+            self.open.discard(request)
+        super().shutdown_request(request)
+
+    def handle_error(self, request, client_address):   # a page that went away is not news
+        pass
+
+    def end_all(self):
+        """Stop taking requests, cut what is open, and wait a moment for uploads to remove their part files."""
+        self.stopping = True
+        t = threading.Thread(target=self.shutdown, daemon=True)
+        t.start()
+        while t.is_alive():   # the loop sleeps until a connection comes (so it costs nothing at rest): this is one
+            try:
+                socket.create_connection(self.server_address[:2], 0.5).close()
+            except OSError:
+                pass
+            t.join(0.05)
+        self.server_close()
+        with self.open_lock:
+            for s in self.open:
+                try:
+                    s.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+        end = time.monotonic() + 3
+        while self.state.active and time.monotonic() < end:
+            time.sleep(0.05)
+
+    block_on_close = False
+
+
+# ---- the network ----------------------------------------------------------------------------------------------------------------------
+
+def iface_addr(name):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        return socket.inet_ntoa(fcntl.ioctl(s.fileno(), 0x8915, struct.pack("256s", name.encode()[:15]))[20:24])   # SIOCGIFADDR
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
+def list_cmd(_args):
+    try:
+        names = sorted(p.name for p in SYS_NET.iterdir())
+    except OSError:
+        names = []
+    for name in names:
+        addr = None if name == "lo" else iface_addr(name)
+        if addr and not addr.startswith("127."):
+            print("%s\t%s" % (name, addr))
+    return 0
+
+
+# ---- commands ---------------------------------------------------------------------------------------------------------------------------
+
+def say(text):
+    print("pockette-transfer: " + text, file=sys.stderr)
+
+
+def running_pid():
+    try:
+        pid = int(re.search(r"^pid=(\d+)$", (DIR / "info").read_text(), re.M).group(1))
+        os.kill(pid, 0)
+        return pid
+    except (OSError, AttributeError, ValueError):
+        return None
+
+
+def serve(args):
+    parent = os.getppid()
+    addr = args.bind or iface_addr(args.iface)
+    if not addr:
+        say("%s has no IPv4 address (is the cable in?)" % args.iface)
+        return 2
+    if addr in ("0.0.0.0", "") or addr.startswith("127.") and not args.loopback:
+        say("it listens only on a chosen interface's address")
+        return 2
+    if running_pid():
+        say("already running")
+        return 3
+    cards = find_cards(any_folder=args.loopback)
+    if not cards:
+        say("no card is open")
+        return 5
+    for c in cards.values():
+        c.sweep()
+    pin = "%06d" % secrets.randbelow(10 ** 6)
+    door, httpd = Door(pin), None
+    for port in ([args.port] if args.port is not None else [80, 8080]):
+        try:
+            httpd = Server((addr, port), cards, door)
+            break
+        except OSError as e:
+            err = e
+    if httpd is None:
+        say("cannot listen on %s: %s" % (addr, err))
+        return 4
+    port = httpd.server_address[1]
+    url = "http://%s%s" % (addr, "" if port == 80 else ":%d" % port)
+    DIR.mkdir(parents=True, exist_ok=True)
+    state = httpd.state = State({"url": url, "pin": pin, "pid": os.getpid(), "cards": " + ".join(c.label for c in cards.values())})
+    stop = threading.Event()
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, lambda *_: stop.set())
+    state.write()
+    threading.Thread(target=state.run, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, args=(60,), daemon=True).start()
+    print(url, flush=True)
+    try:
+        if args.with_parent:
+            while not stop.wait(5):
+                if os.getppid() != parent:   # the screen that shows the PIN is gone
+                    break
+        else:
+            stop.wait()
+    finally:
+        httpd.end_all()
+        state.close()
+        for c in cards.values():
+            c.sweep()
+        for name in ("info", "info.tmp"):
+            try:
+                (DIR / name).unlink()
+            except OSError:
+                pass
+    return 0
+
+
+def status(_args):
+    if not running_pid():
+        print("not running")
+        return 1
+    print((DIR / "info").read_text(), end="")
+    return 0
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="pockette-transfer", description=__doc__.splitlines()[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("serve")
+    g = s.add_mutually_exclusive_group(required=True)
+    g.add_argument("--iface", help="the interface to listen on (its IPv4 address)")
+    g.add_argument("--bind", help="an address to listen on")
+    s.add_argument("--port", type=int, help="default 80, or 8080 when that is taken")
+    s.add_argument("--with-parent", action="store_true", help="stop when the program that started it ends")
+    s.add_argument("--loopback", action="store_true", help=argparse.SUPPRESS)   # tests: 127.0.0.1, and any folder is a card
+    s.set_defaults(fn=serve)
+    sub.add_parser("status").set_defaults(fn=status)
+    sub.add_parser("list").set_defaults(fn=list_cmd)
+    args = p.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

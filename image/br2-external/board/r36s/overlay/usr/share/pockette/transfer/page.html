@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Pockette files</title>
+<!-- The cards of a Pockette handheld, served by the handheld itself (pockette-transfer). Nothing here comes from the internet. -->
+<style>
+  :root { color-scheme: dark; --bg1: #2e3440; --bg2: #242933; --box1: #3b4252; --box2: #323948; --line: #4c566a; --fg: #eceff4; --dim: #aeb8c9;
+    --on1: #5e81ac; --on2: #4a6a92; --blue: #88c0d0; --red: #bf616a; --shade: rgba(0,0,0,.45); }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg1: #eceff4; --bg2: #dde3ec; --box1: #ffffff; --box2: #f1f4f9; --line: #c0c9d8; --fg: #2e3440; --dim: #55617a;
+      --on1: #5e81ac; --on2: #4a6a92; --blue: #2f6584; --shade: rgba(46,52,64,.3); }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { min-height: 100%; background: linear-gradient(var(--bg1), var(--bg2)) fixed; }
+  body { margin: 0 auto; max-width: 960px; padding: 16px 16px 9rem; color: var(--fg); font: 16px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  h1 { font-size: 1.1rem; margin: 0 0 12px; }
+  button, input { font: inherit; color: inherit; }
+  button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(var(--box1), var(--box2)); cursor: pointer; }
+  button:hover { border-color: var(--blue); }
+  button.main, button[aria-pressed=true] { color: #fff; border-color: var(--on2); background: linear-gradient(var(--on1), var(--on2)); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+  .grow { flex: 1; }
+  .dim { color: var(--dim); }
+  .box { border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(var(--box1), var(--box2)); }
+  #splash, #login { max-width: 22rem; margin: 18vh auto 0; padding: 24px; text-align: center; }
+  #pin { width: 100%; height: 56px; margin: 12px 0; text-align: center; font-size: 1.8rem; letter-spacing: .3em; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--bg2); }
+  #login button { width: 100%; }
+  #crumbs button { min-height: 36px; padding: 0 8px; }
+  #files { list-style: none; margin: 0; padding: 0; }
+  #files li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  #files li:last-child { border-bottom: 0; }
+  #files .name { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; border: 0; background: none; padding: 8px 4px; }
+  #files a.name { color: inherit; }
+  #cards { margin: 0; }
+  #files .size { white-space: nowrap; }
+  #files .del { min-width: 44px; padding: 0 10px; }
+  #empty { padding: 32px 16px; text-align: center; }
+  body.drop #list { outline: 3px dashed var(--blue); outline-offset: 4px; }
+  #work { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -6px 20px var(--shade); }
+  #work > div { max-width: 928px; margin: 0 auto; }
+  #now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  progress { width: 100%; height: 14px; accent-color: var(--on1); }
+  #errors { position: fixed; z-index: 9; top: 12px; left: 50%; transform: translateX(-50%); width: min(40rem, calc(100vw - 24px)); }
+  #errors .row { flex-wrap: nowrap; margin: 0 0 8px; padding: 10px 14px; color: #fff; background: linear-gradient(#bf616a, #9d4750); border-radius: 8px;
+    box-shadow: 0 8px 24px var(--shade); }
+  #errors button { color: #fff; background: rgba(0,0,0,.25); border-color: rgba(255,255,255,.5); }
+  dialog { max-width: min(34rem, calc(100vw - 24px)); color: var(--fg); padding: 20px; border: 1px solid var(--line); border-radius: 8px;
+    background: linear-gradient(var(--box1), var(--box2)); box-shadow: 0 12px 40px var(--shade); }
+  dialog::backdrop { background: var(--shade); }
+  dialog p { margin: 0 0 14px; overflow-wrap: anywhere; }
+  dialog input { width: 100%; height: 44px; margin: 0 0 14px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg2); }
+  dialog .row { margin: 0; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div id="splash" class="box"><h1>Pockette files</h1><div id="splashtext" role="status">Connecting to the handheld…</div></div>
+
+<form id="login" class="box" hidden>
+  <h1>Pockette files</h1>
+  <label for="pin">The PIN on the handheld's screen</label>
+  <input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" required>
+  <button class="main">Sign in</button>
+</form>
+
+<main id="main" hidden>
+  <h1>Pockette files</h1>
+  <div class="row"><div id="cards" class="row"></div><span class="grow"></span><span id="free" class="dim"></span></div>
+  <div class="row" id="crumbs"></div>
+  <div class="row">
+    <button id="up" class="main">Send files…</button>
+    <button id="updir">Send a folder…</button>
+    <button id="mk">New folder…</button>
+  </div>
+  <div id="list" class="box"><ul id="files"></ul><div id="empty" class="dim" hidden>Nothing here. Drop files or folders on this page to send them.</div></div>
+  <p id="note" class="dim" role="status"></p>
+  <input id="pick" type="file" multiple hidden><input id="pickdir" type="file" webkitdirectory hidden>
+</main>
+
+<div id="work" class="box" hidden><div>
+  <div class="row"><span id="now" class="grow"></span><button id="cancel">Stop</button></div>
+  <progress id="bar" max="1000" value="0" aria-label="Sent so far"></progress>
+  <div id="left" class="dim"></div>
+</div></div>
+<dialog id="ask"><form method="dialog"><p id="asktext"></p><input id="askname" hidden autocomplete="off"><div class="row" id="askrow"></div></form></dialog>
+<div id="errors" role="alert"></div>
+
+<script>
+"use strict";
+// ---- plain functions (tests/test_transfer_page.js runs these without a browser)
+function human(n) {
+  if (n < 1000) return n + " B";
+  var u = ["kB", "MB", "GB", "TB"], i = -1;
+  do { n /= 1000; i++; } while (n >= 999.5 && i < u.length - 1);
+  return (n < 9.95 ? n.toFixed(1) : Math.round(n)) + " " + u[i];
+}
+function howLong(s) {
+  if (!isFinite(s)) return "";
+  if (s < 60) return "about " + Math.max(1, Math.ceil(s / 5) * 5) + " s left";
+  if (s < 5400) return "about " + Math.round(s / 60) + " min left";
+  return "about " + (s / 3600).toFixed(1) + " h left";
+}
+function isJunk(path) {   // what a computer leaves in folders: never sent
+  return path.split("/").some(function (p) {
+    return /^\._/.test(p) || /^(\.DS_Store|Thumbs\.db|desktop\.ini|\.Spotlight-V100|\.Trashes|\.fseventsd|\.TemporaryItems|__MACOSX)$/i.test(p);
+  });
+}
+function join(a, b) { return a ? a + "/" + b : b; }
+function order(a, b) { return (b.dir ? 1 : 0) - (a.dir ? 1 : 0) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }); }
+
+// ---- the page
+function start() {
+  var $ = function (id) { return document.getElementById(id); };
+  var here = { card: "", path: "" }, cards = [], queue = [], working = false, xhr = null, stopped = false, sum = null, listing = 0;
+
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+
+  // An error floats above everything and stays until a key, a click or its OK.
+  function fail(text) {
+    var box = $("errors");
+    for (var i = 0; i < box.children.length; i++) if (box.children[i].firstChild.textContent === text) return;
+    var r = el("div", null, "row"), ok = el("button", "OK");
+    r.appendChild(el("span", text, "grow")); r.appendChild(ok); box.appendChild(r);
+    r.born = Date.now(); r.onclick = function () { r.remove(); };
+  }
+  function clearError(e) {
+    var r = $("errors").lastChild;
+    if (!r || Date.now() - r.born < 400) return false;
+    if (e.type === "keydown" && /^(Shift|Control|Alt|Meta|Tab)$/.test(e.key)) return false;
+    r.remove(); return true;
+  }
+  document.addEventListener("keydown", function (e) { if ($("errors").lastChild && clearError(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("pointerdown", function (e) { if (!$("errors").contains(e.target)) clearError(e); }, true);
+
+  var LOST = "Cannot reach the handheld. Is its File transfer screen still open, and its cable in?";
+  function api(method, what, query, body) {
+    var q = new URLSearchParams(query || {}).toString();
+    return fetch("/api/" + what + (q ? "?" + q : ""), { method: method, headers: { "X-Pockette": "1" }, body: body ? JSON.stringify(body) : undefined })
+      .catch(function () { throw { text: LOST, code: "lost" }; })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (r.ok) return d;
+          if (r.status === 401) signIn();
+          throw { text: d.error || "The handheld gave an error (" + r.status + ").", code: d.code || "" };
+        });
+      });
+  }
+  function show(id) { ["splash", "login", "main"].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function signIn() { show("login"); $("pin").value = ""; $("pin").focus(); }
+
+  // A question; resolves to the button's value ("" when it was closed). name: also asks for one. safe: the choice Enter takes when it does not.
+  function ask(text, buttons, name, safe) {
+    return new Promise(function (done) {
+      var d = $("ask"), row = $("askrow"), f = $("askname");
+      $("asktext").textContent = text; row.textContent = ""; f.hidden = name == null; f.value = name || "";
+      buttons.forEach(function (b, i) {
+        var e = el("button", b[1], i === buttons.length - 1 ? "main" : ""); e.value = b[0]; e.type = "submit";
+        row.appendChild(e);
+      });
+      f.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); d.close(buttons[buttons.length - 1][0]); } };
+      d.returnValue = "";
+      d.onclose = function () { done({ value: d.returnValue, name: f.value.trim() }); };
+      d.showModal(); (f.hidden ? row.querySelector("[value='" + safe + "']") : f).focus();   // Enter on a question never loses a file
+    });
+  }
+
+  // ---- looking around
+  function open(card, path) {
+    var mine = ++listing;
+    $("note").textContent = "Reading the card…";
+    return api("GET", "list", { card: card, path: path }).then(function (d) {
+      if (mine !== listing) return;
+      here = { card: card, path: path }; draw(d);
+      $("note").textContent = d.hidden ? d.hidden + " item(s) with names this page cannot show." : "";
+    }).catch(function (e) {
+      if (mine !== listing) return;
+      $("note").textContent = "";
+      if (e.code !== "login") fail(e.text);
+      if (path && e.code !== "login" && e.code !== "lost") return open(card, path.split("/").slice(0, -1).join("/"));
+    });
+  }
+  function draw(d) {
+    var box = $("cards"); box.textContent = "";
+    cards.forEach(function (c) {
+      var b = el("button", c.label); b.setAttribute("aria-pressed", String(c.card === here.card)); b.onclick = function () { open(c.card, ""); }; box.appendChild(b);
+    });
+    $("free").textContent = human(d.free) + " free";
+    var cr = $("crumbs"), at = ""; cr.textContent = "";
+    var label = (cards.filter(function (c) { return c.card === here.card; })[0] || {}).label;
+    [label].concat(here.path ? here.path.split("/") : []).forEach(function (p, i) {
+      if (i) { cr.appendChild(el("span", "/", "dim")); at = join(at, p); }
+      var to = at, b = el("button", p); b.onclick = function () { open(here.card, to); }; cr.appendChild(b);
+    });
+    var ul = $("files"); ul.textContent = "";
+    d.items.sort(order).forEach(function (it) {
+      var li = el("li"), full = join(here.path, it.name), n;
+      if (it.dir) { n = el("button", it.name + "/", "name"); n.onclick = function () { open(here.card, full); }; }
+      else {
+        n = el("a", it.name, "name"); n.setAttribute("download", it.name);
+        n.href = "/api/file?" + new URLSearchParams({ card: here.card, path: full });
+      }
+      li.appendChild(n); li.appendChild(el("span", it.dir ? "folder" : human(it.size), "size dim"));
+      var x = el("button", "✕", "del"); x.title = "Delete"; x.setAttribute("aria-label", "Delete " + it.name);
+      x.onclick = function () {
+        ask("Delete “" + it.name + "” from the card? This cannot be undone.", [["", "Keep it"], ["yes", "Delete"]], null, "").then(function (a) {
+          if (a.value !== "yes") return;
+          api("DELETE", "file", { card: here.card, path: full }).then(function () { open(here.card, here.path); }, function (e) { fail(e.text); });
+        });
+      };
+      li.appendChild(x); ul.appendChild(li);
+    });
+    $("empty").hidden = d.items.length > 0;
+  }
+
+  // ---- sending
+  function add(list) {   // list: [{file, path}] under the folder on screen
+    list = list.filter(function (x) { return !isJunk(x.path); });
+    if (!list.length) return;
+    if (!working) { sum = { files: 0, sent: 0, bytes: 0, total: 0, all: "", t0: Date.now(), failed: 0, skipped: 0, card: here.card }; stopped = false; }
+    list.forEach(function (x) { sum.total += x.file.size; sum.files++; queue.push({ file: x.file, card: here.card, path: join(here.path, x.path) }); });
+    if (!working) { working = true; $("work").hidden = false; next(); }
+  }
+  function progress(name, got) {
+    var done = sum.bytes + got, s = (Date.now() - sum.t0) / 1000;
+    $("now").textContent = "Sending " + Math.min(sum.sent + 1, sum.files) + " of " + sum.files + ": " + name;
+    $("bar").value = sum.total ? Math.min(1000, 1000 * done / sum.total) : 1000;
+    var rate = s > 2 ? done / s : 0;
+    $("left").textContent = human(done) + " of " + human(sum.total) + (rate ? ", " + human(rate) + "/s, " + howLong((sum.total - done) / rate) : "");
+  }
+  function next() {
+    var job = queue[0];
+    if (!job || stopped) return finish();
+    progress(job.path, 0);
+    one(job, false).then(function (how) { if (how === "skip") sum.skipped++; }, function (e) {
+      sum.failed++;
+      if (e.code === "stop") return;
+      fail(e.text);
+      if (/^(lost|login|card|room)$/.test(e.code)) stopped = true;   // the rest would fail the same way
+    }).then(function () { queue.shift(); sum.sent++; sum.bytes += job.file.size; next(); });
+  }
+  function one(job, replace) {
+    return api("POST", "plan", null, { card: job.card, path: job.path, size: job.file.size, replace: replace || sum.all === "replace" }).then(function () {
+      return send(job, replace || sum.all === "replace");
+    }, function (e) {
+      if (e.code !== "exists") throw e;
+      if (sum.all === "skip") return "skip";
+      var more = queue.length > 1;
+      return ask(e.text + " Replace it?", (more ? [["skipall", "Skip all"], ["all", "Replace all"]] : []).concat([["skip", "Skip"], ["replace", "Replace"]]), null, "skip").then(function (a) {
+        if (a.value === "all") sum.all = "replace";
+        if (a.value === "skipall") sum.all = "skip";
+        return a.value === "all" || a.value === "replace" ? one(job, true) : "skip";
+      });
+    });
+  }
+  function send(job, replace) {
+    return new Promise(function (ok, no) {
+      if (stopped) return no({ text: "", code: "stop" });
+      xhr = new XMLHttpRequest();
+      var q = { card: job.card, path: job.path }; if (replace) q.replace = "1";
+      if (job.file.lastModified > 0) q.time = Math.floor(job.file.lastModified / 1000);
+      xhr.open("PUT", "/api/file?" + new URLSearchParams(q)); xhr.setRequestHeader("X-Pockette", "1");
+      xhr.upload.onprogress = function (e) { progress(job.path, e.loaded); };
+      xhr.upload.onload = function () { $("left").textContent = "Writing it to the card…"; };
+      xhr.onload = function () {
+        var d = {}; try { d = JSON.parse(xhr.responseText); } catch (x) { /* the status says enough */ }
+        if (xhr.status === 200) return ok();
+        if (xhr.status === 401) signIn();
+        no({ text: d.error || "The handheld gave an error (" + xhr.status + ").", code: d.code || "" });
+      };
+      xhr.onerror = function () { no({ text: "“" + job.path + "” was not sent. " + LOST, code: "lost" }); };
+      xhr.onabort = function () { no({ text: "", code: "stop" }); };
+      xhr.send(job.file);
+    });
+  }
+  function finish() {
+    var n = sum.sent - sum.failed - sum.skipped, rest = queue.length;
+    queue = []; working = false; xhr = null; $("work").hidden = true;
+    var text = n + " of " + sum.files + " sent" + (sum.skipped ? ", " + sum.skipped + " skipped" : "") + (rest || sum.failed ? ", " + (rest + sum.failed) + " not sent" : "") + ".";
+    if ($("main").hidden) return;
+    open(here.card, here.path).then(function () { $("note").textContent = text; });
+  }
+  $("cancel").onclick = function () { stopped = true; if (xhr) xhr.abort(); };
+  window.addEventListener("beforeunload", function (e) { if (working) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---- files from the picker, and files and folders dropped on the page
+  function picked(input) { add([].map.call(input.files, function (f) { return { file: f, path: f.webkitRelativePath || f.name }; })); input.value = ""; }
+  $("up").onclick = function () { $("pick").click(); };
+  $("updir").onclick = function () { $("pickdir").click(); };
+  $("pick").onchange = $("pickdir").onchange = function () { picked(this); };
+  function walk(entry, base) {
+    if (entry.isFile) return new Promise(function (ok, no) { entry.file(function (f) { ok([{ file: f, path: join(base, f.name) }]); }, no); });
+    return new Promise(function (ok, no) {
+      var r = entry.createReader(), all = [];
+      (function more() { r.readEntries(function (some) { if (!some.length) return ok(all); all = all.concat([].slice.call(some)); more(); }, no); })();
+    }).then(function (all) {
+      return all.reduce(function (p, e) { return p.then(function (out) { return walk(e, join(base, entry.name)).then(function (x) { return out.concat(x); }); }); }, Promise.resolve([]));
+    });
+  }
+  var over = 0;
+  function dragging(e) { return !$("main").hidden && e.dataTransfer && [].indexOf.call(e.dataTransfer.types, "Files") >= 0; }
+  document.addEventListener("dragenter", function (e) { if (dragging(e)) { e.preventDefault(); over++; document.body.classList.add("drop"); } });
+  document.addEventListener("dragleave", function (e) { if (dragging(e) && --over <= 0) { over = 0; document.body.classList.remove("drop"); } });
+  document.addEventListener("dragover", function (e) { e.preventDefault(); });
+  document.addEventListener("drop", function (e) {
+    e.preventDefault(); over = 0; document.body.classList.remove("drop");
+    if (!dragging(e)) return;
+    var entries = [].map.call(e.dataTransfer.items, function (i) { return i.webkitGetAsEntry && i.webkitGetAsEntry(); }).filter(Boolean);
+    if (!entries.length) return add([].map.call(e.dataTransfer.files, function (f) { return { file: f, path: f.name }; }));
+    $("note").textContent = "Reading the folders…";
+    Promise.all(entries.map(function (x) { return walk(x, ""); })).then(function (l) { $("note").textContent = ""; add([].concat.apply([], l)); },
+      function () { $("note").textContent = ""; fail("The browser could not read what was dropped."); });
+  });
+  $("mk").onclick = function () {
+    ask("The new folder's name:", [["", "Cancel"], ["make", "Make it"]], "").then(function (a) {
+      if (a.value !== "make" || !a.name) return;
+      if (a.name.indexOf("/") >= 0) return fail('A name cannot contain " * / : < > ? \\ or |.');
+      api("POST", "folder", null, { card: here.card, path: join(here.path, a.name) }).then(function () { open(here.card, here.path); }, function (e) { fail(e.text); });
+    });
+  };
+
+  // ---- the first look: signed in already, or the PIN
+  function enter() {
+    return api("GET", "cards").then(function (d) {
+      cards = d.cards;
+      if (!cards.length) throw { text: "No card is open on the handheld.", code: "card" };
+      show("main");
+      var keep = cards.some(function (c) { return c.card === here.card; });
+      return open(keep ? here.card : cards[0].card, keep ? here.path : "");
+    });
+  }
+  $("login").onsubmit = function (e) {
+    e.preventDefault();
+    api("POST", "login", null, { pin: $("pin").value }).then(enter).catch(function (x) { fail(x.text); $("pin").select(); });
+  };
+  enter().catch(function (e) { if (e.code !== "login") { $("splashtext").textContent = e.text; fail(e.text); } });
+}
+if (typeof document !== "undefined") start();
+</script>
+</body>
+</html>

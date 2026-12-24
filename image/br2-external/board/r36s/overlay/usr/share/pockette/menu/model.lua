@@ -64,6 +64,7 @@ function M.items(apps, opt)
     games(opt.games or {}),
     run("DOS", "DOS", "icon.file.exec", "programs and the DOS prompt"),
     run("Files", "NTTFiles", "icon.file.folder", "NTTFiles, the file manager"),
+    run("File transfer", nil, "icon.sys.upload", "to and from a computer or phone"),
     run("PlayFont", "PlayFont", "icon.file.music", "play a SoundFont"),
     run("Hydrolik", "Hydrolik", "icon.file.music", "play your music"),
     group("Apps", "icon.sys.packages", "added from pockette/install", added),

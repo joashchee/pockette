@@ -5,6 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **File transfer:** send files and folders to the cards, and get them back, from any web browser on the same network, with a PIN from the handheld's
+  screen. Needs a USB Ethernet adapter. A cut transfer leaves no half files. Tested on a computer only, not run on a unit.
 - **Device Calibration is taken out:** on a unit it found nothing to change and froze in its GPU stage. The battery run-down stays, now under
   *Settings > Battery* with *Run-down results* (not run on a unit).
 

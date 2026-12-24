@@ -21,7 +21,7 @@ TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics 
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check|USB devices"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|Screen mirror|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|File transfer|Screen mirror|Boot card >"
 PACKAGES="Check for updates|Get from the network"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Battery run-down|Run-down results|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
@@ -885,6 +885,67 @@ pkg_add() {
     _n=$CHOICE; pkg_job "Getting $_n..." get "$_n" || return 0
   done
 }
+net_find() {   # net_find PROGRAM: $_ml = its list of interfaces with an address, asking for one over the USB Ethernet adapter; false (said) when none
+  ip link set lo up 2>/dev/null
+  _ml=$("$1" list 2>/dev/null)
+  if [ -z "$_ml" ] && [ -d "$R/sys/class/net/eth0" ]; then
+    ip link set eth0 up 2>/dev/null; udhcpc -i eth0 -n -q -t 5 >/dev/null 2>&1; _ml=$("$1" list 2>/dev/null)
+  fi
+  [ -n "$_ml" ] && return 0
+  pockette-cue error; cls; echo "No network. Plug in a USB Ethernet adapter"; echo "with its cable, and try again."; echo; echo "Press a button."; wait_key; return 1
+}
+xfer_read() {   # what pockette-transfer says it is doing
+  X_URL=; X_PIN=; X_CARDS=; X_IN=0; X_ACT=0; X_NAME=; X_DONE=0; X_TOT=0; X_FILES=0; X_FAIL=0; X_LAST=
+  [ -r "$RUN/transfer/info" ] || return 1
+  while IFS='=' read -r _k _v; do
+    case $_k in signed_in|active|done_kb|total_kb|files|failed) case $_v in ''|*[!0-9]*) _v=0;; esac;; esac
+    case $_k in url) X_URL=$_v;; pin) X_PIN=$_v;; cards) X_CARDS=$_v;; signed_in) X_IN=$_v;; active) X_ACT=$_v;; name) X_NAME=$_v;;
+      done_kb) X_DONE=$_v;; total_kb) X_TOT=$_v;; files) X_FILES=$_v;; failed) X_FAIL=$_v;; last) X_LAST=$_v;; esac
+  done < "$RUN/transfer/info"
+  [ -n "$X_URL" ] && [ -n "$X_PIN" ]
+}
+file_transfer() {   # the cards' files in a browser on the same network, while this screen is open (docs/FILE-TRANSFER.md)
+  if ! have pockette-transfer || ! have python3; then cls; echo "File transfer: not in this image."; echo; echo "Press a button."; wait_key; return 0; fi
+  cls; echo "File transfer: looking for the network..."
+  net_find pockette-transfer || return 0
+  case $_ml in
+    *"$NL"*) menu_list "File transfer over" "$(printf '%s\n' "$_ml" | awk -F'\t' '{ printf "%s%s %s", (NR > 1 ? "|" : ""), $1, $2 }')"; [ -n "$CHOICE" ] || return 0; _if=${CHOICE%% *} ;;
+    *) _if=${_ml%%"$TAB"*} ;;
+  esac
+  cls; echo "File transfer: starting..."; rm -f "$RUN/transfer/info"
+  pockette-transfer serve --iface "$_if" --with-parent > /dev/null 2> "$RUN/transfer.err" & _xp=$!
+  _n=0; while ! xfer_read && kill -0 "$_xp" 2>/dev/null && [ "$_n" -lt 100 ]; do nap 0.1; _n=$((_n+1)); done
+  if ! xfer_read; then
+    kill "$_xp" 2>/dev/null; wait "$_xp" 2>/dev/null; pockette-cue error; cls; echo "File transfer did not start:"; echo
+    sed 's/^pockette-transfer: //' "$RUN/transfer.err" | tail -n 3; echo; echo "Press a button."; wait_key; return 0
+  fi
+  pockette-cue 'done'; cls; echo "File transfer"; echo; echo "On a computer or phone on the same network, open"; echo
+  printf '    \033[1m%s\033[0m\n' "$X_URL"; echo; echo "and type this PIN:"; echo; printf '    \033[1m%s\033[0m\n' "$X_PIN"; echo; echo "It reaches: $X_CARDS"
+  _busy=0; _calm=0; _seen=0; _ferr=; _leave=
+  while :; do
+    if ! xfer_read; then pockette-cue error; cls; echo "File transfer ended by itself:"; tail -n 3 "$RUN/transfer.err"; echo; echo "Press a button."; wait_key; break; fi
+    if [ "$X_FAIL" -gt "$_seen" ]; then _seen=$X_FAIL; _ferr=${X_LAST:-A file was not sent.}; pockette-cue error; fi
+    if [ "$X_ACT" -gt 0 ]; then
+      [ "$_busy" = 1 ] || { _busy=1; _t0=$(now_cs); }; _calm=0
+      progress_bar 17 "$X_DONE" "$X_TOT" "$X_NAME   $((X_DONE / 1024)) of $((X_TOT / 1024)) MB"
+      [ "$(now_cs)" -ge "$_t0" ] && { pockette-cue working; _t0=$(( $(now_cs) + 400 )); }
+    elif [ "$_busy" = 1 ]; then   # nothing for two looks: the last file is through, not just the gap before the next
+      _calm=$((_calm+1)); if [ "$_calm" -ge 2 ]; then _busy=0; [ -n "$_ferr" ] || pockette-cue 'done'; at 17 1; printf '\033[K'; at 18 1; printf '\033[K'; fi
+    fi
+    at 15 1; if [ "$X_IN" -gt 0 ]; then printf 'Signed in. Files done: %s' "$X_FILES"; else printf 'Waiting for someone to sign in.'; fi; printf '\033[K'
+    at 20 1; [ -z "$_ferr" ] || printf '\033[97;41m %s \033[0m' "$(printf '%s' "$_ferr" | cut -c1-$((COLS-3)))"; printf '\033[K'
+    if [ -n "$_leave" ]; then footer "Files are still moving.   A stop them and leave   B stay"
+    elif [ -n "$_ferr" ]; then footer "Any button: seen it"
+    else footer "B close (the page stops working then)"; fi
+    if [ "$X_ACT" -gt 0 ]; then wait_key 1; else wait_key 2; fi
+    [ "$EOF_SEEN" = 1 ] && break
+    [ -n "$KEY" ] || continue
+    if [ -n "$_leave" ]; then [ "$KEY" = a ] && break; _leave=
+    elif [ -n "$_ferr" ]; then _ferr=
+    elif [ "$KEY" = b ]; then xfer_read; if [ "$X_ACT" -gt 0 ]; then _leave=1; else break; fi; fi
+  done
+  kill "$_xp" 2>/dev/null; wait "$_xp" 2>/dev/null; return 0
+}
 screen_mirror() {   # the screen of apps drawn with the theme, as a web page on a computer (docs/SCREEN-MIRROR.md)
   have pockette-mirror || { cls; echo "Screen mirror: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
   if _ms=$(pockette-mirror status 2>/dev/null) && [ "$_ms" != "not running" ]; then
@@ -892,12 +953,7 @@ screen_mirror() {   # the screen of apps drawn with the theme, as a web page on 
     while :; do wait_key; case $KEY in a) pockette-mirror stop >/dev/null 2>&1; return 0;; b) return 0;; esac; [ "$EOF_SEEN" = 1 ] && return 0; done
   fi
   cls; echo "Screen mirror: looking for the network..."
-  ip link set lo up 2>/dev/null
-  _ml=$(pockette-mirror list 2>/dev/null)
-  if [ -z "$_ml" ] && [ -d "$R/sys/class/net/eth0" ]; then
-    ip link set eth0 up 2>/dev/null; udhcpc -i eth0 -n -q -t 5 >/dev/null 2>&1; _ml=$(pockette-mirror list 2>/dev/null)
-  fi
-  if [ -z "$_ml" ]; then pockette-cue error; cls; echo "No network. Plug in a USB Ethernet adapter"; echo "with its cable, and try again."; echo; echo "Press a button."; wait_key; return 0; fi
+  net_find pockette-mirror || return 0
   menu_list "Mirror over" "$(printf '%s\n' "$_ml" | awk -F'\t' '{ printf "%s%s %s", (NR > 1 ? "|" : ""), $1, $2 }')"; [ -n "$CHOICE" ] || return 0
   if pockette-mirror start --iface "${CHOICE%% *}" > "$RUN/mirror.txt" 2>&1; then
     pockette-cue 'done'; cls; echo "Open in a browser on the same network:"; echo; cat "$RUN/mirror.txt"
@@ -967,6 +1023,7 @@ do_item() {   # do_item NAME: what each item does
     "Clear battery history") battery_clear ;;
     "Power off") confirm "Power off" && { sync; ui_stop; poweroff; } ;;
     "Restart") confirm "Restart" && { sync; ui_stop; echo "Restarting. If the screen stays dark, hold power until off."; reboot; } ;;   # through the RK817 since kernel patch 0017
+    "File transfer") file_transfer ;;
     "Screen mirror") screen_mirror ;;
     "Packages >") sub_menu Packages "$PACKAGES" ;;
     "Check for updates") pkg_updates ;;
