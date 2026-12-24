@@ -38,6 +38,8 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   with that SoundFont. **Against the maintainer's Gravis set** (2026-12-24: Gravis's own `PLAYMIDI` 5.12 in DOSBox 0.74
   with GUS on, each part recorded alone and lined up, as DOSBox's clock drifts): at 0:05 the hits stand 3.4 dB further out of the band than with FluidR3 (+2.2 against -1.2 dB), at 0:42 no
   further (-8.6 against -8.5). 1:59 and 4:15 were not recorded.
+  **Closed** (2026-12-24): the hits missed at 1:14 and 2:47 are not in the file; the maintainer heard the same in DOSBox. Looking for them found the converter cutting 67 patches short
+  when a key was let go early (pianos, guitars, Ice Rain), fixed (make the `.sf2` again).
 - [x] **NTTFiles shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; not run on a unit): the voices, the limit, the notes cut short.
 - [x] **The maintainer's own Gravis patches on the handheld** (2026-12-24): `nttplay soundfont ULTRASND OUT.sf2` on a computer, and NTTFiles plays MIDI through a `.sf2` in its data folder. Within
   about 1 dB of Gravis's own player on the piano, bass, drums and hits of the first minute of `STRIVING.MID`. The patches are others' copyright: never in the image, a release or this repository.
