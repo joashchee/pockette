@@ -9,7 +9,9 @@ slow start.
 `pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) booted on the 2 GB unit (2026-12-17, `u-2c9ef08c`): menu, NTTFiles,
 PlayFont and the sound status view ran, reports landed on the data card, 0 kernel errors. Its budgets failed: 10.65 s to the menu (`S04data` 7.3 s of it), idle load 0.93, 119 MB, 1.64 W.
 Since then (2026-12-18, `next-15` and `next-16`): endings clean, the USB search and top bar marks work, PlayFont had no late buffers on USB.
-`pockette-0.0.17` (the newest, 2026-12-19: nttplay 0.2.3, mididos 0.4.0, LAUNCHER `f56e85e`) booted on the 2 GB unit the same day; its calibration froze in the
+**2026-12-24:** Pockette's own loader, with published source, started the 2 GB unit (section 4). `pockette-next-18` is built with it: 256 MIDI voices, nttplay 0.2.4, "Citadel at
+Dawn"; its image tests pass, not run on a unit yet.
+`pockette-0.0.17` (2026-12-19: nttplay 0.2.3, mididos 0.4.0, LAUNCHER `f56e85e`) booted on the 2 GB unit the same day; its calibration froze in the
 GPU stage and is taken out since. PlayFont 0.4.5 ran on a unit on our kernel (its report, 2026-12-19). For the next image: nttplay 0.2.4 is built.
 Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
@@ -111,6 +113,10 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
 **Battery while sound plays**
 
+- [ ] [M] **Screen off, music on** (asked 2026-12-24; seen in DavOS's music player): while sound plays, a short press of the power key turns the screen off and locks the buttons, and
+  the next one brings both back; with nothing playing it sleeps, as now, and held 2 s it powers off. In Pockette, not in each app, so Hydrolik, NTTFiles, PlayFont and DOS all have
+  it. Volume keys keep working. Settle first: how it knows sound plays (the PCM's own state, not only an app's clock hold), how the buttons are held back from the program, and whether
+  its drawing can stop too. The screen at 100 % drew 0.48 W more than at 20 % (1.92 against 1.44 W idle, `u-2c9ef08c`, 2026-12-19); off is not measured.
 - [x] **Battery run-down** (2026-12-19, `docs/CALIBRATION.md`): the discharge curve, shown in *Battery status*. Fake-part tests; not run on a unit.
   The rest of Device Calibration was taken out the same day: on the unit sound was clean from 600 MHz and the CPU right to 1416 MHz, so there was
   nothing to change, and it froze in its GPU stage.
@@ -923,10 +929,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   4000000 design (84 % health), and no temperature or cycle count). The history now keeps the current as a 14th field. Then run off the charger through
   20 %: do measurements appear (they need 10 % unbroken on `Discharging`; the gauge also says `Not charging` now and then, which restarts one), and is
   the middle one near the gauge's 3380 mAh? If not, what is its sign and unit?
-- [ ] [M] **"Not charging" while the charger is in:** Gizlet OS (`130676b`) and PaperPlane (patch 1017) both found that mainline's RK817 driver never sees the
-  charger on these boards and read the vendor's detect pin instead (GPIO0_B3; read 2026-12-24). It fits ours: 355 kept history samples say `Discharging` or
-  `Not charging`, never `Charging`. Check on the unit: `rk817-charger/online` with the charger
-  in and out. If it does not follow, a small kernel patch of our own; capacity measurements, which `Not charging` restarts, gain from it too.
+- [ ] [S] **"Not charging" while the charger is in** (was M: no driver patch is needed). The charger's detect pin, GPIO0_B3, as a `gpio-charger` node in our tree and
+  `CONFIG_CHARGER_GPIO=y` (ZyperOS and Andre Renaud do it so, read 2026-12-24); the menu, the battery page and the history then read its `online`. It fits ours: 355 kept history
+  samples say `Discharging` or `Not charging`, never `Charging`.
+- [ ] [S] **After it: 100 % when full, and a word to charge switched off.** The DC port charges through a chip of its own that software cannot stop, and that never ends a charge while
+  the unit is on (ZyperOS, read 2026-12-24): it stays hot, and the gauge never hears "full". Count over 4.1 V with under 500 mA going in as full; say to turn it off.
+- [ ] [S] Say it when a card goes into TF2 while the unit is on: the slots share their supply, so the system card is reset and tuned again (ZyperOS saw it at 5 of 5 inserts under a
+  read, recovered each time). Look for it in our own kernel logs first.
 - [x] The low-battery dot (asked 2026-12-12): under 20 % a small red dot blinks slowly at the top left of every menu screen.
 - [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTTFiles, PlayFont), which the menu cannot draw over: each needs its own few lines
   (mididos and DOSBox have an on-screen layer; the LÖVE and SDL runtimes could take it from a shared overlay file), or a hardware cursor plane if one

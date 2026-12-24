@@ -138,3 +138,18 @@ ROCKNIX's full licences folder, its `importpanel.py` and panel-overlay source, M
 <https://github.com/metahubaifeel/treeos> · <https://github.com/icefirex/nixos-r36s> ·
 <https://r36s-console.com/en-us/blogs/infos/firmware-r36s-darkos-rocknix> ·
 <https://github.com/gizlet/os> · <https://github.com/metahubaifeel/r36s-dtb-board-revision>
+
+## Read 2026-12-24: ZyperOS and the MustardOS port (nothing run)
+
+**ZyperOS** (github.com/tarikbc/ZyperOS at `1609a0c`, GPL-3.0): mainline 7.1.2, one card for the whole R36S family, a long page of measured board facts (`docs/devices/r36s.md`).
+**MustardOS port** (github.com/laurorual/MustardOS-R36S-port at `69e0032`, MIT): the 4.4 and 5.10 vendor kernels, `docs/hardware-findings.md`. Facts only, no code taken.
+
+| What | For us |
+|---|---|
+| The charger's detect pin as a `gpio-charger` node, no driver patch | `ROADMAP.md`: "Not charging", now a small item |
+| The DC port's own charger chip cannot be limited or stopped, and never ends a charge while the unit is on | full at 100 %, and advice to charge switched off (`ROADMAP.md`) |
+| A card put into the second slot resets the system card | a warning on the screen (`ROADMAP.md`) |
+| `odroidgoa` U-Boots erase a card that has `spi_recovery.img` | TreeOS's loader has that path, ours does not (`CARD-IMAGE.md`) |
+| A trial kernel started once, with the old one as the fallback, by records U-Boot reads | the design for system updates with rollback (`ROADMAP.md`, 5a) |
+| The speaker stays clean up to -9 dB on one unit and -18 dB on another | our cap is under both |
+| Backlight period 62.745 us for Panel 4 | ours already |

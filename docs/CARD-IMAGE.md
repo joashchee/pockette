@@ -16,6 +16,9 @@ One file that makes a Pockette card from nothing: no other firmware's card under
 gunzip -c treeos-preview-0.1.3-r36s-20261121.img.gz | head -c 16777216 > build-out/inputs/treeos-loader.bin
 ```
 
+**It can erase a card by itself:** with a file named `spi_recovery.img` on BOOT it writes that file to a flash chip and then erases the start of the card (the command is
+in its environment; read 2026-12-24, never run by us). Never put a file of that name on BOOT. The loader with source, below, has no such path.
+
 **Not for a release:** U-Boot is GPL-2.0+ and no source for this build is published, so `release.sh` refuses any file named `*treeosloader*`.
 Known with it: a restart hangs on a black screen (power off and on works).
 
