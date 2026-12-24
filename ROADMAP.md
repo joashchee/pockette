@@ -90,13 +90,10 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
 **Battery while sound plays**
 
-- [x] **Device Calibration** (2026-12-19, `docs/CALIBRATION.md`): idle, screen, every CPU and GPU clock, sustained load, sound at each clock,
-  memory and cards, then a battery run-down with its curve; results applied only when chosen. Fake-part tests; not run on a unit.
-- [ ] [S] On the unit, with the 0.0.17 image: a full calibration (does `aplay` report underruns at 256 frames; are the watts steady enough to
-  compare), *Use the results*, and a restart.
+- [x] **Battery run-down** (2026-12-19, `docs/CALIBRATION.md`): the discharge curve, shown in *Battery status*. Fake-part tests; not run on a unit.
+  The rest of Device Calibration was taken out the same day: on the unit sound was clean from 600 MHz and the CPU right to 1416 MHz, so there was
+  nothing to change, and it froze in its GPU stage.
 - [ ] [S] On the unit: one battery run-down (hours): where the board really stops, and the curve against the gauge.
-- [ ] [S] From the calibration's figures: the sound floor and top clock as the image's defaults, if the units agree.
-- [ ] [M] Calibration's gaps: sleep draw (an RTC alarm wake, untried), speaker and headphone draw at volume, per unit on clones never loud.
 
 - [ ] [S] The battery cost of the USB hold (the clock at 1296 MHz and CPU3 awake while USB sound plays): a song on USB earphones held and with
   `off`, the device report's power lines; then whether a lower clock floor (`1008` in `pockette/usb-audio-hold.txt`) stays clean.

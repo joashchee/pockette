@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **Device Calibration is taken out:** on a unit it found nothing to change and froze in its GPU stage. The battery run-down stays, now under
+  *Settings > Battery* with *Run-down results* (not run on a unit).
+
 ## 0.0.17
 
 `pockette-next-14` booted on the 2 GB unit (2026-12-17); its menu, NTTFiles and PlayFont ran, and its endings and LAUNCHER were not tried. The entries below are otherwise not run on a unit.

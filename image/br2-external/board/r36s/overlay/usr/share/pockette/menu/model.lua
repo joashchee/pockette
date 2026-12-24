@@ -69,14 +69,11 @@ function M.items(apps, opt)
     group("Apps", "icon.sys.packages", "added from pockette/install", added),
     group("Settings", "icon.sys.settings", "sound, screen, date, cards, battery", {
       run("Output: mono/stereo"), view("Sound status"), run("CPU speed for games"), { label = "Date and time", date = true }, view("Battery status"),
-      view("Battery history"), view("Data card status"), view("Eject data card"), erase("Format as exFAT", "exfat", opt.card),
+      view("Battery history"), run("Battery run-down"), view("Run-down results"), view("Data card status"), view("Eject data card"), erase("Format as exFAT", "exfat", opt.card),
       erase("Format as ext4", "ext4", opt.card),
       run("Grow EASYROMS to fill card"), run("Install apps from card"),
     }),
     group("Tools", "icon.sys.report", "checks and reports", tools),
-    group("Device calibration", "icon.sys.report", "stress tests, clocks and the battery", {
-      run("Full calibration"), run("Battery run-down"), view("Calibration results"), run("Use the results"), run("Stop using the results"),
-    }),
     group("Power", "icon.sys.power", "sleep, restart and power off", { run("Sleep"), sure("Restart", "Restart the unit?"), sure("Power off", "Turn the unit off?") }),
   }
   if opt.developer then

@@ -40,12 +40,6 @@ pk_game_mhz() {
   _gm=${POCKETTE_GAME_MHZ:-}
   [ -z "$_gm" ] && [ -r "$R/boot/pockette/game-mhz.txt" ] && _gm=$(head -n 1 "$R/boot/pockette/game-mhz.txt" | tr -d '\r ')
   if [ -z "$_gm" ] && [ -z "${POCKETTE_GAME_MHZ+x}" ] && [ ! -s "$R/boot/pockette/game-mhz.txt" ] && pk_clock_list | grep -qx "$PK_GAME_DEFAULT"; then _gm=$PK_GAME_DEFAULT; fi
-  # an applied Device Calibration whose unit could not compute right above the plain table: no boost unless a person asked
-  if [ -z "${POCKETTE_GAME_MHZ+x}" ] && [ ! -s "$R/boot/pockette/game-mhz.txt" ] && [ -r "$R/boot/pockette/calibration.conf" ] &&
-     grep -qx "unit=$(pk_unit_id)" "$R/boot/pockette/calibration.conf"; then
-    _cm=$(sed -n 's/^max_mhz=//p' "$R/boot/pockette/calibration.conf")
-    case $_cm in ''|*[!0-9]*) ;; *) [ "$_cm" -lt "$PK_GAME_DEFAULT" ] && _gm= ;; esac
-  fi
   [ "$_gm" = keep ] && _gm=
   printf '%s' "$_gm"
 }

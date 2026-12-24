@@ -1,6 +1,0 @@
-#!/bin/sh
-# S09calibration: the clocks a person chose from Device Calibration (docs/CALIBRATION.md): this unit's lowest CPU clock with clean sound.
-# After S06unit (the unit must be known). Nothing without pockette/calibration.conf on the boot drive.
-case "${1:-start}" in stop) exit 0;; esac
-command -v pockette-calibrate >/dev/null 2>&1 && pockette-calibrate boot >/dev/null 2>&1
-exit 0
