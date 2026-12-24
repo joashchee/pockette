@@ -24,6 +24,7 @@ local function sample()
   local bat = os.getenv("POCKETTE_BATTERY_DIR") or "/sys/class/power_supply/rk817-battery"
   info.battery = tonumber(read(bat .. "/capacity"))
   info.charging = read(bat .. "/status") == "Charging"
+  info.plugged = read((os.getenv("POCKETTE_CHARGER_DIR") or "/sys/class/power_supply/dc-charger") .. "/online") == "1"
   info.volume = tonumber(read(RUN .. "/volume-pct"))
   info.clock = os.date("%H:%M")
   info.connected = read(RUN .. "/connected")
@@ -99,9 +100,10 @@ function love.update(dt)
   if age >= 1 then
     age = 0
     if info.battery and info.battery < 20 and not info.charging then info.blink = not info.blink; dirty = true end
-    local before = tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) .. tostring(info.connected)
+    if info.charging then info.pulse = not info.pulse; dirty = true end -- a draw a second, only while the charger feeds it
+    local before = tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) .. tostring(info.plugged) .. tostring(info.connected)
     sample()
-    if before ~= tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) .. tostring(info.connected) then dirty = true end
+    if before ~= tostring(info.battery) .. tostring(info.volume) .. tostring(info.clock) .. tostring(info.toast) .. tostring(info.charging) .. tostring(info.plugged) .. tostring(info.connected) then dirty = true end
   end
 end
 

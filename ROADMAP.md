@@ -937,7 +937,13 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the middle one near the gauge's 3380 mAh? If not, what is its sign and unit?
 - [x] **The charger is seen, and "Charging" is said** (2026-12-24, kernel patch 0020): the detect pin GPIO0_B3 as `dc-charger`, and the battery says `Charging` when current goes in while it
   is online, so the menu, the low-battery warnings, the capacity measurement and every app are right at once. "DC power connected" shows as a message. **Not run on a unit.**
-- [ ] [S] On the unit, next-19: the charger in and out in the menu (the message within 10 s, the battery's charging mark); in with a game running; plugged in at power on.
+- [x] The "DC power connected" message on the unit (2026-12-24, the maintainer). The one-cell battery mark was too small to tell charging by.
+- [x] **A battery one can read** (2026-12-24, the graphical menu's top bar): five cells and a tip; green while the charger is in, with a bolt and the empty part lit every other second while it
+  charges; yellow under 20 %, red from 8 %. The text screens put a `+` after the percent. Not run on a unit.
+- [ ] [S] On the unit, next-21: that battery on the charger and off; the charger in with a game running, and at power on.
+- [ ] [M] **The percent jumps at a start after 30 minutes or more off** (seen by the maintainer 2026-12-24; in 378 kept samples it never rises while the unit runs, and at such starts moves by up to 29
+  points). Mainline's gauge then drops its count and guesses from the battery's voltage, which reads high with the charger in. MustardOS's port also found the chip's off-time stale after
+  a warm restart, which makes it guess again (read, not checked here). Compare the count with the guess at a start and keep the count when it is believable; clear the off-time once read.
 - [ ] [S] **After it: 100 % when full, and a word to charge switched off.** The DC port charges through a chip of its own that software cannot stop, and that never ends a charge while
   the unit is on (ZyperOS, read 2026-12-24): it stays hot, and the gauge never hears "full". Count over 4.1 V with under 500 mA going in as full; say to turn it off.
 - [ ] [S] Say it when a card goes into TF2 while the unit is on: the slots share their supply, so the system card is reset and tuned again (ZyperOS saw it at 5 of 5 inserts under a

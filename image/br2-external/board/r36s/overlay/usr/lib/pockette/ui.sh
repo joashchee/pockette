@@ -91,12 +91,12 @@ top_text() {   # what the bar says when there is no toast: the unit's output and
   rt='?'; jk='?'
   [ -r "$RUN/sound-state" ] && while IFS='=' read -r k v; do case $k in route) rt=$v;; jack) jk=$v;; esac; done < "$RUN/sound-state"
   case $rt in HP) rt=headphones;; SPK) rt=speaker;; esac
-  bt=
-  for p in "$R"/sys/class/power_supply/*; do t=; read -r t < "$p/type" 2>/dev/null; [ "$t" = Battery ] && { read -r bt < "$p/capacity" 2>/dev/null; break; }; done
+  bt=; ch=
+  for p in "$R"/sys/class/power_supply/*; do t=; read -r t < "$p/type" 2>/dev/null; [ "$t" = Battery ] && { read -r bt < "$p/capacity" 2>/dev/null; bs=; read -r bs < "$p/status" 2>/dev/null; [ "$bs" = Charging ] && ch=+; break; }; done   # a + after the percent: charging
   sw=; [ -e "$R/boot/ssh-on" ] && sw='   SSH on'   # the development switch is on: say so (BARE-BONES.md)
   if [ -n "$(bar_marks)" ]; then   # shorter, to leave the right end of the bar to the marks
-    printf '%s  out: %s  vol: %s%%  bat: %s%%%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"
-  else printf 'POCKETTE %s   out: %s   vol: %s%%   bat: %s%%%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$sw"; fi
+    printf '%s  out: %s  vol: %s%%  bat: %s%%%s%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$ch" "$sw"
+  else printf 'POCKETTE %s   out: %s   vol: %s%%   bat: %s%%%s%s' "$(pk_unit_id)" "$rt" "${VOLP:-?}" "${bt:-?}" "$ch" "$sw"; fi
 }
 toast_draw() {
   [ "$T_DIRTY" = 1 ] || return 0

@@ -191,11 +191,27 @@ function M.key(s, action)
   return nil
 end
 
+-- The battery: a dark slot of five cells filled in halves of a cell, its tip, and the percent. Green while the charger is in; while it charges a
+-- bolt stands in it and the empty part lights up every other second (info.pulse, turned by main.lua). Yellow under 20 %, red from 8 % down.
+M.BATTERY = 5
 local function battery(scr, col, info)
-  if not info.battery then return end
-  local n = info.charging and "sys.bat.charge" or ("sys.bat." .. math.min(4, math.floor((info.battery + 12) / 25)))
-  local x = P.text(scr, col, 0, T.glyph(n), P.rgb(info.battery < 20 and not info.charging and N.yellow or N.snow2))
-  P.text(scr, x, 0, ("%3d%%"):format(info.battery), P.rgb(N.snow2))
+  local n = info.battery
+  if not n then return end
+  local on = info.charging or info.plugged
+  local ink = P.rgb(on and N.green or n <= 8 and N.red or n < 20 and N.yellow or N.snow2)
+  local slot = P.rgb(info.charging and info.pulse and N.deep or N.dusk)
+  local halves = math.max(n > 0 and 1 or 0, math.floor(n / 100 * M.BATTERY * 2 + 0.5))
+  for i = 0, M.BATTERY - 1 do
+    local k = halves - i * 2
+    scr:put(col + i, 0, k >= 2 and 219 or k == 1 and 221 or 32, ink, slot)
+  end
+  if info.charging then -- the bolt, dark on the fill or light on the slot
+    local mid = math.floor(M.BATTERY / 2)
+    local over = halves > mid * 2
+    scr:put(col + mid, 0, T.glyph("effect.lightning")[1], over and P.rgb(N.dusk) or P.rgb(N.snow2), over and ink or slot)
+  end
+  P.text(scr, col + M.BATTERY, 0, "\226\150\160", halves >= M.BATTERY * 2 and ink or P.rgb(N.dusk))
+  P.text(scr, col + M.BATTERY + 1, 0, ("%4d%%"):format(n), P.rgb(on and N.green or N.snow2))
 end
 
 --- The toast's status glyph, from what it says.
@@ -231,7 +247,7 @@ local function marks(scr, col, info)
   end
 end
 
---- Draws the whole screen for state s. info: battery (percent), charging, volume (percent), clock (text), toast (text), toastError,
+--- Draws the whole screen for state s. info: battery (percent), charging (current goes in), plugged (the charger is in), pulse, volume (percent), clock (text), toast (text), toastError,
 --- connected (the words of /run/pockette/connected).
 function M.draw(scr, s, info)
   info = info or {}

@@ -60,6 +60,25 @@ check("low battery: a red dot at the top left", scr.ch[1] ~= 32 and scr.fg[1] ==
 model.draw(scr, s, { battery = 10, blink = false })
 check("and it blinks", scr.ch[1] == 32)
 
+-- the battery: five cells, by halves; green, a bolt and a pulse while it charges
+local BOLT = T.glyph("effect.lightning")[1]
+local function bat(info)
+  model.draw(scr, s, info)
+  local halves, bolt = 0, false
+  for c = 47, 51 do local u = scr.ch[c]; halves = halves + (u == 219 and 2 or u == 221 and 1 or 0); bolt = bolt or u == BOLT end
+  return halves, scr.fg[47], scr.bg[51], bolt
+end
+local function is(i, name) return i == P.rgb(P.NORD[name]) end
+check("full, half, 1 % and empty", bat({ battery = 100 }) == 10 and bat({ battery = 50 }) == 5 and bat({ battery = 1 }) == 1 and bat({ battery = 0 }) == 0)
+local e, fg, bg, bolt = bat({ battery = 60 }); check("on battery: white in a dark slot, no bolt", e == 6 and is(fg, "snow2") and is(bg, "dusk") and not bolt)
+e, fg = bat({ battery = 15 }); local _, fg2 = bat({ battery = 5 }); check("low is yellow, then red", is(fg, "yellow") and is(fg2, "red"))
+_, fg, bg, bolt = bat({ battery = 60, charging = true, plugged = true, pulse = true }); local _, _, off = bat({ battery = 60, charging = true, plugged = true })
+check("charging: green, a bolt, the empty part lit every other time", is(fg, "green") and bolt and is(bg, "deep") and is(off, "dusk"))
+_, fg, bg, bolt = bat({ battery = 80, plugged = true, pulse = true }); check("plugged in and not charging: green, still, no bolt", is(fg, "green") and is(bg, "dusk") and not bolt)
+bat({ battery = 100, clock = "12:00", volume = 100 }); local row = {}
+for c = 1, T.COLS do row[c] = scr.ch[c] >= 33 and scr.ch[c] < 127 and string.char(scr.ch[c]) or " " end
+check("the percent and the clock keep apart", table.concat(row):find("100%% 12:00") ~= nil)
+
 -- the games list: a window of runtimes, then the games; A starts one by its line, Y says what it is
 local games = model.parseGames({ "love115\tMaze\t/roms/Love 11.5/Maze\tS", "pyxel\tSnake\t/roms2/Pyxel/Snake.pyxapp\tD", "love115\tZoo\t/roms/Love 11.5/Zoo\tS" })
 check("games parsed", #games == 3 and games[2].n == 2 and games[2].card == "D")
