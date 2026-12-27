@@ -152,10 +152,17 @@ usbc_tick() {
     return 0
   fi
   # A unit known to have the radio, and nothing on the bus since the start: a device in the port from power on keeps the radio off it and may
-  # not have come up itself. Ten restarts: either comes, and the radio is then told to let go.
+  # not have come up itself. Where the port's 5 V has a switch the device is let go of for a moment and the radio told (pk_usbc_clear_radio), then
+  # five restarts if the device still does not come. Else ten restarts: either comes, and the radio is then told to let go.
   if [ -e "$RUN/usbc-boot" ]; then
     _t0=; read -r _t0 < "$RUN/usbc-boot"
     if [ -n "$USB_SET" ]; then rm -f "$RUN/usbc-boot"
+    elif pk_usbc_can_clear && [ $(( $(pk_cs) - ${_t0:-0} )) -ge "${PK_USBC_CLEAR:-100}" ]; then
+      rm -f "$RUN/usbc-boot"
+      echo "== nothing on the bus since the start, on a unit with the radio: clearing the port" >> "$RUN/usbc.log"
+      _left=10; pk_usbc_clear_radio >> "$RUN/usbc.log" 2>&1 && _left=5
+      echo "$(( ${PK_USBC_TRIES_MAX:-45} - _left )) $(pk_cs)" > "$RUN/usbc-restarted"
+      return 0
     elif [ $(( $(pk_cs) - ${_t0:-0} )) -ge "${PK_USBC_BOOT:-600}" ]; then
       rm -f "$RUN/usbc-boot"; echo "$(( ${PK_USBC_TRIES_MAX:-45} - 10 )) 0" > "$RUN/usbc-restarted"
       echo "== nothing on the bus since the start, on a unit with the radio" >> "$RUN/usbc.log"
@@ -176,6 +183,7 @@ poll_watch() {
   mkdir -p "$RUN/ps"; first=1; low=1; crit=1; bstat=
   ticked=$(pk_cs); saved=$ticked
   mmc_set; mmc=$MMC; card_changed     # a card that came up after boot mounted the cards
+  pk_usbc_power_check
   mkdir -p "$RUN/usb"; rm -f "$RUN"/usb/*; usb_set; usbs=$USB_SET
   [ -z "$USB_SET" ] && pk_radio_remembered && pk_cs > "$RUN/usbc-boot"   # usbc_tick
   usb_devices_changed quiet   # what is plugged in at the start is not news

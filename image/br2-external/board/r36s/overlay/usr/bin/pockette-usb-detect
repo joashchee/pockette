@@ -92,7 +92,7 @@ search() {
   note() { echo "$*" >> "$RUN/usb-detect.log"; }
   # pockette-hotplug restarts the port by itself too: it stands back while this runs
   echo $$ > "$LOCK"; rm -f "$STOP" "$RUN/usbc-pending" "$RUN/usbc-restarted" "$RUN/usbc-turn"   # each search starts with a plain restart
-  trap 'rm -f "$LOCK" "$P" "$STOP"' EXIT; trap 'exit 130' INT TERM
+  trap 'pk_usbc_power_check; rm -f "$LOCK" "$P" "$STOP"' EXIT; trap 'exit 130' INT TERM
   t0=$(${PK_DMESG:-dmesg} 2>/dev/null | grep -c -E 'error -71|unable to enumerate|not accepting address')
   radio=0; has_radio && radio=1
   note "radio board: $radio"
@@ -112,7 +112,8 @@ search() {
     try=$((try+1))
     [ -n "$(radio_here)" ] && radio=1
     note "== restart $try"
-    if [ "$radio" = 1 ]; then pk_usbc_restart >> "$RUN/usb-detect.log" 2>&1; _rc=$?
+    if [ "$radio" = 1 ] && [ "$try" = 1 ] && pk_usbc_clear_radio >> "$RUN/usb-detect.log" 2>&1; then _rc=0   # the radio let go: the device can come
+    elif [ "$radio" = 1 ]; then pk_usbc_restart >> "$RUN/usb-detect.log" 2>&1; _rc=$?
     else PK_USBC_PLAIN=1 pk_usbc_restart >> "$RUN/usb-detect.log" 2>&1; _rc=$?; fi
     [ "$_rc" = 0 ] || { end="the USB port could not be restarted"; break; }
   done

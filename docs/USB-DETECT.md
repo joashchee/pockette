@@ -28,7 +28,7 @@ enumeration scheme off), then with the OTG switch on and the old scheme, and so 
 headset twice in three searches, 34 full restarts never; full found it on 2026-12-15). On a board without the radio only
 `dwc2` is unbound and bound: nothing is written to the power chip. While it runs, `pockette-hotplug`'s own restarts stand back.
 
-## The radio lets go (2026-12-24, not run on a unit)
+## The radio lets go (2026-12-24)
 
 The radio is wired straight onto the port's two data lines, with no switch between them. Gizlet OS found (github.com/gizlet/os `1249f6f`, on an R36S V30) that one byte written
 to it over USB, 0x03 to its register `REG_SYS_FUNC`, switches its USB part off while it stays powered, and the lines are free. Cutting its power
@@ -38,7 +38,11 @@ instead does not free them. Pockette has no use for the radio yet, so it does th
   `/run/pockette` has it, and the list says *told to let go of the port (until a restart)*. The radio stays off until the unit is restarted or turned off.
 - **With a device in the port from power on** the radio is not on the bus to be told, and the device may not have come up. On a unit known to have the radio, the port is
   then restarted up to 10 times, from 6 s after the start: either the device comes, or the radio, which is told, and the device can come after it.
-- **The search** (above) tells a radio it finds, too.
+  **On the unit that did not help** (`next-23`, 2026-12-24: 8 restarts in 40 s, every packet spoiled, until the headset was unplugged). So, where the port's 5 V has a switch (kernel patch
+  0021, `/sys/devices/platform/usb-c-power/state`), it goes off for a few seconds from about 10 s after power on: to a device that lives on it that is an unplug. The radio has a supply of its
+  own, comes, and is told; the 5 V comes back and the device starts as if just plugged in. Five restarts follow if it still does not come, ten if no radio showed up. **Not run on a unit**, nor
+  is it known on one that this pin (GPIO0_B7) carries the port's 5 V there. A device with its own power supply is not let go of this way.
+- **The search** (above) tells a radio it finds, too, and clears the port the same way on its first restart.
 - If the radio does not leave, everything is as it was before: restarts, and luck.
 - An empty file `pockette/keep-radio` on the boot drive leaves the radio alone (for the USB port check, or to compare).
 
@@ -46,7 +50,10 @@ A plug-in USB Wi-Fi adapter with the same chip (`0bda:8179`, `0bda:0179`) is tol
 
 `tests/test_radio_detach.sh` checks the exact USB request (caught, not sent) and each case on a fake bus.
 
-**On the unit (`u-2c9ef08c`):** 1. Start with the port empty; *Tools > USB devices* should say the radio was told to let go. 2. Plug the headset in and out 10 times: does it come at
+**On the unit (`u-2c9ef08c`), 2026-12-24, `next-23`:** from an empty port the radio let go at the start, and the headset then came at once in 9 of 10 plugs, within 0.3 s; one failed with -71
+and came at the next plug. With the headset in from the start it did not come (above).
+
+**To run again, `next-24`:** 1. Start with the port empty; *Tools > USB devices* should say the radio was told to let go. 2. Plug the headset in and out 10 times: does it come at
 once each time? 3. Start with the headset already in. 4. The same with `keep-radio`, to compare. Then the report (*Full report*) or `usb-detect-N.txt`.
 
 ## Top bar marks

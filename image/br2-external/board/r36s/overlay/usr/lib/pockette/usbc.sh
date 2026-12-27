@@ -52,3 +52,33 @@ pk_usbc_restart() {
   if _usbc_wait "$PK_USBC_DWC2/$PK_USBC_DEV" there; then echo "usbc: controller bound again"; return 0; fi
   echo "usbc: the controller did not bind again"; return 1
 }
+# The port's 5 V (kernel patch 0021; absent on another kernel). It is only ever off inside pk_usbc_clear_radio.
+PK_USBC_POWER=$R/sys/devices/platform/usb-c-power/state
+pk_usbc_power() { [ -w "$PK_USBC_POWER" ] && printf '%s' "$1" > "$PK_USBC_POWER" 2>/dev/null; }
+# the port was left without power (the program that switched it was killed): on again
+pk_usbc_power_check() { _pw=; [ -r "$PK_USBC_POWER" ] && read -r _pw < "$PK_USBC_POWER"; [ "$_pw" != disabled ] || pk_usbc_power enabled; }
+# can the radio be cleared off the port with a device in it? Not with pockette/keep-radio, and once it is off there is nothing to clear
+pk_usbc_can_clear() { [ -w "$PK_USBC_POWER" ] && [ ! -e "$PK_RADIO_OFF" ] && [ ! -e "$R/boot/pockette/keep-radio" ]; }
+# pk_usbc_clear_radio: a device in the port from power on and the radio spoil each other's packets, and neither comes up (u-2c9ef08c, 2026-12-24:
+# 8 restarts in 40 s did not help, unplugging did). So the port's 5 V goes off, which is an unplug to a device that lives on it; the radio, with a
+# supply of its own, comes onto the bus and is told to let go; the 5 V comes back and the device starts as if just plugged in.
+# 0 when the radio let go. The 5 V is on again either way. Prints what it did.
+pk_usbc_clear_radio() {
+  pk_usbc_can_clear || return 1
+  pk_usbc_power disabled || { echo "usbc: the port's 5 V: the write failed"; pk_usbc_power enabled; return 1; }
+  echo "usbc: the port's 5 V off"
+  sleep "${PK_USBC_OFF:-1}"
+  PK_USBC_PLAIN=1 pk_usbc_restart
+  _cr=1; _cw=0
+  while [ "$_cw" -lt "${PK_USBC_CLEAR_TRIES:-12}" ]; do   # 6 s
+    for _cd in "$R"/sys/bus/usb/devices/[0-9]*-*; do
+      [ -e "$_cd/idVendor" ] || continue
+      _cv=; _cp=; read -r _cv < "$_cd/idVendor"; read -r _cp < "$_cd/idProduct"
+      case "$_cv:$_cp" in 0bda:8179|0bda:0179) pk_radio_remember; pk_radio_detach "${_cd##*/}" && _cr=0; break 2 ;; esac
+    done
+    sleep "${PK_USBC_CLEAR_NAP:-0.5}"; _cw=$((_cw + 1))
+  done
+  [ "$_cw" -lt "${PK_USBC_CLEAR_TRIES:-12}" ] || echo "usbc: the radio did not show up"
+  pk_usbc_power enabled && echo "usbc: the port's 5 V on again" || echo "usbc: the port's 5 V: could not be switched on again"
+  return $_cr
+}

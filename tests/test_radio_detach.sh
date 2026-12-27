@@ -80,8 +80,33 @@ chk "once it came, no more restarts" "[ ! -s $DW/bind ] && [ ! -e $R/run/pockett
 stop
 fresh; start; sleep 2.5; chk "a unit without the radio: an empty port is left alone" "[ ! -s $DW/bind ]"; stop
 
+# with a switch for the port's 5 V: a device in the port from power on, which spoils the bus while it has power
+POW=$R/sys/devices/platform/usb-c-power/state; export PK_USBC_CLEAR=60 PK_USBC_OFF=0.1 PK_USBC_CLEAR_NAP=0.1
+power() { mkdir -p "${POW%/*}"; printf '%s' "${1:-enabled}" > "$POW"; : > "$W/power.log"; }
+# the port's other side: with the 5 V off the radio comes (not if $1 is noradio); with it on again and the radio gone, the headset does
+port() { ( while :; do v=$(cat "$POW" 2>/dev/null); [ "$v" = "$l" ] || { echo "$v" >> "$W/power.log"; l=$v; }
+             if [ "$v" = disabled ]; then [ "$1" = noradio ] || [ -e "$R/run/pockette/radio-detached" ] || [ -e "$U/1-1" ] || radio
+             elif [ -e "$R/run/pockette/radio-detached" ] && [ ! -e "$U/1-1" ]; then headset; fi; sleep 0.05; done ) 2>/dev/null & SP=$!; }
+unport() { kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null; }
+fresh; power; echo u-test > "$R/boot/pockette/wifi-radio"; port; start; sleep 4
+chk "a device in the port since power on: its 5 V off, the radio told, 5 V on, and it comes" "grep -q 'info.USB connected: Keys' $EV && [ \$(wc -l < $W/tool.calls) = 1 ] && [ \"\$(cat $POW)\" = enabled ] && grep -q disabled $W/power.log || { dbg; false; }"
+chk "nothing said about the radio, one restart in all" "! grep -q 'Wi-Fi' $EV && [ \$(grep -c 'controller bound\|did not bind' $R/run/pockette/usbc.log) = 1 ] || { dbg; false; }"
+unport; stop
+fresh; power; echo u-test > "$R/boot/pockette/wifi-radio"; port noradio; start; sleep 5
+chk "no radio shows up: the 5 V is on again, and the port restarted as before" "[ \"\$(cat $POW)\" = enabled ] && grep -q 'did not show up' $R/run/pockette/usbc.log && grep -q '== retry' $R/run/pockette/usbc.log || { dbg; false; }"
+unport; stop
+fresh; power; echo u-test > "$R/boot/pockette/wifi-radio"; : > "$R/boot/pockette/keep-radio"; port; start; sleep 2.5
+chk "keep-radio: the 5 V is never switched" "! grep -q disabled $W/power.log || { dbg; false; }"
+unport; stop
+fresh; power disabled; start; sleep 1; chk "5 V left off by something killed: on again at the start" "[ \"\$(cat $POW)\" = enabled ]"; stop
+fresh; power; start; sleep 2.5; chk "a unit without the radio: the 5 V is left alone" "[ ! -e $R/run/pockette/usbc.log ] || ! grep -q '5 V' $R/run/pockette/usbc.log"; stop
+
 # 3. the search (Tools > USB devices)
 fresh; radio; printf '#!/bin/sh\nexit 0\n' > "$B/fakedmesg"; chmod +x "$B/fakedmesg"; echo "1.00 0" > "$R/proc/uptime"
 PK_DMESG=$B/fakedmesg PK_NAP=0.05 $SH "$OV/usr/bin/pockette-usb-detect" --search --tries 0 --wait 1 --out "$W/out" > /dev/null
 chk "the search tells a radio it finds, and its report says so" "[ -s $W/tool.calls ] && grep -q 'told to let go of the port (until a restart)' $W/out/usb-detect-1.txt"
+fresh; power; echo u-test > "$R/boot/pockette/wifi-radio"; port; echo "1.00 0" > "$R/proc/uptime"
+PK_DMESG=$B/fakedmesg PK_NAP=0.05 $SH "$OV/usr/bin/pockette-usb-detect" --search --tries 3 --wait 1 --out "$W/out2" > /dev/null
+chk "the search clears the port on its first restart" "grep -q '^result: found after 1 restart' $W/out2/usb-detect-1.txt && [ \"\$(cat $POW)\" = enabled ] || { cat $W/out2/*; false; }"
+unport
 [ $fail = 0 ] && echo "ALL PASSED" || { echo "SOME FAILED"; exit 1; }

@@ -1,0 +1,31 @@
+From: Pockette
+Subject: [PATCH] r36s: the USB-C port's 5 V can be switched
+
+On R36S boards with the RTL8188EU radio on the port's data lines, a device that is in the port from power on and the radio spoil each other's
+first packets, and neither comes up; unplugging the device brings the radio, which can then be told to let go. With the port's 5 V off for a
+moment the same can be done with the device left in. The 5 V comes from vcc_host (GPIO0_B7), always on until now: it stays on from boot, and a
+regulator-output node gives it a switch, /sys/devices/platform/usb-c-power/state (enabled, disabled). Needs
+CONFIG_REGULATOR_USERSPACE_CONSUMER; without it the kernel would switch the 5 V off as unused. Not run on a unit.
+
+---
+--- a/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3326-r36s.dts
+@@ -730,3 +730,18 @@
+ 		pinctrl-0 = <&dc_det>;
+ 	};
+ };
++
++/*
++ * The USB-C port's 5 V, switched by Pockette for a moment (usbc.sh) so that a device in the port lets the Wi-Fi radio on the same data lines
++ * be spoken to. On from boot, and held on by this node.
++ */
++&vcc_host {
++	/delete-property/ regulator-always-on;
++};
++
++/ {
++	usb-c-power {
++		compatible = "regulator-output";
++		vout-supply = <&vcc_host>;
++	};
++};

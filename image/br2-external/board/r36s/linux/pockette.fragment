@@ -28,3 +28,5 @@ CONFIG_PSTORE_RAM=y
 CONFIG_PSTORE_CONSOLE=y
 # The charger in the DC port, by its detect pin (patch 0020): "online" for the charger, and the battery's status right.
 CONFIG_CHARGER_GPIO=y
+# The USB-C port's 5 V as a switch (patch 0021), so a device in the port from power on can be let go of and taken up again.
+CONFIG_REGULATOR_USERSPACE_CONSUMER=y

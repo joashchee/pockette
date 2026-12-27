@@ -46,6 +46,8 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [ ] [S] On the unit (next-20): the converted set in the `NTTFiles` folder, `STRIVING.MID` through it.
 - [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
   voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
+- [x] `citadel_at_dawn_256.mid` to its end on the unit in NTTFiles with the Voices panel (next-23, 2026-12-24): peak 125, no note cut. That is the maintainer's own Gravis SoundFont, all mono; the
+  image's FluidR3 plays most notes as a stereo pair, so the same song needs 252 there (both counted with nttplay on a Mac: 125 and 252). 256 voices at once is thus not yet run on the unit in NTTFiles.
 - [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` (the image puts it in `Music/` on the games card) and `voices-256.mid` in NTTFiles: no dropouts.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
@@ -71,8 +73,11 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [x] **The radio is told to let go of the port's data lines** (2026-12-24, `docs/USB-DETECT.md`, "The radio lets go"; Gizlet OS's finding, `1249f6f`, own code): by
   `pockette-hotplug` at the start and whenever the radio shows up, and by the search. A unit with the radio and nothing on the bus since power on gets up to 10 port restarts first. Fake-bus
   tests; **not run on a unit.**
-- [ ] [S] **On `u-2c9ef08c`, next-19:** start with the port empty, then the headset in and out 10 times; start with it already in; the same with `pockette/keep-radio` to compare. If it comes
-  at once each time, the restart items below and the search's other asks can go.
+- [x] On `u-2c9ef08c`, next-23 (2026-12-24): from an empty port the headset came at once in 9 of 10 plugs (fast and reliable, the maintainer); in the port from the start it never came by itself.
+- [x] **A device in the port from power on** (2026-12-24, kernel patch 0021, `pk_usbc_clear_radio`): the port's 5 V goes off for a moment, the radio comes and is told, the 5 V comes back. Fake-bus
+  tests; **not run on a unit**, and it rests on GPIO0_B7 being the port's 5 V there.
+- [ ] [S] **On `u-2c9ef08c`, next-24:** start with the headset already in, a few times: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
+  below and the search's other asks can go.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
 - [ ] [S] On the unit **without built-in Wi-Fi** (`u-a1a10604`): USB headphones (`aplay -l` lists the card; a game's sound and the menu's cues play there after plugging in, the speaker is back after unplugging; the volume keys and their cap; a hub with a keyboard
@@ -942,11 +947,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   charges; yellow under 20 %, red from 8 %. The text screens put a `+` after the percent. Not run on a unit.
 - [x] **The volume beside it** (2026-12-24, asked by the maintainer): the speaker, five rising steps (20 % each, half lit in between) and the percent, moved next to the battery.
   next-22 stopped the graphical menu on the unit (the steps were not given as `T.cell`; the text menu came up in its place, as meant): fixed, and the menu's test now draws every screen through
-  the theme's own drawing on a stand-in for LÖVE. The fixed menu ran in LÖVE 11.4 on a virtual screen, not on a unit.
+  the theme's own drawing on a stand-in for LÖVE. Runs on the unit (next-23).
 - [x] **The font's left eighth blocks were reversed** (U+2589 to U+258F, found 2026-12-24 while drawing the battery): fixed in ansiapps-mono-font, taken into the theme, the screen mirror's
   page and NTTFiles (the small level bars of its voices).
 - [ ] [S] IO Checker's own copy of the UI kit still has the reversed blocks (its glyph page shows them); sync it, which also brings the kit's newer report and toasts, and build it.
-- [ ] [S] On the unit, next-23: the menu comes up; the battery and the volume beside it; the battery on the charger and off; the charger in with a game running, and at power on.
+- [x] The menu comes up, and the volume and battery are easy to read, on the charger and off (next-23, 2026-12-24, the maintainer).
+- [ ] [S] On the unit: the charger in with a game running, and at power on.
 - [ ] [M] **The percent jumps at a start after 30 minutes or more off** (kept samples from two units: at such starts it moves by up to 29 points; within a run it moves smoothly). Mainline's gauge then drops its count and guesses from the battery's voltage, which reads high with the charger in. MustardOS's port also found the chip's off-time stale after
   a warm restart, which makes it guess again (read, not checked here). Compare the count with the guess at a start and keep the count when it is believable; clear the off-time once read.
 - [x] **How fast a unit that is on charges:** 400 to 600 mA going in, 1 % each 3 to 5 minutes, by the gauge's own count. The maintainer saw a rise on the charger; that unit's
