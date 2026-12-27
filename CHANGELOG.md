@@ -5,8 +5,8 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
-- **Your own SoundFont in NTTFiles:** a `.sf2` in its data folder plays MIDI in place of the image's. The image's nttplay can make one from a Gravis UltraSound folder. Not run on a unit.
-- **NTTFiles shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Not run on a unit.
+- **Your own SoundFont in NTTFiles:** a `.sf2` in its data folder plays MIDI in place of the image's. The image's nttplay can make one from a Gravis UltraSound folder. Played on the unit.
+- **NTTFiles shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Seen on the unit.
 - **A bigger battery in the menu:** five characters wide, green with a bolt and a slow pulse while charging, yellow and red when low. Seen on the unit.
 - **The volume as five rising steps in the menu,** next to the battery, lit by tens of a percent; both percentages stand right after their pictures. Seen on the unit.
 - **Smooth bars are right:** six characters of the font (the left eighth blocks) had their widths reversed; the menu's theme, the screen mirror and NTTFiles have the corrected font.

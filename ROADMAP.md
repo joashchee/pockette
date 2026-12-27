@@ -2,18 +2,15 @@
 
 **Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (refreshed 2026-12-24):** our own 6.12 kernel on TreeOS's loader, now our bootloader, runs on two units: the maintainer's first (1 GB) and,
-from the whole-card image, a 2 GB one with built-in Wi-Fi. No release is published. The newest graphics image (NTTFiles 1.4) ran on the 2 GB unit
-(2026-12-17): every runtime passed, apps from the card ran, USB headset sound and microphone worked. Open from it: idle use of some apps, one
-slow start.
-`pockette-next-14` (nttplay 0.2.1, reports to the data card, only LÖVE and DOS built in; 309 MB) booted on the 2 GB unit (2026-12-17, `u-2c9ef08c`): menu, NTTFiles,
-PlayFont and the sound status view ran, reports landed on the data card, 0 kernel errors. Its budgets failed: 10.65 s to the menu (`S04data` 7.3 s of it), idle load 0.93, 119 MB, 1.64 W.
-Since then (2026-12-18, `next-15` and `next-16`): endings clean, the USB search and top bar marks work, PlayFont had no late buffers on USB.
-**2026-12-24:** Pockette's own loader, with published source, started the 2 GB unit (section 4). `pockette-next-18` is built with it: 256 MIDI voices, nttplay 0.2.4, "Citadel at
-Dawn"; its image tests pass, not run on a unit yet.
-`pockette-0.0.17` (2026-12-19: nttplay 0.2.3, mididos 0.4.0, LAUNCHER `f56e85e`) booted on the 2 GB unit the same day; its calibration froze in the
-GPU stage and is taken out since. PlayFont 0.4.5 ran on a unit on our kernel (its report, 2026-12-19). For the next image: nttplay 0.2.4 is built.
-Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
+**Where it stands (refreshed 2026-12-27):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
+(`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
+**Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
+9 of 10 plugs from an empty port, but never when they were in from power on.
+**Next on a unit:** `pockette-next-24` (built 2026-12-24, 311.1 MB, image tests pass, not run): the port's 5 V switched off for a moment for headphones in from power on. Its source
+is `4eb0479`.
+**The image after it takes** what the neighbours have made since: nttplay 0.2.5, NTTFiles 1.5, mididos 0.6.1 (items in A).
+**Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
+Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
@@ -29,8 +26,10 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 - [x] **PlayFont through a USB headset** (2026-12-18, `u-2c9ef08c`, PlayFont 0.4.1's report): no late buffers at 128, 256 or 512 frames (was: late
   at 128 and 256 with 0.3.6).
 - [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
-- [ ] [S] nttplay, heard on the unit (2026-12-18): `STRIVING.MID` seems to miss its orchestra hit at some points; `lyric mood.it` may clip or distort
-  in places. Fixed in nttplay 0.2.2, so in the 0.0.17 image (0.2.3): hear both again on the unit.
+- [ ] [S] nttplay, heard on the unit (2026-12-18): `lyric mood.it` may clip or distort in places. Fixed in nttplay 0.2.2, so in every image since 0.0.17: hear it again
+  on the unit. (`STRIVING.MID`'s missing hits are closed, below.)
+- [ ] [S] **The next image takes nttplay 0.2.5** (`nttplay-v0.2.5`; `next-24` has `b943986`, just before it) **and NTTFiles 1.5** (2026-12-25; the images have 1.4), both built by their own
+  repositories. LAUNCHER was built again with them (2026-12-25): take it too.
 - [x] nttplay 0.2.4 is in the image built 2026-12-24 (seeking in a module is exact); not heard on a unit.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [x] **`STRIVING.MID`'s orchestra hits: no note is swallowed at 256 voices** (2026-12-24, counted by nttplay itself with FluidR3_GM on a Mac): 3,657 notes cut short at 64 voices, 1,245 at 128,
@@ -40,10 +39,10 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   further (-8.6 against -8.5). 1:59 and 4:15 were not recorded.
   **Closed** (2026-12-24): the hits missed at 1:14 and 2:47 are not in the file; the maintainer heard the same in DOSBox. Looking for them found the converter cutting 67 patches short
   when a key was let go early (pianos, guitars, Ice Rain), fixed (make the `.sf2` again).
-- [x] **NTTFiles shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; not run on a unit): the voices, the limit, the notes cut short.
+- [x] **NTTFiles shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; ran on the unit in next-23): the voices, the limit, the notes cut short.
 - [x] **The maintainer's own Gravis patches on the handheld** (2026-12-24): `nttplay soundfont ULTRASND OUT.sf2` on a computer, and NTTFiles plays MIDI through a `.sf2` in its data folder. Within
   about 1 dB of Gravis's own player on the piano, bass, drums and hits of the first minute of `STRIVING.MID`. The patches are others' copyright: never in the image, a release or this repository.
-- [ ] [S] On the unit (next-20): the converted set in the `NTTFiles` folder, `STRIVING.MID` through it.
+- [ ] [S] On the unit: `STRIVING.MID` through the converted set in the `NTTFiles` folder (the set itself played Citadel there, next-23, below).
 - [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
   voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
 - [x] `citadel_at_dawn_256.mid` to its end on the unit in NTTFiles with the Voices panel (next-23, 2026-12-24): peak 125, no note cut. That is the maintainer's own Gravis SoundFont, all mono; the
@@ -72,7 +71,7 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
   code; no timestamps yet). Fixed in the UI kit's report bar (2026-12-19); left: PlayFont built with it, in the image, and a run on the unit.
 - [x] **The radio is told to let go of the port's data lines** (2026-12-24, `docs/USB-DETECT.md`, "The radio lets go"; Gizlet OS's finding, `1249f6f`, own code): by
   `pockette-hotplug` at the start and whenever the radio shows up, and by the search. A unit with the radio and nothing on the bus since power on gets up to 10 port restarts first. Fake-bus
-  tests; **not run on a unit.**
+  tests; ran on the unit (next-23, the next line).
 - [x] On `u-2c9ef08c`, next-23 (2026-12-24): from an empty port the headset came at once in 9 of 10 plugs (fast and reliable, the maintainer); in the port from the start it never came by itself.
 - [x] **A device in the port from power on** (2026-12-24, kernel patch 0021, `pk_usbc_clear_radio`): the port's 5 V goes off for a moment, the radio comes and is told, the 5 V comes back. Fake-bus
   tests; **not run on a unit**, and it rests on GPIO0_B7 being the port's 5 V there.
@@ -91,7 +90,9 @@ Not yet tried: LAUNCHER's idle use, MIDIDOS 0.4.0.
 
 - [x] **mididos v0.4.0 pinned** (2026-12-18, `d4f780f`): a splash until the first picture, Pockette's toasts over DOS, load times in `engine.log`, the
   Sound Blaster's MIDI UART mode and SysEx in. In `pockette-next-16`, whose image tests passed; not run on a unit.
-- [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times.
+- [ ] [S] **Pin mididos v0.6.1** (`5211e4b`, 2026-12-27; pinned now: v0.4.0): old sequencers (Cakewalk 3.0) record, no false MIDI Stop, big chords keep their notes, the synth is about
+  2 dB louder and a limiter replaces clipping (all sound 2 ms later with the synth on). `mididos-pockette.mk`, its hash, `NOTICE`, an image.
+- [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times (where LAUNCHER's 8 s go; asked by mididos).
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
 - [ ] [S] On the unit, after it: engine.log's `sound bank` and `built-in synthesizer:` lines, and `mididos-level` playing a General MIDI song
@@ -695,6 +696,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Try the mirror on a unit with a theme app and a USB Ethernet adapter.
 - [ ] [S] Screen mirror and Packages are only in the text menu (seen 2026-12-24): give them a place in the graphical one.
 - [ ] [M] Mirror Pockette's own menu too (it draws on the console, not through the theme).
+
+- [ ] [S] **The LÖVE theme from the UI kit** in place of `tools/sync-r3i6nos-theme.sh`: the kit has every Lua file of r3i6nos's theme, and newer (read 2026-12-27). One of the last ties to r3i6nos.
+- [ ] [S] **An added app's printed name** (asked by NTT-Piano, 2026-12-25): the menu lists an app from the card by its package name (`nttpiano`); let a package give the name to show
+  (`NTT-Piano`), its folder and data unchanged (`docs/APPS.md`).
 
 - [x] **IO Checker** (`apps/io-checker/`, `docs/IO-CHECKER.md`): ported, both versions' tests pass on a computer.
 - [ ] [S] Build it (`apps/io-checker/build-deb.sh --clean-room`, Docker) and try it on a unit.
