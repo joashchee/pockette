@@ -2,13 +2,13 @@
 
 **Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (refreshed 2026-12-27):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
+**Where it stands (refreshed 2026-12-28):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
 (`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
 **Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
 **Next on a unit:** `pockette-next-24` (built 2026-12-24, 311.1 MB, image tests pass, not run): the port's 5 V switched off for a moment for headphones in from power on. Its source
 is `4eb0479`.
-**The image after it takes** what the neighbours have made since: nttplay 0.2.5, NTTFiles 1.5, mididos 0.6.1 (items in A).
+**The image after it takes** what the neighbours have made since: nttplay 0.2.5, NTTFiles 1.5, LAUNCHER of 2026-12-27, mididos 0.6.1 (items in A).
 **Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
 Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
 
@@ -29,7 +29,8 @@ Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
 - [ ] [S] nttplay, heard on the unit (2026-12-18): `lyric mood.it` may clip or distort in places. Fixed in nttplay 0.2.2, so in every image since 0.0.17: hear it again
   on the unit. (`STRIVING.MID`'s missing hits are closed, below.)
 - [ ] [S] **The next image takes nttplay 0.2.5** (`nttplay-v0.2.5`; `next-24` has `b943986`, just before it) **and NTTFiles 1.5** (2026-12-25; the images have 1.4), both built by their own
-  repositories. LAUNCHER was built again with them (2026-12-25): take it too.
+  repositories. Take LAUNCHER's build of 2026-12-27 too: its own code is the same, but the DOS kit in it now rests
+  while nothing happens, so measure its idle use with this one.
 - [x] nttplay 0.2.4 is in the image built 2026-12-24 (seeking in a module is exact); not heard on a unit.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [x] **`STRIVING.MID`'s orchestra hits: no note is swallowed at 256 voices** (2026-12-24, counted by nttplay itself with FluidR3_GM on a Mac): 3,657 notes cut short at 64 voices, 1,245 at 128,
@@ -697,7 +698,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Screen mirror and Packages are only in the text menu (seen 2026-12-24): give them a place in the graphical one.
 - [ ] [M] Mirror Pockette's own menu too (it draws on the console, not through the theme).
 
-- [ ] [S] **The LÖVE theme from the UI kit** in place of `tools/sync-r3i6nos-theme.sh`: the kit has every Lua file of r3i6nos's theme, and newer (read 2026-12-27). One of the last ties to r3i6nos.
+- [ ] [S] **The LÖVE theme from the UI kit** in place of `tools/sync-r3i6nos-theme.sh`: the kit has every Lua file of r3i6nos's theme, and newer (compared 2026-12-28: five of our six are the same;
+  the kit's `r3i6nos_ansiapps.lua` is newer and adds the true colour themes, with a file of their own, `r3i6nos_themes.lua`). One of the last ties to r3i6nos.
 - [ ] [S] **An added app's printed name** (asked by NTT-Piano, 2026-12-25): the menu lists an app from the card by its package name (`nttpiano`); let a package give the name to show
   (`NTT-Piano`), its folder and data unchanged (`docs/APPS.md`).
 
@@ -955,7 +957,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the theme's own drawing on a stand-in for LÖVE. Runs on the unit (next-23).
 - [x] **The font's left eighth blocks were reversed** (U+2589 to U+258F, found 2026-12-24 while drawing the battery): fixed in ansiapps-mono-font, taken into the theme, the screen mirror's
   page and NTTFiles (the small level bars of its voices).
-- [ ] [S] IO Checker's own copy of the UI kit still has the reversed blocks (its glyph page shows them); sync it, which also brings the kit's newer report and toasts, and build it.
+- [ ] [S] IO Checker's own copy of the UI kit still has the reversed blocks (its glyph page shows them); sync it, which also brings the kit's newer report and toasts, and the light magenta
+  that reads on the page in Nord and Solarized Dark (the kit's, 2026-12-28), and build it.
+- [ ] [S] **The installer's copies are older too** (compared 2026-12-28): its UI kit has the old light magenta in Nord and Solarized Dark, and its web font is from before the eighth
+  blocks were turned round. Sync the kit, take the font from ansiapps-mono-font 0.4.0, run `tsc` and the kit check.
 - [x] The menu comes up, and the volume and battery are easy to read, on the charger and off (next-23, 2026-12-24, the maintainer).
 - [ ] [S] On the unit: the charger in with a game running, and at power on.
 - [ ] [M] **The percent jumps at a start after 30 minutes or more off** (kept samples from two units: at such starts it moves by up to 29 points; within a run it moves smoothly). Mainline's gauge then drops its count and guesses from the battery's voltage, which reads high with the charger in. MustardOS's port also found the chip's off-time stale after
