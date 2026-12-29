@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **DOS programs run in mididos 0.7.0** (was 0.4.0): old sequencers such as Cakewalk 3.0 can record from a MIDI keyboard, big chords keep all their notes, the built-in synthesizer is a little
+  louder and no longer distorts when it and the program are loud together, and a file keeps the date a program gives it. Tried on a computer, not run on a unit.
+- **Newer music programs in the image:** nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 (messages show during its report) and LAUNCHER, which now rests when nothing happens. Not run on a unit.
 - **Your own SoundFont in NTTFiles:** a `.sf2` in its data folder plays MIDI in place of the image's. The image's nttplay can make one from a Gravis UltraSound folder. Played on the unit.
 - **NTTFiles shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Seen on the unit.
 - **A bigger battery in the menu:** five characters wide, green with a bolt and a slow pulse while charging, yellow and red when low. Seen on the unit.

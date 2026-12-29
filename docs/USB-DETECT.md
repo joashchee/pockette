@@ -53,7 +53,7 @@ A plug-in USB Wi-Fi adapter with the same chip (`0bda:8179`, `0bda:0179`) is tol
 **On the unit (`u-2c9ef08c`), 2026-12-24, `next-23`:** from an empty port the radio let go at the start, and the headset then came at once in 9 of 10 plugs, within 0.3 s; one failed with -71
 and came at the next plug. With the headset in from the start it did not come (above).
 
-**To run again, `next-24`:** 1. Start with the port empty; *Tools > USB devices* should say the radio was told to let go. 2. Plug the headset in and out 10 times: does it come at
+**To run again, `next-25`** (`next-24`, the first with this, was not run): 1. Start with the port empty; *Tools > USB devices* should say the radio was told to let go. 2. Plug the headset in and out 10 times: does it come at
 once each time? 3. Start with the headset already in. 4. The same with `keep-radio`, to compare. Then the report (*Full report*) or `usb-detect-N.txt`.
 
 ## Top bar marks

@@ -2,15 +2,14 @@
 
 **Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (refreshed 2026-12-28):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
+**Where it stands (refreshed 2026-12-30):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
 (`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
 **Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
-**Next on a unit:** `pockette-next-24` (built 2026-12-24, 311.1 MB, image tests pass, not run): the port's 5 V switched off for a moment for headphones in from power on. Its source
-is `4eb0479`.
-**The image after it takes** what the neighbours have made since: nttplay 0.2.5, NTTFiles 1.5, LAUNCHER of 2026-12-27, mididos 0.6.1 (items in A).
+**Next on a unit:** `pockette-next-25` (built 2026-12-30, 311.4 MB, image tests pass, not run; it takes the place of `next-24`, which was never run). New in it: mididos 0.7.0, nttplay 0.2.5,
+NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
 **Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
-Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
+Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
@@ -28,9 +27,7 @@ Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
 - [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
 - [ ] [S] nttplay, heard on the unit (2026-12-18): `lyric mood.it` may clip or distort in places. Fixed in nttplay 0.2.2, so in every image since 0.0.17: hear it again
   on the unit. (`STRIVING.MID`'s missing hits are closed, below.)
-- [ ] [S] **The next image takes nttplay 0.2.5** (`nttplay-v0.2.5`; `next-24` has `b943986`, just before it) **and NTTFiles 1.5** (2026-12-25; the images have 1.4), both built by their own
-  repositories. Take LAUNCHER's build of 2026-12-27 too: its own code is the same, but the DOS kit in it now rests
-  while nothing happens, so measure its idle use with this one.
+- [x] **nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29 are in the image** (next-25, 2026-12-30), all built by their own repositories. Not run on a unit.
 - [x] nttplay 0.2.4 is in the image built 2026-12-24 (seeking in a module is exact); not heard on a unit.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [x] **`STRIVING.MID`'s orchestra hits: no note is swallowed at 256 voices** (2026-12-24, counted by nttplay itself with FluidR3_GM on a Mac): 3,657 notes cut short at 64 voices, 1,245 at 128,
@@ -69,14 +66,14 @@ Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
   the radio's device before the restart; have the search go on until a sound card appears (it stops at the first device now).
 - [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
   until the power steps, then the messages flashed late. Its long steps redraw only the progress bar, which never reads the events (read from its
-  code; no timestamps yet). Fixed in the UI kit's report bar (2026-12-19); left: PlayFont built with it, in the image, and a run on the unit.
+  code; no timestamps yet). Fixed in the UI kit's report bar (2026-12-19); PlayFont 0.4.6 is built with it and is in next-25; left: a run on the unit.
 - [x] **The radio is told to let go of the port's data lines** (2026-12-24, `docs/USB-DETECT.md`, "The radio lets go"; Gizlet OS's finding, `1249f6f`, own code): by
   `pockette-hotplug` at the start and whenever the radio shows up, and by the search. A unit with the radio and nothing on the bus since power on gets up to 10 port restarts first. Fake-bus
   tests; ran on the unit (next-23, the next line).
 - [x] On `u-2c9ef08c`, next-23 (2026-12-24): from an empty port the headset came at once in 9 of 10 plugs (fast and reliable, the maintainer); in the port from the start it never came by itself.
 - [x] **A device in the port from power on** (2026-12-24, kernel patch 0021, `pk_usbc_clear_radio`): the port's 5 V goes off for a moment, the radio comes and is told, the 5 V comes back. Fake-bus
   tests; **not run on a unit**, and it rests on GPIO0_B7 being the port's 5 V there.
-- [ ] [S] **On `u-2c9ef08c`, next-24:** start with the headset already in, a few times: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
+- [ ] [S] **On `u-2c9ef08c`, next-25:** start with the headset already in, a few times: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
   below and the search's other asks can go.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
@@ -91,8 +88,13 @@ Not yet tried: LAUNCHER's idle use, what is new in mididos 0.4.0.
 
 - [x] **mididos v0.4.0 pinned** (2026-12-18, `d4f780f`): a splash until the first picture, Pockette's toasts over DOS, load times in `engine.log`, the
   Sound Blaster's MIDI UART mode and SysEx in. In `pockette-next-16`, whose image tests passed; not run on a unit.
-- [ ] [S] **Pin mididos v0.6.1** (`5211e4b`, 2026-12-27; pinned now: v0.4.0): old sequencers (Cakewalk 3.0) record, no false MIDI Stop, big chords keep their notes, the synth is about
-  2 dB louder and a limiter replaces clipping (all sound 2 ms later with the synth on). `mididos-pockette.mk`, its hash, `NOTICE`, an image.
+- [x] **mididos v0.7.0 pinned** (2026-12-30, `ddb277e`: 0.7.0 and one fix after it; was v0.4.0): old sequencers (Cakewalk 3.0) record, no false MIDI Stop, big chords keep their notes, the
+  synth is about 2 dB louder and a limiter replaces clipping (all sound 2 ms later with the synth on), a file keeps the date a program sets, the keyboard, menu and notices in ANSIapps Mono
+  Small. In next-25: the image's own mididos ran the DOS benchmark to its end and LAUNCHER for 25 s in a container with no screen or sound. Not run on a unit.
+- [ ] [S] On the unit: LAUNCHER's idle use, power and CPU. Its DOS kit now rests while nothing happens (in the container it drew 6 pictures in 25 s).
+- [ ] [S] On the unit: a General MIDI song with loud digital sound in DOS: is the louder synth clean, and what does `engine.log`'s new `limiter:` line say?
+- [ ] [M] mididos's own engine in place of DOSBox Pure (its Linux host can be made for it since 0.7.0): its speed on a unit first. It is not under the GPL, so its licence and what a release
+  must carry are settled before it goes in an image.
 - [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times (where LAUNCHER's 8 s go; asked by mididos).
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
