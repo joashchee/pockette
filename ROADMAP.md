@@ -93,8 +93,12 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   Small. In next-25: the image's own mididos ran the DOS benchmark to its end and LAUNCHER for 25 s in a container with no screen or sound. Not run on a unit.
 - [ ] [S] On the unit: LAUNCHER's idle use, power and CPU. Its DOS kit now rests while nothing happens (in the container it drew 6 pictures in 25 s).
 - [ ] [S] On the unit: a General MIDI song with loud digital sound in DOS: is the louder synth clean, and what does `engine.log`'s new `limiter:` line say?
-- [ ] [M] mididos's own engine in place of DOSBox Pure (its Linux host can be made for it since 0.7.0): its speed on a unit first. It is not under the GPL, so its licence and what a release
-  must carry are settled before it goes in an image.
+- [x] **The speed of mididos's own engine on a unit** (2026-12-30, `u-2c9ef08c`, `mididos-speed-1.txt`, a test package): **45 million instructions a second** (8 are a 386, 25 a 486), the same after 12 s. Fast enough
+  for music programs: a module player at a 486's speed took 23 % of its core. Doom 51 pictures a second at 81 C; Quake 3.5. First picture after 1 to 2 s. DOSBox Pure was not run beside it.
+- [ ] [M] mididos's own engine in place of DOSBox Pure: fast enough (above). Left: its sound gaps (below), hearing it, and its licence: it is not under the GPL, so that and what a release must carry are
+  settled before it goes in an image.
+- [ ] [S] **Sound gaps with mididos's own engine keeping up** (2026-12-30: 1 to 2 in five runs of twelve, one in 15 to 100 s of those; asked of mididos): the 40 ms queue falls to about 12 ms before each refill, and
+  one 19 to 24 ms turn of the host empties it. On the unit, once mididos has changed it: the same programs, no gap counted or heard. Also 55 gaps in TOPBENCH's first 2.5 s, cause not known.
 - [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times (where LAUNCHER's 8 s go; asked by mididos).
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
