@@ -30,9 +30,10 @@ error message, and it does not try again until a restart.
 
 ## Charging, and a full battery
 
-**No program can stop the charging:** the DC port charges through a chip of its own with no line to the processor (read from ZyperOS, 2026-12-24). That
-chip ends a charge by itself once less than about 100 mA goes in. A unit that is on draws more than that, so its charge never ends and the unit stays
-warm. Asleep, `u-2c9ef08c` used 4 % of the battery in 2 h 42 min (2026-12-30), **about 50 mA**, which is less. So sleeping should let the
-charge end: **worked out from those two figures, not seen.** To check: the red light goes out on a full unit that is asleep and plugged in.
+**No program can stop the charging, and none needs to:** the DC port charges through a chip of its own with no line to the processor (read from
+ZyperOS, 2026-12-24), and it holds the battery at a fixed voltage. On `u-2c9ef08c` (2026-12-30 to 31, 21.7 hours on the charger, switched on and
+working in DOS all the while) the current into the battery fell by itself as it filled, and from about 8 hours on it was **about 5 mA at 4.14 V, for the 13 hours
+that were left**: a full battery is held, not charged further. The unit then runs from the charger. One unit, one run, by the board's own gauge;
+nobody noted how warm it was. Asleep the unit uses about 50 mA (4 % in 2 h 42 min, 2026-12-30), so on the charger there is still less for the chip to do.
 
 `tests/test_standby.sh` (a fake root with short times). The stick and held-button readings were tried on a virtual pad in Linux on a computer (2026-12-31).

@@ -143,8 +143,8 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   power key wakes it with sound and pad working; the page's "Last kept awake by" when it does not sleep.
 - [ ] [S] DOS and PlayFont never sleep by themselves, as their sound stream always runs: mididos and PlayFont were asked on 2026-12-31 to say
   when they are silent (`docs/APPS.md`, "Automatic sleep"); waits on them, then on the unit.
-- [ ] [S] On the unit: full, plugged in and asleep: does the red light go out, and is the unit cool? Software cannot stop the charging; asleep the unit draws about 50 mA, under the 100 mA at which the
-  charger ends by itself (`docs/STANDBY.md`, worked out, not seen).
+- [x] **No overcharging** (`u-2c9ef08c`, 2026-12-30 to 31, 21.7 h on the charger and switched on): once full, about 5 mA goes into the battery at 4.14 V, steady for 13 hours (`docs/STANDBY.md`).
+  The same run: 669 DOS program starts and ends in a row, no freeze and no restart. Its reports are on the data card, not read yet.
 - [x] **Battery run-down** (2026-12-19, `docs/CALIBRATION.md`): the discharge curve, shown in *Battery status*. Fake-part tests; not run on a unit.
   The rest of Device Calibration was taken out the same day: on the unit sound was clean from 600 MHz and the CPU right to 1416 MHz, so there was
   nothing to change, and it froze in its GPU stage.
@@ -990,8 +990,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   a warm restart, which makes it guess again (read, not checked here). Compare the count with the guess at a start and keep the count when it is believable; clear the off-time once read.
 - [x] **How fast a unit that is on charges:** 400 to 600 mA going in, 1 % each 3 to 5 minutes, by the gauge's own count. The maintainer saw a rise on the charger; that unit's
   history has 89 to 92 % in 9 minutes at 560 mA (2026-12-24), the usual rate.
-- [ ] [S] **After it: 100 % when full, and a word to charge switched off.** The DC port charges through a chip of its own that software cannot stop, and that never ends a charge while
-  the unit is on (ZyperOS, read 2026-12-24): it stays hot, and the gauge never hears "full". Count over 4.1 V with under 500 mA going in as full; say to turn it off.
+- [ ] [S] **After it: 100 % only when full.** The gauge said 98 % at a start on the charger, and 100 % within the half hour, while about 1 Ah more (of its 3.2) went in over the next 8 hours
+  (`u-2c9ef08c`, 2026-12-30, summed from the kept samples, rough). Full on the charger is over 4.1 V with under about 50 mA going in; ZyperOS's 500 mA would be hours too early here. No word to charge it
+  switched off is needed: once full, nothing more goes in (above).
 - [ ] [S] Say it when a card goes into TF2 while the unit is on: the slots share their supply, so the system card is reset and tuned again (ZyperOS saw it at 5 of 5 inserts under a
   read, recovered each time). Look for it in our own kernel logs first.
 - [x] The low-battery dot (asked 2026-12-12): under 20 % a small red dot blinks slowly at the top left of every menu screen.
