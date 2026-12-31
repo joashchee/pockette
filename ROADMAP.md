@@ -6,7 +6,8 @@ less, M a few hours to a day, L several days, XL a week or more.
 (`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
 **Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
-**Next on a unit:** `pockette-next-26` (built 2026-12-31 from `13f69c1`, 311.4 MB, image tests pass, not run). New in it: automatic sleep, and kernel messages in the log that survives a reset;
+**Then `pockette-next-26`** (2026-12-31, the 2 GB unit): slept by itself twice and woke; a headset in from power on came by itself, but was lost at the first wake; mididos's own engine through its 49 starts of programs with issues.
+**Still to try of `pockette-next-26`** (built 2026-12-31 from `13f69c1`, 311.4 MB, image tests pass). New in it: automatic sleep, and kernel messages in the log that survives a reset;
 from `next-25`, mididos 0.7.0, nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
 **Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
 Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0.
@@ -73,7 +74,9 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
 - [x] On `u-2c9ef08c`, next-23 (2026-12-24): from an empty port the headset came at once in 9 of 10 plugs (fast and reliable, the maintainer); in the port from the start it never came by itself.
 - [x] **A device in the port from power on** (2026-12-24, kernel patch 0021, `pk_usbc_clear_radio`): the port's 5 V goes off for a moment, the radio comes and is told, the 5 V comes back. Fake-bus
   tests; **not run on a unit**, and it rests on GPIO0_B7 being the port's 5 V there.
-- [ ] [S] **On `u-2c9ef08c`, next-25:** start with the headset already in, a few times: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
+- [ ] [M] **A USB headset is lost at a wake** (`u-2c9ef08c`, next-26, 2026-12-31): one wake of five. The kernel tried it for 8 s (`error -71`), then Pockette's own port restarts had not brought it back 50 s later;
+  *Tools > USB devices* did, at its 2nd restart. At the other four wakes it was back at once. To try: after a wake with the headset gone, the clearing that works at power on (`pk_usbc_clear_radio`) before plain restarts.
+- [ ] [S] **On `u-2c9ef08c`, next-26** (one start of 2026-12-31: by itself, 17.8 s after the kernel began): start with the headset already in, a few times more: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
   below and the search's other asks can go.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
   or a quirk for the port's timing; and read why the radio's lines spoil the first tries.
@@ -95,11 +98,16 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
 - [ ] [S] On the unit: a General MIDI song with loud digital sound in DOS: is the louder synth clean, and what does `engine.log`'s new `limiter:` line say?
 - [x] **The speed of mididos's own engine on a unit** (2026-12-30, `u-2c9ef08c`, `mididos-speed-1.txt`, a test package): **45 million instructions a second** (8 are a 386, 25 a 486), the same after 12 s. Fast enough
   for music programs: a module player at a 486's speed took 23 % of its core. Doom 51 pictures a second at 81 C; Quake 3.5. First picture after 1 to 2 s. DOSBox Pure was not run beside it.
-- [ ] [M] mididos's own engine in place of DOSBox Pure: fast enough (above). Left: its sound gaps (below), hearing it, and its licence: it is not under the GPL, so that and what a release must carry are
+- [ ] [M] mididos's own engine in place of DOSBox Pure: fast enough (above). Left: the players it is too slow for (below), and its licence: it is not under the GPL, so that and what a release must carry are
   settled before it goes in an image.
-- [ ] [S] **Sound gaps with mididos's own engine keeping up** (2026-12-30: 1 to 2 in five runs of twelve, one in 15 to 100 s of those; asked of mididos): the 40 ms queue falls to about 12 ms before each refill, and
+- [ ] [M] **Distorted DOS players: the engine is too slow for them, not the sound output** (heard by the maintainer, 2026-12-31, `u-2c9ef08c`, MIDIDOS Test 1.1~test4: WOW, Visual Player, TU Player, Scream Tracker 2.2's player,
+  Optical Player, Modplay Pro; Open Cubic Player lagged). No gap is counted in any, but while they play the engine's core is 97 to 99 % full and does 6 to 13 of the 30 million instructions a second asked for. Asked of mididos.
+  Dark-Tracker (a little distorted) used half a core, so that one has another cause.
+- [ ] [M] **Heat takes a third of the speed in DOS** (the same day): in 1077 s at 80 C or more the clock was at 1416 MHz for 345, at 1008 or less for 504. `power_allocator` holds the unit near 83 C. To measure, one heavy player from cool and
+  from hot: how much is heard; then what can cool it (the pictures' thread and the GPU use the same budget), or a higher target, with the case's own warmth in mind.
+- [ ] [S] Keep more than the newest 30 `dos-runs/` when they are on a data card (200): the logs of the first 24 DOS starts of 2026-12-31 were gone, those of most programs heard as distorted among them.
+- [x] **Sound gaps with mididos's own engine keeping up** (mended by mididos, 2026-12-31: none in the 49 starts of the auto-test nor in the last 30 by hand on the unit. Before: 2026-12-30: 1 to 2 in five runs of twelve, one in 15 to 100 s of those; asked of mididos): the 40 ms queue falls to about 12 ms before each refill, and
   one 19 to 24 ms turn of the host empties it. On the unit, once mididos has changed it: the same programs, no gap counted or heard. Also 55 gaps in TOPBENCH's first 2.5 s, cause not known.
-  **To try before that, with no new build of mididos** (its own reports advise it): the MIDIDOS Test with `POCKETTE_DOS_SOUND_QUEUE=80`, 40 ms more delay; does it end the gaps, and is it felt when playing keys?
 - [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times (where LAUNCHER's 8 s go; asked by mididos).
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
@@ -138,8 +146,9 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   it. Volume keys keep working. Settle first: how it knows sound plays (the PCM's own state, not only an app's clock hold), how the buttons are held back from the program, and whether
   its drawing can stop too. The screen at 100 % drew 0.48 W more than at 20 % (1.92 against 1.44 W idle, `u-2c9ef08c`, 2026-12-19); off is not measured.
 - [x] **Automatic sleep** (asked 2026-12-31, `docs/STANDBY.md`): after 10 minutes (*Settings > Auto sleep*: 2 to 60, or never) with no button, no sound, no MIDI, a still screen and no
-  work under way, a message for 15 s, then sleep. `tests/test_standby.sh`; the sticks tried on a virtual pad. In next-26; not run on a unit.
-- [ ] [S] On the unit, next image: Auto sleep at 2 minutes: it sleeps in the menu, in NTTFiles and in a game's still menu; it stays awake while music plays with nobody touching it, and during a copy; the
+  work under way, a message for 15 s, then sleep. `tests/test_standby.sh`; the sticks tried on a virtual pad. In next-26. On `u-2c9ef08c` (2026-12-31, set to 2 minutes): slept in the menu and at MIDIDOS Test's last screen, woke both times, and the menu's
+  buttons worked after it; it stayed awake through 20 minutes of DOS programs with nobody touching it.
+- [ ] [S] On the unit, the rest of it: Auto sleep at 2 minutes: it sleeps in NTTFiles and in a game's still menu; it stays awake while music plays with nobody touching it, and during a copy; the
   power key wakes it with sound and pad working; the page's "Last kept awake by" when it does not sleep.
 - [ ] [S] DOS and PlayFont never sleep by themselves, as their sound stream always runs: mididos and PlayFont were asked on 2026-12-31 to say
   when they are silent (`docs/APPS.md`, "Automatic sleep"); waits on them, then on the unit.
