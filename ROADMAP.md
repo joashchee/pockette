@@ -141,7 +141,8 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   work under way, a message for 15 s, then sleep. `tests/test_standby.sh`; the sticks tried on a virtual pad. In next-26; not run on a unit.
 - [ ] [S] On the unit, next image: Auto sleep at 2 minutes: it sleeps in the menu, in NTTFiles and in a game's still menu; it stays awake while music plays with nobody touching it, and during a copy; the
   power key wakes it with sound and pad working; the page's "Last kept awake by" when it does not sleep.
-- [ ] [S] DOS and PlayFont never sleep by themselves, as their sound stream always runs: ask mididos and PlayFont to say when they are silent (`docs/APPS.md`, "Automatic sleep").
+- [ ] [S] DOS and PlayFont never sleep by themselves, as their sound stream always runs: mididos and PlayFont were asked on 2026-12-31 to say
+  when they are silent (`docs/APPS.md`, "Automatic sleep"); waits on them, then on the unit.
 - [ ] [S] On the unit: full, plugged in and asleep: does the red light go out, and is the unit cool? Software cannot stop the charging; asleep the unit draws about 50 mA, under the 100 mA at which the
   charger ends by itself (`docs/STANDBY.md`, worked out, not seen).
 - [x] **Battery run-down** (2026-12-19, `docs/CALIBRATION.md`): the discharge curve, shown in *Battery status*. Fake-part tests; not run on a unit.
