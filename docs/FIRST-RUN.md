@@ -96,5 +96,5 @@ redrawn every second without starting a process (two draws: 13 ms on a Mac). **S
 **On a unit (2026-12-14, `u-2c9ef08c`, the maintainer):** the first start's screens are good, but the bars sometimes stood in the wrong place.
 The likely cause: anything else printed to the console (a boot script's line, a kernel error such as a USB one) scrolled the whole screen up,
 and the bar was redrawn at its old rows. Now the big screen keeps scrolling to its bottom row (`tests/test_stage.sh` prints stray lines and
-checks the logo, box and bar stay), and `S01base` keeps kernel messages off the console (`dmesg -n 1`; they stay in the logs; an empty file
+checks the logo, box and bar stay), and `S01base` keeps kernel messages off the screen (sent to console 12 since 2026-12-31, before that `dmesg -n 1`; they stay in the logs; an empty file
 `pockette/console-messages` on BOOT keeps them on). Not run on a unit since.

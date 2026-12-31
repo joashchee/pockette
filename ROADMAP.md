@@ -99,6 +99,7 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   settled before it goes in an image.
 - [ ] [S] **Sound gaps with mididos's own engine keeping up** (2026-12-30: 1 to 2 in five runs of twelve, one in 15 to 100 s of those; asked of mididos): the 40 ms queue falls to about 12 ms before each refill, and
   one 19 to 24 ms turn of the host empties it. On the unit, once mididos has changed it: the same programs, no gap counted or heard. Also 55 gaps in TOPBENCH's first 2.5 s, cause not known.
+  **To try before that, with no new build of mididos** (its own reports advise it): the MIDIDOS Test with `POCKETTE_DOS_SOUND_QUEUE=80`, 40 ms more delay; does it end the gaps, and is it felt when playing keys?
 - [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times (where LAUNCHER's 8 s go; asked by mididos).
 - [ ] [S] On the unit: a real DOS game for 30 minutes under mididos: sound, heat.
 - [ ] [S] On the unit with the image built without Staging: a DOS game, the DOS prompt, LAUNCHER, DOS IO Check (`dos-check-N/<run>-stats/run.txt`).
@@ -136,6 +137,13 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   the next one brings both back; with nothing playing it sleeps, as now, and held 2 s it powers off. In Pockette, not in each app, so Hydrolik, NTTFiles, PlayFont and DOS all have
   it. Volume keys keep working. Settle first: how it knows sound plays (the PCM's own state, not only an app's clock hold), how the buttons are held back from the program, and whether
   its drawing can stop too. The screen at 100 % drew 0.48 W more than at 20 % (1.92 against 1.44 W idle, `u-2c9ef08c`, 2026-12-19); off is not measured.
+- [x] **Automatic sleep** (asked 2026-12-31, `docs/STANDBY.md`): after 10 minutes (*Settings > Auto sleep*: 2 to 60, or never) with no button, no sound, no MIDI, a still screen and no
+  work under way, a message for 15 s, then sleep. `tests/test_standby.sh`; the sticks tried on a virtual pad. In next-26; not run on a unit.
+- [ ] [S] On the unit, next image: Auto sleep at 2 minutes: it sleeps in the menu, in NTTFiles and in a game's still menu; it stays awake while music plays with nobody touching it, and during a copy; the
+  power key wakes it with sound and pad working; the page's "Last kept awake by" when it does not sleep.
+- [ ] [S] DOS and PlayFont never sleep by themselves, as their sound stream always runs: ask mididos and PlayFont to say when they are silent (`docs/APPS.md`, "Automatic sleep").
+- [ ] [S] On the unit: full, plugged in and asleep: does the red light go out, and is the unit cool? Software cannot stop the charging; asleep the unit draws about 50 mA, under the 100 mA at which the
+  charger ends by itself (`docs/STANDBY.md`, worked out, not seen).
 - [x] **Battery run-down** (2026-12-19, `docs/CALIBRATION.md`): the discharge curve, shown in *Battery status*. Fake-part tests; not run on a unit.
   The rest of Device Calibration was taken out the same day: on the unit sound was clean from 600 MHz and the CPU right to 1416 MHz, so there was
   nothing to change, and it froze in its GPU stage.
@@ -864,6 +872,12 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   Restarting system", and the unit started again by itself).
 - [ ] [S] On the unit with 0017: power off still stays off (LED off), with the charger out and in; `restart-by-alarm` still wakes it; then the
   menu's own restarts (after a change) can use `reboot` instead of a power-off.
+- [x] **The kept log was empty after 1.4 s** (found 2026-12-31 in the four `pstore-N/` of `u-2c9ef08c`): `dmesg -n 1` in `S01base`, there since 2026-12-14 to keep messages off the screen, kept
+  them out of the kept log too, so a freeze left nothing. They now go to console 12 (`setlogcons`). `tests/test_standby.sh`. In next-26; not run on a unit.
+- [x] The start of 2026-12-30 that ended with no shutdown (`u-2c9ef08c`, 06:55, in the fourth LAUNCHER of the MIDIDOS Test) was the reset button, pressed by accident (the maintainer, 2026-12-31): no freeze.
+- [ ] [M] **The cards stay marked "not properly unmounted"** (`u-2c9ef08c`): BOOT in all 12 kernel logs kept since the start that ended abruptly on 2026-12-19, though every start but one
+  since then shut down cleanly; since 2026-12-30 EASYROMS and the data card too. Linux never takes the mark off a card that was mounted with it; only a check does, and nothing on the unit checks one. Harmless in itself, but real damage would go unseen.
+  Check BOOT at the start when it is marked (`fsck.fat`, dosfstools: a new package), and offer it for the big cards (`fsck.exfat` is in the image) from *Data card status*.
 - [ ] [S] On the unit: `echo c > /proc/sysrq-trigger` over SSH (or the next freeze, then a reset) leaves a new `pstore-N/` in the unit's
   folder. `pstore-1/` is there from 2026-12-15, `u-2c9ef08c`: the log of a menu restart, not a crash, so the memory does survive a warm restart.
 - [x] DOSBox pinned to cores 1-3, interrupts on core 0, as an opt-in (2026-12-11: `pockette/dos-pin-cores` on BOOT; `docs/DOS-RUNTIME.md`).
@@ -936,7 +950,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] On the unit (`sleep.txt`, 2026-12-12): **suspend to RAM works on our kernel**: `PM: suspend entry (deep)` and `PM: suspend exit`, 12 s of wall clock asleep,
   woken by the next power press. The power LED stays lit in sleep (the board's own behaviour). Not yet looked at: the pad and sound after waking,
   and the draw while asleep (the battery log has the `sleep` and `wake` lines for it).
-- [ ] [S] On the unit: held 2 s the power key powers off; the battery over a night asleep.
+- [x] The draw asleep (`u-2c9ef08c`, 2026-12-30): 97 to 93 % in 2 h 42 min, in the middle of LAUNCHER, nothing plugged in: about 1.5 % an hour, 50 mA, some 65 hours from full (whole percents, so
+  1.1 to 1.8). It woke in the same program, and the radio was told again to let go of the port.
+- [ ] [S] On the unit: held 2 s the power key powers off.
 - [x] The fingerprint report reads the board-revision ADC (2026-12-09: SARADC channel 0 through iio, `fp board-revision adc`, not in the model hash; the tester sheet
   already asks for the PCB label); tested against a fake iio device in dash and bash.
 - [ ] [S] On the unit: does `fp board-revision adc` show a value, and does it differ between a V21 and a V30 once a second board reports?

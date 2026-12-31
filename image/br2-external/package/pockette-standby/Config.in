@@ -1,0 +1,6 @@
+config BR2_PACKAGE_POCKETTE_STANDBY
+	bool "pockette-standby"
+	help
+	  Puts the unit to sleep by itself when nothing happens for a while:
+	  no buttons, no sound, a still screen, no work under way. Looks once
+	  every 10 seconds. Pockette's own code, MIT. docs/STANDBY.md.

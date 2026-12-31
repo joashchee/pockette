@@ -1,0 +1,5 @@
+#!/bin/sh
+# automatic sleep when nothing happens for a while (docs/STANDBY.md); after S12hotplug, which shows its message
+case "${1:-start}" in stop) exit 0;; esac
+[ -x /usr/bin/pockette-standby ] || exit 0
+/usr/bin/pockette-standby > /run/pockette-standby.log 2>&1 &

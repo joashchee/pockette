@@ -1,5 +1,6 @@
 #!/bin/sh
-# pockette-sleep: suspend to RAM (the menu's Sleep, and a short press of the power key); the power key wakes the unit. While it is asleep,
+# pockette-sleep [auto]: suspend to RAM (the menu's Sleep, a short press of the power key, and "auto" from pockette-standby, docs/STANDBY.md);
+# the power key wakes the unit. While it is asleep,
 # and for a moment after, /run/pockette/sleep-guard keeps the power key's watcher from taking the waking press as another command.
 # Exit: 0 slept and woke, 1 the kernel refused, 2 this kernel cannot.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
@@ -10,12 +11,12 @@ grep -q -w mem "$R/sys/power/state" 2>/dev/null || exit 2
 # the kernel's own lines about it. The power LED stays lit in sleep on some boards; this says whether the kernel really suspended.
 LOGF=$(pk_unit_dir)/sleep.txt; U0=$(cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null); T0=$(date +%s)
 DMS=$(dmesg 2>/dev/null | wc -l)
-have pockette-battery && pockette-battery sample sleep
+have pockette-battery && pockette-battery sample sleep ${1:+"$1"}
 have pockette-clock && pockette-clock save
 sync
 if ! { echo mem > "$R/sys/power/state"; } 2>/dev/null; then rm -f "$RUN/sleep-guard"; pockette-cue error; exit 1; fi
 # awake again: what the kernel said, and how long it was gone
-{ echo "== $(date '+%Y-%m-%d %H:%M:%S') sleep: uptime $U0 s, clock $T0; awake: uptime $(cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null) s, clock $(date +%s)"
+{ echo "== $(date '+%Y-%m-%d %H:%M:%S') sleep${1:+ ($1)}: uptime $U0 s, clock $T0; awake: uptime $(cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null) s, clock $(date +%s)"
   dmesg 2>/dev/null | tail -n +$((DMS + 1)) | grep -i -E 'PM:|suspend|resume|wake|freez|rk8|dwmmc|dwc2|error|fail|timed out|panfrost|mali' | head -n 60; } >> "$LOGF" 2>/dev/null
 # awake again: the sound chip may have lost its settings
 pockette-sound apply >/dev/null 2>&1

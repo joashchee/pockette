@@ -50,5 +50,7 @@ mount, the opt-out, a fourth partition that is not ours, too little space, the f
 - Ren'Py's compiled scripts on it (Ren'Py recompiles a read-only game on every start, about 30 s).
 
 The kernel's crash log is in place (2026-12-11): patch 0015 (Arch R's 047) reserves 1 MiB of RAM for `ramoops`, the config has it built in with the
-console log, and the next boot copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder. **Not run on a unit**: that the region is free on the
-R36S, and what survives a freeze (a reset keeps RAM; a power cut may not).
+console log, and the next boot copies `/sys/fs/pstore` to `pstore-N/` in the unit's folder. On a unit (`u-2c9ef08c`, 2026-12-15 to 12-30) it survived
+three restarts and one start that ended with no shutdown, but **all four logs were empty between 1.4 s and the end**: `dmesg -n 1` in `S01base` kept
+the messages from it as well as from the screen. Since 2026-12-31 they go to a console nobody sees instead (`setlogcons 12`), at their full
+level. **Not run on a unit**, nor has a real crash been caught. A reset keeps RAM; a power cut may not.

@@ -1,0 +1,38 @@
+# Automatic sleep (2026-12-31, asked by the maintainer)
+
+A unit left alone goes to sleep by itself. **Settings > Auto sleep** (the *Power* group in the graphical menu): never, or after 2, 5, **10 (the
+default)**, 15, 30 or 60 minutes. The choice is the number in `pockette/standby-minutes` on BOOT (0 is never; any number up to 240 may be written
+there). The power key wakes the unit. **Not run on a unit.** Sleep itself is `pockette-sleep`, which has run on one (`MENU.md`).
+
+`pockette-standby` (our own C, MIT, about 70 kB, started by `S13standby`) looks once every 10 seconds. The time starts again whenever it finds:
+
+| What | How it is seen |
+|---|---|
+| A button, key, mouse or stick | the kernel keeps the presses until the next look. A stick counts when it moved by a tenth of its range, so one that rests off centre does not |
+| Sound, playing or recording | a sound stream that runs, unless its program says it is silent (below) |
+| MIDI in or out | more than 5 bytes a second; the "I am here" a keyboard sends by itself is less |
+| A moving screen | more than 12 jobs a second on the GPU, about 6 pictures. A blinking cursor or the charging battery's pulse is a still screen |
+| A card in use | more than 100 kB a second read or written: a copy, an unpacking |
+| The processor at work | more than one core busy on average |
+| A job or an app that asks | `/run/pockette/stay-awake/<pid>`: the menu's long checks and downloads, the battery run-down, *File transfer* while it is open. An app's hold on the clock (`APPS.md`) and a running screen mirror count too |
+
+When the time is up a message says "Sleeping in 15 seconds. Press any button to stay awake", then it sleeps. `sleep.txt` in the unit's folder marks
+such a sleep `(auto)`, and the page in the menu says what kept the unit awake last (`/run/pockette/standby`). A sleep the kernel refuses is an
+error message, and it does not try again until a restart.
+
+## What it does not do yet
+
+- **DOS and PlayFont never sleep by themselves:** both keep their sound stream running when nothing sounds, and from outside a silent stream looks like
+  a playing one. They can say so (`APPS.md`, "Saying that you are silent"); neither does yet.
+- A program that draws the same picture 60 times a second (many games in their pause screen) counts as moving.
+- A picture that changes only every few seconds, with no sound and no button, counts as still: a silent slide show would be put to sleep.
+- The GPU's count under Arm's own driver is read by its likely name, not tried.
+
+## Charging, and a full battery
+
+**No program can stop the charging:** the DC port charges through a chip of its own with no line to the processor (read from ZyperOS, 2026-12-24). That
+chip ends a charge by itself once less than about 100 mA goes in. A unit that is on draws more than that, so its charge never ends and the unit stays
+warm. Asleep, `u-2c9ef08c` used 4 % of the battery in 2 h 42 min (2026-12-30), **about 50 mA**, which is less. So sleeping should let the
+charge end: **worked out from those two figures, not seen.** To check: the red light goes out on a full unit that is asleep and plugged in.
+
+`tests/test_standby.sh` (a fake root with short times). The stick and held-button readings were tried on a virtual pad in Linux on a computer (2026-12-31).

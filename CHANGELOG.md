@@ -5,6 +5,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **The unit goes to sleep by itself** after 10 minutes with no button, no sound and a still screen; *Settings > Auto sleep* sets the time or turns it
+  off. A message comes 15 seconds before, and any button keeps it awake. Copies, checks, downloads and file transfers are not interrupted. DOS and PlayFont do not
+  sleep by themselves yet. Not run on a unit.
+- **A freeze leaves its log:** the kernel's messages are kept over a reset again; since 2026-12-14 only the first second and a half was. Not run on a unit.
 - **DOS programs run in mididos 0.7.0** (was 0.4.0): old sequencers such as Cakewalk 3.0 can record from a MIDI keyboard, big chords keep all their notes, the built-in synthesizer is a little
   louder and no longer distorts when it and the program are loud together, and a file keeps the date a program gives it. Tried on a computer, not run on a unit.
 - **Newer music programs in the image:** nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 (messages show during its report) and LAUNCHER, which now rests when nothing happens. Not run on a unit.

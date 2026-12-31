@@ -24,6 +24,18 @@ left, and a file whose process has ended is dropped, so a crash holds nothing. W
 nothing. It costs battery: hold only while sound plays, and ask no more than is needed. USB earphones already hold the clock by
 themselves. Not run on a unit (`tests/test_cpu_hold.sh`, a fake `/sys`).
 
+## Automatic sleep
+
+The unit goes to sleep after a while with no button, no sound and a still screen (`STANDBY.md`). Two files, each named by the app's own process ID;
+where the folder does not exist, do nothing. **Not run on a unit.**
+
+- **Staying awake:** make `/run/pockette/stay-awake/<pid>` for work that must not be interrupted and that nobody could see from outside (a long
+  computation on one core, a slow download), and remove it after. One whose process has ended is dropped. A copy, a conversion on several cores
+  or a playing sound needs none.
+- **Saying that you are silent:** an app that keeps its sound device open when nothing sounds looks as if it played, and the unit never sleeps by
+  itself. Make `/run/pockette/silent/<pid>` once all you play has been silence for a few seconds, and **remove it before the next sound**.
+  Closing or pausing the device does as well and saves more.
+
 ## Command-line tools
 
 A package that holds the file `usr/share/pockette/tool` (r3i6nos's `usr/share/r3i6nos/tool` counts too) is a tool package: it gets no menu item,

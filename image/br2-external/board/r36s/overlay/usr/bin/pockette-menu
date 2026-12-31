@@ -21,7 +21,7 @@ TOP="Games|NTTFiles|DOS|PlayFont|Hydrolik|Sound >|Checks and reports >|Graphics 
 SOUND="Sound check|Speaker loud test|Headphone test (forced)|Jack watch|Jack pin scan|Speaker lab|Right earphone lab|Output: mono/stereo|Sound status"
 CHECKS="Runtime check|Pad test (Pong)|Device report|Full report (2 min)|Kernel log|DOS IO Check|MIDI check|LED check|Memory check|Button check|Benchmark|USB port check|USB devices"
 GRAPHICS="Graphics driver|Graphics compare"
-SETTINGS="CPU speed for games|Data card >|Sleep|Date and time|Battery >|Install apps from card|Packages >|File transfer|Screen mirror|Boot card >"
+SETTINGS="CPU speed for games|Data card >|Sleep|Auto sleep|Date and time|Battery >|Install apps from card|Packages >|File transfer|Screen mirror|Boot card >"
 PACKAGES="Check for updates|Get from the network"
 BATTERY="Battery status|Capacity measurements|Use by app|Battery history|Gauge readings|Battery run-down|Run-down results|Clear battery history"
 BOOTCARD="Grow EASYROMS to fill card"
@@ -50,7 +50,7 @@ run_bench() {   # every measurement in one run (docs/BENCHMARK.md)
   pager "$f"
 }
 calib_wait() {   # calib_wait PID: the run-down's figures, B stops it
-  _cp=$1; CAL_STOPPED=
+  _cp=$1; CAL_STOPPED=; stay_awake "$_cp"
   while kill -0 "$_cp" 2>/dev/null; do
     [ -e "$RUN/calibrate.quiet" ] || calib_cue working
     at 6 1; printf '%s\033[K' "$(cat "$RUN/calibrate.progress" 2>/dev/null)"
@@ -113,8 +113,10 @@ prog_steps() {   # prog_steps FILE: the full report's "step S of N: text"
   _s=$(printf '%s' "$P_TEXT" | sed -n 's/^step \([0-9]*\) of \([0-9]*\).*/\1 \2/p')
   [ -n "$_s" ] && { set -- $_s; P_DONE=$(( $1 - 1 )); P_TOTAL=$2; }
 }
+# stay_awake PID: no automatic sleep while that process lives (pockette-standby, docs/STANDBY.md)
+stay_awake() { mkdir -p "$RUN/stay-awake" 2>/dev/null; { printf '' > "$RUN/stay-awake/$1"; } 2>/dev/null; return 0; }
 watch_job() {   # watch_job PID ROW READER FILE: ping and draw until PID ends
-  _wp=$1; _wr=$2; _wf=$3; _wq=$4; _wt0=$(pk_cs)
+  _wp=$1; _wr=$2; _wf=$3; _wq=$4; _wt0=$(pk_cs); stay_awake "$_wp"
   while kill -0 "$_wp" 2>/dev/null; do
     pockette-cue working
     "$_wf" "$_wq"
@@ -122,6 +124,7 @@ watch_job() {   # watch_job PID ROW READER FILE: ping and draw until PID ends
     progress_bar "$_wr" "$P_DONE" "$P_TOTAL" "$P_TEXT"
     nap 4
   done
+  rm -f "$RUN/stay-awake/$_wp"
 }
 drop_keys() { [ -z "${PK_KEYFILE:-}" ] && while read -r -t 0.1 _k <&4 2>/dev/null; do :; done; return 0; }
 run_full() {   # the spike's full report: about two minutes of measuring, a soft ping while it runs
@@ -754,6 +757,21 @@ do_sleep() {   # suspend to RAM (pockette-sleep); the power key wakes it. Not ye
   drop_keys; ui_start   # the key that woke it is not a choice in the menu
   if [ "$_sr" -ne 0 ]; then cls; echo "The unit did not go to sleep (the kernel refused;"; echo "see Checks and reports > Kernel log)."; echo; echo "Press a button."; wait_key; fi
 }
+set_standby() {   # automatic sleep (pockette-standby, docs/STANDBY.md): the minutes, in pockette/standby-minutes on BOOT; 0 is never
+  have pockette-standby || { cls; echo "Auto sleep: not in this image."; echo; echo "Press a button."; wait_key; return 0; }
+  _sf=$R/boot/pockette/standby-minutes; _sm=; [ -r "$_sf" ] && read -r _sm < "$_sf"
+  case $_sm in ''|*[!0-9]*) [ "$_sm" = off ] && _sm=0 || _sm=10 ;; esac
+  if [ "$_sm" = 0 ]; then _sn=off; else _sn="$_sm minutes"; fi
+  _sl=; [ -r "$RUN/standby" ] && _sl=$(sed -n 's/^last=//p' "$RUN/standby")
+  MENU_BODY="  With no buttons, no sound and a still screen, the unit
+  goes to sleep by itself. The power key wakes it.
+  Last kept awake by: ${_sl:-nothing yet}"
+  menu_list "Auto sleep (now $_sn)" "Never|After 2 minutes|After 5 minutes|After 10 minutes|After 15 minutes|After 30 minutes|After 60 minutes"; MENU_BODY=
+  case $CHOICE in '') return 0 ;; Never) _sm=0 ;; *) _sm=${CHOICE#After }; _sm=${_sm% minutes} ;; esac
+  mkdir -p "${_sf%/*}" 2>/dev/null
+  if { echo "$_sm" > "$_sf"; } 2>/dev/null; then sync; pockette-cue 'done'
+  else pockette-cue error; cls; echo "Could not write to the boot drive."; echo; echo "Press a button."; wait_key; fi
+}
 # ---- the date and time (docs/CLOCK-AND-BATTERY.md): asked once a card at the first start, and in Settings any time; r3i6nos's dialog:
 # Left/Right choose a field, Up/Down change it (wrapping), L1/R1 by ten, A sets, B leaves it as it is
 month_days() { case $2 in 2) if [ $(($1 % 4)) = 0 ] && { [ $(($1 % 100)) != 0 ] || [ $(($1 % 400)) = 0 ]; }; then echo 29; else echo 28; fi ;; 4|6|9|11) echo 30 ;; *) echo 31 ;; esac; }
@@ -914,6 +932,7 @@ file_transfer() {   # the cards' files in a browser on the same network, while t
   esac
   cls; echo "File transfer: starting..."; rm -f "$RUN/transfer/info"
   pockette-transfer serve --iface "$_if" --with-parent > /dev/null 2> "$RUN/transfer.err" & _xp=$!
+  stay_awake "$_xp"   # the page answers for as long as this screen is open
   _n=0; while ! xfer_read && kill -0 "$_xp" 2>/dev/null && [ "$_n" -lt 100 ]; do nap 0.1; _n=$((_n+1)); done
   if ! xfer_read; then
     kill "$_xp" 2>/dev/null; wait "$_xp" 2>/dev/null; pockette-cue error; cls; echo "File transfer did not start:"; echo
@@ -1013,6 +1032,7 @@ do_item() {   # do_item NAME: what each item does
     "Format as exFAT") card_format exfat ;;
     "Format as ext4") card_format ext4 ;;
     "Sleep") do_sleep ;;
+    "Auto sleep") set_standby ;;
     "Date and time") set_date ;;
     "Battery >") sub_menu Battery "$BATTERY" ;;
     "Battery status") battery_view status ;;
