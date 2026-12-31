@@ -4,7 +4,7 @@ A unit left alone goes to sleep by itself. **Settings > Auto sleep** (the *Power
 default)**, 15, 30 or 60 minutes. The choice is the number in `pockette/standby-minutes` on BOOT (0 is never; any number up to 240 may be written
 there). The power key wakes the unit. **Not run on a unit.** Sleep itself is `pockette-sleep`, which has run on one (`MENU.md`).
 
-`pockette-standby` (our own C, MIT, about 70 kB, started by `S13standby`) looks once every 10 seconds. The time starts again whenever it finds:
+`pockette-standby` (our own C, MIT, 18 kB, started by `S13standby`) looks once every 10 seconds. The time starts again whenever it finds:
 
 | What | How it is seen |
 |---|---|

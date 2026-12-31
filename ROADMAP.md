@@ -6,8 +6,8 @@ less, M a few hours to a day, L several days, XL a week or more.
 (`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
 **Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
-**Next on a unit:** `pockette-next-25` (built 2026-12-30, 311.4 MB, image tests pass, not run; it takes the place of `next-24`, which was never run). New in it: mididos 0.7.0, nttplay 0.2.5,
-NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
+**Next on a unit:** `pockette-next-26` (built 2026-12-31 from `13f69c1`, 311.4 MB, image tests pass, not run). New in it: automatic sleep, and kernel messages in the log that survives a reset;
+from `next-25`, mididos 0.7.0, nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
 **Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
 Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0.
 
