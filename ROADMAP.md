@@ -74,8 +74,10 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
 - [x] On `u-2c9ef08c`, next-23 (2026-12-24): from an empty port the headset came at once in 9 of 10 plugs (fast and reliable, the maintainer); in the port from the start it never came by itself.
 - [x] **A device in the port from power on** (2026-12-24, kernel patch 0021, `pk_usbc_clear_radio`): the port's 5 V goes off for a moment, the radio comes and is told, the 5 V comes back. Fake-bus
   tests; **not run on a unit**, and it rests on GPIO0_B7 being the port's 5 V there.
-- [ ] [M] **A USB headset is lost at a wake** (`u-2c9ef08c`, next-26, 2026-12-31): one wake of five. The kernel tried it for 8 s (`error -71`), then Pockette's own port restarts had not brought it back 50 s later;
-  *Tools > USB devices* did, at its 2nd restart. At the other four wakes it was back at once. To try: after a wake with the headset gone, the clearing that works at power on (`pk_usbc_clear_radio`) before plain restarts.
+- [x] **A USB headset lost at a wake** (`u-2c9ef08c`, next-26, 2026-12-31: one wake of five; `docs/USB-DETECT.md`): the headset was in from power on, so the radio had not been told and spoiled the bus again. It let go when
+  the search told it, unseen, as the headset held the lines; the headset came at once after that and at the next four wakes. Now that is noticed and the port restarted at once. Fake-bus tests; not run on a unit.
+- [ ] [S] On `u-2c9ef08c`, next image: start with the headset in, sleep and wake five times: is it back each time, and after how long? The radio must still win one try before it can be told, so the first wake may take a while.
+- [ ] [S] The port's 5 V switch (patch 0021) did not let go of the headset on `u-2c9ef08c` (2026-12-31): measure the port's 5 V with it off; if it stays, take the switch and its 7 s out of the start and the search.
 - [ ] [S] **On `u-2c9ef08c`, next-26** (one start of 2026-12-31: by itself, 17.8 s after the kernel began): start with the headset already in, a few times more: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
   below and the search's other asks can go.
 - [ ] [M] If it still takes long: a lighter retry than a controller restart (the hub port's `disable` toggled, or `usbcore.use_both_schemes`),
@@ -105,7 +107,7 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   Dark-Tracker (a little distorted) used half a core, so that one has another cause.
 - [ ] [M] **Heat takes a third of the speed in DOS** (the same day): in 1077 s at 80 C or more the clock was at 1416 MHz for 345, at 1008 or less for 504. `power_allocator` holds the unit near 83 C. To measure, one heavy player from cool and
   from hot: how much is heard; then what can cool it (the pictures' thread and the GPU use the same budget), or a higher target, with the case's own warmth in mind.
-- [ ] [S] Keep more than the newest 30 `dos-runs/` when they are on a data card (200): the logs of the first 24 DOS starts of 2026-12-31 were gone, those of most programs heard as distorted among them.
+- [x] The newest 200 `dos-runs/` are kept on a data card, 30 on BOOT (2026-12-31: the logs of that day's first 24 DOS starts were gone, those of most programs heard as distorted among them). In the next image.
 - [x] **Sound gaps with mididos's own engine keeping up** (mended by mididos, 2026-12-31: none in the 49 starts of the auto-test nor in the last 30 by hand on the unit. Before: 2026-12-30: 1 to 2 in five runs of twelve, one in 15 to 100 s of those; asked of mididos): the 40 ms queue falls to about 12 ms before each refill, and
   one 19 to 24 ms turn of the host empties it. On the unit, once mididos has changed it: the same programs, no gap counted or heard. Also 55 gaps in TOPBENCH's first 2.5 s, cause not known.
 - [ ] [S] On the unit: the splash, a toast over DOS (plug the headset), an error notice put away with a button, `engine.log`'s load times (where LAUNCHER's 8 s go; asked by mididos).

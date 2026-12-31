@@ -5,6 +5,8 @@ DEVICE is its folder in /sys/bus/usb/devices. On R36S boards that have it, the r
 data lines and keeps answering there. One byte written to its REG_SYS_FUNC register (0x0002) switches its USB part off while it stays powered,
 so the lines are free. It stays off until its power is cut. Found by Gizlet OS (github.com/gizlet/os 1249f6f) on another board; written here from
 that fact. Exit 0: it is off the bus. 1: it is still there. 2: not a radio we know, or a driver has it: nothing was sent.
+3: it was told and answers no more, but its place on the bus is still taken: another device in the port holds the data lines, so the kernel sees
+nobody leave. The port must be restarted for that device to come (u-2c9ef08c, 2026-12-31: the headset then came at once, and at every wake after).
 """
 import array
 import fcntl
@@ -58,22 +60,42 @@ def main():
     except OSError as e:
         print(f"radio: cannot open {node}: {e.strerror}")
         return 1
+    wait = float(os.environ.get("PK_RADIO_WAIT", "3"))
+    end = time.monotonic() + wait
+    told = False    # it answered, so the byte was sent to it, whether or not it said so
+    silent = 0      # transfers in a row without an answer since then
+    said = set()
+    def say(text):
+        if text not in said:
+            said.add(text)
+            print("radio: " + text)
     try:
-        try:
-            print("radio: REG_SYS_FUNC was 0x%02x" % control(fd, 0xC0, b"\0")[0])
-            control(fd, 0x40, bytes([USB_PART_OFF]))
-            print("radio: told to let go of the port")
-        except OSError as e:   # it may be gone before it answers: what counts is whether it leaves
-            print(f"radio: the transfer ended with: {e.strerror}")
+        while True:
+            try:
+                was = control(fd, 0xC0, b"\0")[0]
+                say("REG_SYS_FUNC was 0x%02x" % was)
+                told, silent = True, 0
+                control(fd, 0x40, bytes([USB_PART_OFF]))
+                say("told to let go of the port")
+            except OSError as e:   # it may be gone before it answers: what counts is whether it leaves
+                silent += 1
+                say(f"the transfer ended with: {e.strerror}")
+            again = time.monotonic() + wait / 12
+            while True:
+                if read(dev + "/devnum") != number:   # gone, or something else is in its place already
+                    say("off the bus")
+                    return 0
+                if time.monotonic() >= again:
+                    break
+                time.sleep(min(0.05, wait / 12))
+            if time.monotonic() >= end:
+                break
     finally:
         os.close(fd)
-    end = time.monotonic() + float(os.environ.get("PK_RADIO_WAIT", "3"))
-    while time.monotonic() < end:
-        if read(dev + "/devnum") != number:   # gone, or something else is in its place already
-            print("radio: off the bus")
-            return 0
-        time.sleep(0.05)
-    print("radio: still on the bus")
+    if told and silent >= 3:
+        say("answers no more, but its place is taken: another device holds the port")
+        return 3
+    say("still on the bus")
     return 1
 
 

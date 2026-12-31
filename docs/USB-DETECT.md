@@ -40,8 +40,10 @@ instead does not free them. Pockette has no use for the radio yet, so it does th
   then restarted up to 10 times, from 6 s after the start: either the device comes, or the radio, which is told, and the device can come after it.
   **On the unit that did not help** (`next-23`, 2026-12-24: 8 restarts in 40 s, every packet spoiled, until the headset was unplugged). So, where the port's 5 V has a switch (kernel patch
   0021, `/sys/devices/platform/usb-c-power/state`), it goes off for a few seconds from about 10 s after power on: to a device that lives on it that is an unplug. The radio has a supply of its
-  own, comes, and is told; the 5 V comes back and the device starts as if just plugged in. Five restarts follow if it still does not come, ten if no radio showed up. **Not run on a unit**, nor
-  is it known on one that this pin (GPIO0_B7) carries the port's 5 V there. A device with its own power supply is not let go of this way.
+  own, comes, and is told; the 5 V comes back and the device starts as if just plugged in. Five restarts follow if it still does not come, ten if no radio showed up. **On the unit the switch
+  did not let go of the headset** (2026-12-31, below). A device with its own power supply is not let go of this way.
+- **The radio told with a device in the port** (since 2026-12-31): the device holds the data lines, so the kernel sees nobody leave and still lists the radio. When the radio answered once, was
+  sent the byte and then answers nothing for the rest of 3 s, it has let go: the port is restarted at once, with the OTG switch and the old scheme. Until then this counted as "still on the bus" and was left to luck.
 - **The search** (above) tells a radio it finds, too, and clears the port the same way on its first restart.
 - If the radio does not leave, everything is as it was before: restarts, and luck.
 - An empty file `pockette/keep-radio` on the boot drive leaves the radio alone (for the USB port check, or to compare).
@@ -52,6 +54,11 @@ A plug-in USB Wi-Fi adapter with the same chip (`0bda:8179`, `0bda:0179`) is tol
 
 **On the unit (`u-2c9ef08c`), 2026-12-24, `next-23`:** from an empty port the radio let go at the start, and the headset then came at once in 9 of 10 plugs, within 0.3 s; one failed with -71
 and came at the next plug. With the headset in from the start it did not come (above).
+
+**On the unit, 2026-12-31, `next-26`,** the headset in from power on: it came by itself 17.8 s after the kernel began, but the radio had not been told. At the first wake from sleep neither came up, in nine restarts and
+the search's clearing. Then the radio came, was told (the byte's answer was lost), and answered no more; the next restart had the headset at the first try, and so had each of the four wakes after it. **The
+5 V switch does not free the port there:** with it off the headset came up all the same at the start, and the packets were as spoiled as before during the search. So either GPIO0_B7 is not the port's 5 V on that
+board or the headset is fed another way. That the radio let go is read from the kernel log, not seen directly.
 
 **To run again, `next-25`** (`next-24`, the first with this, was not run): 1. Start with the port empty; *Tools > USB devices* should say the radio was told to let go. 2. Plug the headset in and out 10 times: does it come at
 once each time? 3. Start with the headset already in. 4. The same with `keep-radio`, to compare. Then the report (*Full report*) or `usb-detect-N.txt`.

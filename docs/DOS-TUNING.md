@@ -5,7 +5,7 @@ the first session will say whether the figures are the right ones.
 
 ## Where they are
 
-`pockette-units/<unit>/dos-runs/<date>-<program>/` on BOOT (the newest 30 runs are kept; `POCKETTE_DOS_STATS=off` turns it off).
+`pockette-units/<unit>/dos-runs/<date>-<program>/` on the data card (the newest 200 runs are kept), or on BOOT without one (the newest 30; `POCKETTE_DOS_STATS=off` turns it off).
 The DOS IO Check keeps the same in `dos-check-N/<run>-stats/`, and puts the lines that matter beside the sound loads in
 `dos-check-N.txt` (underruns by cause, frame time, room left, sound queue, what to try).
 

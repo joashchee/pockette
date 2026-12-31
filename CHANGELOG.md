@@ -5,6 +5,9 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+- **USB headphones come back after sleep** on a board with built-in Wi-Fi when they were in from power on: once the radio has been told to let go of the port, the port is restarted at once. Before, it could take until
+  *Tools > USB devices*. Tested against a fake USB bus, not run on a unit.
+- **More DOS logs are kept:** the newest 200 starts on a data card (30 on the boot drive, as before).
 - **The unit goes to sleep by itself** after 10 minutes with no button, no sound and a still screen; *Settings > Auto sleep* sets the time or turns it
   off. A message comes 15 seconds before, and any button keeps it awake. Copies, checks, downloads and file transfers are not interrupted. DOS and PlayFont do not
   sleep by themselves yet. Not run on a unit.

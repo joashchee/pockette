@@ -17,13 +17,17 @@ pk_radio_remember() {
 }
 # pk_radio_detach DEVICE (1-1): tells the radio to switch its USB part off, so the port's data lines are free (pockette-radio-detach;
 # docs/USB-DETECT.md). 0 when it left the bus: it stays off until the unit is turned off or restarted. Not with pockette/keep-radio on BOOT, and
-# given up after three failures since boot. Prints what it did.
+# given up after three failures since boot. With a device in the port that holds the lines, the port is restarted here. Prints what it did.
 PK_RADIO_OFF=$RUN/radio-detached
 pk_radio_detach() {
   [ -e "$R/boot/pockette/keep-radio" ] && return 1
   have python3 || return 1
   _rf=0; [ -r "$RUN/radio-detach-failed" ] && read -r _rf < "$RUN/radio-detach-failed"; [ "${_rf:-0}" -lt 3 ] || return 1
-  if "${PK_RADIO_TOOL:-pockette-radio-detach}" "$R/sys/bus/usb/devices/$1"; then : > "$PK_RADIO_OFF"; return 0; fi
+  "${PK_RADIO_TOOL:-pockette-radio-detach}" "$R/sys/bus/usb/devices/$1"; _rc3=$?
+  [ "$_rc3" = 0 ] && { : > "$PK_RADIO_OFF"; return 0; }
+  # 3: it let go, but a device in the port holds the lines, so the kernel still lists the radio: a restart brings the device. With the OTG switch
+  # and the old scheme, as on u-2c9ef08c (2026-12-31), where the headset then came at the first try
+  if [ "$_rc3" = 3 ]; then : > "$PK_RADIO_OFF"; echo 1 > "$RUN/usbc-turn"; PK_USBC_PLAIN= pk_usbc_restart; return 0; fi
   echo $((_rf + 1)) > "$RUN/radio-detach-failed"; return 1
 }
 _usbc_wait() { _uw=0; while [ "$_uw" -le "${PK_USBC_TRIES:-10}" ]; do if [ "$2" = gone ]; then [ -e "$1" ] || return 0; else [ -e "$1" ] && return 0; fi; sleep 0.5; _uw=$((_uw + 1)); done; return 1; }

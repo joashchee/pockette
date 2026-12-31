@@ -97,6 +97,10 @@ chk "another drive, or a remark about D:, does not count" "grep -q '^mount d ' $
 st1() { cat "$W/runs/1.stats" 2>/dev/null; }
 rm -rf "$R/boot/pockette-units"; go; listed "$G"
 chk "a start gets a folder for the engine's figures and launcher.txt in it" '[ -f "$(st1)/launcher.txt" ] && grep -q "^program: " "$(st1)/launcher.txt" && case "$(st1)" in */dos-runs/*) true;; *) false;; esac'
+old() { rm -rf "$1/dos-runs"; i=1; while [ $i -le 210 ]; do mkdir -p "$1/dos-runs/20200101-000$(printf %03d $i)-OLD"; i=$((i+1)); done; }
+runs() { ls "$1/dos-runs" | wc -l | tr -d ' '; }
+UB=$(st1); UB=${UB%/dos-runs/*}; old "$UB"; go; listed "$G"
+chk "the newest 30 runs are kept on BOOT" '[ "$(runs "$UB")" = 30 ] && [ -d "$UB/dos-runs/20200101-000210-OLD" ]'
 go; (POCKETTE_DOS_STATS=off; export POCKETTE_DOS_STATS; listed "$G")
 chk "POCKETTE_DOS_STATS=off gives the engine no folder" '[ -z "$(st1)" ]'
 go; (POCKETTE_DOS_SOUND_QUEUE=90 POCKETTE_DOS_SOUND_BUFFER=2048; export POCKETTE_DOS_SOUND_QUEUE POCKETTE_DOS_SOUND_BUFFER; listed "$G")
@@ -104,7 +108,10 @@ chk "the sound queue and buffer asked for reach the engine" "grep -q -- '--sound
 go; listed "$G"
 chk "nothing asked: no sound options are passed" "! grep -q -- '--sound' $W/runs/1.args"
 
-echo x > "$R/roms2/x"; go; PK_CARDS_FAKE=1 run
+echo x > "$R/roms2/x"; printf 'DATA_AT=/roms2\nDATA_STATE=open\n' > "$R/run/pockette/cards"; go; PK_CARDS_FAKE=1 run
+chk "with a data card: the runs are kept there" 'case "$(st1)" in "$R"/roms2/*/dos-runs/*) true;; *) false;; esac'
+UD=$(st1); UD=${UD%/dos-runs/*}; old "$UD"; go; PK_CARDS_FAKE=1 run
+chk "and the newest 200 of them" '[ "$(runs "$UD")" = 200 ] && [ ! -e "$UD/dos-runs/20200101-000011-OLD" ]'
 chk "with a data card: it is F:, and DOSDATA is on it" "grep -q '^mount f \"$R/roms2\"$' $(c 1) && grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"
 go; PK_CARDS_FAKE=1 listed "$G"
 chk "from the Games list with a data card: D: is on it" "grep -q '^mount d \"$R/roms2/DOS/DOSDATA\"$' $(c 1)"
