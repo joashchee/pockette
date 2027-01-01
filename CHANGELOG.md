@@ -8,7 +8,7 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 ## 0.0.19
 
 - **PlayFont and Hydrolik are not in the first release.** The menu shows each only where it is: in an image built with it, or added from a card.
-- **Names as their makers write them:** NTT-Files in the menu and its messages, and an app added from a card by its printed name (NTT-Piano, not `nttpiano`); MIDIDOS in capitals. Folders and packages keep their names.
+- **Names as their makers write them:** NTT-Files in the menu, its messages and on its own screens (1.5.1), and an app added from a card by its printed name (NTT-Piano, not `nttpiano`); MIDIDOS in capitals. Folders and packages keep their names.
 - **Known: USB headphones in the USB-C port are not always found,** at the start or after sleep, mostly on consoles with built-in Wi-Fi. The speaker and the headphone jack are not affected.
 
 ## 0.0.18
