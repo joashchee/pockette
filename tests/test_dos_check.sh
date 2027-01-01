@@ -251,8 +251,8 @@ chk "CPU is user plus system time: 500 ticks in 10 s is 50 % of one core" "grep 
 chk "peak memory is read past the tab" "grep -q '^panfrost	memory peak	INFO	54321 kB' $fb"
 rm -rf "$R/proc/4242"; echo "100.00 50.00" > "$R/proc/uptime"
 mkdir -p "$W/G"; printf 'GAME.EXE\n' > "$W/G/r3i6nos-run.txt"; : > "$W/G/GAME.EXE"
-chk "without mididos in the image the check is refused" "! POCKETTE_MIDIDOS=$W/absent dc --out $W/oute 2>$W/e5 && grep -q 'mididos is not in this image' $W/e5"
-chk "pockette-run-dos has no other engine to ask for" "! POCKETTE_MIDIDOS=$W/absent bash $OV/usr/bin/pockette-run-dos $W/G >/dev/null 2>$W/e7 && grep -q 'mididos is not in this image' $W/e7 && ! grep -qi staging $OV/usr/bin/pockette-run-dos"
+chk "without mididos in the image the check is refused" "! POCKETTE_MIDIDOS=$W/absent dc --out $W/oute 2>$W/e5 && grep -q 'MIDIDOS is not in this image' $W/e5"
+chk "pockette-run-dos has no other engine to ask for" "! POCKETTE_MIDIDOS=$W/absent bash $OV/usr/bin/pockette-run-dos $W/G >/dev/null 2>$W/e7 && grep -q 'MIDIDOS is not in this image' $W/e7 && ! grep -qi staging $OV/usr/bin/pockette-run-dos"
 
 [ $fail = 0 ] && echo "all passed ($SH)" || echo "SOME FAILED ($SH)"
 exit $fail

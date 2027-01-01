@@ -572,7 +572,7 @@ Put it in, or start with separate data on the games card." "Quit|Use the games c
   return 0
 }
 run_nttfiles() {   # the two-panel file manager (docs/NTTFILES.md); it opens on the data card when one is in
-  have pockette-run-nttfiles && pockette-run-nttfiles --have || { cls; echo "NTT-Files: not in this image (a build with NTTFiles.deb has it)."; echo; echo "Press a button."; wait_key; return 0; }
+  have pockette-run-nttfiles && pockette-run-nttfiles --have || { cls; echo "NTT-Files: not in this image (NTTFiles.deb adds it)."; echo; echo "Press a button."; wait_key; return 0; }
   appdata_ask NTTFiles || return 0
   cls; echo "Starting NTT-Files..."; echo; echo "Leave it from its main menu (L1 + R1, then Quit),"; echo "or hold Select and Start."
   run_program NTT-Files "$RUN/nttfiles.log" pockette-run-nttfiles
