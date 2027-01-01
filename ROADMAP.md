@@ -2,7 +2,7 @@
 
 **Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (refreshed 2026-12-30):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
+**Where it stands (refreshed 2026-12-31):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
 (`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
 **Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
@@ -10,7 +10,22 @@ less, M a few hours to a day, L several days, XL a week or more.
 **Still to try of `pockette-next-26`** (built 2026-12-31 from `13f69c1`, 311.4 MB, image tests pass). New in it: automatic sleep, and kernel messages in the log that survives a reset;
 from `next-25`, mididos 0.7.0, nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
 **Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
-Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0.
+Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos's DOSBox engine since 0.4.0 (the starts of 2026-12-31 were its own engine, in a test package).
+
+## The first public release: what blocks it (2026-12-31; easiest first)
+
+A **pre-release** of the card image on GitHub, **without the installer**, its unmeasured Performance rows marked *not measured* (both decided by the maintainer, 2026-12-31).
+The items and their state are in the sections named; this is only the order.
+
+| # | Blocker | Effort | Who | Where |
+|---|---|---|---|---|
+| 1 | The release key where `image/release.sh` looks for it | S | maintainer | 6 |
+| 2 | Our loader on the 1 GB unit `u-a1a10604`, from a whole card | S | maintainer, the unit | 4 |
+| 3 | After 2: our loader the default | S | Claude | 4 |
+| 4 | The release's own image: built from a tagged, clean commit with `--legal` (its source archive), then a first start and a short session on both units, following `docs/INSTALL.md` | S | Claude, then maintainer | 6 |
+| 5 | After 1 to 4: `image/release.sh`, then `--publish` | S | maintainer (the key's password) | 6 |
+
+If 2 fails, another loader with source is needed first (L, section 4). **Not blockers:** the installer, panels beyond Panel 4, Windows and Linux, Wi-Fi, the package catalog, system updates, mididos's own engine.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
@@ -100,13 +115,17 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
 - [ ] [S] On the unit: a General MIDI song with loud digital sound in DOS: is the louder synth clean, and what does `engine.log`'s new `limiter:` line say?
 - [x] **The speed of mididos's own engine on a unit** (2026-12-30, `u-2c9ef08c`, `mididos-speed-1.txt`, a test package): **45 million instructions a second** (8 are a 386, 25 a 486), the same after 12 s. Fast enough
   for music programs: a module player at a 486's speed took 23 % of its core. Doom 51 pictures a second at 81 C; Quake 3.5. First picture after 1 to 2 s. DOSBox Pure was not run beside it.
-- [ ] [M] mididos's own engine in place of DOSBox Pure: fast enough (above). Left: the players it is too slow for (below), and its licence: it is not under the GPL, so that and what a release must carry are
-  settled before it goes in an image.
+- [ ] [M] mididos's own engine in place of DOSBox Pure: fast enough (above). Left: the players it is too slow for (below), and its licence: it is not under the GPL,
+  so it would come as a binary with its notices and a pinned hash. Not a blocker of the first release.
 - [ ] [M] **Distorted DOS players: the engine is too slow for them, not the sound output** (heard by the maintainer, 2026-12-31, `u-2c9ef08c`, MIDIDOS Test 1.1~test4: WOW, Visual Player, TU Player, Scream Tracker 2.2's player,
   Optical Player, Modplay Pro; Open Cubic Player lagged). No gap is counted in any, but while they play the engine's core is 97 to 99 % full and does 6 to 13 of the 30 million instructions a second asked for. Asked of mididos.
-  Dark-Tracker (a little distorted) used half a core, so that one has another cause.
+  Dark-Tracker (a little distorted) used half a core, so that one has another cause (its own fault, mididos says).
+  **Much better for some** (the maintainer, listening, 2027-01-01, same unit, 1.1~test6, its 36 programs with issues; which ones is not written down yet). No gap, no reset. Players are now asked for 8 or 12 million, not 30, and a quick timer
+  keeps its time on a full core. Modplay Pro, OmniPlayer and Visual Player no longer fill the core (79 to 88 %, 97 before, equally hot). Left: TU Player still gets 6.4 of its 8; Scream Tracker 2.2's player and Optical Player nearly all they ask for, on a full
+  core; AdPlay 1.6 and Impulse Tracker 2.04 fill it at 11 to 12 of 30, so only listening can judge them; WOW was all but silent in the run; eleven starts were silent as before.
 - [ ] [M] **Heat takes a third of the speed in DOS** (the same day): in 1077 s at 80 C or more the clock was at 1416 MHz for 345, at 1008 or less for 504. `power_allocator` holds the unit near 83 C. To measure, one heavy player from cool and
   from hot: how much is heard; then what can cool it (the pictures' thread and the GPU use the same budget), or a higher target, with the case's own warmth in mind.
+  With less speed asked for (1.1~test6, 2027-01-01) the mean clock was 12 to 24 % higher in six players than in test3, both at 81 to 83 C.
 - [x] The newest 200 `dos-runs/` are kept on a data card, 30 on BOOT (2026-12-31: the logs of that day's first 24 DOS starts were gone, those of most programs heard as distorted among them). In the next image.
 - [x] **Sound gaps with mididos's own engine keeping up** (mended by mididos, 2026-12-31: none in the 49 starts of the auto-test nor in the last 30 by hand on the unit. Before: 2026-12-30: 1 to 2 in five runs of twelve, one in 15 to 100 s of those; asked of mididos): the 40 ms queue falls to about 12 ms before each refill, and
   one 19 to 24 ms turn of the host empties it. On the unit, once mididos has changed it: the same programs, no gap counted or heard. Also 55 gaps in TOPBENCH's first 2.5 s, cause not known.
@@ -208,6 +227,7 @@ Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos since 0.4.0
   DOS IO Check's settings, C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card (the games card without one).
 - [x] **Kernel line: stay on 6.12 LTS** (decided by the maintainer, 2026-12-07): the first slice stays on 6.12 (TreeOS's patches apply to
   6.12.121, and its 6.12 kernel booted the R36S); 6.18 is reconsidered only if ROCKNIX's patches are wanted.
+- [x] **The first pre-release is the card image alone, no installer yet; Performance rows may say *not measured*** (decided by the maintainer, 2026-12-31).
 
 ## 2. Research (Claude, no unit)
 
@@ -391,7 +411,8 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   and the release script asks for its source. Same bytes in two builds; its boot commands started a card image in QEMU (`tests/test_loader.sh`).
 - [x] **It starts a unit** (`u-2c9ef08c`, 2026-12-24, the maintainer): written with `image/write-loader.sh` on a card in use: normal picture, NTTFiles played
   `STRIVING.MID`, Restart came back, power off with the LED out, the charger plugged in while off left it off with the red LED on. Its kernel log names the loader and has 8 MB more memory; Linux itself is no faster (init at 1.20 s, 1.18 to 1.25 before).
-- [ ] [S] The same loader on `u-a1a10604`, a whole card made with `--loader pockette`, sleep, and power on to the menu by stopwatch against TreeOS's. Then once with `--bl31 1.37`.
+- [x] It has run `next-23` and `next-26` on `u-2c9ef08c` since (2026-12-24 to 31, named in the kernel logs): five sleeps and wakes in one run of 4 h 47 min, the time asleep included.
+- [ ] [S] **Blocks the first release.** The same loader on `u-a1a10604`, a whole card made with `--loader pockette`, sleep, and power on to the menu by stopwatch against TreeOS's. Then once with `--bl31 1.37`.
 - [ ] [S] Once it starts both units: make it the default (`make-card.sh`, `CLAUDE.md`, `docs/`), and TreeOS's the option.
 - [ ] [L] Only if it fails on the other unit: the other ways to a loader with source. The same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
   with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.
@@ -687,7 +708,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [XL] Ports re-tested on the new image; anything linking `librga.so.2` fixed or replaced (the runtimes: section 5c).
 - [ ] [XL] The tuning programme from the benchmarks (display load in the DOS runtime, CPU, GPU, memory, storage, power); ongoing.
 - [x] README Performance section written with every row as used, not used or to try (2026-12-06; all untested).
-- [ ] [M] README Performance section: replace each *to try* with the figures that decided it (needs the benchmark harness and the unit); required before any release.
+- [ ] [M] README Performance section: replace each *not measured* with the figures that decided it (needs the benchmark harness and the unit). Not required for a pre-release (the maintainer, 2026-12-31).
 
 ## 5a. Taken over from r3i6nos, which is retiring (asked 2026-12-16)
 
@@ -1163,7 +1184,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   the old licence, r3i6nos's to change.
 - [x] **The UI kit says MIT too** (2026-12-07): kit fix committed (`d954189`) and synced; the copy check passes.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
-  every port) and where reports go. Waits on the first slice booting on the unit.
+  every port) and where reports go. Its trigger (section 1: the menu on the maintainer's unit with sound, input and Panel 4) looks met since 2026-12-13 (the maintainer's call); better after a
+  first pre-release that others have started.
+- [x] **A page for the person who downloads a release** (2026-12-31, `docs/INSTALL.md`): which console, checking the signature, writing the card without the installer, the first start, where reports go.
+  The release's notes link to it. Written from the code and earlier unit runs; nobody has followed it yet: the release image's first start is the try.
 
 ## 6. The Pockette installer (macOS first; no original card)
 
@@ -1193,8 +1217,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (refused without `legal-info.tgz`), `SHA256SUMS` signed with `minisign -S` on the maintainer's Mac (the version as the trusted
   comment), checked with the installer's key and its own verifier, then `gh release create --prerelease` only with `--publish` (a
   tag and a clean tree required). `tests/test_release.sh` (8 checks, a throwaway key). Never run with the real key.
-- [ ] [S] First real pre-release: run `image/release.sh` with the release key on a stage 2 image and `legal-info.tgz`. Waits on an image
-  worth releasing (stage 2a booting) and, for stage 1 files, TreeOS's kernel source as an extra archive.
+- [ ] [S] First real pre-release (the card image with our loader, the graphics system). Left: `image/build.sh --config dos --legal` on the commit released, as `legal-info.tgz` is removed by every later build
+  (none is there now; 835 MB in all on 2026-12-12); the secret key where the script looks (`~/.minisign/minisign.key`, or `POCKETTE_MINISIGN_KEY`); `loader-source.tgz` is there.
+  Then `image/release.sh`. Waits on our loader on the 1 GB unit (section 4). The script's tests pass (2026-12-31).
+- [ ] [S] **The installer will take the package catalog for the newest release:** it reads the first tag in the releases feed, and `tools/publish-packages.sh` publishes the catalog as a release
+  called `packages`, which has no signed list (read 2026-12-31, not tried). Take the newest tag that starts with `v`, with a test, before the catalog is published.
 - [x] **Release fetch in the app** (2026-12-07): "Find the newest Pockette" reads this repository's releases feed (pre-releases included),
   fetches and checks the signed list, shows the signed version with "pre-release, not yet tested on an R36S", and downloads the
   `.img` only when the user presses Download, with progress and Stop, into the release's own folder beside its list (so the image

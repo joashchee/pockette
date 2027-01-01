@@ -36,6 +36,12 @@ Vendored in the repository (copies, with their licences):
     0013 27b2f7f33364dee77a89da1767ed169de82dc2cdf8b50a0cfdc35a086a39754d.
     0015 (a crashed boot's log kept in RAM, and the SoC watchdog's node) is Arch R's kernel patch 047 unchanged, GPL-2.0, same commit and folder;
     SHA-256 55a9a39eb1848c92a956495e61b7a0f1e699aaec52fbecba3e6f55a161fbecc5.
+    0005, 0006, 0017 (restart and power off through the RK817; the missing property found by Andre Renaud, github.com/AndreRenaud/linux-r36s b8b0aba), 0018 (the PX30's
+    fractional dividers kept under 600 MHz; the fault also measured by Gizlet OS, github.com/gizlet/os fc6640f, none of its patch used), 0019 (the USB-C port as a host only)
+    and 0021 (a switch for that port's 5 V) are Pockette's, GPL-2.0.
+    SHA-256: 0005 c1fe8a954af51a608f61d0c60bf2b3dd978affdcc0265d888cd13f17abd6229c, 0006 3c61969f463238d5338cb4d68b096049e10e7a9fc27fd6ba603157d9a45cb9ef,
+    0017 a4faccc9a6f9b1ff6136380df708dfc4035ef8bddb154329650408d6c5165c02, 0018 0f82e765b6bafbb81d6f4718ec6f57d919cc78edb52a328acb6185b68d0183c3,
+    0019 62e95b9834821efb1ca734bd8b2cca72b79152c46f5a7bb78ace1776232d9f85, 0021 442334e5b793a831d9132481f3a6ca5331c93d4ead4695e0e3bd081fcd77173a.
     0020 (the charger's detect pin as a gpio-charger, and "Charging" in the rk817 driver, GPL-2.0) is Pockette's, SHA-256 535975b996e9e61b97c9938e9dab392e6e6b80ab33c4a3495088c93a45428c31.
     0014 (the second card slot, TF2, on the SDIO controller) is Pockette's; its node restates ROCKNIX's rk3326-gameconsole-r3xs.dtsi &sdio
     (distribution commit da6856852cf76e1f04a2ddc4f26119a4258dc12d, GPL-2.0+ OR MIT), SHA-256 73b19c6ca1f421b1f1b8d635f055280c0946cebc645b85c1ca5adacb8e743aa6. Its signal supply is vcc_3v3 and it offers no UHS mode, unlike ROCKNIX's; the node is disabled and made after boot by 0016.
@@ -124,4 +130,3 @@ Vendored in the repository (copies, with their licences):
     --nttplay, --ntt), never in this repository; each carries its NOTICE (its third-party list) and SOURCE in
     /usr/share/pockette/licences/ on the image.
 Pins and their hashes: docs/PINS.md.
-(none vendored yet)

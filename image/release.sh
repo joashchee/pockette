@@ -73,6 +73,6 @@ if [ $PUBLISH = 1 ]; then
   git -C "$REPO" diff --quiet || { echo "uncommitted changes: commit first, then publish" >&2; exit 1; }
   git -C "$REPO" rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || { echo "no tag v$VERSION: tag the commit first" >&2; exit 1; }
   gh release create "v$VERSION" --prerelease --verify-tag --title "Pockette $VERSION (pre-release)" \
-    --notes "Pre-release: not yet tested as a whole on an R36S. Check SHA256SUMS with SHA256SUMS.minisig; the Pockette Installer does it for you. Source for the free software in it: SOURCE-OFFER.txt." \
+    --notes "Pre-release, for genuine R36S consoles (RK3326) with Panel 4 only; it has run on two. Use a spare card: everything on it is erased. How to check the download, write the card and start it: https://github.com/joashchee/pockette/blob/v$VERSION/docs/INSTALL.md. Source for the free software in it: SOURCE-OFFER.txt." \
     "$OUT"/*
 fi

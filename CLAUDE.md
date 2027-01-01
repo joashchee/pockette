@@ -23,6 +23,7 @@ panel carousel: `docs/FIRST-RUN.md`; research on what other firmwares do: `docs/
 - **Releases** (decided 2026-12-07): GitHub Releases on this repository, every one marked **pre-release** until the first beta
   (the first slice boots to the menu on the unit with sound, input and Panel 4). Each carries `SHA256SUMS`, `SHA256SUMS.minisig`
   (the Ed25519 release key) and the GPL source offer; the installer trusts the signature, not the host.
+  **The first pre-release is the card image alone, no installer** (2026-12-31; `docs/INSTALL.md`); the README's Performance rows may say *not measured* in it.
 - **Licences:** own code MIT (`LICENSE`); kernel patches, dts and drivers GPL-2.0; third-party code keeps its own; the name
   and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries, never in this repo.
 - **Every shared ansiapps item comes from ansiapps' shared packages, its single home** (decided by the maintainer 2026-12-15): the binaries their
