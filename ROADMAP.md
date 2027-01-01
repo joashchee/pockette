@@ -1183,6 +1183,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `LICENSE-MIT`; the image takes a package's `LICENSE-MIT` (or its old `OFL` name); `NOTICE` says MIT. One comment in the synced theme file still names
   the old licence, r3i6nos's to change.
 - [x] **The UI kit says MIT too** (2026-12-07): kit fix committed (`d954189`) and synced; the copy check passes.
+- [ ] [S] **Development parts, for the beta** (asked 2027-01-01; looked at, nothing stripped for the first pre-release): the kernel already has no debug information, tracer or lock checks, and the development tools are in a hidden
+  menu and run only when chosen. Left to weigh: the unit check at a new unit's first start (70 s, once) only when asked for; the DOS runs' figures off by default; the kernel's audit, task statistics and profiling
+  options out, if a measurement shows they cost anything. Debugfs stays: the sound route uses it. Reports stay until then, as they are how a stranger's unit tells us what went wrong.
 - [ ] [S] Release the beta (the first release not marked pre-release): say plainly what is untested (panels beyond Panel 4,
   every port) and where reports go. Its trigger (section 1: the menu on the maintainer's unit with sound, input and Panel 4) looks met since 2026-12-13 (the maintainer's call); better after a
   first pre-release that others have started.
