@@ -8,7 +8,7 @@
 #              *pocketteloader* image (image/loader/build-loader.sh), legal-info-stage2.tgz for any other
 #   --extra    a further source archive for a part built outside Buildroot (listed in SOURCE-OFFER.txt)
 #   --publish  gh release create v<VERSION> --prerelease with every file (default: make and check the folder only)
-# env: POCKETTE_MINISIGN_KEY (default ~/.minisign/minisign.key; minisign asks for its password), POCKETTE_PUBKEY (default: the key
+# env: POCKETTE_MINISIGN_KEY (default ~/.minisign/pockette-release.key, as tools/publish-packages.sh; minisign asks for its password), POCKETTE_PUBKEY (default: the key
 #      built into the installer, installer/fetch/src/release.rs), POCKETTE_RELEASE_OUT (default build-out/release-<VERSION>)
 # Never on CI: the secret key stays on the maintainer's Mac.
 set -euo pipefail
@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do
 done
 [ ${#FILES[@]} -gt 0 ] || { echo "nothing to release: name the files (see --help)" >&2; exit 2; }
 command -v minisign >/dev/null || { echo "minisign is not installed (brew install minisign)" >&2; exit 1; }
-KEY=${POCKETTE_MINISIGN_KEY:-$HOME/.minisign/minisign.key}
+KEY=${POCKETTE_MINISIGN_KEY:-$HOME/.minisign/pockette-release.key}
 [ -f "$KEY" ] || { echo "no secret key at $KEY (set POCKETTE_MINISIGN_KEY)" >&2; exit 1; }
 PUB=${POCKETTE_PUBKEY:-$(sed -n 's/.*RELEASE_PUBLIC_KEY: Option<&str> = Some("\([^"]*\)").*/\1/p' "$REPO/installer/fetch/src/release.rs")}
 [ -n "$PUB" ] || { echo "no public key: the installer has none built in" >&2; exit 1; }

@@ -1,9 +1,9 @@
 # The whole-card image (2026-12-11, `image/make-card.sh`)
 
-One file that makes a Pockette card from nothing: no other firmware's card underneath. **The bootloader is TreeOS's** (decided by the maintainer
-2026-12-13): every run on the unit booted through it. The whole-card image booted a second unit on its first try (2026-12-13, 2 GB, `UNITS-TESTED.md`). One unit so far.
+One file that makes a Pockette card from nothing: no other firmware's card underneath. **The loader is Pockette's own,
+built from published source, since 2027-01-01** (`## The loader with source`): it has started both units. Before that it was TreeOS's (2026-12-13), now only the option to compare with.
 
-## The loader
+## TreeOS's loader (`--loader treeos`)
 
 | What | Value |
 |---|---|
@@ -29,9 +29,12 @@ NTTFiles played a MIDI file, Restart came back, power off turned the LED out, an
 Its kernel log names the loader (`pockette.loader=uboot-2026.01`) and shows the 8 MB more. Linux reaches init at 1.20 s, as with TreeOS's (1.18 to 1.25 s on this unit):
 the messages on the screen now end there because Pockette quiets them (`S01base`). The loader's own time, before Linux, is not measured.
 Since then `next-23` and `next-26` ran on it on the same unit (2026-12-24 to 31, their kernel logs name it): five sleeps and wakes in one run of 4 h 47 min, the time asleep included.
-Not tried: the other unit, a first start from a whole card made with it, `--bl31 1.37`.
+**On the other unit too** (`u-a1a10604`, 1 GB, 2027-01-01, `next-26`, a whole card written by `image/write-card.sh`, no data card; its logs): the first start, EASYROMS grown to 116 GB, the data partition,
+four starts, NTTFiles, a minute's sleep and the wake, Restart (13 s from choosing it to the menu) and Power off, with no kernel error; the song clean, sound and buttons right after the wake (the maintainer). Linux reaches init at 1.15 to 1.18 s and the menu about 5 s after the kernel
+starts; the maintainer puts power on to the menu at 3 to 5 s, by feel. It gives Linux 8 MB more there as well.
+Not tried: `--bl31 1.37`.
 
-`--loader pockette` puts a loader in the same three places that a release can carry (`image/loader/`):
+It sits in the same three places, and a release can carry it (`image/loader/`):
 
 | Sectors | What | Against TreeOS's |
 |---|---|---|
@@ -53,7 +56,7 @@ Not tried: the other unit, a first start from a whole card made with it, `--bl31
 sh image/loader/build-loader.sh                        # build-out/loader/loader.bin, and loader-source.tgz for a release (half a minute)
 image/write-loader.sh /dev/diskN                       # only the loader of a card that already starts a unit (macOS, a spare card)
 image/write-loader.sh /dev/diskN --restore             # TreeOS's back; no file on the card is touched either way
-sh image/make-card.sh --config dos --loader pockette   # or a whole card image: ...-pocketteloader.img
+sh image/make-card.sh --config dos                     # or a whole card image: ...-pocketteloader.img
 ```
 
 `tests/test_loader.sh` checks the containers (its packer makes TreeOS's own again byte for byte) and starts a card image in QEMU with the same U-Boot
@@ -66,7 +69,9 @@ hand-over and the card slot are only tested on a unit.** The idea of mainline U-
 ```
 sh image/build.sh --config stage2          # only for --own-loader: our loader (once)
 sh image/build.sh --config dos ...         # the system and kernel
+sh image/loader/build-loader.sh            # the loader (once)
 sh image/make-card.sh --config dos --xz    # build-out/pockette-<version>-dos-r36s.img(.xz) and their SHA-256
+image/write-card.sh /dev/diskN CARD.img    # erases the whole card, writes the image, reads it back (macOS, a spare card)
 ```
 
 | Where | What |

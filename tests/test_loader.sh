@@ -100,7 +100,7 @@ chk "the same U-Boot source builds for QEMU" "[ -s '$W/qemu/u-boot.bin' ]"
 
 # 3. cards: made by make-card.sh; one more with only its loader changed
 head -c 8000000 /dev/urandom > "$W/rootfs-dos.ext4"
-chk "a card is made with it" "sh '$REPO/image/make-card.sh' --loader pockette --out '$W' > '$W/log' 2>&1"
+chk "a card is made with it by default" "sh '$REPO/image/make-card.sh' --out '$W' > '$W/log' 2>&1"
 C=$W/pockette-$(cat "$REPO/VERSION")-dos-r36s-pocketteloader.img
 cp "$C" "$W/c1.img"; cp "$C" "$W/c2.img"
 if [ -s "$W/inputs/treeos-loader.bin" ]; then

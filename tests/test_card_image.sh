@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests image/make-card.sh with small stand-in build outputs (random bytes), then reads the card image back: the partition table, the loader
-# (the pinned one by default, ours with --own-loader), BOOT's files and boot.ini or extlinux.conf, the root file system byte for byte, an exFAT EASYROMS. Needs Docker (skips without). Says
+# (TreeOS's pinned one with --loader treeos, stage 2b's with --own-loader; the default one is tests/test_loader.sh's), BOOT's files and boot.ini or extlinux.conf, the root file system byte for byte, an exFAT EASYROMS. Needs Docker (skips without). Says
 # nothing about whether the loader boots a unit.
 # usage: sh tests/test_card_image.sh
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
@@ -38,11 +38,11 @@ chk "extlinux.conf loads our kernel and tree, root on partition 2" "grep -q 'lin
 chk "BOOT has the kernel, the tree and rkbin's licence" "grep -q '^kernel same' '$W/read' && grep -q '^dtb same' '$W/read' && grep -q '^rkbin licence' '$W/read'"
 chk "partition 3 is exFAT" "grep -q '^p3 EXFAT' '$W/read'"
 chk "the compressed copy unpacks to the same image" "sameline xz"
-# the default: the pinned loader from sector 64 up to BOOT, boot.ini, a name a release refuses
+# TreeOS's: the pinned loader from sector 64 up to BOOT, boot.ini, a name a release refuses
 mkdir -p "$W/inputs"; head -c 16777216 /dev/urandom > "$W/inputs/treeos-loader.bin"
-chk "a loader that is not the pinned one is refused" "! sh '$REPO/image/make-card.sh' --out '$W' > '$W/log2' 2>&1 && grep -q 'not the pinned' '$W/log2'"
+chk "a loader that is not the pinned one is refused" "! sh '$REPO/image/make-card.sh' --loader treeos --out '$W' > '$W/log2' 2>&1 && grep -q 'not the pinned' '$W/log2'"
 export POCKETTE_LOADER_SHA256=$(tail -c +32769 "$W/inputs/treeos-loader.bin" | shasum -a 256 | cut -c1-64)
-chk "it makes the default image" "sh '$REPO/image/make-card.sh' --out '$W' > '$W/log2' 2>&1"
+chk "it makes the image with TreeOS's loader" "sh '$REPO/image/make-card.sh' --loader treeos --out '$W' > '$W/log2' 2>&1"
 V=pockette-$(cat "$REPO/VERSION")-dos-r36s-treeosloader.img
 docker run --rm -v "$W":/w:ro debian:12-slim sh -c '
   apt-get update -qq >/dev/null && apt-get install -y -qq mtools >/dev/null 2>&1

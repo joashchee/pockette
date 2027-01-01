@@ -1,4 +1,4 @@
-# The board file and the panel carousel (docs/BOARD-FILE.md, docs/FIRST-RUN.md). Sourced by the menu after common.sh and ui.sh.
+# The board file and the panel carousel (docs/BOARD-FILE.md, docs/FIRST-RUN.md). Sourced by the menu with common.sh, ui.sh and stage.sh (which draws the question).
 # The first slice has one panel (Panel 4), so the carousel asks about that one and writes the board file; showing another panel needs the
 # loader to pick a device tree, which comes with more panels (docs/FIRST-RUN.md, "reboot per candidate").
 PK_PANELS="panel4:Panel 4"   # id:name, in the order tried
@@ -36,10 +36,11 @@ panel_carousel() {   # when no board file names the panel: each panel is shown u
     _rest="$PK_PANELS|"
     while [ -n "$_rest" ] && [ "$EOF_SEEN" = 0 ]; do
       _c=${_rest%%|*}; _rest=${_rest#*|}; _id=${_c%%:*}; _name=${_c#*:}
-      cls; echo; echo "          CAN YOU SEE THIS?"; echo; echo "          Screen: $_name"; echo; echo "     Press A, B, X or Y if you can."
+      cls
       echo "round $_round: showed $_id" >> "$_log" 2>/dev/null
       _w=0
       while [ "$_w" -lt 2 ] && [ "$EOF_SEEN" = 0 ]; do
+        stage_ask "$_name" "$_round" 3 "$_w"   # before the ping, so the colours change with it
         pockette-cue working
         wait_key 4
         case $KEY in

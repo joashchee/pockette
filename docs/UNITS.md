@@ -48,6 +48,9 @@ and a unit that is new, or ran something new, gets its row in `UNITS-TESTED.md`,
 The menu's bar shows the unit ID; the device report and the measuring report print it. Every tool that saves a result writes to the
 unit's folder (`pockette-unit dir`). Results from before 2026-12-07 stay in `pockette-spike/`.
 
+**Its hash changed with the loader** (seen on `u-a1a10604`, 2027-01-01: `fp-5658fa6b` to `fp-45dde16c`): it takes in the memory Linux has, 8 MB more with Pockette's loader, and the GPIO line count. Compare only hashes from
+the same release.
+
 ## The fingerprint (step 3, 2026-12-07; tested against fakes, not run on a unit)
 
 The measuring report's `fingerprint` step, before any load:

@@ -6,9 +6,8 @@ firmwares do that well): the game runtimes are an opt-in bonus. Built from the
 ground up for the original R36S hardware, tuned for speed, and installed **without the original stock card** by its own
 installer. Public and **pre-release**: nothing has been published to download yet.
 
-Our own Linux 6.12 kernel and Buildroot userland boot to the menu on both of the maintainer's units. Test cards still use TreeOS's
-boot loader by default, whose source is not published, so no release can carry it; Pockette's own, built from published source, has run one of them since 2026-12-24
-(`docs/CARD-IMAGE.md`). What a first release waits on is at the top of `ROADMAP.md`. The plan and blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`, what changed in `CHANGELOG.md`,
+Our own Linux 6.12 kernel and Buildroot userland boot to the menu on both of the maintainer's units. They start through
+Pockette's own boot loader, built from published source (`docs/CARD-IMAGE.md`). What a first release waits on is at the top of `ROADMAP.md`. The plan and blockers are in `docs/PLAN.md`, the order of work in `ROADMAP.md`, what changed in `CHANGELOG.md`,
 and the units it has run on in `docs/UNITS-TESTED.md`.
 
 **Genuine RK3326 R36S boards only.** A wrong image can damage some clones' speakers.
@@ -81,7 +80,7 @@ A pre-release may carry rows that say *not measured* (decided 2026-12-31); the f
 
 ## What has run, and what has not
 
-**Has run on the maintainer's R36S** (2026-12-06 to 2026-12-31): our kernel and both images (on TreeOS's loader, and on our own on the second unit); panel, pad, speaker and
+**Has run on the maintainer's R36S** (2026-12-06 to 2027-01-01): our loader, our kernel and both images; panel, pad, speaker and
 earphones; every runtime; DOS, NTTFiles, PlayFont and LAUNCHER; both graphics drivers; sleep; the memory clock; the data partition; a USB
 keyboard, card reader, synth (MIDI both ways), Ethernet adapter and headset; the new menu; the second card slot; apps from a card. A second unit (2 GB).
 

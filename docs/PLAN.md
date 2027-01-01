@@ -159,6 +159,7 @@ Section 1's decisions are made, the spike is done, and the stage 1 image (our Bu
 boots to the menu on the unit in 2.9 s. So the plan's groups 1 to 3 are done, and group 6's items 17 to 20 are written (the card
 flow, the board-file format, the signed-release fetch, the board step); none has written a real card.
 **Update 2026-12-13:** TreeOS's loader is the bootloader for test cards (the maintainer, `CARD-IMAGE.md`); a release still needs a loader with source.
+**Update 2027-01-01:** Pockette's own loader, with published source, has started both units and is the default; what is left before the first release is at the top of `ROADMAP.md`.
 
 **The critical path is now group 4, our own kernel and loader**, in two steps: **2a** our 6.12.121 kernel and dts on TreeOS's loader
 (built 2026-12-07, not yet run; `ROADMAP.md` section 4), then **2b** our U-Boot and `rkbin` and a whole-card image. Everything the

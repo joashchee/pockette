@@ -15,7 +15,7 @@ export PK_ROOT=$R PK_LIB=$OV/usr/lib/pockette PATH="$B:$PATH"
 BF=$R/boot/pockette/board.txt
 run() {   # run KEYS...: the carousel with those lines as the keys
   printf '%s\n' "$@" eof > "$W/keys"; : > "$R/cues"
-  PK_KEYFILE="$W/keys" $SH -c '. "$PK_LIB/common.sh"; . "$PK_LIB/ui.sh"; . "$PK_LIB/panel.sh"; keys_start; panel_carousel' > "$W/screen" 2>&1
+  PK_KEYFILE="$W/keys" $SH -c '. "$PK_LIB/common.sh"; . "$PK_LIB/ui.sh"; . "$PK_LIB/stage.sh"; . "$PK_LIB/panel.sh"; keys_start; panel_carousel' > "$W/screen" 2>&1
 }
 run a
 chk "it asks, with the attention cue" "grep -q 'CAN YOU SEE THIS' $W/screen && grep -q 'Screen: Panel 4' $W/screen && head -n 1 $R/cues | grep -q attention"

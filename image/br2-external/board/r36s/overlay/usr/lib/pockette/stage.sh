@@ -5,6 +5,8 @@
 #   stage_screen MODE STEP TITLE LINE1 LINE2 BAND NEXT   the whole screen. MODE: work, done or error (the bars' and band's colours).
 #                                                        STEP: cards, check, games, turnon or data (the first start's steps), or - for none.
 #   stage_bar DONE TOTAL SECONDS TEXT                    the bar and the line under it; TOTAL 0: no total known (a sweep and the seconds)
+#   stage_ask NAME TRY TRIES TONE                        "CAN YOU SEE THIS?" filling the screen under the menu's top bar (panel.sh); TONE 0 or 1:
+#                                                        its two sets of colours, changed at each ping so that it moves
 #   stage_palette                                        the console's 16 colours as Nord (S01base sets them at every boot)
 #   stage_first                                          true while the card's first start is not over (EASYROMS not yet grown)
 #   pk_stage_wait STEP TITLE LINE1 LINE2 NEXT [DELAY]    a boot script's wait as a stage screen: after DELAY s the screen, then the sweep
@@ -54,8 +56,8 @@ ST_LOGO2='#   # #   # #     #  #  #       #     #   #    '
 ST_LOGO3='####  #   # #     ###   ####    #     #   #### '
 ST_LOGO4='#     #   # #     #  #  #       #     #   #    '
 ST_LOGO5='#      ###   #### #   # #####   #     #   #####'
-_st_logo_row() {   # _st_logo_row ROW THIS ABOVE COLOUR: one screen row of the logo (THIS) over the shadow of the row above
-  _st_at "$1" 9
+_st_logo_row() {   # _st_logo_row ROW THIS ABOVE COLOUR [COLUMN]: one screen row of the logo (THIS) over the shadow of the row above
+  _st_at "$1" "${5:-9}"
   _t=$2; _a=" $3"; _cur=
   while [ -n "$_t$_a" ]; do
     _c=${_t%"${_t#?}"}; _t=${_t#?}; _s=${_a%"${_a#?}"}; _a=${_a#?}
@@ -83,6 +85,14 @@ _st_steps() {   # _st_steps ROW KEY
   done
 }
 
+_st_band() {   # _st_band TEXT NEXT: what to do now, on the mode's colour, its ends a gradient into the background; under it what comes next
+  _bt=$(printf '%.58s' "$1"); _nx=$(printf '%.64s' "$2")
+  _st_at 22 1; _bl=$(( (STAGE_W - 6 - ${#_bt}) / 2 )); _br=$(( STAGE_W - 6 - ${#_bt} - _bl ))
+  _st_fg "$ST_BAND"; printf '░▒▓'; _st_bg "$ST_BAND"; printf '\033[%sm' "$ST_INK"; _st_rep ' ' "$_bl"; printf '%s' "$_bt"; _st_rep ' ' "$_br"
+  printf '\033[0m'; _st_fg "$ST_BAND"; printf '▓▒░\033[0m'
+  _st_at 23 "$(_st_center "$_nx")"; _st_fg 7; printf '%s\033[0m' "$_nx"
+}
+
 stage_screen() {   # stage_screen MODE STEP TITLE LINE1 LINE2 BAND NEXT
   _st_origin; _st_colours "$1"
   printf '\033[0m\033[?25l\033[2J'
@@ -99,17 +109,39 @@ stage_screen() {   # stage_screen MODE STEP TITLE LINE1 LINE2 BAND NEXT
   _st_at 17 3; printf '╚'; _st_rep '═' 58; printf '╝\033[0m'
   for _r in 14 15 16 17; do _st_at "$_r" 63; _st_fg 8; printf '▓▓\033[0m'; done
   _st_at 18 5; _st_fg 8; _st_rep '▓' 60; printf '\033[0m'
-  # the band: what to do now, on the mode's colour, its ends a gradient into the background
-  _bt=$(printf '%.58s' "$6"); _nx=$(printf '%.64s' "$7")
-  _st_at 22 1; _bl=$(( (STAGE_W - 6 - ${#_bt}) / 2 )); _br=$(( STAGE_W - 6 - ${#_bt} - _bl ))
-  _st_fg "$ST_BAND"; printf '░▒▓'; _st_bg "$ST_BAND"; printf '\033[%sm' "$ST_INK"; _st_rep ' ' "$_bl"; printf '%s' "$_bt"; _st_rep ' ' "$_br"
-  printf '\033[0m'; _st_fg "$ST_BAND"; printf '▓▒░\033[0m'
-  _st_at 23 "$(_st_center "$_nx")"; _st_fg 7; printf '%s\033[0m' "$_nx"
+  _st_band "$6" "$7"
   _st_gradient 24 right
   # anything else printed meanwhile (a boot script's line, a kernel message) scrolls the bottom row only, never the screen: the bar is
   # redrawn at fixed rows, so a scrolled screen put it in the wrong place (seen on a unit, 2026-12-14). pk_wait_stop and ui_start reset it.
   printf '\033[%s;%sr' "$(( STAGE_H + STAGE_Y0 ))" "$(( STAGE_H + STAGE_Y0 ))"
   _st_at 24 1
+}
+
+# the question about the screen, in the logo's block letters
+ST_ASK1=' ####  ###  #   #   #   #  ###  #   #'; ST_ASK6=' #### ##### #####   ##### #   # ###  #### #### '
+ST_ASK2='#     #   # ##  #    # #  #   # #   #'; ST_ASK7='#     #     #         #   #   #  #  #         #'
+ST_ASK3='#     ##### # # #     #   #   # #   #'; ST_ASK8=' ###  ####  ####      #   #####  #   ###    ## '
+ST_ASK4='#     #   # #  ##     #   #   # #   #'; ST_ASK9='    # #     #         #   #   #  #      #      '
+ST_ASK5=' #### #   # #   #     #    ###   ### '; ST_ASK10='####  ##### #####     #   #   # ### ####    #  '
+_st_eye() { _st_at "$1" 44; _st_fg "$2"; printf '%s\033[0m' "$3"; }   # _st_eye ROW COLOUR TEXT
+_st_button() {   # _st_button COLUMN COLOUR LETTER: a key of three rows
+  _st_fg "$2"; _st_at 16 "$1"; printf '▄▄▄▄▄▄▄▄▄'; _st_at 18 "$1"; printf '▀▀▀▀▀▀▀▀▀'
+  _st_at 17 "$1"; _st_bg "$2"; printf '\033[30m    %s    \033[0m' "$3"
+}
+stage_ask() {   # stage_ask NAME TRY TRIES TONE: rows 3 to 24, drawn over what was there, so a change of tone does not flicker
+  _st_origin
+  if [ "$4" = 1 ]; then _q1=15; _q2=11; _q3=3; _q4=9; _q5=9; ST_A=3; ST_B=1; ST_BAND=6; else _q1=15; _q2=14; _q3=6; _q4=12; _q5=4; ST_A=6; ST_B=4; ST_BAND=3; fi; ST_INK=30
+  printf '\033[0m\033[?25l'
+  _st_logo_row 3 "$ST_ASK1" '' $_q1 4; _st_logo_row 4 "$ST_ASK2" "$ST_ASK1" $_q2 4; _st_logo_row 5 "$ST_ASK3" "$ST_ASK2" $_q3 4
+  _st_logo_row 6 "$ST_ASK4" "$ST_ASK3" $_q4 4; _st_logo_row 7 "$ST_ASK5" "$ST_ASK4" $_q5 4; _st_logo_row 8 '' "$ST_ASK5" 4 4
+  _st_eye 3 $_q1 '    ▄▄██████▄▄    '; _st_eye 4 $_q2 '  ▄█▀▀ ▄██▄ ▀▀█▄  '; _st_eye 5 $_q3 ' ██    ████    ██ '
+  _st_eye 6 $_q4 '  ▀█▄▄ ▀██▀ ▄▄█▀  '; _st_eye 7 $_q5 '    ▀▀██████▀▀    '
+  _st_logo_row 9 "$ST_ASK6" '' $_q1 9; _st_logo_row 10 "$ST_ASK7" "$ST_ASK6" $_q2 9; _st_logo_row 11 "$ST_ASK8" "$ST_ASK7" $_q3 9
+  _st_logo_row 12 "$ST_ASK9" "$ST_ASK8" $_q4 9; _st_logo_row 13 "$ST_ASK10" "$ST_ASK9" $_q5 9; _st_logo_row 14 '' "$ST_ASK10" 4 9
+  _st_button 10 1 A; _st_button 22 3 B; _st_button 34 4 X; _st_button 46 2 Y
+  _qt="Screen: $1   Try $2 of $3"; _st_at 20 "$(_st_center "$_qt")"; _st_fg 15; printf '%s\033[0m' "$_qt"
+  _st_band "CAN YOU SEE THIS?  PRESS A, B, X OR Y" "No button pressed: the menu opens by itself."
+  _st_gradient 24 right
 }
 
 stage_bar() {   # stage_bar DONE TOTAL SECONDS TEXT: row 19 the bar (56 cells) and its percent, row 20 the text and the time

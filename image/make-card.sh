@@ -1,16 +1,16 @@
 #!/bin/sh
-# image/make-card.sh [--config stage2|dos] [--out DIR] [--xz] [--loader treeos|pockette] [--own-loader]
+# image/make-card.sh [--config stage2|dos] [--out DIR] [--xz] [--loader pockette|treeos] [--own-loader]
 # Assembles a whole-card image from what image/build.sh made, so a card needs no other firmware underneath (docs/CARD-IMAGE.md):
-#   sectors 64-32767  the loader: by default TreeOS's (the vendor-style U-Boot 2017.09 chain every unit run so far booted through), taken from
-#                     build-out/inputs/treeos-loader.bin (the first 16 MiB of its image), pinned by SHA-256 and never committed. NOT FOR
-#                     A RELEASE: its source is not published. --loader pockette takes build-out/loader/loader.bin (image/loader/build-loader.sh:
-#                     U-Boot 2026.01 from published source in the same places), it started a unit on 2026-12-24.
+#   sectors 64-32767  the loader: by default Pockette's, build-out/loader/loader.bin (image/loader/build-loader.sh: U-Boot 2026.01 from published
+#                     source behind rkbin's DDR code, miniloader and BL31; it has started both units, 2027-01-01). --loader treeos takes TreeOS's
+#                     (U-Boot 2017.09 in the same places) from build-out/inputs/treeos-loader.bin (the first 16 MiB of its image), pinned by
+#                     SHA-256 and never committed, to compare. NOT FOR A RELEASE: its source is not published.
 #                     --own-loader writes our U-Boot (u-boot-rockchip-stage2.bin) at sector 64 instead (stage 2b, not run on a unit)
 #   partition 1       FAT32 "BOOT", 256 MB: Image, the device tree, boot.ini (TreeOS's loader reads it) and extlinux.conf (ours do)
 #   partition 2       the root file system (ext4, read only once booted)
 #   partition 3       exFAT "EASYROMS", 64 MB: the unit grows it to fill the card on its first start (docs/BOOT-CARD.md)
 # The rest of the card is left free for the data partition (S04data) and the growth.
-# Output: build-out/pockette-<version>-<config>-r36s-treeosloader.img, -pocketteloader.img with --loader pockette, no suffix with --own-loader (--xz: also compressed).
+# Output: build-out/pockette-<version>-<config>-r36s-pocketteloader.img, -treeosloader.img with --loader treeos, no suffix with --own-loader (--xz: also compressed).
 # Runs in a Debian container (Docker or Colima).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/.." && pwd)
@@ -101,8 +101,8 @@ CONF
   exit 0
 fi
 
-CONFIG=dos; OUT=$REPO/build-out; XZ=0; OWN=0; LOADER=treeos
-while [ $# -gt 0 ]; do case $1 in --config) shift; CONFIG=$1 ;; --out) shift; OUT=$1 ;; --xz) XZ=1 ;; --own-loader) OWN=1 ;; --loader) shift; LOADER=${1:-} ;; *) echo "usage: $0 [--config stage2|dos] [--out DIR] [--xz] [--loader treeos|pockette] [--own-loader]" >&2; exit 2 ;; esac; shift; done
+CONFIG=dos; OUT=$REPO/build-out; XZ=0; OWN=0; LOADER=pockette
+while [ $# -gt 0 ]; do case $1 in --config) shift; CONFIG=$1 ;; --out) shift; OUT=$1 ;; --xz) XZ=1 ;; --own-loader) OWN=1 ;; --loader) shift; LOADER=${1:-} ;; *) echo "usage: $0 [--config stage2|dos] [--out DIR] [--xz] [--loader pockette|treeos] [--own-loader]" >&2; exit 2 ;; esac; shift; done
 case $CONFIG in stage2|dos) ;; *) echo "make-card: --config is stage2 or dos (stage 1 has no kernel of its own)" >&2; exit 2 ;; esac
 case $LOADER in treeos|pockette) ;; *) echo "make-card: --loader is treeos or pockette" >&2; exit 2 ;; esac
 docker info >/dev/null 2>&1 || { echo "make-card: Docker is not running" >&2; exit 1; }

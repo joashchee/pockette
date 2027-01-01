@@ -5,6 +5,10 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+## 0.0.18
+
+- **Cards start through Pockette's own loader,** built from published source, so a release can carry it. It has started both units; on the 1 GB one from a whole new card, with sleep, Restart and Power off right (2027-01-01).
+- **"Can you see this?" fills the screen** on a card's first start: big block letters with an eye, the four buttons to press, and colours that change with each ping. It was four small lines of text. Not run on a unit.
 - **USB headphones come back after sleep** on a board with built-in Wi-Fi when they were in from power on: once the radio has been told to let go of the port, the port is restarted at once. Before, it could take until
   *Tools > USB devices*. Tested against a fake USB bus, not run on a unit.
 - **More DOS logs are kept:** the newest 200 starts on a data card (30 on the boot drive, as before).

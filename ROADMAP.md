@@ -2,8 +2,8 @@
 
 **Focus** (2026-12-17): audio and music apps, and MIDIDOS, as performant as the R36S allows; games are an opt-in bonus. Plan, blockers and assessments: `docs/PLAN.md`. Research: `docs/FIRMWARE-RESEARCH.md`. Order is the order to do them in. Ratings: S an hour or
 less, M a few hours to a day, L several days, XL a week or more.
-**Where it stands (refreshed 2026-12-31):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
-(`u-2c9ef08c`). TreeOS's loader is still the default; Pockette's own, with published source, has started the 2 GB unit (2026-12-24, section 4) and has the 1 GB one left. No release is published.
+**Where it stands (refreshed 2027-01-01):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
+(`u-2c9ef08c`). Both start through Pockette's own loader, with published source (section 4). No release is published.
 **Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
 **Then `pockette-next-26`** (2026-12-31, the 2 GB unit): slept by itself twice and woke; a headset in from power on came by itself, but was lost at the first wake; mididos's own engine through its 49 starts of programs with issues.
@@ -19,13 +19,10 @@ The items and their state are in the sections named; this is only the order.
 
 | # | Blocker | Effort | Who | Where |
 |---|---|---|---|---|
-| 1 | The release key where `image/release.sh` looks for it | S | maintainer | 6 |
-| 2 | Our loader on the 1 GB unit `u-a1a10604`, from a whole card | S | maintainer, the unit | 4 |
-| 3 | After 2: our loader the default | S | Claude | 4 |
-| 4 | The release's own image: built from a tagged, clean commit with `--legal` (its source archive), then a first start and a short session on both units, following `docs/INSTALL.md` | S | Claude, then maintainer | 6 |
-| 5 | After 1 to 4: `image/release.sh`, then `--publish` | S | maintainer (the key's password) | 6 |
+| 1 | The release's own image, 0.0.18, built from a clean commit with `--legal` (its source archive); then a first start and a short session on both units, following `docs/INSTALL.md` | S | Claude, then maintainer | 6 |
+| 2 | After it: the tag, `image/release.sh`, then `--publish` | S | maintainer (the key's password) | 6 |
 
-If 2 fails, another loader with source is needed first (L, section 4). **Not blockers:** the installer, panels beyond Panel 4, Windows and Linux, Wi-Fi, the package catalog, system updates, mididos's own engine.
+Done: our loader started the 1 GB unit from a whole card and is the default (2027-01-01, section 4). **Not blockers:** the installer, panels beyond Panel 4, Windows and Linux, Wi-Fi, the package catalog, system updates, mididos's own engine.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
@@ -412,9 +409,11 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **It starts a unit** (`u-2c9ef08c`, 2026-12-24, the maintainer): written with `image/write-loader.sh` on a card in use: normal picture, NTTFiles played
   `STRIVING.MID`, Restart came back, power off with the LED out, the charger plugged in while off left it off with the red LED on. Its kernel log names the loader and has 8 MB more memory; Linux itself is no faster (init at 1.20 s, 1.18 to 1.25 before).
 - [x] It has run `next-23` and `next-26` on `u-2c9ef08c` since (2026-12-24 to 31, named in the kernel logs): five sleeps and wakes in one run of 4 h 47 min, the time asleep included.
-- [ ] [S] **Blocks the first release.** The same loader on `u-a1a10604`, a whole card made with `--loader pockette`, sleep, and power on to the menu by stopwatch against TreeOS's. Then once with `--bl31 1.37`.
-- [ ] [S] Once it starts both units: make it the default (`make-card.sh`, `CLAUDE.md`, `docs/`), and TreeOS's the option.
-- [ ] [L] Only if it fails on the other unit: the other ways to a loader with source. The same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
+- [x] **The same loader on `u-a1a10604`, from a whole card** (2027-01-01, `next-26`, written by `image/write-card.sh`): first start, EASYROMS grown, four starts, sleep and wake, Restart, Power off, no kernel error, sound and buttons right after the wake;
+  the menu about 5 s after the kernel starts, 3 to 5 s from power on by the maintainer's feel (`docs/CARD-IMAGE.md`). `image/write-card.sh` writes the partition table last, as macOS adds files to a card it can mount.
+- [x] **Pockette's loader is the default** (2027-01-01: `make-card.sh`, `CLAUDE.md`, `docs/`); TreeOS's is `--loader treeos`.
+- [ ] [S] A card with `--bl31 1.37` (it fixes kernel panics when the memory clock changes): both units, once.
+- [x] Not needed, as ours starts both units (2027-01-01); kept as reading: the other ways to a loader with source. The same chain rebuilt from published source (Hardkernel's `odroidgoa-v2017.09` U-Boot
   with rkbin's DDR and BL31, pinned), or TreeOS publishing its source, or stage 2b.
   **Two leads with published source (read 2026-12-15, neither run by us):** andr36oid's mainline U-Boot v2026.10 for the R36S family
   (github.com/andr36oid/uboot-mainline, branch `andr36oid`: board `gameconsole/r36s`, panel and boot logo from the BOOT DTB, RK817 gauge and
@@ -481,6 +480,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
   `tools/console-preview.py`. Seen as previews only.
 - [ ] [S] On the unit, with a fresh card of the next image: the first start's screens from arm's length (readable? the bar moving? the done
   screen up until the unit is off?), and the Nord console in the console tools.
+- [x] **The screen question made obvious** (asked by the maintainer, 2027-01-01): CAN YOU SEE THIS? in big letters with an eye and the buttons, its colours changing at each ping. In the next image; seen as previews only.
 - [ ] [S] Grow EASYROMS and the data-moving questions in the menu, if wanted: rare screens, the console's now in the same font.
 - [x] A hidden Developer menu (2026-12-13): the file `pockette/developer` on BOOT shows it; the text menu hides the same items.
 - [ ] [S] The maintainer tunes which items are Developer items and their order. **On a unit session, put `pockette/developer` on BOOT first.**
@@ -1218,8 +1218,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   comment), checked with the installer's key and its own verifier, then `gh release create --prerelease` only with `--publish` (a
   tag and a clean tree required). `tests/test_release.sh` (8 checks, a throwaway key). Never run with the real key.
 - [ ] [S] First real pre-release (the card image with our loader, the graphics system). Left: `image/build.sh --config dos --legal` on the commit released, as `legal-info.tgz` is removed by every later build
-  (none is there now; 835 MB in all on 2026-12-12); the secret key where the script looks (`~/.minisign/minisign.key`, or `POCKETTE_MINISIGN_KEY`); `loader-source.tgz` is there.
-  Then `image/release.sh`. Waits on our loader on the 1 GB unit (section 4). The script's tests pass (2026-12-31).
+  (none is there now; 835 MB in all on 2026-12-12); `loader-source.tgz` is there, and the script now looks for the key under its own name (2027-01-01).
+  Then `image/release.sh`. Waits on a session with the release's own image. The script's tests pass (2026-12-31).
 - [ ] [S] **The installer will take the package catalog for the newest release:** it reads the first tag in the releases feed, and `tools/publish-packages.sh` publishes the catalog as a release
   called `packages`, which has no signed list (read 2026-12-31, not tried). Take the newest tag that starts with `v`, with a test, before the catalog is published.
 - [x] **Release fetch in the app** (2026-12-07): "Find the newest Pockette" reads this repository's releases feed (pre-releases included),

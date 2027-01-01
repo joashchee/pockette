@@ -67,7 +67,9 @@ sends that one file. `tests/test_first_report.sh`; **not run on a unit**.
 The menu runs the carousel (`usr/lib/pockette/panel.sh`) at start when no good board file is on BOOT: "Can you see this?", the screen's
 name, the `attention` cue then the `working` ping; A, B, X or Y writes the board file and plays `done`; three rounds with no press play
 `carousel-failed`, write why to `pockette/carousel.log`, and the menu opens (asked again at the next start). With Panel 4 alone there is
-nothing to switch to; showing another candidate (reboot per candidate) comes with more panels. `tests/test_carousel.sh`; **not run on a
+nothing to switch to. Since 2027-01-01 (asked by the maintainer) the question fills the screen: CAN YOU SEE THIS? in the logo's block letters with an
+eye, the four buttons, and a band saying what to press; its colours change between blue and orange at each ping (`stage_ask` in `stage.sh`, previews
+by `tests/test_stage.sh`; not run on a unit). Showing another candidate (reboot per candidate) comes with more panels. `tests/test_carousel.sh`; **not run on a
 unit**.
 
 ## What the screen shows (2026-12-14, asked by the maintainer)

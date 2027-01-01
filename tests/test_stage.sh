@@ -23,6 +23,8 @@ draw turnon "stage_screen done turnon 'ALL DONE: EASYROMS IS NOW 116 GB' 'It tur
 draw data "stage_screen work data 'MAKING THE DATA SPACE: ABOUT A MINUTE' 'A part of the card for caches and logs, kept apart from' 'your games. Nothing on EASYROMS changes.' '$LEAVE' 'Next: the menu.'; stage_bar 0 0 22 working"
 draw error "stage_screen error games 'EASYROMS WAS NOT GROWN' 'the new table could not be written' 'Your games are where they were: nothing was changed.' 'PRESS A BUTTON TO GO ON' 'The menu opens next. Grow EASYROMS is under Settings.'"
 draw plain "stage_screen work - 'OPENING THE CARDS' 'A big card can take a while to open.' 'Nothing on it is changed.' '$LEAVE' 'Next: the menu.'; stage_bar 0 0 9 working"
+draw ask "stage_ask 'Panel 4' 1 3 0"
+draw ask2 "stage_ask 'Panel 4' 1 3 0; stage_ask 'Panel 4' 2 3 1"
 draw long "stage_screen work games 'A TITLE THAT IS FAR TOO LONG FOR THE BOX AND MUST BE CUT SHORT HERE' 'a line that is far too long for the box, which must cut it short before the frame' 'x' 'A BAND THAT IS FAR TOO LONG FOR THE SCREEN AND MUST NOT WRAP AROUND IT AT ALL' 'a next line too long for the screen, which must not run past its right edge at all'; stage_bar 300 100 3601 'a status line that is far too long for the line under the bar, cut short'"
 
 grep -q "$(printf '\033]P02E3440')" "$W/cards.ansi" && grep -q "$(printf '\033]PFECEFF4')" "$W/cards.ansi" && ok "the palette is Nord (nord0 background, nord6 white)" || bad "no Nord palette"
