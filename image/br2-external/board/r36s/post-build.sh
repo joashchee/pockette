@@ -37,6 +37,7 @@ mkdir -p "$T/boot" "$T/data" "$T/roms" "$T/roms2"   # /data: the data partition'
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   rm -rf "$T/usr/share/pockette/games"; mkdir -p "$T/usr/share/pockette"
   cp -R "$REPO/tools/runtimes/games" "$T/usr/share/pockette/games"
+  find "$T/usr/share/pockette/games" -name .DS_Store -exec rm -f {} +   # macOS's own, left by Finder in a working copy
   # Ren'Py's scripts, compiled now: the engine's own common ones and the built-in games'. The unit's root is read-only, so without this Ren'Py
   # compiled them again at every start and could not keep them (2026-12-13; about 0.8 MB). The build host is arm64, as the unit is.
   RP=$T/usr/lib/pockette-runtimes/renpy
