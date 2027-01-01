@@ -29,12 +29,12 @@ model.draw = function(scr, s, info)
   if ok then drawn = drawn + 1 elseif bad == 0 then check("the theme draws every cell: " .. tostring(err), false) end
 end
 
-local ALL = { pong = true, developer = true }
+local ALL = { pong = true, developer = true, playfont = true, hydrolik = true }
 local scr, s = T.screen(), model.new({}, ALL)
 local info = { battery = 82, volume = 70, clock = "12:00", connected = "jack usbaudio midi keys net storage usb" }
 model.draw(scr, s, info)
 check("top list: Games first", s.items[1].label == "Games" and model.key(s, "accept") == "Games")
-check("Files runs NTTFiles", s.items[3].label == "Files" and s.items[3].run == "NTTFiles")
+check("Files runs NTT-Files", s.items[3].label == "Files" and s.items[3].run == "NTTFiles")
 -- every window, every page, many battery and volume levels: colours never run out
 for i, it in ipairs(s.items) do
   if it.items then
@@ -53,6 +53,13 @@ check("Power opens a window", #s.path == 1)
 check("B closes it", model.key(s, "back") == nil and #s.path == 0)
 s = model.new({ "myapp" }); for i, it in ipairs(s.items) do if it.label == "Apps" then s.sel[1] = i end end; model.key(s, "accept")
 check("an added app runs as app:NAME", model.key(s, "accept") == "app:myapp")
+
+s = model.new({ "nttpiano\tNTT-Piano" }); for i, it in ipairs(s.items) do if it.label == "Apps" then s.sel[1] = i end end; model.key(s, "accept")
+check("its printed name shows, its package's name runs", model.level(s)[1].label == "NTT-Piano" and model.key(s, "accept") == "app:nttpiano")
+local function has(st, label) for _, it in ipairs(st.items) do if it.label == label then return true end end return false end
+check("no PlayFont or Hydrolik where they are not", not has(model.new({}), "PlayFont") and not has(model.new({}), "Hydrolik"))
+local both = model.new({}, { playfont = true, hydrolik = true })
+check("they stand after File transfer where they are", both.items[4].label == "File transfer" and both.items[5].label == "PlayFont" and both.items[6].label == "Hydrolik")
 
 -- the shadow keeps the glyph and turns it grey
 scr:clear()

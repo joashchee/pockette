@@ -100,7 +100,7 @@ else
   FM1=0; case "$usbid:$pname" in 4c4a:*|3654:*|*FM-1*|*FM1*) FM1=1;; esac
   r device PASS "card $CARD_N [$cid] ${prod:-${name:-unnamed}} (USB $usbid), rawmidi device $DEV_N: ${NODE#$R}"
   others=; for nd in "$R"/dev/snd/midiC*D*; do [ -e "$nd" ] && [ "$nd" != "$NODE" ] && others="$others ${nd##*/}"; done
-  [ -z "$others" ] || r devices INFO "more than one MIDI port; the Linux checks use ${NODE##*/}, the others:$others (--device CARD,DEV picks one; mididos chooses its own, see mididos-log)"
+  [ -z "$others" ] || r devices INFO "more than one MIDI port; the Linux checks use ${NODE##*/}, the others:$others (--device CARD,DEV picks one; MIDIDOS chooses its own, see mididos-log)"
   [ -e "$NODE" ] || r node FAIL "no ${NODE#$R}: the kernel made the card but not its MIDI port (the device may be audio only)"
   [ -r "$CD/midi$DEV_N" ] && r ports INFO "$(tr '\n' ' ' < "$CD/midi$DEV_N" | sed 's/  */ /g')"
   # Pockette's USB sound routing (docs/R36S-AUDIO.md): a device with a playback side is taken for headphones, one with MIDI only is not
@@ -198,16 +198,16 @@ fi
 
 # ---- 3 mididos -------------------------------------------------------------------------------------------------------------------------
 if [ "$dodos" = 1 ] && [ "$CANCEL" = 0 ]; then
-  if [ ! -x "$MIDIDOS" ]; then r mididos FAIL "mididos is not in this image"
+  if [ ! -x "$MIDIDOS" ]; then r mididos FAIL "MIDIDOS is not in this image"
   elif [ ! -r "$COM" ]; then r mididos FAIL "MIDICHK.COM is not in this image (${COM#$R})"
   elif ! have pockette-run-dos; then r mididos FAIL "the DOS runtime is not in this image"
   else
-    ask dos go "Check 4 of 4: through mididos
+    ask dos go "Check 4 of 4: through MIDIDOS
 
 A DOS program takes the screen for about $((listen + 25)) seconds. It plays the same notes again (LISTEN), then says NOW PLAY THE DEVICE: play it for $listen seconds. The menu comes back by itself."
     if [ "$ANSWER" = b ]; then r mididos INFO "skipped by you"; else
     mark
-    prog $((listen + 40)) "mididos: a DOS program plays and listens"
+    prog $((listen + 40)) "MIDIDOS: a DOS program plays and listens"
     C=$W/C; rm -rf "$C"; mkdir -p "$C"; cp "$COM" "$C/MIDICHK.COM"; echo "MIDICHK $listen" > "$C/r3i6nos-run.txt"
     : > "$RUN/sound-held"; i=0; while [ -e "$RUN/cue-playing" ] && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i+1)); done
     MIDIDOS_HOST_REPORT="$W/host-report.txt" XDG_CACHE_HOME=$W/cache timeout $((listen + 90)) pockette-run-dos "$C" > "$LOGS/mididos.log" 2>&1; rc=$?
@@ -219,8 +219,8 @@ A DOS program takes the screen for about $((listen + 25)) seconds. It plays the 
       r mididos FAIL "MIDICHK wrote no MIDIRES.TXT (exit $rc): ${LOGS##*/}/mididos.log"
     else
       snd=$(sed -n 's/^sound=//p' "$W/host-report.txt" 2>/dev/null | tr -d '\r' | head -n 1)
-      case ",$snd," in *,midi,*) r mididos-found PASS "mididos found the device when it started (sound: $snd)";;
-        *) r mididos-found FAIL "mididos did not find a device when it started (sound: ${snd:-not reported}); a device plugged in after the start is still served";; esac
+      case ",$snd," in *,midi,*) r mididos-found PASS "MIDIDOS found the device when it started (sound: $snd)";;
+        *) r mididos-found FAIL "MIDIDOS did not find a device when it started (sound: ${snd:-not reported}); a device plugged in after the start is still served";; esac
       [ "$(kv reset_ack)" = 1 ] && r mpu-reset PASS "the MPU-401 answered reset (FFh) with FEh" || r mpu-reset FAIL "no answer to reset at 330h/331h: the MPU-401 is not there"
       [ "$(kv uart_ack)" = 1 ] && r mpu-uart PASS "UART mode (3Fh) answered" || r mpu-uart FAIL "no answer to UART mode"
       r dos-out INFO "$(kv out_bytes) bytes sent to port 330h: the same GM reset, chord, drum and all-notes-off as from Linux (you should have heard them again)"
@@ -246,7 +246,7 @@ A = yes   B = no   X = not sure"
 UNPLUG the device now, then press A. When the screen says NOW PLAY THE DEVICE, PLUG IT IN and play it. B skips."
       if [ "$ANSWER" = b ]; then r dos-hot INFO "skipped by you"; else
       mark
-      prog $((listen + 40)) "mididos: plug the device in when asked"
+      prog $((listen + 40)) "MIDIDOS: plug the device in when asked"
       rm -f "$C/MIDIRES.TXT"
       : > "$RUN/sound-held"
       MIDIDOS_HOST_REPORT="$W/host-report-hot.txt" XDG_CACHE_HOME=$W/cache timeout $((listen + 90)) pockette-run-dos "$C" > "$LOGS/mididos-hot.log" 2>&1

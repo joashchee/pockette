@@ -5,7 +5,7 @@
 # --ntt: a folder with nttplay/ and nttview/ subfolders (each binary with its NOTICE and SOURCE); the graphics image installs them
 # --hydrolik: a folder with Hydrolik.deb as Hydrolik's own build makes it (proprietary, free for the R36S: never committed here; releases carry it as a binary, decided 2026-12-14); the graphics image installs it
 # --playfont: a folder with PlayFont.deb as PlayFont's own build makes it (closed source, sold: never committed here; releases carry it as a binary, decided 2026-12-12); the graphics image installs it
-# --nttfiles: a folder with NTTFiles.deb as NTTFiles's own build makes it; the graphics image installs it (docs/NTTFILES.md)
+# --nttfiles: a folder with NTTFiles.deb as NTT-Files's own build makes it; the graphics image installs it (docs/NTTFILES.md)
 # --mididos: build mididos (GPL-2.0-or-later, the only DOS engine) from a local checkout, for trying work in progress; without it the graphics image builds the pinned commit, the only kind a release takes (docs/DOS-RUNTIME.md)
 # --launcher: a folder with LAUNCHER.EXE and its notices as its own build makes it (ansiapps' DOS launcher, closed source: never committed here); the graphics image installs it and the menu's DOS item opens it (docs/DOS-LAUNCHER.md)
 # --legal: also make the source archive a release needs (legal-info.tgz for dos, about 835 MB; stage1 and stage2 make theirs anyway) and copy Buildroot's tarball beside it

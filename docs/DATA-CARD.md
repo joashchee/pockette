@@ -41,12 +41,12 @@ tree back. If it boots, a card in TF2 should be `mmcblk1` with no help from 0016
 | Put in while on: a toast says to restart (cards are read at boot) | **opened at once** ("Data card in: open at /roms2"); a card it cannot read is an error toast that points to Format | adapted (better) |
 | Taken out while open: an error toast warns of the eject | the same error toast, and the dead mount is closed | carried |
 | Games listed from both cards, tagged S and D; the same name on both listed twice; a built-in game replaced by a card's | the same (`pockette-games`, a `D` after the runtime's name in the list; Y says which card) | carried |
-| Each app's data on the card it was started from (`R3I6NOS_APP_DATA`) | games' saves in `pockette/saves/<runtime>/` on the game's own card; NTTFiles's folder on the data card when one is open | carried |
+| Each app's data on the card it was started from (`R3I6NOS_APP_DATA`) | games' saves in `pockette/saves/<runtime>/` on the game's own card; NTT-Files's folder on the data card when one is open | carried |
 | Settings > Data card: Status, **Format as exFAT / ext4** ("Erase the data card?", starts on No), the system card never a target, a busy card refused, a restart asked when the kernel keeps the old table | Settings > Data card: Status, Eject, Format as exFAT or ext4: the same safeguards, said before anything is erased, confirmed twice; exFAT needs `mkfs.exfat` (exfatprogs, in the graphics image) | carried |
 | Eject (sync, unmount, "safe to remove"; never lazy) | Settings > Data card > Eject data card, the same | carried |
 | Prepare data card (folders, never formats) | Format makes the folders (`DOS/DOSBOOT`, `DOS/DOSDATA`, `DOS/DOSDATA/KEYMAPS` for the DOS keymaps, the runtimes'); the DOS item makes its three | adapted |
 | Housekeeping at boot (`r3i6nos-tidy`): `._*`, `.DS_Store`, `Thumbs.db` checked by content, `.fseventsd` and friends at a volume's root; never a waste bin | `pockette-cards tidy [--dry-run]`, the same rules; run at every boot beside the menu, at `nice 19` (`S01base`); untested on a unit | partly |
-| The data card's `.r3i6nos-card` id and r3i6nos-appdata (move or merge an app's data, "don't ask again") | the same engine as `pockette-appdata`, the same card files; the menu asks before NTTFiles, PlayFont and apps added from a card (below) | carried |
+| The data card's `.r3i6nos-card` id and r3i6nos-appdata (move or merge an app's data, "don't ask again") | the same engine as `pockette-appdata`, the same card files; the menu asks before NTT-Files, PlayFont and apps added from a card (below) | carried |
 | Saved settings on the data card (`docs/SAVED-SETTINGS.md`: Wi-Fi, time zone, clock, levels, battery history) | `pockette-persist` (below); no Wi-Fi, which Pockette does not have | carried |
 | Packages installed onto a chosen card as squashfs (its step 4), moving apps between cards (step 5) | Pockette installs no packages | not applicable |
 | The device report's storage section: both cards, their file systems, free space, speed; written on the data card | the report's storage lines and card speeds; saved on BOOT and copied to `pockette/r36s-report.txt` on the data card | carried |
@@ -54,7 +54,7 @@ tree back. If it boots, a card in TF2 should be `mmcblk1` with no help from 0016
 
 ## Moving an app's data
 
-An app's data (NTTFiles, PlayFont, an app added from a card: the folder of its name at the root of a card) lives on the data card when one is in.
+An app's data (NTT-Files, PlayFont, an app added from a card: the folder of its name at the root of a card) lives on the data card when one is in.
 Before the app starts the menu asks, when there is something to ask; the first choice always changes nothing, and B takes it:
 
 | Found | Asked |

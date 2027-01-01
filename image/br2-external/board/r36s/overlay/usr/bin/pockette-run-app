@@ -1,5 +1,5 @@
 #!/bin/sh
-# pockette-run-app NAME: starts an app added from a card (pockette-apps, docs/APPS.md) the way the menu starts NTTFiles: SDL on KMS/DRM,
+# pockette-run-app NAME: starts an app added from a card (pockette-apps, docs/APPS.md) the way the menu starts NTT-Files: SDL on KMS/DRM,
 # the GPU driver chosen with pockette-gpu, its files in a NAME folder on the data card when one is open, else on the games card.
 # Select and Start held for 2 s end it if it hangs (pockette-quit).
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"

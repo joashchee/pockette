@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$out" ] || out=$(pk_unit_dir)
 has_mididos() { [ -x "${POCKETTE_MIDIDOS:-/usr/bin/mididos}" ]; }
-has_mididos || { say "mididos is not in this image"; exit 1; }
+has_mididos || { say "MIDIDOS is not in this image"; exit 1; }
 engines=mididos
 NE=1
 # the memory clock now: the DMC driver's devfreq device, or the loader's (no driver)

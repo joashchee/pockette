@@ -25,12 +25,12 @@ Known with it: a restart hangs on a black screen (power off and on works).
 ## The loader with source (built 2026-12-24, started a unit the same day)
 
 **On one unit** (`u-2c9ef08c`, 2 GB with Wi-Fi, 2026-12-24, the maintainer), written over TreeOS's on a card that was in use: the menu came up with a normal picture,
-NTTFiles played a MIDI file, Restart came back, power off turned the LED out, and the charger plugged in while off left it off with the red LED on.
+NTT-Files played a MIDI file, Restart came back, power off turned the LED out, and the charger plugged in while off left it off with the red LED on.
 Its kernel log names the loader (`pockette.loader=uboot-2026.01`) and shows the 8 MB more. Linux reaches init at 1.20 s, as with TreeOS's (1.18 to 1.25 s on this unit):
 the messages on the screen now end there because Pockette quiets them (`S01base`). The loader's own time, before Linux, is not measured.
 Since then `next-23` and `next-26` ran on it on the same unit (2026-12-24 to 31, their kernel logs name it): five sleeps and wakes in one run of 4 h 47 min, the time asleep included.
 **On the other unit too** (`u-a1a10604`, 1 GB, 2027-01-01, `next-26`, a whole card written by `image/write-card.sh`, no data card; its logs): the first start, EASYROMS grown to 116 GB, the data partition,
-four starts, NTTFiles, a minute's sleep and the wake, Restart (13 s from choosing it to the menu) and Power off, with no kernel error; the song clean, sound and buttons right after the wake (the maintainer). Linux reaches init at 1.15 to 1.18 s and the menu about 5 s after the kernel
+four starts, NTT-Files, a minute's sleep and the wake, Restart (13 s from choosing it to the menu) and Power off, with no kernel error; the song clean, sound and buttons right after the wake (the maintainer). Linux reaches init at 1.15 to 1.18 s and the menu about 5 s after the kernel
 starts; the maintainer puts power on to the menu at 3 to 5 s, by feel. It gives Linux 8 MB more there as well.
 Not tried: `--bl31 1.37`.
 

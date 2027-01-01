@@ -14,7 +14,7 @@ shift what another does. B goes back up a level; the top level has no B.
 | Top | Under it |
 |---|---|
 | **Games** | every game on both cards and the built-in ones (`RUNTIMES.md`): r3i6nos's list rule, R1 held to page; a data card's games marked `D` (`DATA-CARD.md`) |
-| **NTTFiles** | ansiapps' two-panel file manager (`NTTFILES.md`; a graphics image built with it) |
+| **NTT-Files** | ansiapps' two-panel file manager (`NTTFILES.md`; a graphics image built with it) |
 | **DOS** | LAUNCHER, a pad-driven list of your DOS programs, when the image has it (`DOS-LAUNCHER.md`); else a DOS prompt with the DOS IO Check's settings, C: `DOS/DOSBOOT`, D: `DOS/DOSDATA`, on the data card if one is in (`DOS-RUNTIME.md`) |
 | **Sound >** | Sound check, Speaker loud test, Headphone test (forced), Jack watch, Jack pin scan, Speaker lab, Right earphone lab, Output: mono/stereo, Sound status |
 | **Checks and reports >** | Runtime check (`RUNTIMES.md`), Pad test (Pong), Device report, Full report (2 min), Kernel log, DOS IO Check (IO Checker's self-run with mididos, and its figures for tuning), MIDI check (a USB MIDI device both ways, step by step with a stop for each check, `MIDI-CHECK.md`), LED check (each LED off, on and blinking, `LED-CHECK.md`) |
@@ -50,7 +50,7 @@ writes active high); and it **tries a hand-run `apply` when the daemon did not f
 | `usr/bin/pockette-sound` | route from the jack, volume, the charge pump; `apply`, `pump`, `volume up/down/get/save`, `status` |
 | `usr/bin/pockette-hotplug` + `etc/init.d/S12hotplug` | the follower: jack, volume keys, power ports, battery, the second card slot; writes the events file; **calls `apply` on a jack change** |
 | `usr/bin/pockette-cards` | the two card slots by role, eject, format, tidy (`DATA-CARD.md`) |
-| `usr/bin/pockette-run-nttfiles`, `pockette-dos-shell` | NTTFiles and the DOS prompt (`NTTFILES.md`, `DOS-RUNTIME.md`) |
+| `usr/bin/pockette-run-nttfiles`, `pockette-dos-shell` | NTT-Files and the DOS prompt (`NTTFILES.md`, `DOS-RUNTIME.md`) |
 | `usr/bin/pockette-menu` (started by init on tty1, `respawn`) | the launcher: Sound check, the sound labs, Pad test (Pong), Device report, Sound status, Kernel log, Full report, Graphics driver, Graphics compare (`GPU-SWITCH.md`), DOS IO Check (`DOS-RUNTIME.md`), Clock check (the DOS check at each CPU top clock, `CLOCK.md`), Restart, Power off |
 | `usr/bin/pockette-pong` (its own package, C) | the pad test and performance log (`docs/PONG.md`) |
 | `usr/bin/pockette-gpu` + `etc/init.d/S07gpu` | the GPU switch, Panfrost or Arm's Mali driver, and its compare (`docs/GPU-SWITCH.md`); a failed boot choice is an error toast through the hot-plug queue |
@@ -115,7 +115,7 @@ New menu items for the next run: **Speaker loud test** and **Headphone test (for
 - Nothing has run on a unit: the pad's evtest lines, `read -t` in BusyBox ash (the fragment now asks for it), the `evtest --query` exit code, whether `Headphones Jack` is the control's name on the unit's tree, whether the menu fits the panel's console, the I2C writes. Tested here only against fakes.
 - The route is chosen from the jack alone; there is no manual override or "force speaker" setting.
 - The toast has no status glyph (r3i6nos draws ANSIapps Mono glyphs); a USB audio toast since 2026-12-09, a data card toast; no Wi-Fi toast (the image has no Wi-Fi handling yet).
-- **Apps built on r3i6nos's theme show the toast** (2026-12-14): NTTFiles, PlayFont and any LÖVE app with r3i6nos's toast read
+- **Apps built on r3i6nos's theme show the toast** (2026-12-14): NTT-Files, PlayFont and any LÖVE app with r3i6nos's toast read
   `/run/r3i6nos-hotplug/events`, whose lines are ours (a rising number, a tab, `info` or `error`, a tab, the text), so `S12hotplug` links that folder
   to `/run/pockette` (`tests/test_toast_bridge.sh` runs r3i6nos's reader on our writer's lines). Not seen on a unit. DOS programs (mididos draws
   its own layer) and third-party games still show none.

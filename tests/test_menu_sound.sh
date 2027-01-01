@@ -12,6 +12,7 @@ fail=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fail=1; }
 chk() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 R=$W/root; D=$W/codec; B=$W/bin; mkdir -p "$R/proc/asound/card0" "$R/proc/bus/input" "$R/sys/class/power_supply" "$R/run" "$R/boot" "$R/dev/input" "$D" "$B"
+mkdir -p "$R/usr/bin"; for f in playfont hydrolik; do : > "$R/usr/bin/$f"; chmod +x "$R/usr/bin/$f"; done   # both in the image, so their items show
 mkdir -p "$R/boot/pockette"; : > "$R/boot/pockette/developer"   # the development items in their places (docs/UI.md)
 echo "0 [rk817_int]: rk817 - rockchip,rk817-codec" > "$R/proc/asound/cards"; echo "123.45 0" > "$R/proc/uptime"
 cat > "$R/proc/bus/input/devices" <<'EOT'
@@ -338,11 +339,14 @@ rm -f "$R"/boot/pockette-units/*/pong-1.txt
 PK_KEYFILE="$W/keys4" $SH "$B/pockette-menu" > "$W/menu4.out" 2>&1 < /dev/null
 chk "menu: Pad test, B goes back without starting the game" "grep -q 'A = start' $W/menu4.out && ! ls $R/boot/pockette-units/*/pong-1.txt >/dev/null 2>&1"
 rm -f "$B/pockette-pong"
-# NTTFiles, DOS and Settings > Data card (docs/NTTFILES.md, DATA-CARD.md): without their programs each says so and the menu goes on
+# NTT-Files, DOS and Settings > Data card (docs/NTTFILES.md, DATA-CARD.md): without their programs each says so and the menu goes on
 printf 'down\na\na\ndown\ndown\na\na\ndown\ndown\ndown\na\na\ndown\ndown\ndown\ndown\ndown\ndown\ndown\ndown\na\ndown\na\na\na\nb\nb\nb\neof\n' > "$W/keys5"
 PK_KEYFILE="$W/keys5" $SH "$B/pockette-menu" > "$W/menu5.out" 2>&1 < /dev/null
-chk "menu: NTTFiles and DOS are top items, and say when the image lacks them" "grep -q 'NTTFiles: not in this image' $W/menu5.out && grep -q 'DOS: not in this image' $W/menu5.out"
-chk "menu: PlayFont is a top item, and says when the image lacks it" "grep -q 'PlayFont: not in this image' $W/menu5.out"
+chk "menu: NTT-Files and DOS are top items, and say when the image lacks them" "grep -q 'NTT-Files: not in this image' $W/menu5.out && grep -q 'DOS: not in this image' $W/menu5.out"
+chk "menu: PlayFont is a top item where it is, and says when its starter is missing" "grep -q 'PlayFont: not in this image' $W/menu5.out"
+mv "$R/usr/bin/playfont" "$R/usr/bin/hydrolik" "$W/"; printf 'eof\n' > "$W/keys5b"
+PK_KEYFILE="$W/keys5b" $SH "$B/pockette-menu" > "$W/menu5b.out" 2>&1 < /dev/null; mv "$W/playfont" "$W/hydrolik" "$R/usr/bin/"
+chk "menu: no item for PlayFont or Hydrolik where they are not (a release's image)" "grep -q 'NTT-Files' $W/menu5b.out && grep -q 'PlayFont' $W/menu5.out && ! grep -q 'PlayFont\|Hydrolik' $W/menu5b.out"
 chk "menu: Settings > Data card > status" "grep -q 'Eject data card' $W/menu5.out && grep -q 'The cards have not been looked at' $W/menu5.out"
 # first boot (docs/BOOT-CARD.md): a nearly empty EASYROMS is grown by itself, once; one with files on it is not
 printf '#!/bin/sh\necho reboot >> "%s/reboot.calls"\n' "$W" > "$B/reboot"; chmod +x "$B/reboot"

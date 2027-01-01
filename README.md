@@ -21,14 +21,13 @@ packages), with r3i6nos's input mapping and theme (`docs/RUNTIMES.md`, `docs/R3I
   patches for the speaker route, the panel's ID, the CPU's top clocks (`docs/CLOCK.md`), the memory clock (`docs/MEMORY-CLOCK.md`) and the
   second card slot (`docs/DATA-CARD.md`). It is cut to this board (21 MB, from 41). Every patch is pinned by hash in `NOTICE`.
 - **The graphics image:** Mesa, SDL2 and SDL3, and the runtimes, all built from source. In the image: LÖVE 11.5 and 12.0, and DOS. As opt-in packages: Solarus, AGS, Godot 3,
-  Ren'Py, Pyxel and DOS (mididos). Nothing goes in unless the menu, a game or the boot needs it (`docs/BARE-BONES.md`,
+  Ren'Py, Pyxel and DOS (MIDIDOS). Nothing goes in unless the menu, a game or the boot needs it (`docs/BARE-BONES.md`,
   `docs/PACKAGES.md`). A small image without them (menu, sound and checks) also builds.
-- **The menu** (`docs/UI.md`, `docs/MENU.md`): a text-mode menu with icons and gradients in the Nord theme: Games, DOS, Files, PlayFont,
-  Hydrolik, Apps, Settings, Tools, Power. The tools it opens still use the console's plain text screens. An older text menu is the fallback.
-- **NTTFiles** (`docs/NTTFILES.md`), a two-panel file manager and viewer; **PlayFont** (`docs/PLAYFONT.md`), a SoundFont player; **Hydrolik**
-  (`docs/HYDROLIK.md`), a music player; **DOS**, a
-  prompt (`docs/DOS-RUNTIME.md`) or a program launcher (`docs/DOS-LAUNCHER.md`). The closed-source ones are put in at build time as
-  binaries and are never in this repository.
+- **The menu** (`docs/UI.md`, `docs/MENU.md`): a text-mode menu with icons and gradients in the Nord theme: Games, DOS, Files,
+  File transfer, Apps, Settings, Tools, Power. The tools it opens still use the console's plain text screens. An older text menu is the fallback.
+- **NTT-Files** (`docs/NTTFILES.md`), a two-panel file manager, viewer and music player; **DOS**, a prompt (`docs/DOS-RUNTIME.md`) or LAUNCHER, a program launcher
+  (`docs/DOS-LAUNCHER.md`). LAUNCHER is closed source: it is put in at build time as a binary and is never in this repository. **PlayFont** and **Hydrolik** are not in the first
+  release; the menu shows them once their packages are added from a card.
 - **Apps from a card** (`docs/APPS.md`): a `.deb` copied to `pockette/install/` on a card is unpacked by the menu.
 - **The handheld's basics:** sleep on a short press of the power key, date and time, battery history and capacity, hot-plug toasts, USB
   headphones, keyboard and Ethernet (SSH behind a development switch).
@@ -64,7 +63,7 @@ Each row says *used* or *not used* (why), with the figures that decided it, or *
 | Memory clock | used: 528 MHz (the loader leaves 332) | the Memory check passed on the unit (2026-12-09). Its effect on speed and draw: not measured; nor is 666 MHz (`docs/MEMORY-CLOCK.md`) |
 | Real-time priority | used (DOS); not measured (the other runtimes) | for DOS's sound thread, which blocks between buffers. The others: decided by underruns |
 | USB audio interrupts and idle states | used | USB earphones stuttered on a unit (2026-12-15) with the USB controller's ~10000 interrupts a second all on CPU0 and schedutil switching the clock ~100 times a second, then crackled lightly once those were fixed. While sound plays on USB: the interrupt on CPU3, the clock held at 1296 MHz and CPU3 kept out of deep sleep (250 us to wake, two USB microframes); back when the card goes. **Clean on a unit at 44100 and 48000 Hz** (2026-12-16, `docs/R36S-AUDIO.md`, "USB audio"). Battery cost while held: not measured |
-| More cores | not measured | four Cortex-A35 on one clock. mididos used 112 % of one core in the DOS IO Check (2026-12-12). Measure per thread first. mididos 0.3.0's built-in MIDI synthesizer (in the next image) reads its 148 MB sound bank on a low-priority thread at each DOS start (152 MB of RAM, about 2.3 s of card reading: mididos's estimates) and costs 1.89 % of a Mac core; not measured on the unit |
+| More cores | not measured | four Cortex-A35 on one clock. MIDIDOS used 112 % of one core in the DOS IO Check (2026-12-12). Measure per thread first. MIDIDOS 0.3.0's built-in MIDI synthesizer (in the next image) reads its 148 MB sound bank on a low-priority thread at each DOS start (152 MB of RAM, about 2.3 s of card reading: MIDIDOS's estimates) and costs 1.89 % of a Mac core; not measured on the unit |
 | The CPU's own instructions | used (what we build); not measured (link-time optimisation everywhere) | built for the Cortex-A35, **never `-march=native`** (it crashes on the unit); AGS with link-time optimisation |
 | GPU (Mali-G31) | used: Panfrost | Arm's driver is about twice as fast on a heavy shader but no faster in real games, and slower at the heaviest loads (LÖVE 14-21 %, Godot 12-17 %, 2026-12-08). The GPU stays at 200 MHz in most games: whether they are GPU- or CPU-bound is not measured |
 | Video decoder and 2D engine | not used | mainline has a Hantro decoder for this chip, but the trimmed kernel leaves it out; not measured. There is no 2D engine (RGA) in mainline |
@@ -81,8 +80,11 @@ A pre-release may carry rows that say *not measured* (decided 2026-12-31); the f
 ## What has run, and what has not
 
 **Has run on the maintainer's R36S** (2026-12-06 to 2027-01-01): our loader, our kernel and both images; panel, pad, speaker and
-earphones; every runtime; DOS, NTTFiles, PlayFont and LAUNCHER; both graphics drivers; sleep; the memory clock; the data partition; a USB
+earphones; every runtime; DOS, NTT-Files, PlayFont and LAUNCHER; both graphics drivers; sleep; the memory clock; the data partition; a USB
 keyboard, card reader, synth (MIDI both ways), Ethernet adapter and headset; the new menu; the second card slot; apps from a card. A second unit (2 GB).
+
+**Known to be unreliable:** USB headphones and headsets in the USB-C port. Sometimes they are not found at start or are lost after sleep, mostly on consoles with built-in Wi-Fi, whose radio
+shares the port (`docs/USB-DETECT.md`). The speaker and the headphone jack are not affected.
 
 **Not yet:** any panel but Panel 4. **The installer** has not
 written a real card. **Nothing has run on Windows or Linux.**

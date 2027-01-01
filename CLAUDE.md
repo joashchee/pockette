@@ -25,6 +25,9 @@ with published source (`docs/CARD-IMAGE.md`), the default since 2027-01-01.** Tr
   (the first slice boots to the menu on the unit with sound, input and Panel 4). Each carries `SHA256SUMS`, `SHA256SUMS.minisig`
   (the Ed25519 release key) and the GPL source offer; the installer trusts the signature, not the host.
   **The first pre-release is the card image alone, no installer** (2026-12-31; `docs/INSTALL.md`); the README's Performance rows may say *not measured* in it.
+  **PlayFont and Hydrolik are not in it** (2027-01-01): build it without `--playfont` and `--hydrolik`.
+- **Names** (the maintainer): an NTT program is printed `NTT-` and the word (NTT-Files, NTT-Piano), MIDIDOS in capitals, wherever a person reads it; packages, programs, files and data
+  folders keep theirs (`nttfiles`, `NTTFiles/`, `mididos`). `names.sh` gives the menu an added app's printed name.
 - **Licences:** own code MIT (`LICENSE`); kernel patches, dts and drivers GPL-2.0; third-party code keeps its own; the name
   and art are reserved. nttplay and nttview (proprietary, R36S-only grant) only as binaries, never in this repo.
 - **Every shared ansiapps item comes from ansiapps' shared packages, its single home** (decided by the maintainer 2026-12-15): the binaries their

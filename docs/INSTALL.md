@@ -46,7 +46,9 @@ Your files go on the drive called **EASYROMS**: music, SoundFonts, DOS programs 
 
 ## What to know
 
-- A short press of the power button is sleep; *Power off* in the menu turns the console off (holding the button 2 seconds should too; not tried yet). It sleeps by itself after 10 minutes unused, but not in DOS or PlayFont.
+- A short press of the power button is sleep; *Power off* in the menu turns the console off (holding the button 2 seconds should too; not tried yet). It sleeps by itself after 10 minutes unused, but not in DOS.
+- **USB headphones in the USB-C port are not reliable yet.** Sometimes they are not found at the start, or are lost after sleep, mostly on consoles with built-in Wi-Fi. Unplug them and plug them in again, or
+  choose *Tools > USB devices*, which searches for them; it does not always help. **The speaker and the headphone jack are not affected.**
 - There is no update from the console yet: a newer Pockette means writing the card again. Copy your files off first.
 - What has not been tried or measured is in the README ("Performance" and "What has run, and what has not").
 

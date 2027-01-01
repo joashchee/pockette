@@ -1,7 +1,7 @@
 #!/bin/sh
-# pockette-run-nttfiles [nttfiles's own arguments]: starts NTTFiles, ansiapps' two-panel file manager (docs/NTTFILES.md), as r3i6nos's
+# pockette-run-nttfiles [nttfiles's own arguments]: starts NTT-Files, ansiapps' two-panel file manager (docs/NTTFILES.md), as r3i6nos's
 # menu starts it: SDL on KMS/DRM, the GPU driver chosen with pockette-gpu, r3i6nos's raw pad numbers (our pad
-# has the stock kernel's codes), and its own files (settings.conf, reports, Rec demo) in an NTTFiles folder on the data card
+# has the stock kernel's codes), and its own files (settings.conf, reports, Rec demo) in an NTT-Files folder on the data card
 # when one is open, else on the games card (each app's data on its card). With a data card the left panel opens on it and the right
 # on the games card; without one, the games card and the whole system ("/"). Select and Start held for 2 s end it if it hangs
 # (pockette-quit); Quit in its main menu is the usual way out. Its output goes to nttfiles.log in the unit's folder.
@@ -11,12 +11,12 @@
 # one added from a card (pockette-apps) that is newer than the image's wins
 BIN=${POCKETTE_NTTFILES:-$(pockette-apps bin nttfiles 2>/dev/null || echo /usr/bin/nttfiles)}
 [ "${1:-}" = --have ] && { [ -x "$BIN" ]; exit; }
-[ -x "$BIN" ] || { echo "pockette-run-nttfiles: NTTFiles is not in this image" >&2; exit 1; }
+[ -x "$BIN" ] || { echo "pockette-run-nttfiles: NTT-Files is not in this image" >&2; exit 1; }
 export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} SDL_AUDIODRIVER=${SDL_AUDIODRIVER:-alsa}
 if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
 DC=; pk_card_open "$ROMS2" && pk_writable "$ROMS2" && DC=$ROMS2
 USE=$(pk_app_dir NTTFiles)
-# the folder is settled here (the menu has asked about moving it, pockette-appdata), so NTTFiles does not ask itself
+# the folder is settled here (the menu has asked about moving it, pockette-appdata), so NTT-Files does not ask itself
 export R3I6NOS_ROMS="$ROMS" R3I6NOS_DATA_CARD="$DC" R3I6NOS_APP_DATA="$USE"
 [ -n "$DC" ] || export R3I6NOS_FM_RIGHT="${R3I6NOS_FM_RIGHT:-/}"
 export HOME="$USE" TMPDIR=${TMPDIR:-/tmp}

@@ -1,5 +1,7 @@
 # Hydrolik on Pockette (built in 2026-12-15)
 
+**Not in the first release** (the maintainer, 2027-01-01). Its menu item shows only where it is: in an image built with it, or added from a card's `pockette/install/`.
+
 Hydrolik is ansiapps' music player for the R36S: a library, a queue, playlists, gapless playback and an equalizer on the pad, in the
 r3i6nos-ansiapps text-mode theme. It decodes nothing itself: it runs nttplay, the image's one music decoder, for every format nttplay reads.
 It is **proprietary and free for the R36S**: it is not in this repository and not built here. **Pockette's images and releases carry it**

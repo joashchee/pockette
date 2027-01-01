@@ -59,7 +59,7 @@ rm -rf "$T/usr/share/man" "$T/usr/share/doc" "$T/usr/share/info" "$T/usr/share/l
 # nttplay and nttview (ansiapps' own, proprietary, shipped under an R36S-only grant; decided 2026-12-06): only as binaries built by ansiapps'
 # shared packages, their single home (2026-12-15), never in this repository. PK_NTTPLAY_DIR (image/build.sh --nttplay DIR) holds nttplay, NOTICE
 # and SOURCE as their own R36S build makes it, and wins; PK_NTT_DIR (--ntt DIR) holds nttplay/ and nttview/ subfolders (each with its binary,
-# NOTICE and SOURCE; nttview's samples), as r3i6nos's build folder has them. The graphics image only: NTTFiles plays MIDI and tracker music through nttplay (docs/NTTFILES.md).
+# NOTICE and SOURCE; nttview's samples), as r3i6nos's build folder has them. The graphics image only: NTT-Files plays MIDI and tracker music through nttplay (docs/NTTFILES.md).
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
   L=$T/usr/share/pockette/licences
   if { [ -n "${PK_NTT_DIR:-}" ] && [ -d "$PK_NTT_DIR" ]; } || { [ -n "${PK_NTTPLAY_DIR:-}" ] && [ -d "$PK_NTTPLAY_DIR" ]; }; then
@@ -75,9 +75,9 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
       else echo "post-build: no arm64 $t in $D: the image has no $t"; fi
     done
     [ -d "${PK_NTT_DIR:-/nonexistent}/nttview/samples" ] && { mkdir -p "$T/usr/share/nttview"; cp -R "$PK_NTT_DIR/nttview/samples" "$T/usr/share/nttview/"; }
-  else echo "post-build: no PK_NTT_DIR or PK_NTTPLAY_DIR: no nttplay or nttview (NTTFiles's Info says playing needs nttplay)"; fi
+  else echo "post-build: no PK_NTT_DIR or PK_NTTPLAY_DIR: no nttplay or nttview (NTT-Files's Info says playing needs nttplay)"; fi
 fi
-# NTTFiles (ansiapps' two-panel file manager, MIT; once r3i6nos's Commander): from the NTTFiles.deb its own build makes.
+# NTT-Files (ansiapps' two-panel file manager, MIT; once r3i6nos's Commander): from the NTTFiles.deb its own build makes.
 # PK_NTTFILES_DIR (image/build.sh --nttfiles DIR) holds NTTFiles.deb; its program and its notices are unpacked into the graphics
 # image (docs/NTTFILES.md). An output folder from an older build still has Commander's files: they are removed.
 if [ -d "$T/usr/lib/pockette-runtimes" ]; then
@@ -98,10 +98,10 @@ if [ -d "$T/usr/lib/pockette-runtimes" ]; then
       n=LICENSE-MIT; [ -f "$W/usr/share/doc/nttfiles/$n" ] || n=OFL.txt
       [ -f "$W/usr/share/doc/nttfiles/$n" ] || { echo "post-build: NTTFiles.deb lacks the font's licence (LICENSE-MIT)" >&2; exit 1; }
       install -m 0644 "$W/usr/share/doc/nttfiles/$n" "$T/usr/share/pockette/licences/nttfiles/$n"
-      echo "post-build: NTTFiles $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from NTTFiles.deb"
-    else echo "post-build: NTTFiles.deb has no arm64 nttfiles: the image has no NTTFiles"; fi
+      echo "post-build: NTT-Files $(tar xOf "$W"/control.tar.* ./control 2>/dev/null | sed -n 's/^Version: //p') from NTTFiles.deb"
+    else echo "post-build: NTTFiles.deb has no arm64 nttfiles: the image has no NTT-Files"; fi
     rm -rf "$W"
-  else echo "post-build: no PK_NTTFILES_DIR with NTTFiles.deb: no NTTFiles (the menu says so)"; fi
+  else echo "post-build: no PK_NTTFILES_DIR with NTTFiles.deb: no NTT-Files (the menu says so)"; fi
 fi
 # PlayFont (ansiapps' SoundFont and synth host; closed source and sold): only as the PlayFont.deb its own build makes, never in this
 # repository. PK_PLAYFONT_DIR (image/build.sh --playfont DIR) holds PlayFont.deb; its program, its screen code and its notices are unpacked

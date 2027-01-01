@@ -13,7 +13,7 @@ shows what the layout hides, Fn next panel; A accept, B back); errors stay until
 | The menu, its games list, report windows and yes/no windows | LOVE on pockette-theme | yes |
 | The console's tools: sound check and labs, the checks, the date, format, eject and grow dialogs, the data-moving questions, the panel carousel | shell scripts on the Linux console with ANSIapps Mono 10x20 (`gen-console-font.py`, loaded by `S01base`): 64x24 cells | cells and font yes; **16 colours, and only code page 437's glyphs** |
 | The boot's messages | the same console; the first start's phases and long boot waits on big screens (`stage.sh`, `FIRST-RUN.md`, 2026-12-14) | as above; Nord colours on the console |
-| NTTFiles, PlayFont | their own theme screens | yes (their projects' say) |
+| NTT-Files, PlayFont | their own theme screens | yes (their projects' say) |
 | LAUNCHER, the DOS prompt | mididos's picture; LAUNCHER calls its cell screen once built with ansiapps' current DOS kit | partly |
 
 **Graphics mode, to be granted by the maintainer** (proposed list): games and runtimes (a third-party game is not an app of ours, so it needs no
@@ -39,7 +39,7 @@ Every Pockette screen follows its rules:
 runs the chosen tool of `pockette-menu` on the console and starts the menu again. **The text menu is the fallback** (no LOVE, the file
 `pockette/console-menu` on BOOT, no first screen in 20 s, or two ends with no choice; `menu.log` in the unit's folder says why).
 
-Top list (the maintainer's to tune until the first release): Games, DOS, Files, PlayFont, Apps; Settings, Tools, Power. Tools holds the checks
+Top list (the maintainer's to tune until the first release): Games, DOS, Files, File transfer, PlayFont and Hydrolik where they are, Apps; Settings, Tools, Power. Tools holds the checks
 and reports a user needs.
 
 - **Games** opens a window of runtimes, then that runtime's games (`D`: on the data card); A starts one, Y says what it is.

@@ -68,7 +68,7 @@ unset FAKE_IRQ FAKE_POLL FAKE_IN FAKE_RESET FAKE_SOUND
 f=$(FAKE_NORES=1 mc --out "$W/out" --listen 1 2>/dev/null)
 chk "MIDICHK writing nothing is a FAIL, not a pass" "grep -q '^mididos	FAIL	MIDICHK wrote no MIDIRES.TXT' $f"
 f=$(POCKETTE_MIDIDOS="$W/absent" mc --out "$W/out" --listen 1 --no-in 2>/dev/null)
-chk "no mididos in the image is a FAIL; the Linux parts still ran" "grep -q '^mididos	FAIL	mididos is not in this image' $f && grep -q '^linux-out	PASS' $f"
+chk "no mididos in the image is a FAIL; the Linux parts still ran" "grep -q '^mididos	FAIL	MIDIDOS is not in this image' $f && grep -q '^linux-out	PASS' $f"
 f=$(mc --out "$W/out" --listen 1 --no-dos 2>/dev/null)
 chk "one port: no line about others" "! grep -q '^devices' $f"
 : > "$R/dev/snd/midiC2D0"

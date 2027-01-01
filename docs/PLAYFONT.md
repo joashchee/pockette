@@ -1,5 +1,7 @@
 # PlayFont on Pockette (ported 2026-12-10)
 
+**Not in the first release** (the maintainer, 2027-01-01). Its menu item shows only where it is: in an image built with it, or added from a card's `pockette/install/`.
+
 PlayFont is ansiapps' SoundFont and synth host: SoundFonts (`.sf2`, DLS) and Neumetik's built-in engines, played live from a MIDI
 keyboard, in the r3i6nos-ansiapps text-mode theme (setup, a monitor, keymap, MIDI learn, takes, a device report). It is a **proprietary,
 sold app**: it is not in this repository and not built here. **Pockette's releases carry it** (decided by the maintainer 2026-12-12),

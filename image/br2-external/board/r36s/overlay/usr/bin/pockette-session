@@ -5,6 +5,7 @@
 # why the text menu came up; menu.log is the graphical menu's own output from its last run.
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/unit.sh" 2>/dev/null
+. "${PK_LIB:-/usr/lib/pockette}/names.sh"
 LOVE=${POCKETTE_LOVE115:-/usr/lib/love-11.5/bin/love}
 MENU=${POCKETTE_MENU_APP:-/usr/share/pockette/menu}
 keep() {   # keep TEXT: a line in session.log, and the graphical menu's output beside it, on BOOT
@@ -29,7 +30,9 @@ while :; do
   if [ -r "$R/boot/pockette/timezone" ]; then cp "$R/boot/pockette/timezone" "$RUN/timezone"; else rm -f "$RUN/timezone"; fi
   if have pockette-pong; then echo 1 > "$RUN/have-pong"; else rm -f "$RUN/have-pong"; fi
   if [ -e "$R/boot/pockette/developer" ]; then echo 1 > "$RUN/developer"; else rm -f "$RUN/developer"; fi
-  if have pockette-apps; then pockette-apps list 2>/dev/null | cut -f1 | grep -vxE 'nttfiles|playfont|hydrolik' > "$RUN/apps"; fi
+  # the added apps as name<TAB>printed name; PlayFont and Hydrolik have items of their own, shown only where they are
+  if have pockette-apps; then pockette-apps list 2>/dev/null | awk -F'\t' '$1 !~ /^(nttfiles|playfont|hydrolik)$/ { print $1 "\t" $3 }' > "$RUN/apps"; fi
+  for a in playfont hydrolik; do if pk_have_app "$a"; then echo 1 > "$RUN/have-$a"; else rm -f "$RUN/have-$a"; fi; done
   pockette-sound volume get > "$RUN/volume-pct" 2>/dev/null
   if have pockette-gpu; then eval "$(pockette-gpu env 2>/dev/null)"; fi
   "$LOVE" "$MENU" > "$RUN/menu.log" 2>&1 < /dev/null &

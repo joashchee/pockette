@@ -24,7 +24,7 @@
 set -u
 die() { echo "pockette-run-dos: $*" >&2; exit 2; }
 MIDIDOS="${POCKETTE_MIDIDOS:-/usr/bin/mididos}"
-DOSBOX="$MIDIDOS"; [ -x "$DOSBOX" ] || die "mididos is not in this image"
+DOSBOX="$MIDIDOS"; [ -x "$DOSBOX" ] || die "MIDIDOS is not in this image"
 if [ "${1:-}" = "--version" ]; then exec "$DOSBOX" --version; fi
 [ -n "${1:-}" ] || die "usage: pockette-run-dos <program folder | program.exe | program.com | program.bat> | --shell C_FOLDER D_FOLDER"
 shell=0; ddir=

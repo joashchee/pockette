@@ -7,10 +7,11 @@
 # No maintainer script in a package is ever run. An app is removed only when the folder it came from is there to say its .deb is gone.
 #   pockette-apps pending        exit 0 when install would change something
 #   pockette-apps install        unpack what is new, remove what is gone; one line for each
-#   pockette-apps list           name<TAB>version of the installed apps that have a program
+#   pockette-apps list           name<TAB>version<TAB>printed name of the installed apps that have a program
 #   pockette-apps bin NAME       the installed program of NAME (nothing, exit 1, when none or the image's own is as new)
 . "${PK_LIB:-/usr/lib/pockette}/common.sh"
 . "${PK_LIB:-/usr/lib/pockette}/games.sh"
+. "${PK_LIB:-/usr/lib/pockette}/names.sh"
 APPS=${POCKETTE_APPS:-$R/data/apps}
 BUILTIN=${POCKETTE_BUILTIN:-$R/usr/share/pockette/builtin}
 TAR=${POCKETTE_BSDTAR:-bsdtar}
@@ -101,7 +102,7 @@ case ${1:-} in
     sync ;;
   list)
     for t in "$APPS"/*/; do
-      p=${t%/}; p=${p##*/}; program "$p" >/dev/null && printf '%s\t%s\n' "$p" "$(cat "$t.version" 2>/dev/null)"
+      p=${t%/}; p=${p##*/}; program "$p" >/dev/null && printf '%s\t%s\t%s\n' "$p" "$(cat "$t.version" 2>/dev/null)" "$(pk_app_title "$p")"
     done ;;
   bin)
     [ -n "${2:-}" ] && ! builtin_has "$2" "$(cat "$APPS/$2/.version" 2>/dev/null)" && program "$2" ;;

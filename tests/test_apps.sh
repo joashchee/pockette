@@ -24,7 +24,7 @@ apps pending; check "empty folders: nothing to do" $? 1
 deb "$S/one_1.0.deb" one 1.0 arm64; deb "$S/bad.deb" bad 1.0 amd64; : > "$S/._one.deb"
 apps pending; check "a new package is pending" $? 0
 check "installed" "$(apps install)" "installed one 1.0"
-check "listed" "$(apps list)" "$(printf 'one\t1.0')"
+check "listed" "$(apps list)" "$(printf 'one\t1.0\tone')"
 check "runs" "$(sh "$(apps bin one)")" 1.0
 apps pending; check "then nothing is pending" $? 1
 deb "$D/one_1.10.deb" one 1.10 arm64
@@ -44,6 +44,16 @@ check "and is the program to run" "$(sh "$(apps bin nttfiles)")" 2.1
 echo 2.1 > "$R/usr/share/pockette/builtin/nttfiles.version"
 apps bin nttfiles >/dev/null; check "an image that caught up runs its own" $? 1
 echo junk > "$S/junk.deb"; apps install >/dev/null; check "a broken file is refused, said" "$(grep -c 'junk.deb' "$W/err" | grep -v '^0$' >/dev/null && echo yes)" yes
+
+# the printed names (names.sh): the package's own, the NTT rule, its package name; a name that could break a list is not used
+title() { PK_ROOT=$R; R=$PK_ROOT; . "$OV/usr/lib/pockette/names.sh"; pk_app_title "$1"; }
+for p in nttpiano:NTT-Piano nttwave:NTT-Wave ntttrack:NTT-Tracker NTTFiles:NTT-Files nttfiles:NTT-Files fm1ntt:FM1-NTT ambientt:AmbieNTT nttplay:nttplay PlayFont:PlayFont myapp:myapp; do
+  check "printed name of ${p%%:*}" "$(title "${p%%:*}")" "${p#*:}"
+done
+mkdir -p "$R/data/apps/myapp/usr/share/pockette"; printf 'My App 2\n' > "$R/data/apps/myapp/usr/share/pockette/name"
+check "a package says its own name" "$(title myapp)" "My App 2"
+printf 'a|b#c\n' > "$R/data/apps/myapp/usr/share/pockette/name"; check "a name with list signs is not used" "$(title myapp)" myapp
+rm -rf "$R/data/apps/myapp"
 
 # a command-line tool package: no menu item, its commands on PATH
 tool() {   # tool FILE PACKAGE VERSION COMMAND

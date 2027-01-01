@@ -9,9 +9,11 @@ the first start. **Not run on a unit.**
   No maintainer script is run and nothing is put outside its own folder, `/data/apps/<name>/` (the data partition: without it, nothing
   installs and the menu says so).
 - **The highest version wins** across both cards (`sort -V`, so `~` pre-release versions do not sort as `dpkg` sorts them); a tie goes to the
-  data card. NTTFiles and PlayFont built into the image are replaced only by a later version, and an image that catches up runs its own again.
+  data card. NTT-Files and PlayFont built into the image are replaced only by a later version, and an image that catches up runs its own again.
 - **Removed** only when the folder it came from is there and its `.deb` is not: a card that is out removes nothing.
-- An added app appears in the menu under its name. Its files go in a folder of that name on the data card, else the games card.
+- **An added app's printed name:** the one line of `usr/share/pockette/name` in its package (letters, digits, spaces, `+`, `-` and `.`, 24 at most); without it an `ntt` package is
+  `NTT-` and its word (`nttpiano`: NTT-Piano), any other its package name. Its package, program and data folder keep their own names (`names.sh`).
+- An added app appears in the menu under that name. Its files go in a folder of that name on the data card, else the games card.
 - **Trust:** a package from the card runs as root, unsigned, as r3i6nos's do (there as an ordinary user). Whoever can write the card can already
   replace the kernel on it.
 

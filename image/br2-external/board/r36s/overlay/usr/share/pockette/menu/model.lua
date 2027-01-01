@@ -48,12 +48,16 @@ local function games(list)
   return group(label, icon, hint, groups)
 end
 
---- The list and its order are the maintainer's to tune until the first release. apps: names added from a card. opt: games (parsed), pong
---- (the pad test is in the image), developer (the file pockette/developer on BOOT shows the Developer group).
+--- The list and its order are the maintainer's to tune until the first release. apps: those added from a card, each its name or name<TAB>printed name. opt: games (parsed), pong
+--- (the pad test is in the image), developer (the file pockette/developer on BOOT shows the Developer group),
+--- playfont and hydrolik (each is there, in the image or from a card).
 function M.items(apps, opt)
   opt = opt or {}
   local added = {}
-  for _, a in ipairs(apps or {}) do added[#added + 1] = run(a, "app:" .. a, "icon.sys.packages") end
+  for _, a in ipairs(apps or {}) do
+    local name, title = a:match("^([^\t]+)\t(.+)$")
+    added[#added + 1] = run(title or a, "app:" .. (name or a), "icon.sys.packages")
+  end
   if #added == 0 then added[1] = run("Install apps from card", nil, "icon.sys.update") end
   local tools = { run("USB devices"), view("Device report"), run("Sound check") }
   if opt.pong then tools[#tools + 1] = run("Pad test (Pong)") end
@@ -63,10 +67,8 @@ function M.items(apps, opt)
   local top = {
     games(opt.games or {}),
     run("DOS", "DOS", "icon.file.exec", "programs and the DOS prompt"),
-    run("Files", "NTTFiles", "icon.file.folder", "NTTFiles, the file manager"),
+    run("Files", "NTTFiles", "icon.file.folder", "NTT-Files, the file manager"),
     run("File transfer", nil, "icon.sys.upload", "to and from a computer or phone"),
-    run("PlayFont", "PlayFont", "icon.file.music", "play a SoundFont"),
-    run("Hydrolik", "Hydrolik", "icon.file.music", "play your music"),
     group("Apps", "icon.sys.packages", "added from pockette/install", added),
     group("Settings", "icon.sys.settings", "sound, screen, date, cards, battery", {
       run("Output: mono/stereo"), view("Sound status"), run("CPU speed for games"), { label = "Date and time", date = true }, view("Battery status"),
@@ -77,6 +79,10 @@ function M.items(apps, opt)
     group("Tools", "icon.sys.report", "checks and reports", tools),
     group("Power", "icon.sys.power", "sleep, restart and power off", { run("Sleep"), sure("Restart", "Restart the unit?"), sure("Power off", "Turn the unit off?"), run("Auto sleep") }),
   }
+  local music = {}
+  if opt.playfont then music[#music + 1] = run("PlayFont", "PlayFont", "icon.file.music", "play a SoundFont") end
+  if opt.hydrolik then music[#music + 1] = run("Hydrolik", "Hydrolik", "icon.file.music", "play your music") end
+  for i, it in ipairs(music) do table.insert(top, 4 + i, it) end
   if opt.developer then
     top[#top + 1] = group("Developer", "icon.sys.bug", "for development and debugging", {
       run("Benchmark"), run("Full report (2 min)"), run("Runtime check"), run("DOS IO Check"), run("LED check"), run("USB port check"), run("Memory check"), view("Kernel log"),

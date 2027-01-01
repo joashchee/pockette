@@ -4,7 +4,7 @@
 chip, USB bus and kernel, not run on a unit.** It answers one question for boards with built-in Wi-Fi: how does the USB-C port share the bus with the
 radio, and does a device there work?
 
-**First run on the unit (2026-12-14, the maintainer, the "next" image):** with NTTFiles open, plugging USB headphones into the USB-C port made
+**First run on the unit (2026-12-14, the maintainer, the "next" image):** with NTT-Files open, plugging USB headphones into the USB-C port made
 the radio leave the bus at once, with nothing switched (the toast "USB removed: 802.11n WLAN NIC"). So the port is **not** held by the radio for
 good: a device there takes the bus from it. The headphones still did not play (sound stayed on the speaker). The check, run with them still in,
 saw no radio and said the board had none: it only looked at the bus. Both runs read the power chip's `0xb4` as `0x02`: LDO9 off, the boost
@@ -73,7 +73,7 @@ own fallback to the old scheme failing (`device not accepting address`), so the 
 **The USB-C port works there once the USB controller is restarted.** With the port empty the radio sat at `1-1`; plugging a USB-C headset in
 took the radio off the bus at once, but the headset did not come (`device descriptor read/8, error -71`). The OTG switch on (`0xb4` 0x06) and a
 replug changed nothing. Then usbcore's `old_scheme_first` = 1 and `dwc2` unbound and bound again: the headset (`3302:3bc2`, "USB-C Digital
-Audio") failed once more and came on the next try, and played in NTTFiles and Hydrolik. Which of the two (the OTG switch, the old scheme) the
+Audio") failed once more and came on the next try, and played in NTT-Files and Hydrolik. Which of the two (the OTG switch, the old scheme) the
 restart needs is not known yet; the switch alone was not enough. The radio's supply (LDO9) was off throughout and was never switched.
 
 **Pockette now does this by itself (2026-12-15, not run on a unit):** when the radio leaves the bus and no other device has come up in its

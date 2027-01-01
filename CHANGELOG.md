@@ -5,7 +5,15 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 
 ## Unreleased
 
+## 0.0.19
+
+- **PlayFont and Hydrolik are not in the first release.** The menu shows each only where it is: in an image built with it, or added from a card.
+- **Names as their makers write them:** NTT-Files in the menu and its messages, and an app added from a card by its printed name (NTT-Piano, not `nttpiano`); MIDIDOS in capitals. Folders and packages keep their names.
+- **Known: USB headphones in the USB-C port are not always found,** at the start or after sleep, mostly on consoles with built-in Wi-Fi. The speaker and the headphone jack are not affected.
+
 ## 0.0.18
+
+Ran on the 2 GB unit (2027-01-01): first start, NTT-Files, DOS, sleep and wake, power off; no kernel error but the USB headset's.
 
 - **Cards start through Pockette's own loader,** built from published source, so a release can carry it. It has started both units; on the 1 GB one from a whole new card, with sleep, Restart and Power off right (2027-01-01).
 - **"Can you see this?" fills the screen** on a card's first start: big block letters with an eye, the four buttons to press, and colours that change with each ping. It was four small lines of text. Not run on a unit.
@@ -18,17 +26,17 @@ What ran on a real R36S is said in each entry; everything else is untested on a 
 - **A freeze leaves its log:** the kernel's messages are kept over a reset again; since 2026-12-14 only the first second and a half was. Not run on a unit.
 - **DOS programs run in mididos 0.7.0** (was 0.4.0): old sequencers such as Cakewalk 3.0 can record from a MIDI keyboard, big chords keep all their notes, the built-in synthesizer is a little
   louder and no longer distorts when it and the program are loud together, and a file keeps the date a program gives it. Tried on a computer, not run on a unit.
-- **Newer music programs in the image:** nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 (messages show during its report) and LAUNCHER, which now rests when nothing happens. Not run on a unit.
-- **Your own SoundFont in NTTFiles:** a `.sf2` in its data folder plays MIDI in place of the image's. The image's nttplay can make one from a Gravis UltraSound folder. Played on the unit.
-- **NTTFiles shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Seen on the unit.
+- **Newer music programs in the image:** nttplay 0.2.5, NTT-Files 1.5, PlayFont 0.4.6 (messages show during its report) and LAUNCHER, which now rests when nothing happens. Not run on a unit.
+- **Your own SoundFont in NTT-Files:** a `.sf2` in its data folder plays MIDI in place of the image's. The image's nttplay can make one from a Gravis UltraSound folder. Played on the unit.
+- **NTT-Files shows a MIDI song's voices** as it plays: how many sound, of how many allowed, on which instruments, and how many notes were cut short. Seen on the unit.
 - **A bigger battery in the menu:** five characters wide, green with a bolt and a slow pulse while charging, yellow and red when low. Seen on the unit.
 - **The volume as five rising steps in the menu,** next to the battery, lit by tens of a percent; both percentages stand right after their pictures. Seen on the unit.
-- **Smooth bars are right:** six characters of the font (the left eighth blocks) had their widths reversed; the menu's theme, the screen mirror and NTTFiles have the corrected font.
+- **Smooth bars are right:** six characters of the font (the left eighth blocks) had their widths reversed; the menu's theme, the screen mirror and NTT-Files have the corrected font.
 - **The charger is seen:** Pockette says when it is plugged in or out, and the battery reads *Charging* (it read *Not charging*). Not run on a unit.
 - **USB headphones on a board with built-in Wi-Fi:** the Wi-Fi radio, which Pockette does not use and which shares the USB-C port's wires, is now told to let go of them at the start.
   On the unit headphones then came at once in 9 of 10 plugs. For headphones already in at power on, the port's 5 V now goes off for a moment so the radio can be told (not run on a unit). A file `pockette/keep-radio` on the boot drive leaves it alone.
-- **MIDI plays with 256 voices** (was 64) in NTTFiles, Hydrolik and apps that use the image's nttplay, so dense songs no longer lose notes: at 64 the last chord of
-  `STRIVING.MID` lost most of its orchestra hit. The same engine played 240 voices at twice real time on a unit in NTT Tracker; not heard through nttplay there yet.
+- **MIDI plays with 256 voices** (was 64) in NTT-Files, Hydrolik and apps that use the image's nttplay, so dense songs no longer lose notes: at 64 the last chord of
+  `STRIVING.MID` lost most of its orchestra hit. The same engine played 240 voices at twice real time on a unit in NTT-Tracker; not heard through nttplay there yet.
 - **A piece of music comes with the image:** "Citadel at Dawn" (74 s, up to 252 voices) is put in `Music/` on the games card once. Not run on a unit.
 - **`pockette/install` is there on a new card:** the folder was only made once there was something to install.
 - **A loader that a release can carry** (started a unit on 2026-12-24: picture, sound, Restart, power off and charging while off were right): mainline U-Boot 2026.01 from its published source, unpatched, in the same places on the

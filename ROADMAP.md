@@ -4,11 +4,11 @@
 less, M a few hours to a day, L several days, XL a week or more.
 **Where it stands (refreshed 2027-01-01):** our own 6.12 kernel runs on two units: the maintainer's first (1 GB, `u-a1a10604`) and a 2 GB one with built-in Wi-Fi
 (`u-2c9ef08c`). Both start through Pockette's own loader, with published source (section 4). No release is published.
-**Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTTFiles with the Voices panel and a SoundFont of one's own, USB headphones at once in
+**Last run on a unit:** `pockette-next-23` (2026-12-24, 2 GB unit): the menu with its new battery and volume, NTT-Files with the Voices panel and a SoundFont of one's own, USB headphones at once in
 9 of 10 plugs from an empty port, but never when they were in from power on.
 **Then `pockette-next-26`** (2026-12-31, the 2 GB unit): slept by itself twice and woke; a headset in from power on came by itself, but was lost at the first wake; mididos's own engine through its 49 starts of programs with issues.
 **Still to try of `pockette-next-26`** (built 2026-12-31 from `13f69c1`, 311.4 MB, image tests pass). New in it: automatic sleep, and kernel messages in the log that survives a reset;
-from `next-25`, mididos 0.7.0, nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
+from `next-25`, mididos 0.7.0, nttplay 0.2.5, NTT-Files 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29; from `next-24`, the port's 5 V switched off for a moment for headphones in from power on.
 **Figures to beat** (`next-14`, 2026-12-17): 10.65 s to the menu (`S04data` 7.3 s of it, one boot of 19), idle load 0.93, 119 MB, 1.64 W.
 Not yet tried on a unit: LAUNCHER's idle use, what is new in mididos's DOSBox engine since 0.4.0 (the starts of 2026-12-31 were its own engine, in a test package).
 
@@ -19,10 +19,10 @@ The items and their state are in the sections named; this is only the order.
 
 | # | Blocker | Effort | Who | Where |
 |---|---|---|---|---|
-| 1 | The release's own image, 0.0.18, built from a clean commit with `--legal` (its source archive); then a first start and a short session on both units, following `docs/INSTALL.md` | S | Claude, then maintainer | 6 |
+| 1 | The release's own image, 0.0.19 (no PlayFont or Hydrolik, NTT-Files with its printed name), built from a clean commit with `--legal`; then a first start and a short session on both units, following `docs/INSTALL.md` | S | Claude, then maintainer | 6 |
 | 2 | After it: the tag, `image/release.sh`, then `--publish` | S | maintainer (the key's password) | 6 |
 
-Done: our loader started the 1 GB unit from a whole card and is the default (2027-01-01, section 4). **Not blockers:** the installer, panels beyond Panel 4, Windows and Linux, Wi-Fi, the package catalog, system updates, mididos's own engine.
+Done: our loader started the 1 GB unit from a whole card and is the default (2027-01-01, section 4). **Not blockers:** USB headphones not always found (the maintainer, 2027-01-01; users are told), the installer, panels beyond Panel 4, Windows and Linux, Wi-Fi, the package catalog, system updates, mididos's own engine.
 
 ## A. Audio and music first (the maintainer, 2026-12-17; before everything below)
 
@@ -37,10 +37,10 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
 - [ ] [S] A USB device failed to enumerate at about 806 s of next-14's boot (`usb 1-1: device descriptor read/64, error -71`, dwc2 NYET/NAK lines): say which device and whether it came up on a retry.
 - [x] **PlayFont through a USB headset** (2026-12-18, `u-2c9ef08c`, PlayFont 0.4.1's report): no late buffers at 128, 256 or 512 frames (was: late
   at 128 and 256 with 0.3.6).
-- [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTTFiles) and `lyric mood.it` end with no click or cut-off.
+- [x] **Endings on the unit** (2026-12-18, the maintainer): `STRIVING.MID` (NTT-Files) and `lyric mood.it` end with no click or cut-off.
 - [ ] [S] nttplay, heard on the unit (2026-12-18): `lyric mood.it` may clip or distort in places. Fixed in nttplay 0.2.2, so in every image since 0.0.17: hear it again
   on the unit. (`STRIVING.MID`'s missing hits are closed, below.)
-- [x] **nttplay 0.2.5, NTTFiles 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29 are in the image** (next-25, 2026-12-30), all built by their own repositories. Not run on a unit.
+- [x] **nttplay 0.2.5, NTT-Files 1.5, PlayFont 0.4.6 and LAUNCHER of 2026-12-29 are in the image** (next-25, 2026-12-30), all built by their own repositories. Not run on a unit.
 - [x] nttplay 0.2.4 is in the image built 2026-12-24 (seeking in a module is exact); not heard on a unit.
 - [x] nttplay 0.2.3 (both fixes above, `NTTPLAY_VOICES`) is in the 0.0.17 image; not heard on a unit.
 - [x] **`STRIVING.MID`'s orchestra hits: no note is swallowed at 256 voices** (2026-12-24, counted by nttplay itself with FluidR3_GM on a Mac): 3,657 notes cut short at 64 voices, 1,245 at 128,
@@ -50,15 +50,15 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
   further (-8.6 against -8.5). 1:59 and 4:15 were not recorded.
   **Closed** (2026-12-24): the hits missed at 1:14 and 2:47 are not in the file; the maintainer heard the same in DOSBox. Looking for them found the converter cutting 67 patches short
   when a key was let go early (pianos, guitars, Ice Rain), fixed (make the `.sf2` again).
-- [x] **NTTFiles shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; ran on the unit in next-23): the voices, the limit, the notes cut short.
-- [x] **The maintainer's own Gravis patches on the handheld** (2026-12-24): `nttplay soundfont ULTRASND OUT.sf2` on a computer, and NTTFiles plays MIDI through a `.sf2` in its data folder. Within
+- [x] **NTT-Files shows the Voices panel while a MIDI song plays** (2026-12-24, in next-19; ran on the unit in next-23): the voices, the limit, the notes cut short.
+- [x] **The maintainer's own Gravis patches on the handheld** (2026-12-24): `nttplay soundfont ULTRASND OUT.sf2` on a computer, and NTT-Files plays MIDI through a `.sf2` in its data folder. Within
   about 1 dB of Gravis's own player on the piano, bass, drums and hits of the first minute of `STRIVING.MID`. The patches are others' copyright: never in the image, a release or this repository.
 - [ ] [S] On the unit: `STRIVING.MID` through the converted set in the `NTTFiles` folder (the set itself played Citadel there, next-23, below).
-- [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTTFiles, Hydrolik and added apps). The proof is NTT Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
+- [x] **MIDI voices: 256** (2026-12-24, `appdata.sh`, so NTT-Files, Hydrolik and added apps). The proof is NTT-Tracker's, on `u-2c9ef08c` with the same engine and SoundFont: 252
   voices in its Voices panel demo, none taken (2026-12-18), and 240 at 2.19x real time on four cores with the finer interpolation (2026-12-19). nttplay mixes on three.
-- [x] `citadel_at_dawn_256.mid` to its end on the unit in NTTFiles with the Voices panel (next-23, 2026-12-24): peak 125, no note cut. That is the maintainer's own Gravis SoundFont, all mono; the
-  image's FluidR3 plays most notes as a stereo pair, so the same song needs 252 there (both counted with nttplay on a Mac: 125 and 252). 256 voices at once is thus not yet run on the unit in NTTFiles.
-- [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` (the image puts it in `Music/` on the games card) and `voices-256.mid` in NTTFiles: no dropouts.
+- [x] `citadel_at_dawn_256.mid` to its end on the unit in NTT-Files with the Voices panel (next-23, 2026-12-24): peak 125, no note cut. That is the maintainer's own Gravis SoundFont, all mono; the
+  image's FluidR3 plays most notes as a stereo pair, so the same song needs 252 there (both counted with nttplay on a Mac: 125 and 252). 256 voices at once is thus not yet run on the unit in NTT-Files.
+- [ ] [S] On the unit, next image: `STRIVING.MID` to its last chord (4:15), `citadel_at_dawn_256.mid` (the image puts it in `Music/` on the games card) and `voices-256.mid` in NTT-Files: no dropouts.
 - [ ] [M] Why USB audio to the FM-1 distorts (full-speed isochronous behind a hub on dwc2, its 44118 Hz clock, 24-bit samples): try it plugged straight into the OTG port, read `/proc/asound/card1/stream0`, `aplay` a tone at 44100 and 48000. Only if someone wants sound out of the FM-1's USB.
 - [ ] [S] On `u-2c9ef08c` with the 4 s retries: plug the headset three times: how long until it plays each time (the report's `usbc` lines
   count the retries). On `u-a1a10604` (no radio): a USB keyboard, the USB Ethernet adapter and USB headphones still work with 0019.
@@ -75,7 +75,7 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
 - [ ] [S] On `u-2c9ef08c` with the next image: boot once with the USB-C port empty (so the radio is seen), then search with the headset and count the
   restarts.
 - [ ] [S] On `u-a1a10604`: the search, sound and the marks.
-- [ ] [S] The rest of NTT Tracker's headset asks (2026-12-18): keep retrying when the radio comes back with the headset still plugged in; try removing
+- [ ] [S] The rest of NTT-Tracker's headset asks (2026-12-18): keep retrying when the radio comes back with the headset still plugged in; try removing
   the radio's device before the restart; have the search go on until a sound card appears (it stops at the first device now).
 - [ ] [S] Toasts show during an app's device report: in PlayFont's (2026-12-18, the maintainer) plugging the headset in and out showed nothing
   until the power steps, then the messages flashed late. Its long steps redraw only the progress bar, which never reads the events (read from its
@@ -89,6 +89,8 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
 - [x] **A USB headset lost at a wake** (`u-2c9ef08c`, next-26, 2026-12-31: one wake of five; `docs/USB-DETECT.md`): the headset was in from power on, so the radio had not been told and spoiled the bus again. It let go when
   the search told it, unseen, as the headset held the lines; the headset came at once after that and at the next four wakes. Now that is noticed and the port restarted at once. Fake-bus tests; not run on a unit.
 - [ ] [S] On `u-2c9ef08c`, next image: start with the headset in, sleep and wake five times: is it back each time, and after how long? The radio must still win one try before it can be told, so the first wake may take a while.
+- [ ] [M] **The headset is still not reliable** (`u-2c9ef08c`, 0.0.18, 2027-01-01, in from power on, six sleeps in 3 minutes): the kernel log is full of `-71` and the port was restarted 62 times in under 7 minutes, so the port restart after a
+  wake is not the cure. The first release goes without one and says so (`docs/INSTALL.md`). Next: what a search costs in battery and when it should give up, then the lighter retry below.
 - [ ] [S] The port's 5 V switch (patch 0021) did not let go of the headset on `u-2c9ef08c` (2026-12-31): measure the port's 5 V with it off; if it stays, take the switch and its 7 s out of the start and the search.
 - [ ] [S] **On `u-2c9ef08c`, next-26** (one start of 2026-12-31: by itself, 17.8 s after the kernel began): start with the headset already in, a few times more: does it come within about 15 s? `usbc.log` and the kernel log say how far it got. If so, the restart items
   below and the search's other asks can go.
@@ -143,7 +145,7 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
 - [ ] [S] On the unit: PlayFont starts, draws, takes the pad, plays a SoundFont through the speaker and the jack; `playfont.log`; its report.
 - [ ] [S] On the unit: Hydrolik through the speaker and the jack, Select+Start quit keeps the resume point, its report.
 - [ ] [S] The clock hold while a song plays on the speaker or jack: the program that runs nttplay asks for it, not nttplay (settled 2026-12-19); asked of
-  NTTFiles and Hydrolik. Then on the unit: 1296 MHz while it plays, the clock drops after, the battery cost. **First ask whether it is needed:** 256-frame
+  NTT-Files and Hydrolik. Then on the unit: 1296 MHz while it plays, the clock drops after, the battery cost. **First ask whether it is needed:** 256-frame
   periods had no underrun at 600 MHz with three busy cores (2026-12-19, silence).
 - [ ] [S] PlayFont 0.4 on the unit: 0.4.1 (its `.deb` in `pockette/install/`, newer than the image's 0.4.0) ran on 2026-12-18: idle 10.2 % of a core
   and 387 wake-ups/s (was 21.7 % and 1032; goals 2 % and 25), ready in 3.8 s (goal 3 s), no late buffers. Asked of PlayFont.
@@ -151,7 +153,7 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
   core and 390 wake-ups/s, ready 3.8 s (a 127 MB saved SoundFont). Its run with a USB sound card and a keyboard is left.
 - [ ] [S] Idle use in the music apps: Hydrolik about 527 wake-ups/s (2026-12-17) and its benchmark opens read -1 ms; PlayFont above. Asked of them;
   check their next packages on the unit. A lead for all: SDL's `SDLHotplugALSA` thread wakes 10 times a second while its audio subsystem is up; closing the
-  subsystem while nothing sounds ends it (NTT Tracker, 2026-12-23, in a container).
+  subsystem while nothing sounds ends it (NTT-Tracker, 2026-12-23, in a container).
 - [ ] [S] In PlayFont 0.4.5's report `sugov` took 19 % of a core while it idled (the clock moving between 600 and 1296 MHz): measure it in our
   own idle, and whether a slower governor rate limit helps without costing latency or sound.
 - [ ] [S] A clock hold above 1296 MHz (1416), asked by FM1-NTT for running firmware, "if wanted": a hold gets 1296 at most today (`docs/APPS.md`).
@@ -160,13 +162,13 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
 **Battery while sound plays**
 
 - [ ] [M] **Screen off, music on** (asked 2026-12-24; seen in DavOS's music player): while sound plays, a short press of the power key turns the screen off and locks the buttons, and
-  the next one brings both back; with nothing playing it sleeps, as now, and held 2 s it powers off. In Pockette, not in each app, so Hydrolik, NTTFiles, PlayFont and DOS all have
+  the next one brings both back; with nothing playing it sleeps, as now, and held 2 s it powers off. In Pockette, not in each app, so Hydrolik, NTT-Files, PlayFont and DOS all have
   it. Volume keys keep working. Settle first: how it knows sound plays (the PCM's own state, not only an app's clock hold), how the buttons are held back from the program, and whether
   its drawing can stop too. The screen at 100 % drew 0.48 W more than at 20 % (1.92 against 1.44 W idle, `u-2c9ef08c`, 2026-12-19); off is not measured.
 - [x] **Automatic sleep** (asked 2026-12-31, `docs/STANDBY.md`): after 10 minutes (*Settings > Auto sleep*: 2 to 60, or never) with no button, no sound, no MIDI, a still screen and no
   work under way, a message for 15 s, then sleep. `tests/test_standby.sh`; the sticks tried on a virtual pad. In next-26. On `u-2c9ef08c` (2026-12-31, set to 2 minutes): slept in the menu and at MIDIDOS Test's last screen, woke both times, and the menu's
   buttons worked after it; it stayed awake through 20 minutes of DOS programs with nobody touching it.
-- [ ] [S] On the unit, the rest of it: Auto sleep at 2 minutes: it sleeps in NTTFiles and in a game's still menu; it stays awake while music plays with nobody touching it, and during a copy; the
+- [ ] [S] On the unit, the rest of it: Auto sleep at 2 minutes: it sleeps in NTT-Files and in a game's still menu; it stays awake while music plays with nobody touching it, and during a copy; the
   power key wakes it with sound and pad working; the page's "Last kept awake by" when it does not sleep.
 - [ ] [S] DOS and PlayFont never sleep by themselves, as their sound stream always runs: mididos and PlayFont were asked on 2026-12-31 to say
   when they are silent (`docs/APPS.md`, "Automatic sleep"); waits on them, then on the unit.
@@ -224,7 +226,7 @@ Done: our loader started the 1 GB unit from a whole card and is the default (202
   DOS IO Check's settings, C: `DOS/DOSBOOT` and D: `DOS/DOSDATA` on the data card (the games card without one).
 - [x] **Kernel line: stay on 6.12 LTS** (decided by the maintainer, 2026-12-07): the first slice stays on 6.12 (TreeOS's patches apply to
   6.12.121, and its 6.12 kernel booted the R36S); 6.18 is reconsidered only if ROCKNIX's patches are wanted.
-- [x] **The first pre-release is the card image alone, no installer yet; Performance rows may say *not measured*** (decided by the maintainer, 2026-12-31).
+- [x] **The first pre-release is the card image alone, no installer yet; Performance rows may say *not measured*** (decided by the maintainer, 2026-12-31). **Without PlayFont and Hydrolik** (2027-01-01).
 
 ## 2. Research (Claude, no unit)
 
@@ -406,7 +408,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [x] **A loader a release can carry, built** (2026-12-24, `docs/CARD-IMAGE.md`): mainline U-Boot 2026.01, unpatched, in the vendor slot behind the same DDR
   code, miniloader and BL31 v1.34 the units start with, without OP-TEE. `image/loader/build-loader.sh`, `image/write-loader.sh`, `make-card.sh --loader pockette`,
   and the release script asks for its source. Same bytes in two builds; its boot commands started a card image in QEMU (`tests/test_loader.sh`).
-- [x] **It starts a unit** (`u-2c9ef08c`, 2026-12-24, the maintainer): written with `image/write-loader.sh` on a card in use: normal picture, NTTFiles played
+- [x] **It starts a unit** (`u-2c9ef08c`, 2026-12-24, the maintainer): written with `image/write-loader.sh` on a card in use: normal picture, NTT-Files played
   `STRIVING.MID`, Restart came back, power off with the LED out, the charger plugged in while off left it off with the red LED on. Its kernel log names the loader and has 8 MB more memory; Linux itself is no faster (init at 1.20 s, 1.18 to 1.25 before).
 - [x] It has run `next-23` and `next-26` on `u-2c9ef08c` since (2026-12-24 to 31, named in the kernel logs): five sleeps and wakes in one run of 4 h 47 min, the time asleep included.
 - [x] **The same loader on `u-a1a10604`, from a whole card** (2027-01-01, `next-26`, written by `image/write-card.sh`): first start, EASYROMS grown, four starts, sleep and wake, Restart, Power off, no kernel error, sound and buttons right after the wake;
@@ -463,9 +465,9 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 
 ## 4b. Before release: a menu that is easy to use, apps from the card (asked 2026-12-13, `docs/UI.md`, `docs/APPS.md`)
 
-- [x] **Apps from the card:** `pockette/install/` on either card, newest version unpacked to `/data/apps`, listed in the menu; NTTFiles and
+- [x] **Apps from the card:** `pockette/install/` on either card, newest version unpacked to `/data/apps`, listed in the menu; NTT-Files and
   PlayFont replaced only by a later one (`tests/test_apps.sh`). **Not run on a unit.**
-- [ ] [S] On the unit: the folder appears on EASYROMS; drop a newer NTTFiles or PlayFont `.deb` in it, restart, open it; delete it, restart.
+- [ ] [S] On the unit: the folder appears on EASYROMS; drop a newer NTT-Files or PlayFont `.deb` in it, restart, open it; delete it, restart.
 - [x] **The menu in text mode**, built 2026-12-13 (`docs/UI.md`): LOVE on pockette-theme (Nord, gradients, monochrome drop shadow), the text menu
   as fallback. **Appears on the unit** (2026-12-13), after the lost-arguments fix; to check there: the first screen without a
   press (black until one, fix not yet run), and each group, tool and the way back.
@@ -488,7 +490,7 @@ Section 1's decisions are made; stage 1 runs. What is left is our own kernel and
 - [ ] [S] On the unit: the console font loads (64x24), nothing is cut off on the console's screens.
 - [x] Screens audited against the rule, graphics grants proposed (2026-12-13, `docs/UI.md`; the grants are the maintainer's to give).
 - [x] `pockette/install` and apps' files prefer the data card (the data card wins a tie; app data: `pockette-appdata`, 2026-12-13). Untested on a unit.
-- [x] Built at checkpoint 0.0.16: the graphics image with today's fixes except Pong's (the graphics image has no `pockette-pong`: stage 1 and 2 only), NTTFiles 1.3 (the image has 1.2) and PlayFont.deb 0.3.6 (has 0.3.5), and check it against its
+- [x] Built at checkpoint 0.0.16: the graphics image with today's fixes except Pong's (the graphics image has no `pockette-pong`: stage 1 and 2 only), NTT-Files 1.3 (the image has 1.2) and PlayFont.deb 0.3.6 (has 0.3.5), and check it against its
   245 MB budget. It is the image for the next unit session.
 
 - [x] *Pad test (Pong)* is listed only where `pockette-pong` is (2026-12-13; the graphics image has none).
@@ -620,9 +622,9 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [M] If it still stutters: the port errors (`-71`, `disabled by hub (EMI?)`) — the port's signal and power, another headset, the dwc2
   host's DMA and FIFO settings, and on a board with the radio, the radio on the same lines (Pockette's kernel has no Wi-Fi code, so its
   firmware never runs; the chip stays powered from the 3.3 V supply).
-- [x] Apps built on r3i6nos's theme show the toast (2026-12-14, `docs/MENU.md`): NTTFiles, PlayFont and LÖVE apps with r3i6nos's toast read
+- [x] Apps built on r3i6nos's theme show the toast (2026-12-14, `docs/MENU.md`): NTT-Files, PlayFont and LÖVE apps with r3i6nos's toast read
   `/run/r3i6nos-hotplug/events`, the same line format as ours; `S12hotplug` links it to `/run/pockette`. `tests/test_toast_bridge.sh`. Not run on a unit.
-- [ ] [S] On the unit: plug headphones in while NTTFiles is open, then while PlayFont is: the toast over their top row.
+- [ ] [S] On the unit: plug headphones in while NTT-Files is open, then while PlayFont is: the toast over their top row.
 - [ ] [S] On the unit: DOS shows the toast (mididos 0.4.0 draws it; in `pockette-next-16`).
 - [x] The toast's status glyph in the menu (2026-12-13; the console has no such glyphs).
 - [ ] [S] A Wi-Fi toast once the image has Wi-Fi.
@@ -664,7 +666,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On `u-2c9ef08c` (2026-12-15, the maintainer, `usb-port-check-1.txt`): the USB-C port works on the Wi-Fi unit.** Port empty at the start
   (radio at `1-1`); plugging the headset in took the radio off the bus at once, the headset did not come (`-71`); the OTG switch on (`0xb4` 0x06) and
   a replug: still nothing; then usbcore's `old_scheme_first` = 1 and `dwc2` unbound and bound: the headset (`3302:3bc2` "USB-C Digital Audio") came
-  on the second try (one `-71` first) and **played in NTTFiles and Hydrolik**. Which of the two (the OTG switch, the old scheme) the restart
+  on the second try (one `-71` first) and **played in NTT-Files and Hydrolik**. Which of the two (the OTG switch, the old scheme) the restart
   needs is not known yet. Run once (the "twice" with the switch off is left to the item below).
 - [x] **The USB-C port on boards with the radio, without the check** (2026-12-15, `docs/USB-PORT-CHECK.md`): 3 s after the radio leaves the bus
   with nothing in its place, `pockette-hotplug` toasts "Starting the USB-C device: the USB port restarts" and runs `usbc.sh`'s restart once (OTG
@@ -747,8 +749,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 
 - [ ] [S] **The LÖVE theme from the UI kit** in place of `tools/sync-r3i6nos-theme.sh`: the kit has every Lua file of r3i6nos's theme, and newer (compared 2026-12-28: five of our six are the same;
   the kit's `r3i6nos_ansiapps.lua` is newer and adds the true colour themes, with a file of their own, `r3i6nos_themes.lua`). One of the last ties to r3i6nos.
-- [ ] [S] **An added app's printed name** (asked by NTT-Piano, 2026-12-25): the menu lists an app from the card by its package name (`nttpiano`); let a package give the name to show
-  (`NTT-Piano`), its folder and data unchanged (`docs/APPS.md`).
+- [x] **An added app's printed name** (asked by NTT-Piano, 2026-12-25; done 2027-01-01, `names.sh`, `docs/APPS.md`): a package says it in `usr/share/pockette/name`; without it the NTT rule (NTT-Piano). Folder and data unchanged. Not run on a unit.
 
 - [x] **IO Checker** (`apps/io-checker/`, `docs/IO-CHECKER.md`): ported, both versions' tests pass on a computer.
 - [ ] [S] Build it (`apps/io-checker/build-deb.sh --clean-room`, Docker) and try it on a unit.
@@ -928,10 +929,10 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   `tests/test_bootcard.sh` (loop device, in Docker). **Not run on a unit.** Runs by itself on the first boot when EASYROMS is nearly empty.
 - [ ] [S] On the unit, after the next graphics image: grow the 128 GB card's EASYROMS (copy off anything precious first), time it, restart,
   check the games, `/data`, and that a Mac still mounts EASYROMS. Blocked: the image, the maintainer.
-- [x] **NTTFiles replaces Commander** (asked 2026-12-10, `docs/NTTFILES.md`): Commander's package is gone; NTTFiles goes in from its `.deb`
-  (`image/build.sh --nttfiles DIR`), the menu's *NTTFiles* item, `pockette-run-nttfiles`. **Not run on a unit.**
+- [x] **NTT-Files replaces Commander** (asked 2026-12-10, `docs/NTTFILES.md`): Commander's package is gone; NTT-Files goes in from its `.deb`
+  (`image/build.sh --nttfiles DIR`), the menu's *NTT-Files* item, `pockette-run-nttfiles`. **Not run on a unit.**
 - [x] Rebuild the graphics image with `--nttfiles` and run the in-image checks (2026-12-10: all pass; with the Play tab's video stutter fix).
-- [ ] [S] On the unit: NTTFiles's pad with the stock codes (every button), each corpus file played or viewed to the end (MIDI, the module, the
+- [ ] [S] On the unit: NTT-Files's pad with the stock codes (every button), each corpus file played or viewed to the end (MIDI, the module, the
   720p video's speed, whether the video stutter is gone). Blocked: the maintainer.
 - [x] **PlayFont** (2026-12-10, `docs/PLAYFONT.md`): ansiapps' SoundFont and synth host (proprietary, sold) as the `PlayFont.deb` its own build makes,
   put in at build time with `image/build.sh --playfont DIR`, never in this repository; the menu's *PlayFont* item, `pockette-run-playfont` (data on the
@@ -944,11 +945,11 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   (`image/build.sh --nttplay DIR`, which wins over `--ntt`'s), nttplay 0.2.0 (faster start, the tracker mixer 19 to 42 % faster) in the next card.
 - [x] nttview from the shared packages too (2026-12-16): their own R36S build (`image/build.sh --ntt` on their `c/nttview/build/r36s`); the 19:56
   graphics image's `nttview` is it, byte for byte. Not run on a unit.
-- [x] NTTFiles 1.4 in the image, with the shared packages' nttplay `ff9f2ce` (MIDI through a SoundFont; asked by NTTFiles, 2026-12-16): built,
+- [x] NTT-Files 1.4 in the image, with the shared packages' nttplay `ff9f2ce` (MIDI through a SoundFont; asked by NTT-Files, 2026-12-16): built,
   409.3 of 410 MB, `tests/test_runtimes_image.sh` passes. Card image made (`pockette-next-13`); not run on a unit.
 - [x] A playing app holds the CPU clock (`/run/pockette/cpu-hold/<pid>`, `docs/APPS.md`; asked by the shared packages for nttplay, 2026-12-16):
   `cpuhold.sh`, shared cleanly with the USB earphone hold; `tests/test_cpu_hold.sh`. Not run on a unit.
-- [x] Images do not carry NTTPiano (decided by the maintainer 2026-12-16): it is added from `pockette/install/` on a card.
+- [x] Images do not carry NTT-Piano (decided by the maintainer 2026-12-16): it is added from `pockette/install/` on a card.
 - [x] **Hydrolik built into the image** (2026-12-15, `docs/HYDROLIK.md`; decided by the maintainer 2026-12-14): `image/build.sh --hydrolik DIR`
   unpacks `Hydrolik.deb`'s arm64 program and its notices (a missing one stops the build); the menus' *Hydrolik* item and `pockette-run-hydrolik`
   (`--data`, `R3I6NOS_APP_DATA`, `R3I6NOS_ROMS`, `R3I6NOS_DATA_CARD`, `hydrolik.log`, `pockette-quit`; a newer card copy wins); NOTICE, CLAUDE.md.
@@ -965,7 +966,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [x] **On the unit: the DOS prompt** (2026-12-09, the maintainer): the USB keyboard types when plugged in before and during the session, C: and D:
   are mounted, a program from Z: ran, `EXIT` leaves cleanly, Select+Start ends it.
 - [ ] [S] The DOS prompt: a program from DOSBOOT on C: (Z: is DOSBox's own drive) and a file written to D:.
-- [x] **Every DOS program has `D:`** (2026-12-11, asked by NTT Tracker): `DOS/DOSDATA` from the Games list and LAUNCHER too, left to a CD game that
+- [x] **Every DOS program has `D:`** (2026-12-11, asked by NTT-Tracker): `DOS/DOSDATA` from the Games list and LAUNCHER too, left to a CD game that
   mounts its own (`docs/DOS-RUNTIME.md`; `tests/test_dos_launcher.sh`). Not in a built image yet.
 - [ ] [S] On the unit: a program started from the Games list, then from LAUNCHER, writes a file to D: that the DOS prompt shows.
 - [x] **An on-screen keyboard for the DOS prompt** (2026-12-09, `docs/DOS-RUNTIME.md`, "The pad and the on-screen keyboard"): R3 toggles it, drawn over the picture; the
@@ -1011,7 +1012,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   next-22 stopped the graphical menu on the unit (the steps were not given as `T.cell`; the text menu came up in its place, as meant): fixed, and the menu's test now draws every screen through
   the theme's own drawing on a stand-in for LÖVE. Runs on the unit (next-23).
 - [x] **The font's left eighth blocks were reversed** (U+2589 to U+258F, found 2026-12-24 while drawing the battery): fixed in ansiapps-mono-font, taken into the theme, the screen mirror's
-  page and NTTFiles (the small level bars of its voices).
+  page and NTT-Files (the small level bars of its voices).
 - [ ] [S] IO Checker's own copy of the UI kit still has the reversed blocks (its glyph page shows them); sync it, which also brings the kit's newer report and toasts, and the light magenta
   that reads on the page in Nord and Solarized Dark (the kit's, 2026-12-28), and build it.
 - [ ] [S] **The installer's copies are older too** (compared 2026-12-28): its UI kit has the old light magenta in Nord and Solarized Dark, and its web font is from before the eighth
@@ -1028,7 +1029,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
 - [ ] [S] Say it when a card goes into TF2 while the unit is on: the slots share their supply, so the system card is reset and tuned again (ZyperOS saw it at 5 of 5 inserts under a
   read, recovered each time). Look for it in our own kernel logs first.
 - [x] The low-battery dot (asked 2026-12-12): under 20 % a small red dot blinks slowly at the top left of every menu screen.
-- [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTTFiles, PlayFont), which the menu cannot draw over: each needs its own few lines
+- [ ] [M] The low-battery dot inside programs that own the screen (games, DOS, NTT-Files, PlayFont), which the menu cannot draw over: each needs its own few lines
   (mididos and DOSBox have an on-screen layer; the LÖVE and SDL runtimes could take it from a shared overlay file), or a hardware cursor plane if one
   can be had alongside SDL's. Pick one, then do each runtime.
 - [x] On the unit: what the fuel gauge reports (2026-12-17): capacity, status, `voltage_avg`, `current_avg`, `charge_now` and `charge_full`; no
@@ -1046,8 +1047,8 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   every way tried (supplies, no pins, no power domain, probe returning at once); made 30 s after boot by a debug kernel, a data card opened at
   `/roms2`. Kernel patch 0016 makes it when `S01base` asks.
 - [x] On the unit (2026-12-15, `u-2c9ef08c`): the slot made from `S01base` comes up 1.5 s into the boot (`pockette: /mmc@ff380000 made after boot`),
-  the data card (122 GB) opens at `/roms2` by itself, and NTTFiles and Hydrolik keep their files there (13 MB/s write, 18 MB/s read).
-- [ ] [S] On the unit: a data card put in and taken out while on, Eject, Format on a spare card, moving NTTFiles's data, settings kept across a reflash.
+  the data card (122 GB) opens at `/roms2` by itself, and NTT-Files and Hydrolik keep their files there (13 MB/s write, 18 MB/s read).
+- [ ] [S] On the unit: a data card put in and taken out while on, Eject, Format on a spare card, moving NTT-Files's data, settings kept across a reflash.
 - [x] TF2 enabled in the tree, Andre Renaud's way, as a test tree (2026-12-15, `docs/DATA-CARD.md`): the build writes `rk3326-r36s-dos-tf2.dtb`
   (the slot enabled, `no-mmc`, `no-sdio`, no `vqmmc-supply`, no late-make mark; github.com/AndreRenaud/linux-r36s `da47402`), the card carries it,
   `reflash.sh --tf2` writes it. `tests/test_tf2_tree.sh`; checked against the last built tree (compiles). No image built with it yet.
@@ -1060,7 +1061,7 @@ Moved here 2026-12-07 because the beta (menu, sound, input, Panel 4) does not ne
   toast), its speed; put in and taken out while on (toasts); Eject; Format as exFAT on a spare card (time, does the kernel re-read the table).
 - [x] Tidy at boot (2026-12-09, `S01base`, `nice 19`, untested on a unit): run `pockette-cards tidy` beside the menu at idle priority, as r3i6nos's `r3i6nos-tidy` does (the code and its test are in).
 - [x] The data card's id and moving an app's data between cards (2026-12-13).
-- [ ] [S] On the unit: move and merge NTTFiles's and PlayFont's data with B pressed once (time for 1 GB); settings back after a reflash.
+- [ ] [S] On the unit: move and merge NTT-Files's and PlayFont's data with B pressed once (time for 1 GB); settings back after a reflash.
 - [x] Card speeds in the device report (2026-12-09, `pockette-report`; fake-root test only, no unit) (16 MB written and read on each card, as r3i6nos's report does).
 - [ ] [S] Solarus exits 139 (a crash) after its benchmark has finished and written its file (`runtime-check-2.txt`; in the fourth check on
   Panfrost only, exit 0 under Arm's driver, so likely Mesa's teardown): find where (its log, a
